@@ -137,6 +137,34 @@ void main() {
     expect(merged.deletions.single['entry_id'], 'x');
   });
 
+  test('an old-app entry edited after its removal stays', () {
+    final merged = mergeBothWays(
+      SyncRecord(
+        deletions: [
+          {'entry_id': 'legacy-21', 'deleted_at': 10},
+        ],
+      ),
+      SyncRecord(
+        entries: [buildEntry('legacy-21', episodes: 5, progressAt: 99)],
+      ),
+    );
+    expect(findEntry(merged, 'legacy-21')['episodes_watched'], 5);
+    expect(merged.deletions, isEmpty);
+  });
+
+  test('an old-app removal after the last edit wins', () {
+    final merged = mergeBothWays(
+      SyncRecord(
+        deletions: [
+          {'entry_id': 'legacy-21', 'deleted_at': 99},
+        ],
+      ),
+      SyncRecord(entries: [buildEntry('legacy-21', progressAt: 40)]),
+    );
+    expect(merged.entries, isEmpty);
+    expect(merged.deletions.single['entry_id'], 'legacy-21');
+  });
+
   test('the same title added on two devices becomes one entry', () {
     final pc = buildEntry(
       'pc',
@@ -309,6 +337,37 @@ void main() {
     expect(merged.alerts.map((row) => row['entry_id']), ['x']);
   });
 
+  test('a finished watch taken back stays gone; a later finish stays', () {
+    final merged = mergeBothWays(
+      SyncRecord(
+        entries: [buildEntry('x')],
+        completions: [buildCompletion('x', 0, 90)],
+        completionRemovals: [buildCompletionRemoval('x', 0, 70)],
+      ),
+      SyncRecord(
+        entries: [buildEntry('x')],
+        completions: [buildCompletion('x', 0, 70)],
+      ),
+    );
+    expect(merged.completions.single['completed_at'], 90);
+    expect(merged.completionRemovals.single['completed_at'], 70);
+  });
+
+  test('an alert taken back stays gone', () {
+    final merged = mergeBothWays(
+      SyncRecord(
+        entries: [buildEntry('x')],
+        alertRemovals: [buildAlertRemoval('x', 7)],
+      ),
+      SyncRecord(
+        entries: [buildEntry('x')],
+        alerts: [buildAlert('x', 7), buildAlert('x', 8)],
+      ),
+    );
+    expect(merged.alerts.map((alert) => alert['related_provider_id']), [8]);
+    expect(merged.alertRemovals, hasLength(1));
+  });
+
   test('a setting takes the side that changed it last', () {
     final merged = mergeBothWays(
       SyncRecord(
@@ -327,7 +386,8 @@ void main() {
 
   test('a file from a newer Konsou is refused', () {
     expect(
-      () => SyncRecord.fromJson('{"format": 2, "entries": []}'),
+      () =>
+          SyncRecord.fromJson('{"format": ${recordFormat + 1}, "entries": []}'),
       throwsA(isA<NewerFormat>()),
     );
   });

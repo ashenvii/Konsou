@@ -49,3 +49,16 @@ Row buildAlert(String id, int relatedId, {int seen = 0, int dismissed = 0}) =>
       'dismissed': dismissed,
       'created_at': 5,
     }, alertColumns);
+
+Row buildCompletionRemoval(String id, int watch, int completedAt) =>
+    orderColumns({
+      'entry_id': id,
+      'watch_number': watch,
+      'completed_at': completedAt,
+      'removed_at': completedAt + 10,
+    }, completionRemovalColumns);
+
+Row buildAlertRemoval(String id, int relatedId) => orderColumns({
+  ...buildAlert(id, relatedId),
+  'removed_at': 9,
+}, alertRemovalColumns);

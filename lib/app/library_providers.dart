@@ -3,6 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../components/countdown.dart';
 import '../library/entry_edits.dart';
+import '../library/library_display.dart';
+import '../library/library_filter.dart';
 import '../library/library_row.dart';
 import '../library/library_view.dart';
 import '../library/load_library.dart';
@@ -152,20 +154,87 @@ class LibraryLetterJump extends _$LibraryLetterJump {
       state = (letter: letter, count: (state?.count ?? 0) + 1);
 }
 
-const _sortKey = 'library.sort';
+/// A request to open the Display panel, as Shift V makes; the count makes a
+/// repeat fire.
+@Riverpod(keepAlive: true)
+class LibraryDisplayRequest extends _$LibraryDisplayRequest {
+  @override
+  int build() => 0;
 
-/// The Library's sort from the menu, saved between runs.
+  void open() => state++;
+}
+
+/// The filters set on the Library. Like Find, they last while the app runs
+/// and are not saved.
+@Riverpod(keepAlive: true)
+class LibraryFilterChoice extends _$LibraryFilterChoice {
+  @override
+  LibraryFilter build() => const LibraryFilter();
+
+  void toggle(FilterField field, String value) =>
+      state = state.toggle(field, value);
+
+  void setRange(FilterField field, FilterRange range) =>
+      state = state.withRange(field, range);
+
+  void clear(FilterField field) => state = state.clear(field);
+
+  void clearAll() => state = const LibraryFilter();
+}
+
+/// Whether the filter bar shows under the Library's heading. Filters still
+/// apply while it is hidden; the Filter key counts them.
+@Riverpod(keepAlive: true)
+class LibraryFilterBarOpen extends _$LibraryFilterBarOpen {
+  @override
+  bool build() => false;
+
+  void toggle() => state = !state;
+}
+
+const _sortKey = 'library.sort';
+const _sortDescendingKey = 'library.sortDescending';
+
+/// The Library's one sort, saved between runs. The grid's Ordering chips and
+/// the list's column captions both change it.
 @Riverpod(keepAlive: true)
 class LibrarySortChoice extends _$LibrarySortChoice {
   @override
-  Future<LibrarySort> build() =>
-      _readChoice(_sortKey, LibrarySort.values, LibrarySort.recent);
+  Future<LibrarySort> build() async {
+    try {
+      final saved = await SharedPreferences.getInstance();
+      final name = saved.getString(_sortKey);
+      // the sort menu saved A to Z as title
+      final by = name == 'title'
+          ? SortBy.name
+          : SortBy.values.asNameMap()[name];
+      if (by == null) return recentFirst;
+      final descending = saved.getBool(_sortDescendingKey);
+      return descending == null
+          ? firstOrder(by)
+          : (by: by, descending: descending);
+    } on Exception {
+      return recentFirst;
+    }
+  }
 
-  Future<void> select(LibrarySort sort) async {
-    // a sort picked in the menu takes over from the header bar's
-    ref.read(libraryColumnSortChoiceProvider.notifier).clear();
+  /// An Ordering chip: flips the sort on, starts any other.
+  Future<void> pickOrdering(SortBy by) =>
+      _select(nextOrderingSort(state.value ?? recentFirst, by));
+
+  /// A list caption: first order, flipped, then off back to Recent.
+  Future<void> pickCaption(SortBy by) =>
+      _select(nextCaptionSort(state.value ?? recentFirst, by));
+
+  Future<void> _select(LibrarySort sort) async {
     state = AsyncData(sort);
-    await _saveChoice(_sortKey, sort);
+    try {
+      final saved = await SharedPreferences.getInstance();
+      await saved.setString(_sortKey, sort.by.name);
+      await saved.setBool(_sortDescendingKey, sort.descending);
+    } on Exception {
+      // not remembered, but it still applies
+    }
   }
 }
 
@@ -187,17 +256,115 @@ class LibraryPanelOpen extends _$LibraryPanelOpen {
   }
 }
 
-/// The list header bar's sort, over the menu's while set. Not saved: a new
-/// start shows the menu's sort.
+const _listShownKey = 'library.list.shown';
+const _listColumnNamesKey = 'library.list.columnNames';
+const _listRowHeightKey = 'library.list.rowHeight';
+const _gridShownKey = 'library.grid.shown';
+const _gridCardsKey = 'library.grid.cardsPerRow';
+
+Set<TitleProperty>? _readProperties(SharedPreferences saved, String key) {
+  final names = saved.getStringList(key);
+  if (names == null) return null;
+  final byName = TitleProperty.values.asNameMap();
+  return {for (final name in names) ?byName[name]};
+}
+
+Future<void> _save(Future<void> Function(SharedPreferences saved) write) async {
+  try {
+    await write(await SharedPreferences.getInstance());
+  } on Exception {
+    // not remembered, but it still applies
+  }
+}
+
+/// The list's Display: its columns, column names and row height, saved
+/// between runs.
 @Riverpod(keepAlive: true)
-class LibraryColumnSortChoice extends _$LibraryColumnSortChoice {
+class LibraryListDisplayChoice extends _$LibraryListDisplayChoice {
   @override
-  ColumnSort? build() => null;
+  Future<ListDisplay> build() async {
+    const fallback = ListDisplay();
+    try {
+      final saved = await SharedPreferences.getInstance();
+      return ListDisplay(
+        shown: _readProperties(saved, _listShownKey) ?? fallback.shown,
+        columnNames: saved.getBool(_listColumnNamesKey) ?? fallback.columnNames,
+        rowHeight:
+            RowHeight.values.asNameMap()[saved.getString(_listRowHeightKey)] ??
+            fallback.rowHeight,
+      );
+    } on Exception {
+      return fallback;
+    }
+  }
 
-  void pick(ListColumn column, LibrarySort menu) =>
-      state = nextColumnSort(state, column, menu);
+  ListDisplay get _now => state.value ?? const ListDisplay();
 
-  void clear() => state = null;
+  Future<void> toggle(TitleProperty property) {
+    final shown = toggleProperty(_now.shown, property);
+    state = AsyncData(_now.copyWith(shown: shown));
+    return _save(
+      (saved) =>
+          saved.setStringList(_listShownKey, [for (final p in shown) p.name]),
+    );
+  }
+
+  Future<void> toggleColumnNames() {
+    final on = !_now.columnNames;
+    state = AsyncData(_now.copyWith(columnNames: on));
+    return _save((saved) => saved.setBool(_listColumnNamesKey, on));
+  }
+
+  Future<void> setRowHeight(RowHeight height) {
+    state = AsyncData(_now.copyWith(rowHeight: height));
+    return _save((saved) => saved.setString(_listRowHeightKey, height.name));
+  }
+}
+
+/// The grid's Display: what a card shows and how many cards go across,
+/// saved between runs.
+@Riverpod(keepAlive: true)
+class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
+  @override
+  Future<GridDisplay> build() async {
+    const fallback = GridDisplay();
+    try {
+      final saved = await SharedPreferences.getInstance();
+      final cards = saved.getInt(_gridCardsKey);
+      return GridDisplay(
+        shown: _readProperties(saved, _gridShownKey) ?? fallback.shown,
+        cardsPerRow:
+            cards != null &&
+                cards >= GridDisplay.fewestCards &&
+                cards <= GridDisplay.mostCards
+            ? cards
+            : null,
+      );
+    } on Exception {
+      return fallback;
+    }
+  }
+
+  GridDisplay get _now => state.value ?? const GridDisplay();
+
+  Future<void> toggle(TitleProperty property) {
+    final shown = toggleProperty(_now.shown, property);
+    state = AsyncData(_now.withShown(shown));
+    return _save(
+      (saved) =>
+          saved.setStringList(_gridShownKey, [for (final p in shown) p.name]),
+    );
+  }
+
+  /// Null goes back to as many as fit.
+  Future<void> setCardsPerRow(int? cards) {
+    state = AsyncData(_now.withCardsPerRow(cards));
+    return _save(
+      (saved) => cards == null
+          ? saved.remove(_gridCardsKey)
+          : saved.setInt(_gridCardsKey, cards),
+    );
+  }
 }
 
 const _layoutKey = 'library.layout';

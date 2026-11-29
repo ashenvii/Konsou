@@ -9,7 +9,7 @@ import 'hover_mark.dart';
 const Offset keyLift = Offset(0, -Tokens.buttonDepth / 2);
 
 /// A raised console key: a face over a slab, a soft shadow under it and small
-/// corners. Every button, the view switch and the sort are drawn on one.
+/// corners. Every button and the Library's view key are drawn on one.
 /// [sunk] pushes it down most of the way (pressed, or the selected view).
 /// [lit] is the app's live edge on hover.
 class RaisedKey extends StatelessWidget {
@@ -19,9 +19,13 @@ class RaisedKey extends StatelessWidget {
     this.primary = false,
     this.sunk = false,
     this.lit = false,
+    this.corners = Tokens.keyCorners,
   });
 
   final Widget child;
+
+  /// Square on a side that joins another key, as the split view key does.
+  final BorderRadius corners;
 
   /// The main action: a pop face over a dark garnet slab.
   final bool primary;
@@ -36,7 +40,7 @@ class RaisedKey extends StatelessWidget {
       offset: Offset(0, Tokens.buttonDepth - depth) + keyLift,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: Tokens.keyCorners,
+          borderRadius: corners,
           boxShadow: [
             BoxShadow(
               color: primary ? Tokens.popSlab : Tokens.keySlab,
@@ -51,7 +55,7 @@ class RaisedKey extends StatelessWidget {
           ],
         ),
         child: ClipRRect(
-          borderRadius: Tokens.keyCorners,
+          borderRadius: corners,
           child: HoverMark(
             on: lit,
             child: ColoredBox(

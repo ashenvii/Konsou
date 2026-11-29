@@ -38,4 +38,19 @@ void main() {
       expect(await record.select(record.alert).get(), hasLength(2));
     },
   );
+
+  test('a version 2 record gains the tables for taken-back rows', () async {
+    final folder = Directory.systemTemp.createTempSync('konsou_upgrade');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final file = File('${folder.path}${Platform.pathSeparator}konsou.db');
+    sqlite3.open(file.path)
+      ..execute('CREATE TABLE setting ("key" TEXT PRIMARY KEY, value TEXT)')
+      ..execute('PRAGMA user_version = 2')
+      ..close();
+
+    final record = RecordDatabase(NativeDatabase(file));
+    addTearDown(record.close);
+    expect(await record.select(record.completionRemoval).get(), isEmpty);
+    expect(await record.select(record.alertRemoval).get(), isEmpty);
+  });
 }

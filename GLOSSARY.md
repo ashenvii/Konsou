@@ -36,6 +36,10 @@ _Avoid_: List conflict, sync error
 The same title on the list twice, which sync merges into one entry. Two different titles that share one provider page are not duplicates.
 _Avoid_: Conflict, double
 
+**Removal mark**:
+A row kept after something is removed so sync can tell the other devices: the deletion of an entry, or a finished watch or alert taken back. Marks are part of the record and never undone.
+_Avoid_: Tombstone
+
 **Trickle**:
 Fetching details in the background, one title at a time, after whatever is on screen.
 _Avoid_: Crawl, bulk fetch, prefetch
@@ -81,8 +85,36 @@ An entry whose details have not been fetched yet.
 _Avoid_: Placeholder, skeleton (for the state)
 
 **Library**:
-The screen that lists every entry. Its top row is the title, then the status word as a switcher (All, Watching, Planned, Completed, On hold, Dropped, Not interested, each with its count), a grid or list switch, Find, and a sort (Recent or A to Z).
+The screen that lists every entry. Its top row is the title, then the status word as a switcher (All, Watching, Planned, Completed, On hold, Dropped, Not interested, each with its count), Find, and the split view key: an icon that switches grid and list on a tap, joined to Display.
 _Avoid_: My List, Collection
+
+**Sort**:
+The one order the Library's rows are in, by Recent, Name, Episodes, MAL score or Your score, each one way or flipped. The grid sets it with Ordering, the list with its header bar.
+_Avoid_: Sort menu
+
+**Display**:
+The panel the Library's view key opens, holding how the rows look for the layout showing, remembered per layout. The grid's holds Ordering, Properties and Card size; the list's holds Properties, Show column names and Row height, plus Ordering while the column names are off.
+_Avoid_: View options, settings
+
+**Ordering**:
+The grid's sort as a row of chips in Display. A click starts a sort in its first order; on the chip in use it flips.
+_Avoid_: Sort menu
+
+**Properties**:
+What a row or card shows besides its cover and name (status, episodes, MAL, your score, type, year), turned on and off as chips in Display.
+_Avoid_: Fields, columns (for the choice)
+
+**Chip**:
+A small choice that is on or off, as Ordering's are.
+_Avoid_: Pill, tag (for this), toggle
+
+**Filter bar**:
+The row of dropdowns the Library's Filter key shows under its heading, narrowing the rows by Airing, Type, Genre, Year, Your score and, under More, Season, Studio, Episodes, Watched, MAL score and Other. Not saved between runs.
+_Avoid_: Filter panel, filter builder, query
+
+**Behind on episodes**:
+A Watching or Rewatching title with fewer episodes seen than are out so far.
+_Avoid_: Behind, catching up
 
 **Find**:
 The Library's box that narrows the list to entries with a typed title. It is not a Filter.

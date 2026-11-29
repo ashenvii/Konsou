@@ -535,15 +535,207 @@ abstract class _$LibraryLetterJump
   }
 }
 
-/// The Library's sort from the menu, saved between runs.
+/// A request to open the Display panel, as Shift V makes; the count makes a
+/// repeat fire.
+
+@ProviderFor(LibraryDisplayRequest)
+final libraryDisplayRequestProvider = LibraryDisplayRequestProvider._();
+
+/// A request to open the Display panel, as Shift V makes; the count makes a
+/// repeat fire.
+final class LibraryDisplayRequestProvider
+    extends $NotifierProvider<LibraryDisplayRequest, int> {
+  /// A request to open the Display panel, as Shift V makes; the count makes a
+  /// repeat fire.
+  LibraryDisplayRequestProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'libraryDisplayRequestProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$libraryDisplayRequestHash();
+
+  @$internal
+  @override
+  LibraryDisplayRequest create() => LibraryDisplayRequest();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+}
+
+String _$libraryDisplayRequestHash() =>
+    r'66cdd6ea026a813df4bdeeb4da7f7097f80522cf';
+
+/// A request to open the Display panel, as Shift V makes; the count makes a
+/// repeat fire.
+
+abstract class _$LibraryDisplayRequest extends $Notifier<int> {
+  int build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int, int>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int, int>,
+              int,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// The filters set on the Library. Like Find, they last while the app runs
+/// and are not saved.
+
+@ProviderFor(LibraryFilterChoice)
+final libraryFilterChoiceProvider = LibraryFilterChoiceProvider._();
+
+/// The filters set on the Library. Like Find, they last while the app runs
+/// and are not saved.
+final class LibraryFilterChoiceProvider
+    extends $NotifierProvider<LibraryFilterChoice, LibraryFilter> {
+  /// The filters set on the Library. Like Find, they last while the app runs
+  /// and are not saved.
+  LibraryFilterChoiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'libraryFilterChoiceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$libraryFilterChoiceHash();
+
+  @$internal
+  @override
+  LibraryFilterChoice create() => LibraryFilterChoice();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LibraryFilter value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LibraryFilter>(value),
+    );
+  }
+}
+
+String _$libraryFilterChoiceHash() =>
+    r'e74f8e0a2de1a797d69e2d96e0be8cb91bef8b2d';
+
+/// The filters set on the Library. Like Find, they last while the app runs
+/// and are not saved.
+
+abstract class _$LibraryFilterChoice extends $Notifier<LibraryFilter> {
+  LibraryFilter build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<LibraryFilter, LibraryFilter>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<LibraryFilter, LibraryFilter>,
+              LibraryFilter,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// Whether the filter bar shows under the Library's heading. Filters still
+/// apply while it is hidden; the Filter key counts them.
+
+@ProviderFor(LibraryFilterBarOpen)
+final libraryFilterBarOpenProvider = LibraryFilterBarOpenProvider._();
+
+/// Whether the filter bar shows under the Library's heading. Filters still
+/// apply while it is hidden; the Filter key counts them.
+final class LibraryFilterBarOpenProvider
+    extends $NotifierProvider<LibraryFilterBarOpen, bool> {
+  /// Whether the filter bar shows under the Library's heading. Filters still
+  /// apply while it is hidden; the Filter key counts them.
+  LibraryFilterBarOpenProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'libraryFilterBarOpenProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$libraryFilterBarOpenHash();
+
+  @$internal
+  @override
+  LibraryFilterBarOpen create() => LibraryFilterBarOpen();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$libraryFilterBarOpenHash() =>
+    r'3a0d3bb48b59a07d491765dd9c547526f8cad6a0';
+
+/// Whether the filter bar shows under the Library's heading. Filters still
+/// apply while it is hidden; the Filter key counts them.
+
+abstract class _$LibraryFilterBarOpen extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// The Library's one sort, saved between runs. The grid's Ordering chips and
+/// the list's column captions both change it.
 
 @ProviderFor(LibrarySortChoice)
 final librarySortChoiceProvider = LibrarySortChoiceProvider._();
 
-/// The Library's sort from the menu, saved between runs.
+/// The Library's one sort, saved between runs. The grid's Ordering chips and
+/// the list's column captions both change it.
 final class LibrarySortChoiceProvider
     extends $AsyncNotifierProvider<LibrarySortChoice, LibrarySort> {
-  /// The Library's sort from the menu, saved between runs.
+  /// The Library's one sort, saved between runs. The grid's Ordering chips and
+  /// the list's column captions both change it.
   LibrarySortChoiceProvider._()
     : super(
         from: null,
@@ -563,9 +755,10 @@ final class LibrarySortChoiceProvider
   LibrarySortChoice create() => LibrarySortChoice();
 }
 
-String _$librarySortChoiceHash() => r'dc95aaf7ce05cdf634529799848300a9101db2fb';
+String _$librarySortChoiceHash() => r'ec6750597a13117f19f2092cbe84b3ffba3306df';
 
-/// The Library's sort from the menu, saved between runs.
+/// The Library's one sort, saved between runs. The grid's Ordering chips and
+/// the list's column captions both change it.
 
 abstract class _$LibrarySortChoice extends $AsyncNotifier<LibrarySort> {
   FutureOr<LibrarySort> build();
@@ -651,62 +844,109 @@ abstract class _$LibraryPanelOpen extends $Notifier<int> {
   }
 }
 
-/// The list header bar's sort, over the menu's while set. Not saved: a new
-/// start shows the menu's sort.
+/// The list's Display: its columns, column names and row height, saved
+/// between runs.
 
-@ProviderFor(LibraryColumnSortChoice)
-final libraryColumnSortChoiceProvider = LibraryColumnSortChoiceProvider._();
+@ProviderFor(LibraryListDisplayChoice)
+final libraryListDisplayChoiceProvider = LibraryListDisplayChoiceProvider._();
 
-/// The list header bar's sort, over the menu's while set. Not saved: a new
-/// start shows the menu's sort.
-final class LibraryColumnSortChoiceProvider
-    extends $NotifierProvider<LibraryColumnSortChoice, ColumnSort?> {
-  /// The list header bar's sort, over the menu's while set. Not saved: a new
-  /// start shows the menu's sort.
-  LibraryColumnSortChoiceProvider._()
+/// The list's Display: its columns, column names and row height, saved
+/// between runs.
+final class LibraryListDisplayChoiceProvider
+    extends $AsyncNotifierProvider<LibraryListDisplayChoice, ListDisplay> {
+  /// The list's Display: its columns, column names and row height, saved
+  /// between runs.
+  LibraryListDisplayChoiceProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'libraryColumnSortChoiceProvider',
+        name: r'libraryListDisplayChoiceProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$libraryColumnSortChoiceHash();
+  String debugGetCreateSourceHash() => _$libraryListDisplayChoiceHash();
 
   @$internal
   @override
-  LibraryColumnSortChoice create() => LibraryColumnSortChoice();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(ColumnSort? value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<ColumnSort?>(value),
-    );
-  }
+  LibraryListDisplayChoice create() => LibraryListDisplayChoice();
 }
 
-String _$libraryColumnSortChoiceHash() =>
-    r'efd26241c73a90bd1c7470504a0a3959b02fa840';
+String _$libraryListDisplayChoiceHash() =>
+    r'206863090253472eaf85e765a94059a0c5dd3d52';
 
-/// The list header bar's sort, over the menu's while set. Not saved: a new
-/// start shows the menu's sort.
+/// The list's Display: its columns, column names and row height, saved
+/// between runs.
 
-abstract class _$LibraryColumnSortChoice extends $Notifier<ColumnSort?> {
-  ColumnSort? build();
+abstract class _$LibraryListDisplayChoice extends $AsyncNotifier<ListDisplay> {
+  FutureOr<ListDisplay> build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<ColumnSort?, ColumnSort?>;
+    final ref = this.ref as $Ref<AsyncValue<ListDisplay>, ListDisplay>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<ColumnSort?, ColumnSort?>,
-              ColumnSort?,
+              AnyNotifier<AsyncValue<ListDisplay>, ListDisplay>,
+              AsyncValue<ListDisplay>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// The grid's Display: what a card shows and how many cards go across,
+/// saved between runs.
+
+@ProviderFor(LibraryGridDisplayChoice)
+final libraryGridDisplayChoiceProvider = LibraryGridDisplayChoiceProvider._();
+
+/// The grid's Display: what a card shows and how many cards go across,
+/// saved between runs.
+final class LibraryGridDisplayChoiceProvider
+    extends $AsyncNotifierProvider<LibraryGridDisplayChoice, GridDisplay> {
+  /// The grid's Display: what a card shows and how many cards go across,
+  /// saved between runs.
+  LibraryGridDisplayChoiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'libraryGridDisplayChoiceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$libraryGridDisplayChoiceHash();
+
+  @$internal
+  @override
+  LibraryGridDisplayChoice create() => LibraryGridDisplayChoice();
+}
+
+String _$libraryGridDisplayChoiceHash() =>
+    r'e80ab93ed339fd21e380d2aa66d9bf01b7cc1429';
+
+/// The grid's Display: what a card shows and how many cards go across,
+/// saved between runs.
+
+abstract class _$LibraryGridDisplayChoice extends $AsyncNotifier<GridDisplay> {
+  FutureOr<GridDisplay> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<GridDisplay>, GridDisplay>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<GridDisplay>, GridDisplay>,
+              AsyncValue<GridDisplay>,
               Object?,
               Object?
             >;

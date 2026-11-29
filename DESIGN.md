@@ -158,12 +158,15 @@ Radius is 0 everywhere. No pills, no circles except the mascot's own geometry. I
 ### Buttons
 - **Shape:** a raised key, 36 tall: a Key Face over a 3 deep Key Slab, a soft shadow, corners 5. Pressed or selected, it sinks to a 1 slab.
 - **Primary:** pop face over the Pop Slab (#8A2537), On Pop text in Chakra Petch.
-- **Secondary:** Key Face, Ink text. Icon buttons (view switch, plus and minus, arrows) are the same key; the selected view stays pressed in with a pop icon.
+- **Secondary:** Key Face, Ink text. Icon buttons (plus and minus, arrows) are the same key. The Library's split view key joins two keys with a hairline gap: an icon key showing the current layout, which switches it on a tap, and a Display key.
 - **Hover / Focus:** hover is the live edge (faint pop wash and a 2px pop line underneath) and brighter text; focus is a 2px Ink ring on every pressable.
 
 ### Menus and popovers
 - **Style:** Raised Slate, status names left, counts or shortcut keys right, a divider between groups, an optional footnote. One `AppMenu` serves every dropdown, including the sort and the status switcher.
 - **Quick panel:** 290 wide on Raised Slate with the soft shadow, opened by right click, the three dots or the Menu key, never by hover. The title's details on top, a hairline, the statuses as keys (the current one primary), progress with a +1 key while watching, a hairline, Open details and Hold to remove.
+
+- **Display panel:** 290 wide on Raised Slate, opened by the Display half of the Library's split view key or Shift V, never by hover. Groups under small muted headings; choices are chips 28 tall in a Well Fill with a hairline, corners 5, muted text, pop with On Pop text when on. The grid's Ordering chips carry an arrow on the one in use; the order in words sits right of the heading. Row height is three raised keys, the chosen one primary. Cards per row is a slider: a 4 tall Line track, Pop up to the thumb, a 16 square Ink thumb edged in Pop.
+- **Filter bar:** under the Library's heading, one line of labelled dropdowns 36 tall and 136 wide (narrowing in a narrow window): a Well Fill with a hairline, Muted text reading Any, Pop with On Pop text once set, the same look as a chip. Each opens a 290 panel of check-marked menu rows with counts, or From and To wells over a two-handled slider. More holds the rest; Clear all is a quiet text action.
 
 ### Inputs / Fields
 - **Style:** Panel Slate, 36 tall, Soft Ink icon, an Esc hint. The top search is a sunk well: Well Fill, rounded 5, shaded at the top, a faint lit lip below, centred, with key caps.

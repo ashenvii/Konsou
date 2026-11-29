@@ -7,6 +7,10 @@ import 'package:sqlite3/sqlite3.dart';
 import '../data/databases.dart';
 import 'old_migrations.dart';
 
+/// The start of every entry id an import from the old app makes, followed by
+/// the AniList id, so devices that import the same list share ids.
+const legacyIdPrefix = 'legacy-';
+
 /// What an import brought over, for the first-launch screen to show.
 class ImportReport {
   ImportReport({
@@ -258,7 +262,7 @@ String _milliseconds(String column) =>
 
 /// Old rows that became entries, joined to the entry they became.
 const _imported =
-    "entry JOIN old.anime_list ON entry_id = 'legacy-' || anime_list.anilist_id";
+    "entry JOIN old.anime_list ON entry_id = '$legacyIdPrefix' || anime_list.anilist_id";
 
 const _countsAfterImport =
     '''
@@ -299,7 +303,7 @@ List<String> _importStatements(String? language) => [
                                notes, plan_rank, added_at, started_at,
                                progress_changed_at, score_changed_at,
                                notes_changed_at, link_changed_at)
-  SELECT 'legacy-' || anilist_id, ${_pickName(language, 'anime_list')}, status,
+  SELECT '$legacyIdPrefix' || anilist_id, ${_pickName(language, 'anime_list')}, status,
          episodes_watched, CAST(ROUND(score) AS INTEGER), notes, plan_rank,
          ${_milliseconds('added_at')}, ${_milliseconds('started_at')},
          changed_at, changed_at, changed_at, changed_at
@@ -317,23 +321,23 @@ List<String> _importStatements(String? language) => [
   '''
   INSERT INTO completion (entry_id, watch_number, completed_at, episodes_watched,
                           minutes_per_episode, is_estimated, name)
-  SELECT 'legacy-' || completion_log.anilist_id, rewatch_index,
+  SELECT '$legacyIdPrefix' || completion_log.anilist_id, rewatch_index,
          ${_milliseconds('completed_at')}, episodes_at_completion,
          episode_duration, estimated,
          COALESCE(entry.name, ${_pickName(language, 'completion_log')})
   FROM old.completion_log
-  LEFT JOIN entry ON entry.entry_id = 'legacy-' || completion_log.anilist_id
+  LEFT JOIN entry ON entry.entry_id = '$legacyIdPrefix' || completion_log.anilist_id
   ''',
   '''
   INSERT INTO alert (entry_id, related_provider, related_provider_id, type,
                      seen, dismissed, created_at)
-  SELECT 'legacy-' || source_id, 'anilist', related_id, type, seen, dismissed,
+  SELECT '$legacyIdPrefix' || source_id, 'anilist', related_id, type, seen, dismissed,
          ${_milliseconds('created_at')}
   FROM old.notifications
   ''',
   '''
   INSERT INTO deletion (entry_id, deleted_at)
-  SELECT 'legacy-' || anilist_id, ${_milliseconds('deleted_at')}
+  SELECT '$legacyIdPrefix' || anilist_id, ${_milliseconds('deleted_at')}
   FROM old.list_tombstones
   ''',
   '''

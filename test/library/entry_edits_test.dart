@@ -283,6 +283,20 @@ void main() {
       expect(await readCompletions('a'), isEmpty);
     });
 
+    test('leaves a mark for the watch it took back', () async {
+      await addEntry('a', 'watching', watched: 5, malId: 1, json: _detail());
+      await edits.setStatus('a', EntryStatus.completed);
+      final watch = (await readCompletions('a')).single;
+      await edits.uncheck('a');
+      final record = databases.record;
+      final mark = await record.select(record.completionRemoval).getSingle();
+      expect(
+        (mark.entryId, mark.watchNumber, mark.completedAt),
+        ('a', 0, watch.completedAt),
+      );
+      expect(mark.removedAt, (await readEntry('a')).progressChangedAt);
+    });
+
     test('does nothing to a title that is not completed', () async {
       await addEntry('a', 'watching', watched: 2);
       await edits.uncheck('a');
@@ -490,6 +504,18 @@ void main() {
       await undo.run();
       expect((await readEntry('a')).status, 'completed');
       expect(await readCompletions('a'), hasLength(1));
+      final record = databases.record;
+      expect(await record.select(record.completionRemoval).get(), isEmpty);
+    });
+
+    test('a watch logged after the snapshot leaves a mark', () async {
+      await addEntry('a', 'watching', watched: 5, malId: 1, json: _detail());
+      final undo = await edits.snapshot(['a']);
+      await edits.setStatus('a', EntryStatus.completed);
+      await undo.run();
+      final record = databases.record;
+      expect(await readCompletions('a'), isEmpty);
+      expect(await record.select(record.completionRemoval).get(), hasLength(1));
     });
 
     test(
@@ -660,6 +686,21 @@ void main() {
       );
       expect(alerts.every((alert) => alert.type == 'earlier_unmarked'), isTrue);
       expect(alerts.every((alert) => alert.entryId == 'a'), isTrue);
+    });
+
+    test('undo of Not now leaves a mark for each alert it took', () async {
+      await addEntry('a', 'completed');
+      await edits.saveEarlierUnmarked('a', [earlier(1)]);
+      final undo = await edits.saveEarlierUnmarked('a', [
+        earlier(1),
+        earlier(2),
+      ]);
+      await undo.run();
+      final record = databases.record;
+      final kept = await record.select(record.alert).get();
+      expect(kept.map((alert) => alert.relatedProviderId), [1]);
+      final marks = await record.select(record.alertRemoval).get();
+      expect(marks.map((mark) => mark.relatedProviderId), [2]);
     });
 
     test('the auto-mark setting is off until it is stored as on', () async {

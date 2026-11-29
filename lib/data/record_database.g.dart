@@ -1901,6 +1901,344 @@ class CompletionCompanion extends UpdateCompanion<Completion> {
   }
 }
 
+class CompletionRemovalTable extends Table
+    with TableInfo<CompletionRemovalTable, CompletionRemoval> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  CompletionRemovalTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _entryIdMeta = const VerificationMeta(
+    'entryId',
+  );
+  late final GeneratedColumn<String> entryId = GeneratedColumn<String>(
+    'entry_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _watchNumberMeta = const VerificationMeta(
+    'watchNumber',
+  );
+  late final GeneratedColumn<int> watchNumber = GeneratedColumn<int>(
+    'watch_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  late final GeneratedColumn<int> completedAt = GeneratedColumn<int>(
+    'completed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _removedAtMeta = const VerificationMeta(
+    'removedAt',
+  );
+  late final GeneratedColumn<int> removedAt = GeneratedColumn<int>(
+    'removed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    entryId,
+    watchNumber,
+    completedAt,
+    removedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'completion_removal';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CompletionRemoval> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('entry_id')) {
+      context.handle(
+        _entryIdMeta,
+        entryId.isAcceptableOrUnknown(data['entry_id']!, _entryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entryIdMeta);
+    }
+    if (data.containsKey('watch_number')) {
+      context.handle(
+        _watchNumberMeta,
+        watchNumber.isAcceptableOrUnknown(
+          data['watch_number']!,
+          _watchNumberMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_watchNumberMeta);
+    }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_completedAtMeta);
+    }
+    if (data.containsKey('removed_at')) {
+      context.handle(
+        _removedAtMeta,
+        removedAt.isAcceptableOrUnknown(data['removed_at']!, _removedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_removedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {entryId, watchNumber, completedAt};
+  @override
+  CompletionRemoval map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CompletionRemoval(
+      entryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entry_id'],
+      )!,
+      watchNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}watch_number'],
+      )!,
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}completed_at'],
+      )!,
+      removedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}removed_at'],
+      )!,
+    );
+  }
+
+  @override
+  CompletionRemovalTable createAlias(String alias) {
+    return CompletionRemovalTable(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'PRIMARY KEY(entry_id, watch_number, completed_at)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class CompletionRemoval extends DataClass
+    implements Insertable<CompletionRemoval> {
+  final String entryId;
+  final int watchNumber;
+  final int completedAt;
+  final int removedAt;
+  const CompletionRemoval({
+    required this.entryId,
+    required this.watchNumber,
+    required this.completedAt,
+    required this.removedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['entry_id'] = Variable<String>(entryId);
+    map['watch_number'] = Variable<int>(watchNumber);
+    map['completed_at'] = Variable<int>(completedAt);
+    map['removed_at'] = Variable<int>(removedAt);
+    return map;
+  }
+
+  CompletionRemovalCompanion toCompanion(bool nullToAbsent) {
+    return CompletionRemovalCompanion(
+      entryId: Value(entryId),
+      watchNumber: Value(watchNumber),
+      completedAt: Value(completedAt),
+      removedAt: Value(removedAt),
+    );
+  }
+
+  factory CompletionRemoval.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CompletionRemoval(
+      entryId: serializer.fromJson<String>(json['entry_id']),
+      watchNumber: serializer.fromJson<int>(json['watch_number']),
+      completedAt: serializer.fromJson<int>(json['completed_at']),
+      removedAt: serializer.fromJson<int>(json['removed_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'entry_id': serializer.toJson<String>(entryId),
+      'watch_number': serializer.toJson<int>(watchNumber),
+      'completed_at': serializer.toJson<int>(completedAt),
+      'removed_at': serializer.toJson<int>(removedAt),
+    };
+  }
+
+  CompletionRemoval copyWith({
+    String? entryId,
+    int? watchNumber,
+    int? completedAt,
+    int? removedAt,
+  }) => CompletionRemoval(
+    entryId: entryId ?? this.entryId,
+    watchNumber: watchNumber ?? this.watchNumber,
+    completedAt: completedAt ?? this.completedAt,
+    removedAt: removedAt ?? this.removedAt,
+  );
+  CompletionRemoval copyWithCompanion(CompletionRemovalCompanion data) {
+    return CompletionRemoval(
+      entryId: data.entryId.present ? data.entryId.value : this.entryId,
+      watchNumber: data.watchNumber.present
+          ? data.watchNumber.value
+          : this.watchNumber,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
+      removedAt: data.removedAt.present ? data.removedAt.value : this.removedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CompletionRemoval(')
+          ..write('entryId: $entryId, ')
+          ..write('watchNumber: $watchNumber, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('removedAt: $removedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(entryId, watchNumber, completedAt, removedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CompletionRemoval &&
+          other.entryId == this.entryId &&
+          other.watchNumber == this.watchNumber &&
+          other.completedAt == this.completedAt &&
+          other.removedAt == this.removedAt);
+}
+
+class CompletionRemovalCompanion extends UpdateCompanion<CompletionRemoval> {
+  final Value<String> entryId;
+  final Value<int> watchNumber;
+  final Value<int> completedAt;
+  final Value<int> removedAt;
+  final Value<int> rowid;
+  const CompletionRemovalCompanion({
+    this.entryId = const Value.absent(),
+    this.watchNumber = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.removedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CompletionRemovalCompanion.insert({
+    required String entryId,
+    required int watchNumber,
+    required int completedAt,
+    required int removedAt,
+    this.rowid = const Value.absent(),
+  }) : entryId = Value(entryId),
+       watchNumber = Value(watchNumber),
+       completedAt = Value(completedAt),
+       removedAt = Value(removedAt);
+  static Insertable<CompletionRemoval> custom({
+    Expression<String>? entryId,
+    Expression<int>? watchNumber,
+    Expression<int>? completedAt,
+    Expression<int>? removedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (entryId != null) 'entry_id': entryId,
+      if (watchNumber != null) 'watch_number': watchNumber,
+      if (completedAt != null) 'completed_at': completedAt,
+      if (removedAt != null) 'removed_at': removedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CompletionRemovalCompanion copyWith({
+    Value<String>? entryId,
+    Value<int>? watchNumber,
+    Value<int>? completedAt,
+    Value<int>? removedAt,
+    Value<int>? rowid,
+  }) {
+    return CompletionRemovalCompanion(
+      entryId: entryId ?? this.entryId,
+      watchNumber: watchNumber ?? this.watchNumber,
+      completedAt: completedAt ?? this.completedAt,
+      removedAt: removedAt ?? this.removedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (entryId.present) {
+      map['entry_id'] = Variable<String>(entryId.value);
+    }
+    if (watchNumber.present) {
+      map['watch_number'] = Variable<int>(watchNumber.value);
+    }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<int>(completedAt.value);
+    }
+    if (removedAt.present) {
+      map['removed_at'] = Variable<int>(removedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CompletionRemovalCompanion(')
+          ..write('entryId: $entryId, ')
+          ..write('watchNumber: $watchNumber, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('removedAt: $removedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class AlertTable extends Table with TableInfo<AlertTable, Alert> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -2378,6 +2716,448 @@ class AlertCompanion extends UpdateCompanion<Alert> {
           ..write('seen: $seen, ')
           ..write('dismissed: $dismissed, ')
           ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class AlertRemovalTable extends Table
+    with TableInfo<AlertRemovalTable, AlertRemoval> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  AlertRemovalTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _entryIdMeta = const VerificationMeta(
+    'entryId',
+  );
+  late final GeneratedColumn<String> entryId = GeneratedColumn<String>(
+    'entry_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _relatedProviderMeta = const VerificationMeta(
+    'relatedProvider',
+  );
+  late final GeneratedColumn<String> relatedProvider = GeneratedColumn<String>(
+    'related_provider',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _relatedProviderIdMeta = const VerificationMeta(
+    'relatedProviderId',
+  );
+  late final GeneratedColumn<int> relatedProviderId = GeneratedColumn<int>(
+    'related_provider_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _removedAtMeta = const VerificationMeta(
+    'removedAt',
+  );
+  late final GeneratedColumn<int> removedAt = GeneratedColumn<int>(
+    'removed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    entryId,
+    relatedProvider,
+    relatedProviderId,
+    type,
+    createdAt,
+    removedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'alert_removal';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AlertRemoval> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('entry_id')) {
+      context.handle(
+        _entryIdMeta,
+        entryId.isAcceptableOrUnknown(data['entry_id']!, _entryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entryIdMeta);
+    }
+    if (data.containsKey('related_provider')) {
+      context.handle(
+        _relatedProviderMeta,
+        relatedProvider.isAcceptableOrUnknown(
+          data['related_provider']!,
+          _relatedProviderMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_relatedProviderMeta);
+    }
+    if (data.containsKey('related_provider_id')) {
+      context.handle(
+        _relatedProviderIdMeta,
+        relatedProviderId.isAcceptableOrUnknown(
+          data['related_provider_id']!,
+          _relatedProviderIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_relatedProviderIdMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('removed_at')) {
+      context.handle(
+        _removedAtMeta,
+        removedAt.isAcceptableOrUnknown(data['removed_at']!, _removedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_removedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {
+    entryId,
+    relatedProvider,
+    relatedProviderId,
+    type,
+    createdAt,
+  };
+  @override
+  AlertRemoval map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AlertRemoval(
+      entryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entry_id'],
+      )!,
+      relatedProvider: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}related_provider'],
+      )!,
+      relatedProviderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}related_provider_id'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      removedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}removed_at'],
+      )!,
+    );
+  }
+
+  @override
+  AlertRemovalTable createAlias(String alias) {
+    return AlertRemovalTable(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'PRIMARY KEY(entry_id, related_provider, related_provider_id, type, created_at)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class AlertRemoval extends DataClass implements Insertable<AlertRemoval> {
+  final String entryId;
+  final String relatedProvider;
+  final int relatedProviderId;
+  final String type;
+  final int createdAt;
+  final int removedAt;
+  const AlertRemoval({
+    required this.entryId,
+    required this.relatedProvider,
+    required this.relatedProviderId,
+    required this.type,
+    required this.createdAt,
+    required this.removedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['entry_id'] = Variable<String>(entryId);
+    map['related_provider'] = Variable<String>(relatedProvider);
+    map['related_provider_id'] = Variable<int>(relatedProviderId);
+    map['type'] = Variable<String>(type);
+    map['created_at'] = Variable<int>(createdAt);
+    map['removed_at'] = Variable<int>(removedAt);
+    return map;
+  }
+
+  AlertRemovalCompanion toCompanion(bool nullToAbsent) {
+    return AlertRemovalCompanion(
+      entryId: Value(entryId),
+      relatedProvider: Value(relatedProvider),
+      relatedProviderId: Value(relatedProviderId),
+      type: Value(type),
+      createdAt: Value(createdAt),
+      removedAt: Value(removedAt),
+    );
+  }
+
+  factory AlertRemoval.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AlertRemoval(
+      entryId: serializer.fromJson<String>(json['entry_id']),
+      relatedProvider: serializer.fromJson<String>(json['related_provider']),
+      relatedProviderId: serializer.fromJson<int>(json['related_provider_id']),
+      type: serializer.fromJson<String>(json['type']),
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      removedAt: serializer.fromJson<int>(json['removed_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'entry_id': serializer.toJson<String>(entryId),
+      'related_provider': serializer.toJson<String>(relatedProvider),
+      'related_provider_id': serializer.toJson<int>(relatedProviderId),
+      'type': serializer.toJson<String>(type),
+      'created_at': serializer.toJson<int>(createdAt),
+      'removed_at': serializer.toJson<int>(removedAt),
+    };
+  }
+
+  AlertRemoval copyWith({
+    String? entryId,
+    String? relatedProvider,
+    int? relatedProviderId,
+    String? type,
+    int? createdAt,
+    int? removedAt,
+  }) => AlertRemoval(
+    entryId: entryId ?? this.entryId,
+    relatedProvider: relatedProvider ?? this.relatedProvider,
+    relatedProviderId: relatedProviderId ?? this.relatedProviderId,
+    type: type ?? this.type,
+    createdAt: createdAt ?? this.createdAt,
+    removedAt: removedAt ?? this.removedAt,
+  );
+  AlertRemoval copyWithCompanion(AlertRemovalCompanion data) {
+    return AlertRemoval(
+      entryId: data.entryId.present ? data.entryId.value : this.entryId,
+      relatedProvider: data.relatedProvider.present
+          ? data.relatedProvider.value
+          : this.relatedProvider,
+      relatedProviderId: data.relatedProviderId.present
+          ? data.relatedProviderId.value
+          : this.relatedProviderId,
+      type: data.type.present ? data.type.value : this.type,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      removedAt: data.removedAt.present ? data.removedAt.value : this.removedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AlertRemoval(')
+          ..write('entryId: $entryId, ')
+          ..write('relatedProvider: $relatedProvider, ')
+          ..write('relatedProviderId: $relatedProviderId, ')
+          ..write('type: $type, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('removedAt: $removedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    entryId,
+    relatedProvider,
+    relatedProviderId,
+    type,
+    createdAt,
+    removedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AlertRemoval &&
+          other.entryId == this.entryId &&
+          other.relatedProvider == this.relatedProvider &&
+          other.relatedProviderId == this.relatedProviderId &&
+          other.type == this.type &&
+          other.createdAt == this.createdAt &&
+          other.removedAt == this.removedAt);
+}
+
+class AlertRemovalCompanion extends UpdateCompanion<AlertRemoval> {
+  final Value<String> entryId;
+  final Value<String> relatedProvider;
+  final Value<int> relatedProviderId;
+  final Value<String> type;
+  final Value<int> createdAt;
+  final Value<int> removedAt;
+  final Value<int> rowid;
+  const AlertRemovalCompanion({
+    this.entryId = const Value.absent(),
+    this.relatedProvider = const Value.absent(),
+    this.relatedProviderId = const Value.absent(),
+    this.type = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.removedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AlertRemovalCompanion.insert({
+    required String entryId,
+    required String relatedProvider,
+    required int relatedProviderId,
+    required String type,
+    required int createdAt,
+    required int removedAt,
+    this.rowid = const Value.absent(),
+  }) : entryId = Value(entryId),
+       relatedProvider = Value(relatedProvider),
+       relatedProviderId = Value(relatedProviderId),
+       type = Value(type),
+       createdAt = Value(createdAt),
+       removedAt = Value(removedAt);
+  static Insertable<AlertRemoval> custom({
+    Expression<String>? entryId,
+    Expression<String>? relatedProvider,
+    Expression<int>? relatedProviderId,
+    Expression<String>? type,
+    Expression<int>? createdAt,
+    Expression<int>? removedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (entryId != null) 'entry_id': entryId,
+      if (relatedProvider != null) 'related_provider': relatedProvider,
+      if (relatedProviderId != null) 'related_provider_id': relatedProviderId,
+      if (type != null) 'type': type,
+      if (createdAt != null) 'created_at': createdAt,
+      if (removedAt != null) 'removed_at': removedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AlertRemovalCompanion copyWith({
+    Value<String>? entryId,
+    Value<String>? relatedProvider,
+    Value<int>? relatedProviderId,
+    Value<String>? type,
+    Value<int>? createdAt,
+    Value<int>? removedAt,
+    Value<int>? rowid,
+  }) {
+    return AlertRemovalCompanion(
+      entryId: entryId ?? this.entryId,
+      relatedProvider: relatedProvider ?? this.relatedProvider,
+      relatedProviderId: relatedProviderId ?? this.relatedProviderId,
+      type: type ?? this.type,
+      createdAt: createdAt ?? this.createdAt,
+      removedAt: removedAt ?? this.removedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (entryId.present) {
+      map['entry_id'] = Variable<String>(entryId.value);
+    }
+    if (relatedProvider.present) {
+      map['related_provider'] = Variable<String>(relatedProvider.value);
+    }
+    if (relatedProviderId.present) {
+      map['related_provider_id'] = Variable<int>(relatedProviderId.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (removedAt.present) {
+      map['removed_at'] = Variable<int>(removedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AlertRemovalCompanion(')
+          ..write('entryId: $entryId, ')
+          ..write('relatedProvider: $relatedProvider, ')
+          ..write('relatedProviderId: $relatedProviderId, ')
+          ..write('type: $type, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('removedAt: $removedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3504,7 +4284,11 @@ abstract class _$RecordDatabase extends GeneratedDatabase {
     'idx_completion_date',
     'CREATE INDEX idx_completion_date ON completion (completed_at)',
   );
+  late final CompletionRemovalTable completionRemoval = CompletionRemovalTable(
+    this,
+  );
   late final AlertTable alert = AlertTable(this);
+  late final AlertRemovalTable alertRemoval = AlertRemovalTable(this);
   late final EntryAliasTable entryAlias = EntryAliasTable(this);
   late final DeletionTable deletion = DeletionTable(this);
   late final SettingTable setting = SettingTable(this);
@@ -3522,7 +4306,9 @@ abstract class _$RecordDatabase extends GeneratedDatabase {
     matchDecline,
     completion,
     idxCompletionDate,
+    completionRemoval,
     alert,
+    alertRemoval,
     entryAlias,
     deletion,
     setting,
@@ -4956,6 +5742,210 @@ typedef $CompletionTableProcessedTableManager =
       Completion,
       PrefetchHooks Function()
     >;
+typedef $CompletionRemovalTableCreateCompanionBuilder =
+    CompletionRemovalCompanion Function({
+      required String entryId,
+      required int watchNumber,
+      required int completedAt,
+      required int removedAt,
+      Value<int> rowid,
+    });
+typedef $CompletionRemovalTableUpdateCompanionBuilder =
+    CompletionRemovalCompanion Function({
+      Value<String> entryId,
+      Value<int> watchNumber,
+      Value<int> completedAt,
+      Value<int> removedAt,
+      Value<int> rowid,
+    });
+
+class $CompletionRemovalTableFilterComposer
+    extends Composer<_$RecordDatabase, CompletionRemovalTable> {
+  $CompletionRemovalTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get entryId => $composableBuilder(
+    column: $table.entryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get watchNumber => $composableBuilder(
+    column: $table.watchNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get removedAt => $composableBuilder(
+    column: $table.removedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $CompletionRemovalTableOrderingComposer
+    extends Composer<_$RecordDatabase, CompletionRemovalTable> {
+  $CompletionRemovalTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get entryId => $composableBuilder(
+    column: $table.entryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get watchNumber => $composableBuilder(
+    column: $table.watchNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get removedAt => $composableBuilder(
+    column: $table.removedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $CompletionRemovalTableAnnotationComposer
+    extends Composer<_$RecordDatabase, CompletionRemovalTable> {
+  $CompletionRemovalTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get entryId =>
+      $composableBuilder(column: $table.entryId, builder: (column) => column);
+
+  GeneratedColumn<int> get watchNumber => $composableBuilder(
+    column: $table.watchNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get removedAt =>
+      $composableBuilder(column: $table.removedAt, builder: (column) => column);
+}
+
+class $CompletionRemovalTableTableManager
+    extends
+        RootTableManager<
+          _$RecordDatabase,
+          CompletionRemovalTable,
+          CompletionRemoval,
+          $CompletionRemovalTableFilterComposer,
+          $CompletionRemovalTableOrderingComposer,
+          $CompletionRemovalTableAnnotationComposer,
+          $CompletionRemovalTableCreateCompanionBuilder,
+          $CompletionRemovalTableUpdateCompanionBuilder,
+          (
+            CompletionRemoval,
+            BaseReferences<
+              _$RecordDatabase,
+              CompletionRemovalTable,
+              CompletionRemoval
+            >,
+          ),
+          CompletionRemoval,
+          PrefetchHooks Function()
+        > {
+  $CompletionRemovalTableTableManager(
+    _$RecordDatabase db,
+    CompletionRemovalTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $CompletionRemovalTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $CompletionRemovalTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $CompletionRemovalTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> entryId = const Value.absent(),
+                Value<int> watchNumber = const Value.absent(),
+                Value<int> completedAt = const Value.absent(),
+                Value<int> removedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CompletionRemovalCompanion(
+                entryId: entryId,
+                watchNumber: watchNumber,
+                completedAt: completedAt,
+                removedAt: removedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String entryId,
+                required int watchNumber,
+                required int completedAt,
+                required int removedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CompletionRemovalCompanion.insert(
+                entryId: entryId,
+                watchNumber: watchNumber,
+                completedAt: completedAt,
+                removedAt: removedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<CompletionRemovalTable, CompletionRemoval>(table),
+                  BaseReferences<
+                    _$RecordDatabase,
+                    CompletionRemovalTable,
+                    CompletionRemoval
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $CompletionRemovalTableProcessedTableManager =
+    ProcessedTableManager<
+      _$RecordDatabase,
+      CompletionRemovalTable,
+      CompletionRemoval,
+      $CompletionRemovalTableFilterComposer,
+      $CompletionRemovalTableOrderingComposer,
+      $CompletionRemovalTableAnnotationComposer,
+      $CompletionRemovalTableCreateCompanionBuilder,
+      $CompletionRemovalTableUpdateCompanionBuilder,
+      (
+        CompletionRemoval,
+        BaseReferences<
+          _$RecordDatabase,
+          CompletionRemovalTable,
+          CompletionRemoval
+        >,
+      ),
+      CompletionRemoval,
+      PrefetchHooks Function()
+    >;
 typedef $AlertTableCreateCompanionBuilder = AlertCompanion Function({
   required String entryId,
   required String relatedProvider,
@@ -5196,6 +6186,238 @@ typedef $AlertTableProcessedTableManager =
       $AlertTableUpdateCompanionBuilder,
       (Alert, BaseReferences<_$RecordDatabase, AlertTable, Alert>),
       Alert,
+      PrefetchHooks Function()
+    >;
+typedef $AlertRemovalTableCreateCompanionBuilder =
+    AlertRemovalCompanion Function({
+      required String entryId,
+      required String relatedProvider,
+      required int relatedProviderId,
+      required String type,
+      required int createdAt,
+      required int removedAt,
+      Value<int> rowid,
+    });
+typedef $AlertRemovalTableUpdateCompanionBuilder =
+    AlertRemovalCompanion Function({
+      Value<String> entryId,
+      Value<String> relatedProvider,
+      Value<int> relatedProviderId,
+      Value<String> type,
+      Value<int> createdAt,
+      Value<int> removedAt,
+      Value<int> rowid,
+    });
+
+class $AlertRemovalTableFilterComposer
+    extends Composer<_$RecordDatabase, AlertRemovalTable> {
+  $AlertRemovalTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get entryId => $composableBuilder(
+    column: $table.entryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get relatedProvider => $composableBuilder(
+    column: $table.relatedProvider,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get relatedProviderId => $composableBuilder(
+    column: $table.relatedProviderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get removedAt => $composableBuilder(
+    column: $table.removedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $AlertRemovalTableOrderingComposer
+    extends Composer<_$RecordDatabase, AlertRemovalTable> {
+  $AlertRemovalTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get entryId => $composableBuilder(
+    column: $table.entryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get relatedProvider => $composableBuilder(
+    column: $table.relatedProvider,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get relatedProviderId => $composableBuilder(
+    column: $table.relatedProviderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get removedAt => $composableBuilder(
+    column: $table.removedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $AlertRemovalTableAnnotationComposer
+    extends Composer<_$RecordDatabase, AlertRemovalTable> {
+  $AlertRemovalTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get entryId =>
+      $composableBuilder(column: $table.entryId, builder: (column) => column);
+
+  GeneratedColumn<String> get relatedProvider => $composableBuilder(
+    column: $table.relatedProvider,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get relatedProviderId => $composableBuilder(
+    column: $table.relatedProviderId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get removedAt =>
+      $composableBuilder(column: $table.removedAt, builder: (column) => column);
+}
+
+class $AlertRemovalTableTableManager
+    extends
+        RootTableManager<
+          _$RecordDatabase,
+          AlertRemovalTable,
+          AlertRemoval,
+          $AlertRemovalTableFilterComposer,
+          $AlertRemovalTableOrderingComposer,
+          $AlertRemovalTableAnnotationComposer,
+          $AlertRemovalTableCreateCompanionBuilder,
+          $AlertRemovalTableUpdateCompanionBuilder,
+          (
+            AlertRemoval,
+            BaseReferences<_$RecordDatabase, AlertRemovalTable, AlertRemoval>,
+          ),
+          AlertRemoval,
+          PrefetchHooks Function()
+        > {
+  $AlertRemovalTableTableManager(_$RecordDatabase db, AlertRemovalTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $AlertRemovalTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $AlertRemovalTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $AlertRemovalTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> entryId = const Value.absent(),
+                Value<String> relatedProvider = const Value.absent(),
+                Value<int> relatedProviderId = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> removedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AlertRemovalCompanion(
+                entryId: entryId,
+                relatedProvider: relatedProvider,
+                relatedProviderId: relatedProviderId,
+                type: type,
+                createdAt: createdAt,
+                removedAt: removedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String entryId,
+                required String relatedProvider,
+                required int relatedProviderId,
+                required String type,
+                required int createdAt,
+                required int removedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => AlertRemovalCompanion.insert(
+                entryId: entryId,
+                relatedProvider: relatedProvider,
+                relatedProviderId: relatedProviderId,
+                type: type,
+                createdAt: createdAt,
+                removedAt: removedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<AlertRemovalTable, AlertRemoval>(table),
+                  BaseReferences<
+                    _$RecordDatabase,
+                    AlertRemovalTable,
+                    AlertRemoval
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $AlertRemovalTableProcessedTableManager =
+    ProcessedTableManager<
+      _$RecordDatabase,
+      AlertRemovalTable,
+      AlertRemoval,
+      $AlertRemovalTableFilterComposer,
+      $AlertRemovalTableOrderingComposer,
+      $AlertRemovalTableAnnotationComposer,
+      $AlertRemovalTableCreateCompanionBuilder,
+      $AlertRemovalTableUpdateCompanionBuilder,
+      (
+        AlertRemoval,
+        BaseReferences<_$RecordDatabase, AlertRemovalTable, AlertRemoval>,
+      ),
+      AlertRemoval,
       PrefetchHooks Function()
     >;
 typedef $EntryAliasTableCreateCompanionBuilder = EntryAliasCompanion Function({
@@ -5873,7 +7095,11 @@ class $RecordDatabaseManager {
       $MatchDeclineTableTableManager(_db, _db.matchDecline);
   $CompletionTableTableManager get completion =>
       $CompletionTableTableManager(_db, _db.completion);
+  $CompletionRemovalTableTableManager get completionRemoval =>
+      $CompletionRemovalTableTableManager(_db, _db.completionRemoval);
   $AlertTableTableManager get alert => $AlertTableTableManager(_db, _db.alert);
+  $AlertRemovalTableTableManager get alertRemoval =>
+      $AlertRemovalTableTableManager(_db, _db.alertRemoval);
   $EntryAliasTableTableManager get entryAlias =>
       $EntryAliasTableTableManager(_db, _db.entryAlias);
   $DeletionTableTableManager get deletion =>

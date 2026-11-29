@@ -11,6 +11,7 @@ import 'package:konsou/app/services.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/record_database.dart';
 import 'package:konsou/library/entry_status.dart';
+import 'package:konsou/library/library_display.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -103,22 +104,83 @@ void main() {
   });
 
   test('the sort is Recent until picked, then remembered', () async {
-    expect(
-      await container.read(librarySortChoiceProvider.future),
-      LibrarySort.recent,
-    );
-    await container
-        .read(librarySortChoiceProvider.notifier)
-        .select(LibrarySort.title);
-    expect(container.read(librarySortChoiceProvider).value, LibrarySort.title);
+    expect(await container.read(librarySortChoiceProvider.future), recentFirst);
+    final sorts = container.read(librarySortChoiceProvider.notifier);
+    await sorts.pickOrdering(SortBy.malScore);
+    await sorts.pickOrdering(SortBy.malScore);
+    const lowestFirst = (by: SortBy.malScore, descending: false);
+    expect(container.read(librarySortChoiceProvider).value, lowestFirst);
     final fresh = ProviderContainer(
       overrides: [servicesProvider.overrideWithValue(services)],
     );
     addTearDown(fresh.dispose);
-    expect(
-      await fresh.read(librarySortChoiceProvider.future),
-      LibrarySort.title,
+    expect(await fresh.read(librarySortChoiceProvider.future), lowestFirst);
+  });
+
+  test(
+    'a caption changes the same sort, and off goes back to Recent',
+    () async {
+      final sorts = container.read(librarySortChoiceProvider.notifier);
+      await container.read(librarySortChoiceProvider.future);
+      await sorts.pickCaption(SortBy.name);
+      await sorts.pickCaption(SortBy.name);
+      expect(container.read(librarySortChoiceProvider).value, (
+        by: SortBy.name,
+        descending: true,
+      ));
+      await sorts.pickCaption(SortBy.name);
+      expect(container.read(librarySortChoiceProvider).value, recentFirst);
+    },
+  );
+
+  test('A to Z saved by the old sort menu reads as Name, A to Z', () async {
+    SharedPreferences.setMockInitialValues({'library.sort': 'title'});
+    final fresh = ProviderContainer(
+      overrides: [servicesProvider.overrideWithValue(services)],
     );
+    addTearDown(fresh.dispose);
+    expect(await fresh.read(librarySortChoiceProvider.future), (
+      by: SortBy.name,
+      descending: false,
+    ));
+  });
+
+  test('the list Display starts as today and remembers each change', () async {
+    final list = container.read(libraryListDisplayChoiceProvider.notifier);
+    await container.read(libraryListDisplayChoiceProvider.future);
+    await list.toggle(TitleProperty.type);
+    await list.toggleColumnNames();
+    await list.setRowHeight(RowHeight.tall);
+    final fresh = ProviderContainer(
+      overrides: [servicesProvider.overrideWithValue(services)],
+    );
+    addTearDown(fresh.dispose);
+    final saved = await fresh.read(libraryListDisplayChoiceProvider.future);
+    expect(saved.shows(TitleProperty.type), isTrue);
+    expect(saved.shows(TitleProperty.status), isTrue);
+    expect(saved.columnNames, isFalse);
+    expect(saved.rowHeight, RowHeight.tall);
+  });
+
+  test('the grid Display remembers its properties and cards per row', () async {
+    final grid = container.read(libraryGridDisplayChoiceProvider.notifier);
+    await container.read(libraryGridDisplayChoiceProvider.future);
+    await grid.toggle(TitleProperty.malScore);
+    await grid.setCardsPerRow(6);
+    ProviderContainer reopen() {
+      final fresh = ProviderContainer(
+        overrides: [servicesProvider.overrideWithValue(services)],
+      );
+      addTearDown(fresh.dispose);
+      return fresh;
+    }
+
+    var saved = await reopen().read(libraryGridDisplayChoiceProvider.future);
+    expect(saved.shows(TitleProperty.malScore), isTrue);
+    expect(saved.cardsPerRow, 6);
+    await grid.setCardsPerRow(null);
+    saved = await reopen().read(libraryGridDisplayChoiceProvider.future);
+    expect(saved.cardsPerRow, equals(null));
   });
 
   test('the layout is grid until picked, then remembered', () async {

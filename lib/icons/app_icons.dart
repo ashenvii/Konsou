@@ -104,6 +104,16 @@ abstract final class AppIcons {
     lines: [((6, 3), (14, 3)), ((6, 8), (14, 8)), ((6, 13), (14, 13))],
   );
 
+  // two sliders on their tracks: the filter key
+  static const sliders = IconDef(
+    lines: [
+      ((2, 5), (14, 5)),
+      ((2, 11), (14, 11)),
+      ((10, 3), (10, 7)),
+      ((5, 9), (5, 13)),
+    ],
+  );
+
   static const chevronDown = IconDef(
     lines: [((3, 6), (8, 11)), ((8, 11), (13, 6))],
   );
@@ -392,6 +402,7 @@ abstract final class AppIcons {
     'settings': settings,
     'grid': grid,
     'list': list,
+    'sliders': sliders,
     'chevronDown': chevronDown,
     'check': check,
     'menu': menu,

@@ -12,6 +12,7 @@ import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/shortcuts.dart';
 import 'package:konsou/components/app_checkbox.dart';
 import 'package:konsou/components/app_menu.dart';
+import 'package:konsou/components/app_scroll_behavior.dart';
 import 'package:konsou/components/find_field.dart';
 import 'package:konsou/components/heading_switcher.dart';
 import 'package:konsou/components/cover_image.dart';
@@ -23,11 +24,17 @@ import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/entry_edits.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
+import 'package:konsou/library/library_view.dart';
 import 'package:konsou/screens/library/library_grid_card.dart';
 import 'package:konsou/screens/library/library_list_row.dart';
 import 'package:konsou/screens/library/library_screen.dart';
 import 'package:konsou/screens/library/library_status_switcher.dart';
 import 'package:konsou/screens/library/library_top.dart';
+import 'package:konsou/screens/library/grid_display_panel.dart';
+import 'package:konsou/screens/library/list_display_panel.dart';
+import 'package:konsou/screens/library/library_filter_bar.dart';
+import 'package:konsou/components/step_slider.dart';
+import 'package:konsou/screens/library/library_view_key.dart';
 import 'package:konsou/screens/library/list_columns.dart';
 import 'package:konsou/screens/library/quick_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -40,6 +47,8 @@ LibraryRow row(
   int? score,
   int seasons = 1,
   bool scorePending = false,
+  String type = 'tv',
+  String startDate = '2023-01-01',
 }) => LibraryRow(
   current: LibraryEntry(
     entryId: id,
@@ -52,8 +61,8 @@ LibraryRow row(
     malId: 1,
     hasDetails: true,
     episodes: 12,
-    mediaType: 'tv',
-    startDate: '2023-01-01',
+    mediaType: type,
+    startDate: startDate,
     scorePending: scorePending,
   ),
   entryIds: [for (var i = 0; i < seasons; i++) seasons == 1 ? id : '$id-$i'],
@@ -123,6 +132,7 @@ void main() {
     bool keys = false,
     double textScale = 1,
     List<Override> overrides = const [],
+    bool appScrolling = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -165,10 +175,19 @@ void main() {
               child: Overlay(
                 initialEntries: [
                   OverlayEntry(
-                    builder: (context) => LibraryScreen(
-                      onDiscover: () => discovered++,
-                      onOpen: (_) {},
-                    ),
+                    builder: (context) {
+                      final screen = LibraryScreen(
+                        onDiscover: () => discovered++,
+                        onOpen: (_) {},
+                      );
+                      // the app's own scrollbar, as main.dart sets it
+                      return appScrolling
+                          ? ScrollConfiguration(
+                              behavior: const AppScrollBehavior(),
+                              child: screen,
+                            )
+                          : screen;
+                    },
                   ),
                 ],
               ),
@@ -211,10 +230,36 @@ void main() {
       )
       .last;
 
+  // the view menu has its own test; the rest start in list view directly
   Future<void> showList(WidgetTester tester) async {
-    await tester.tap(find.bySemanticsLabel('List view'));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(LibraryScreen)),
+    );
+    await container
+        .read(libraryLayoutChoiceProvider.notifier)
+        .select(LibraryLayout.list);
     await tester.pump();
     await tester.pump();
+  }
+
+  Future<void> openDisplay(WidgetTester tester) async {
+    await tester.tap(find.text('Display'));
+    await tester.pump();
+    await tester.pump();
+  }
+
+  // Name from the grid's Display, which then closes so the page takes clicks
+  Future<void> pickName(WidgetTester tester, {int clicks = 1}) async {
+    await openDisplay(tester);
+    for (var i = 0; i < clicks; i++) {
+      await tester.tap(find.text('Name'));
+      await tester.pump();
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    expect(find.byType(GridDisplayPanel), findsNothing);
   }
 
   Future<void> choose(WidgetTester tester, String name) async {
@@ -223,6 +268,242 @@ void main() {
     await tester.tap(find.descendant(of: menu, matching: find.text(name)));
     await tester.pump();
   }
+
+  testWidgets('the view key switches grid and list on a tap', (tester) async {
+    await pumpScreen(tester, sample);
+    expect(find.byType(LibraryGridCard), findsWidgets);
+    await tester.tap(find.bySemanticsLabel('Grid view, tap to switch'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(LibraryListHeader), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('List view, tap to switch'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(LibraryGridCard), findsWidgets);
+  });
+
+  testWidgets('Shift V opens Display in the grid', (tester) async {
+    await pumpScreen(tester, sample, keys: true);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(GridDisplayPanel), findsOneWidget);
+    // Escape closes it
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    expect(find.byType(GridDisplayPanel), findsNothing);
+  });
+
+  testWidgets('a tap on the view key with Display open switches the layout', (
+    tester,
+  ) async {
+    await pumpScreen(tester, sample);
+    await openDisplay(tester);
+    expect(find.byType(GridDisplayPanel), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Grid view, tap to switch').last);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(LibraryListHeader), findsOneWidget);
+    // Display stays open and follows the layout
+    expect(find.byType(GridDisplayPanel), findsNothing);
+    expect(find.byType(ListDisplayPanel), findsOneWidget);
+  });
+
+  group('list Display', () {
+    Future<void> openListDisplay(WidgetTester tester) async {
+      await pumpScreen(tester, sample);
+      await showList(tester);
+      await openDisplay(tester);
+      expect(find.byType(ListDisplayPanel), findsOneWidget);
+    }
+
+    Finder inHeader(String text) => find.descendant(
+      of: find.byType(LibraryListHeader),
+      matching: find.text(text),
+    );
+
+    Finder chip(String text) => find.descendant(
+      of: find.byType(ListDisplayPanel),
+      matching: find.text(text),
+    );
+
+    testWidgets('a Properties chip adds or drops its column', (tester) async {
+      await openListDisplay(tester);
+      expect(inHeader('Type'), findsNothing);
+      await tester.tap(chip('Type'));
+      await tester.pump();
+      expect(inHeader('Type'), findsOneWidget);
+      expect(inHeader('MAL'), findsOneWidget);
+      await tester.tap(chip('MAL'));
+      await tester.pump();
+      expect(inHeader('MAL'), findsNothing);
+    });
+
+    testWidgets('with column names off the bar goes and Ordering joins', (
+      tester,
+    ) async {
+      await openListDisplay(tester);
+      expect(chip('Ordering'), findsNothing);
+      await tester.tap(chip('Show column names'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(LibraryListHeader), findsNothing);
+      expect(chip('Ordering'), findsOneWidget);
+      await tester.tap(chip('Name'));
+      await tester.pump();
+      expect(chip('A to Z'), findsOneWidget);
+    });
+
+    testWidgets('Row height sets every row and its cover', (tester) async {
+      await openListDisplay(tester);
+      await tester.tap(chip('Tall'));
+      await tester.pump();
+      final row = find.byType(LibraryListRow).first;
+      expect(tester.getSize(row).height, Tokens.listRowTall);
+      await tester.tap(chip('Short'));
+      await tester.pump();
+      expect(
+        tester.getSize(find.byType(LibraryListRow).first).height,
+        Tokens.listRowShort,
+      );
+    });
+  });
+
+  group('filters', () {
+    final mixed = [
+      row('a', 'watching', name: 'Alpha', startDate: '2010-04-01'),
+      row('b', 'completed', name: 'Bravo', type: 'movie'),
+      row('c', 'watching', name: 'Charlie', startDate: '2020-01-01'),
+    ];
+
+    Finder dropdown(String label) => find.bySemanticsLabel(RegExp('^$label, '));
+
+    Future<void> openBar(WidgetTester tester) async {
+      await tester.tap(find.text('Filter'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(LibraryFilterBar), findsOneWidget);
+    }
+
+    Future<void> closePanel(WidgetTester tester) async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+    }
+
+    testWidgets('the Filter key and Shift F show and hide the bar', (
+      tester,
+    ) async {
+      await pumpScreen(tester, mixed, keys: true);
+      expect(find.byType(LibraryFilterBar), findsNothing);
+      await openBar(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      expect(find.byType(LibraryFilterBar), findsNothing);
+    });
+
+    testWidgets('a picked type narrows the rows and the counts, and Clear all '
+        'brings them back', (tester) async {
+      await pumpScreen(tester, mixed);
+      await openBar(tester);
+      await tester.tap(dropdown('Type'));
+      await tester.pump();
+      await tester.tap(find.text('Movie'));
+      await tester.pump();
+      await closePanel(tester);
+      expect(order(tester), ['Bravo']);
+      expect(tester.widget<HeadingSwitcher>(heading).count, '1');
+      expect(find.text('Clear all'), findsOneWidget);
+      // the key counts the filters even with the bar hidden
+      await tester.tap(find.text('Filter'));
+      await tester.pump();
+      expect(find.bySemanticsLabel(RegExp('^Filter, 1 on')), findsOneWidget);
+      await tester.tap(find.text('Filter'));
+      await tester.pump();
+      await tester.tap(find.text('Clear all'));
+      await tester.pump();
+      expect(order(tester), hasLength(3));
+    });
+
+    testWidgets('a From year keeps the titles from then on', (tester) async {
+      await pumpScreen(tester, mixed);
+      await openBar(tester);
+      await tester.tap(dropdown('Year'));
+      await tester.pump();
+      await tester.enterText(find.byType(EditableText).first, '2015');
+      await tester.pump();
+      await closePanel(tester);
+      expect(order(tester), unorderedEquals(['Bravo', 'Charlie']));
+      expect(
+        find.bySemanticsLabel(RegExp('^Year, 2015 or more')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('nothing left says so and offers to clear', (tester) async {
+      await pumpScreen(tester, mixed);
+      await openBar(tester);
+      await tester.tap(dropdown('Airing'));
+      await tester.pump();
+      await tester.tap(find.text('Not yet aired'));
+      await tester.pump();
+      await closePanel(tester);
+      expect(find.text('Nothing here matches.'), findsOneWidget);
+      await tester.tap(find.text('Clear filters'));
+      await tester.pump();
+      await tester.pump();
+      expect(order(tester), hasLength(3));
+    });
+  });
+
+  group('grid Display', () {
+    testWidgets('MAL on a card puts its score under the name', (tester) async {
+      await pumpScreen(tester, sample);
+      final before = tester.getSize(find.byType(LibraryGridCard).first);
+      await openDisplay(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(GridDisplayPanel),
+          matching: find.text('MAL'),
+        ),
+      );
+      await tester.pump();
+      final after = tester.getSize(find.byType(LibraryGridCard).first);
+      expect(after.height, greaterThan(before.height));
+      expect(find.bySemanticsLabel(RegExp('^MAL score')), findsWidgets);
+    });
+
+    testWidgets('Cards per row holds a set number, Auto fits as many as fit', (
+      tester,
+    ) async {
+      await pumpScreen(tester, sample);
+      double cardWidth() =>
+          tester.getSize(find.byType(LibraryGridCard).first).width;
+      final auto = cardWidth();
+      await openDisplay(tester);
+      final slider = find.byType(StepSlider);
+      // the far left is Auto, the far right is 8; the next stop is 3
+      final box = tester.getRect(slider);
+      final step = (box.width - Tokens.space4) / 6;
+      await tester.tapAt(
+        Offset(box.left + Tokens.space4 / 2 + step, box.center.dy),
+      );
+      await tester.pump();
+      expect(tester.widget<StepSlider>(slider).index, 1);
+      expect(cardWidth(), greaterThan(auto));
+      await tester.tapAt(Offset(box.left + 1, box.center.dy));
+      await tester.pump();
+      expect(cardWidth(), auto);
+    });
+  });
 
   testWidgets('the heading shows the status and its count', (tester) async {
     await pumpScreen(tester, sample);
@@ -372,20 +653,154 @@ void main() {
       final short = find.byWidgetPredicate(
         (widget) => widget is LibraryStatusSwitcher && widget.compact,
       );
-      final top = find.byType(LibraryTop);
+      final bar = find.byType(LibraryListHeader);
+      double trackTop() =>
+          MediaQuery.paddingOf(tester.element(find.byType(Scrollable).first))
+              .top;
       expect(short, findsNothing);
-      final rest = tester.getSize(top).height;
+      expect(tester.getTopLeft(bar).dy, LibraryTop.headingHeight);
+      expect(trackTop(), LibraryTop.pinnedHeight(list: true));
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
       await tester.pump();
       expect(short, findsOneWidget);
-      expect(tester.getSize(top).height, LibraryTop.pinnedHeight(list: true));
-      expect(tester.getSize(top).height, lessThan(rest));
+      // the whole top slid up; the bar kept its height
+      expect(tester.getTopLeft(bar).dy, 0);
+      expect(tester.getSize(bar).height, Tokens.controlHeight);
+      expect(trackTop(), LibraryTop.pinnedHeight(list: true));
       await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
       await tester.pump();
       expect(short, findsNothing);
-      expect(tester.getSize(top).height, rest);
+      expect(tester.getTopLeft(bar).dy, LibraryTop.headingHeight);
+      expect(trackTop(), LibraryTop.pinnedHeight(list: true));
     },
   );
+
+  testWidgets('halfway through the fold nothing in the top is smaller', (
+    tester,
+  ) async {
+    final many = [
+      for (var i = 0; i < 60; i++) row('r$i', 'watching', name: 'Title $i'),
+    ];
+    await pumpScreen(tester, many);
+    await showList(tester);
+    final parts = [
+      find.byType(HeadingSwitcher),
+      find.byType(LibraryViewKey),
+      find.byType(LibraryListHeader),
+    ];
+    final sizes = [for (final part in parts) tester.getSize(part.first)];
+    final barTop = tester.getTopLeft(find.byType(LibraryListHeader)).dy;
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    position.jumpTo(LibraryTop.headingHeight / 2);
+    await tester.pump();
+    for (final (i, part) in parts.indexed) {
+      expect(tester.getSize(part.first), sizes[i]);
+    }
+    // the top moves with the rows
+    expect(
+      tester.getTopLeft(find.byType(LibraryListHeader)).dy,
+      barTop - LibraryTop.headingHeight / 2,
+    );
+    // no row is under it yet, so its fill is only half in
+    final fill = tester.widget<Opacity>(
+      find
+          .descendant(
+            of: find.byType(LibraryTop),
+            matching: find.byType(Opacity),
+          )
+          .first,
+    );
+    expect(fill.opacity, 0.5);
+  });
+
+  testWidgets('scrolling rebuilds none of the parts in the top', (
+    tester,
+  ) async {
+    final many = [
+      for (var i = 0; i < 60; i++) row('r$i', 'watching', name: 'Title $i'),
+    ];
+    await pumpScreen(tester, many);
+    await showList(tester);
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    final rebuilt = <Type>[];
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (element.widget is LibraryTop ||
+          element.findAncestorWidgetOfExactType<LibraryTop>() != null) {
+        rebuilt.add(element.widget.runtimeType);
+      }
+    };
+    Future<List<Type>> scrollThrough(List<double> stops) async {
+      rebuilt.clear();
+      for (final stop in stops) {
+        position.jumpTo(stop);
+        await tester.pump();
+      }
+      return [...rebuilt];
+    }
+
+    final folding = await scrollThrough([1, 20, 40, 59, 60, 30, 0]);
+    await scrollThrough([120]);
+    final pastIt = await scrollThrough([400, 800, 200]);
+    debugOnRebuildDirtyWidget = null;
+    for (final part in [
+      LibraryTop,
+      LibraryListHeader,
+      LibraryStatusSwitcher,
+      HeadingSwitcher,
+    ]) {
+      expect(folding, isNot(contains(part)));
+    }
+    expect(pastIt, isEmpty);
+  });
+
+  for (final layout in ['grid', 'list']) {
+    testWidgets(
+      'in $layout view the scrollbar starts under the top, so its thumb can '
+      'be dragged from the top of the page',
+      (tester) async {
+        final many = [
+          for (var i = 0; i < 300; i++)
+            row('r$i', 'watching', name: 'Title $i'),
+        ];
+        await pumpScreen(tester, many, appScrolling: true);
+        if (layout == 'list') await showList(tester);
+        final position = tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position;
+        // in list view this is beside the open heading
+        final top = LibraryTop.pinnedHeight(list: layout == 'list');
+        // the scrollbar fades in once it has the list's length
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        final drag = await tester.startGesture(
+          Offset(1100 - Tokens.scrollbarWidth / 2, top + 4),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pump();
+        // one pixel keeps the list inside its fold, then on past it
+        await drag.moveBy(const Offset(0, 1));
+        await tester.pump();
+        final perPixel = position.pixels;
+        await drag.moveBy(const Offset(0, 40));
+        await tester.pump();
+        final after = (position.pixels - perPixel) / 40;
+        await drag.up();
+        await tester.pump();
+        // the thumb follows the pointer at one rate, so it never jumps off
+        // it as the top folds; a click on the track would page once
+        expect(perPixel, greaterThan(0));
+        if (layout == 'list') {
+          expect(perPixel, lessThan(LibraryTop.headingHeight));
+        }
+        expect(after, closeTo(perPixel, perPixel * 0.02));
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.windows),
+    );
+  }
 
   testWidgets('Find unfolds the top, so its field is never hidden', (
     tester,
@@ -398,13 +813,16 @@ void main() {
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
     await tester.pump();
     final top = find.byType(LibraryTop);
-    expect(tester.widget<LibraryTop>(top).fold, 1);
+    final bar = find.byType(LibraryListHeader);
+    expect(tester.widget<LibraryTop>(top).fold.value, 1);
+    expect(tester.getTopLeft(bar).dy, 0);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pump();
-    expect(tester.widget<LibraryTop>(top).fold, 0);
-    expect(tester.widget<LibraryTop>(top).covering, isTrue);
+    expect(tester.widget<LibraryTop>(top).folds, isFalse);
+    expect(tester.widget<LibraryTop>(top).covering.value, isTrue);
+    expect(tester.getTopLeft(bar).dy, LibraryTop.headingHeight);
   });
 
   testWidgets('the grid heading never folds', (tester) async {
@@ -416,8 +834,8 @@ void main() {
     final rest = tester.getSize(top).height;
     await tester.drag(find.byType(GridView), const Offset(0, -600));
     await tester.pump();
-    expect(tester.widget<LibraryTop>(top).fold, 0);
-    expect(tester.widget<LibraryTop>(top).covering, isTrue);
+    expect(tester.widget<LibraryTop>(top).folds, isFalse);
+    expect(tester.widget<LibraryTop>(top).covering.value, isTrue);
     expect(tester.getSize(top).height, rest);
   });
 
@@ -475,15 +893,13 @@ void main() {
   });
 
   testWidgets('the list view names its columns on one bar; a caption sorts '
-      'up, down, then back to the menu', (tester) async {
+      'first order, flipped, then back to Recent', (tester) async {
     await pumpScreen(tester, [
       row('a', 'watching', name: 'Alpha', addedAt: 1, score: 5),
       row('b', 'watching', name: 'Bravo', addedAt: 3, score: 9),
       row('c', 'watching', name: 'Charlie', addedAt: 2),
     ]);
-    await tester.tap(find.bySemanticsLabel('List view'));
-    await tester.pump();
-    await tester.pump();
+    await showList(tester);
     expect(find.byType(LibraryListHeader), findsOneWidget);
     List<String> names() => [
       for (final r in tester.widgetList<LibraryListRow>(
@@ -500,36 +916,41 @@ void main() {
     }
 
     await click('Your score');
-    expect(names(), ['Alpha', 'Bravo', 'Charlie']);
-    await click('Your score');
-    // not scored goes last either way
+    // highest first, and not scored goes last either way
     expect(names(), ['Bravo', 'Alpha', 'Charlie']);
+    await click('Your score');
+    expect(names(), ['Alpha', 'Bravo', 'Charlie']);
     await click('Your score');
     expect(names(), ['Bravo', 'Charlie', 'Alpha']);
   });
 
-  testWidgets('the sort offers Recent and A to Z only', (tester) async {
-    // tall, so every group of the A to Z view is built
+  testWidgets('the grid Display orders by its chips; the chip in use flips', (
+    tester,
+  ) async {
+    // tall, so every group of the Name view is built
     await pumpScreen(tester, sample, size: const Size(1100, 3000));
     // Recent: the newest change first
     expect(order(tester).first, 'Delta');
-    await tester.tap(find.text('Recent'));
+    await openDisplay(tester);
+    expect(find.text('Newest first'), findsOneWidget);
+    for (final chip in ['Recent', 'Name', 'MAL score']) {
+      expect(find.text(chip), findsOneWidget);
+    }
+    await tester.tap(find.text('Name'));
     await tester.pump();
-    expect(find.text('Score'), findsNothing);
-    expect(find.text('Added'), findsNothing);
-    await tester.tap(find.text('A to Z'));
-    await tester.pump();
+    expect(find.text('A to Z'), findsOneWidget);
     expect(order(tester), ['Alpha', 'Bravo', 'Charlie', 'Delta']);
+    await tester.tap(find.text('Name'));
+    await tester.pump();
+    expect(find.text('Z to A'), findsOneWidget);
+    expect(order(tester), ['Delta', 'Charlie', 'Bravo', 'Alpha']);
   });
 
   testWidgets('A to Z has a heading and a strip letter for each initial', (
     tester,
   ) async {
     await pumpScreen(tester, sample, size: const Size(1100, 700));
-    await tester.tap(find.text('Recent'));
-    await tester.pump();
-    await tester.tap(find.text('A to Z'));
-    await tester.pump();
+    await pickName(tester);
     // heading and strip both carry the letter
     expect(find.text('A'), findsNWidgets(2));
     expect(find.text('Z'), findsOneWidget); // strip only: muted, no titles
@@ -550,10 +971,7 @@ void main() {
     tester,
   ) async {
     await pumpScreen(tester, sample, size: const Size(1100, 700));
-    await tester.tap(find.text('Recent'));
-    await tester.pump();
-    await tester.tap(find.text('A to Z'));
-    await tester.pump();
+    await pickName(tester);
     final drag = await tester.startGesture(
       tester.getCenter(find.text('A').last),
     );
@@ -574,9 +992,7 @@ void main() {
   testWidgets('the list switch shows rows and is remembered', (tester) async {
     await pumpScreen(tester, sample);
     expect(find.byType(LibraryListRow), findsNothing);
-    await tester.tap(find.bySemanticsLabel('List view'));
-    await tester.pump();
-    await tester.pump();
+    await showList(tester);
     expect(find.byType(LibraryListRow), findsNWidgets(4));
     final saved = (await SharedPreferences.getInstance()).getString(
       'library.layout',
@@ -704,9 +1120,7 @@ void main() {
       row('a', 'watching', name: 'Alpha'),
       row('b', 'completed', name: 'Bravo'),
     ]);
-    await tester.tap(find.bySemanticsLabel('List view'));
-    await tester.pump();
-    await tester.pump();
+    await showList(tester);
     final boxes = find.byType(AppCheckbox);
     expect(boxes, findsNWidgets(2));
     // both were changed at 0, so the order falls back to the title
@@ -721,9 +1135,7 @@ void main() {
     tester,
   ) async {
     await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
-    await tester.tap(find.bySemanticsLabel('List view'));
-    await tester.pump();
-    await tester.pump();
+    await showList(tester);
     // the three dots show only on hover
     expect(find.bySemanticsLabel('More'), findsNothing);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -736,7 +1148,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Open details'), findsOneWidget);
     final panel = tester.getRect(find.byType(QuickPanel));
-    expect(panel.left, rowRect.left + ListColumns.lead);
+    expect(panel.left, rowRect.left + const ListColumns().lead);
     expect(panel.top, rowRect.bottom + Tokens.space1);
     await tester.tap(statusKey('Completed'));
     await tester.pump();

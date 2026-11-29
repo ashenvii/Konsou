@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/letters.dart';
+import 'package:konsou/library/library_view.dart';
 import 'package:konsou/library/library_row.dart';
 
 LibraryRow row(String name) => LibraryRow(
@@ -41,5 +42,19 @@ void main() {
     ]);
     expect([for (final g in groups) g.letter], ['#', 'A', 'B']);
     expect(groups.last.rows.length, 2);
+  });
+
+  test('Z to A runs the headings Z first, # last', () {
+    const zToA = (by: SortBy.name, descending: true);
+    final groups = groupByLetter([
+      row('1'),
+      row('Ao'),
+      row('Bleach'),
+    ], order: readLetterOrder(zToA));
+    expect([for (final g in groups) g.letter], ['B', 'A', '#']);
+    expect(
+      readLetterOrder((by: SortBy.name, descending: false)),
+      letterHeadings,
+    );
   });
 }

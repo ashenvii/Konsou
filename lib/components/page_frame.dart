@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
@@ -19,10 +17,6 @@ abstract final class PageFrame {
     edge,
     Tokens.space4,
   );
-
-  /// The rail's width where there is one. A page centres a control on the
-  /// window, not on the page, so it leaves this much empty on its right.
-  static double get railInset => Platform.isWindows ? Tokens.railWidth : 0;
 
   static const content = EdgeInsets.fromLTRB(edge, 0, edge, Tokens.space5);
 }

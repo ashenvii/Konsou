@@ -65,22 +65,37 @@ void main() {
     expect(counts[LibraryTab.notInterested], 1);
   });
 
-  test('recent: last changed first', () {
-    final sorted = sortRows([
+  const nameUp = (by: SortBy.name, descending: false);
+
+  test('recent: last changed first, or oldest first flipped', () {
+    final input = [
       row('a', 'watching', changed: 10),
       row('b', 'watching', changed: 30),
       row('c', 'watching', changed: 20),
-    ], LibrarySort.recent);
-    expect(ids(sorted), ['b', 'c', 'a']);
+    ];
+    expect(ids(sortRows(input, recentFirst)), ['b', 'c', 'a']);
+    expect(ids(sortRows(input, (by: SortBy.recent, descending: false))), [
+      'a',
+      'c',
+      'b',
+    ]);
   });
 
-  test('title: A to Z, ignoring case and punctuation', () {
+  test('name: A to Z, ignoring case and punctuation', () {
     final sorted = sortRows([
       row('1', 'watching', name: 'Zetsuen'),
       row('2', 'watching', name: 'bleach'),
       row('3', 'watching', name: 'Re:Zero'),
-    ], LibrarySort.title);
+    ], nameUp);
     expect(ids(sorted), ['2', '3', '1']);
+  });
+
+  test('name: Z to A flipped', () {
+    final rows = [row('b', 'watching'), row('a', 'watching')];
+    expect(ids(sortRows(rows, (by: SortBy.name, descending: true))), [
+      'b',
+      'a',
+    ]);
   });
 
   test('equal rows keep one order however they arrive', () {
@@ -89,9 +104,30 @@ void main() {
       row('b', 'watching', name: 'Same'),
     ];
     expect(
-      ids(sortRows(input.reversed.toList(), LibrarySort.recent)),
-      ids(sortRows(input, LibrarySort.recent)),
+      ids(sortRows(input.reversed.toList(), recentFirst)),
+      ids(sortRows(input, recentFirst)),
     );
+  });
+
+  test('a title with no value sorts last both ways, ties A to Z', () {
+    final rows = [
+      row('c', 'watching', name: 'Charlie'),
+      row('a', 'watching', name: 'Alpha', score: 7),
+      row('b', 'watching', name: 'Bravo', score: 7),
+      row('d', 'watching', name: 'Delta', score: 9),
+    ];
+    expect(ids(sortRows(rows, (by: SortBy.yourScore, descending: false))), [
+      'a',
+      'b',
+      'd',
+      'c',
+    ]);
+    expect(ids(sortRows(rows, firstOrder(SortBy.yourScore))), [
+      'd',
+      'a',
+      'b',
+      'c',
+    ]);
   });
 
   test('Find keeps the rows with a matching entry; null keeps all', () {
@@ -100,74 +136,71 @@ void main() {
     expect(filterRowsByFind(rows, null), rows);
   });
 
-  group('header bar sort', () {
-    const recent = LibrarySort.recent;
-
-    test('a click goes up, then down, then off', () {
-      final up = nextColumnSort(null, ListColumn.mal, recent);
-      expect(up, (column: ListColumn.mal, descending: false));
-      final down = nextColumnSort(up, ListColumn.mal, recent);
-      expect(down, (column: ListColumn.mal, descending: true));
-      expect(nextColumnSort(down, ListColumn.mal, recent), isNull);
+  group('picking a sort', () {
+    test('each sort starts in its first order: Name A to Z, the rest down', () {
+      expect(firstOrder(SortBy.name), nameUp);
+      for (final by in [
+        SortBy.recent,
+        SortBy.episodes,
+        SortBy.malScore,
+        SortBy.yourScore,
+      ]) {
+        expect(firstOrder(by), (by: by, descending: true));
+      }
     });
 
-    test('another column starts again at up', () {
+    test('an Ordering chip starts its sort, and flips the one in use', () {
+      final mal = nextOrderingSort(recentFirst, SortBy.malScore);
+      expect(mal, (by: SortBy.malScore, descending: true));
+      final flipped = nextOrderingSort(mal, SortBy.malScore);
+      expect(flipped, (by: SortBy.malScore, descending: false));
+      expect(nextOrderingSort(flipped, SortBy.malScore), mal);
+    });
+
+    test('a caption goes first order, flipped, then off to Recent', () {
+      final first = nextCaptionSort(recentFirst, SortBy.episodes);
+      expect(first, (by: SortBy.episodes, descending: true));
+      final flipped = nextCaptionSort(first, SortBy.episodes);
+      expect(flipped, (by: SortBy.episodes, descending: false));
+      expect(nextCaptionSort(flipped, SortBy.episodes), recentFirst);
+    });
+
+    test('another caption starts again at its first order', () {
       expect(
-        nextColumnSort(
-          (column: ListColumn.mal, descending: true),
-          ListColumn.name,
-          recent,
-        ),
-        (column: ListColumn.name, descending: false),
+        nextCaptionSort((by: SortBy.malScore, descending: false), SortBy.name),
+        nameUp,
       );
     });
 
-    test('A to Z already shows the name column up, so a click goes down', () {
-      expect(columnSortOf(LibrarySort.title), (
-        column: ListColumn.name,
-        descending: false,
-      ));
-      expect(nextColumnSort(null, ListColumn.name, LibrarySort.title), (
-        column: ListColumn.name,
-        descending: true,
-      ));
+    test('Oldest first from the grid goes off to Recent on a caption', () {
+      const oldest = (by: SortBy.recent, descending: false);
+      expect(nextCaptionSort(oldest, SortBy.name), nameUp);
     });
 
-    test('a column with no value sorts last both ways, ties A to Z', () {
-      final rows = [
-        row('c', 'watching', name: 'Charlie'),
-        row('a', 'watching', name: 'Alpha', score: 7),
-        row('b', 'watching', name: 'Bravo', score: 7),
-        row('d', 'watching', name: 'Delta', score: 9),
-      ];
+    test('the order reads in words', () {
+      expect(formatSortOrder(recentFirst), 'Newest first');
       expect(
-        ids(
-          sortRowsByColumn(rows, (
-            column: ListColumn.yourScore,
-            descending: false,
-          )),
-        ),
-        ['a', 'b', 'd', 'c'],
+        formatSortOrder((by: SortBy.recent, descending: false)),
+        'Oldest first',
       );
+      expect(formatSortOrder(nameUp), 'A to Z');
+      expect(formatSortOrder((by: SortBy.name, descending: true)), 'Z to A');
+      expect(formatSortOrder(firstOrder(SortBy.episodes)), 'Most first');
       expect(
-        ids(
-          sortRowsByColumn(rows, (
-            column: ListColumn.yourScore,
-            descending: true,
-          )),
-        ),
-        ['d', 'a', 'b', 'c'],
+        formatSortOrder((by: SortBy.episodes, descending: false)),
+        'Fewest first',
+      );
+      expect(formatSortOrder(firstOrder(SortBy.malScore)), 'Highest first');
+      expect(
+        formatSortOrder((by: SortBy.yourScore, descending: false)),
+        'Lowest first',
       );
     });
 
-    test('the name column sorts A to Z and Z to A', () {
-      final rows = [row('b', 'watching'), row('a', 'watching')];
-      expect(
-        ids(
-          sortRowsByColumn(rows, (column: ListColumn.name, descending: true)),
-        ),
-        ['b', 'a'],
-      );
+    test('only Name sorts are lettered', () {
+      expect(isLettered(nameUp), isTrue);
+      expect(isLettered((by: SortBy.name, descending: true)), isTrue);
+      expect(isLettered(recentFirst), isFalse);
     });
   });
 }

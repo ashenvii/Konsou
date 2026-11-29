@@ -1,0 +1,341 @@
+import 'dart:math';
+
+import 'library_row.dart';
+import 'row_labels.dart';
+
+/// What the Library's filter bar can narrow the rows by.
+enum FilterField {
+  airing,
+  type,
+  genre,
+  year,
+  yourScore,
+  season,
+  studio,
+  episodes,
+  watched,
+  malScore,
+  other,
+}
+
+/// The fields with a dropdown of their own on the bar, in its order.
+const mainFilters = [
+  FilterField.airing,
+  FilterField.type,
+  FilterField.genre,
+  FilterField.year,
+  FilterField.yourScore,
+];
+
+/// The fields under More, in its order.
+const moreFilters = [
+  FilterField.season,
+  FilterField.studio,
+  FilterField.episodes,
+  FilterField.watched,
+  FilterField.malScore,
+  FilterField.other,
+];
+
+/// A field's name, as its label reads.
+String formatFilterField(FilterField field) => switch (field) {
+  FilterField.airing => 'Airing',
+  FilterField.type => 'Type',
+  FilterField.genre => 'Genre',
+  FilterField.year => 'Year',
+  FilterField.yourScore => 'Your score',
+  FilterField.season => 'Season',
+  FilterField.studio => 'Studio',
+  FilterField.episodes => 'Episodes',
+  FilterField.watched => 'Watched',
+  FilterField.malScore => 'MAL score',
+  FilterField.other => 'Other',
+};
+
+/// Whether a field takes a From and To instead of picked values.
+bool isRangeFilter(FilterField field) => switch (field) {
+  FilterField.year ||
+  FilterField.yourScore ||
+  FilterField.episodes ||
+  FilterField.watched ||
+  FilterField.malScore => true,
+  _ => false,
+};
+
+/// How far one step of a range field's slider moves.
+num readFilterStep(FilterField field) =>
+    field == FilterField.malScore ? 0.05 : 1;
+
+/// A value of Other: a title you watch with episodes out you have not seen.
+const behindOnEpisodes = 'Behind on episodes';
+
+/// A value of Other: a title with notes.
+const hasNotes = 'Has notes';
+
+/// The values a field offers in a fixed order; the rest are read off the
+/// rows.
+const _fixedValues = {
+  FilterField.airing: ['Airing', 'Finished', 'Not yet aired'],
+  FilterField.season: ['Winter', 'Spring', 'Summer', 'Fall'],
+  FilterField.other: [behindOnEpisodes, hasNotes],
+};
+
+/// A range filter: From and To, either one open (no limit), or for Your
+/// score only the titles you have not scored.
+class FilterRange {
+  const FilterRange({this.from, this.to, this.unrated = false});
+
+  final num? from;
+  final num? to;
+  final bool unrated;
+
+  bool get isOn => unrated || from != null || to != null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FilterRange &&
+      other.from == from &&
+      other.to == to &&
+      other.unrated == unrated;
+
+  @override
+  int get hashCode => Object.hash(from, to, unrated);
+}
+
+/// The filters set on the Library: values picked per field and ranges.
+class LibraryFilter {
+  const LibraryFilter({this.picked = const {}, this.ranges = const {}});
+
+  final Map<FilterField, Set<String>> picked;
+  final Map<FilterField, FilterRange> ranges;
+
+  bool isOn(FilterField field) =>
+      (picked[field]?.isNotEmpty ?? false) || (ranges[field]?.isOn ?? false);
+
+  /// How many fields are set.
+  int get count => FilterField.values.where(isOn).length;
+
+  bool get isEmpty => count == 0;
+
+  Set<String> pickedIn(FilterField field) => picked[field] ?? const {};
+
+  FilterRange rangeOf(FilterField field) =>
+      ranges[field] ?? const FilterRange();
+
+  /// [value] picked or taken back.
+  LibraryFilter toggle(FilterField field, String value) {
+    final values = {...pickedIn(field)};
+    values.contains(value) ? values.remove(value) : values.add(value);
+    return LibraryFilter(picked: {...picked, field: values}, ranges: ranges);
+  }
+
+  LibraryFilter withRange(FilterField field, FilterRange range) =>
+      LibraryFilter(picked: picked, ranges: {...ranges, field: range});
+
+  LibraryFilter clear(FilterField field) => LibraryFilter(
+    picked: {...picked}..remove(field),
+    ranges: {...ranges}..remove(field),
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is LibraryFilter &&
+      FilterField.values.every(
+        (field) =>
+            _sameSet(other.pickedIn(field), pickedIn(field)) &&
+            other.rangeOf(field) == rangeOf(field),
+      );
+
+  @override
+  int get hashCode => Object.hashAll([
+    for (final field in FilterField.values)
+      if (isOn(field)) ...[
+        field,
+        Object.hashAllUnordered(pickedIn(field)),
+        rangeOf(field),
+      ],
+  ]);
+}
+
+bool _sameSet(Set<String> first, Set<String> second) =>
+    first.length == second.length && first.containsAll(second);
+
+/// How many of [rows] with a MAL page have their genres and studios saved,
+/// of how many there are; Genre and Studio can only narrow those.
+({int saved, int linked}) countGenreFacts(List<LibraryRow> rows) {
+  var saved = 0;
+  var linked = 0;
+  for (final row in rows) {
+    if (row.isNotLinked) continue;
+    linked++;
+    if (row.current.hasGenres) saved++;
+  }
+  return (saved: saved, linked: linked);
+}
+
+/// What a row has for a field of picked values.
+List<String> readFilterValues(LibraryRow row, FilterField field) {
+  final entry = row.current;
+  return switch (field) {
+    FilterField.airing => [
+      ?switch (entry.airingStatus) {
+        'currently_airing' => 'Airing',
+        'finished_airing' => 'Finished',
+        'not_yet_aired' => 'Not yet aired',
+        _ => null,
+      },
+    ],
+    FilterField.type => [
+      if (entry.mediaType case final type? when type.isNotEmpty)
+        formatType(type),
+    ],
+    FilterField.genre => entry.genres,
+    FilterField.studio => entry.studios,
+    FilterField.season => [
+      if (entry.season case final season? when season.isNotEmpty)
+        capitalise(season),
+    ],
+    FilterField.other => [
+      if (isBehind(row)) behindOnEpisodes,
+      if (entry.hasNotes) hasNotes,
+    ],
+    _ => const [],
+  };
+}
+
+/// What a row has for a range field, null where it has nothing.
+num? readFilterNumber(LibraryRow row, FilterField field) => switch (field) {
+  FilterField.year => int.tryParse(formatYear(row.startDate) ?? ''),
+  FilterField.yourScore => row.score,
+  FilterField.episodes => row.episodes,
+  FilterField.watched => row.episodesWatched,
+  FilterField.malScore => row.malScore,
+  _ => null,
+};
+
+/// Watching or Rewatching with fewer episodes seen than are out so far.
+bool isBehind(LibraryRow row) {
+  final aired = row.current.airedEpisodes;
+  return row.status.isWatching && aired != null && row.episodesWatched < aired;
+}
+
+/// Whether [row] passes every filter but [skip]'s. Picked values pass on any
+/// one, except Other, where every picked value must hold.
+bool matchesFilter(LibraryRow row, LibraryFilter filter, {FilterField? skip}) {
+  for (final field in FilterField.values) {
+    if (field == skip || !filter.isOn(field)) continue;
+    if (isRangeFilter(field)) {
+      final range = filter.rangeOf(field);
+      final value = readFilterNumber(row, field);
+      if (range.unrated) {
+        if (value != null) return false;
+        continue;
+      }
+      if (value == null) return false;
+      if (range.from != null && value < range.from!) return false;
+      if (range.to != null && value > range.to!) return false;
+    } else {
+      final has = readFilterValues(row, field);
+      final picked = filter.pickedIn(field);
+      final passes = field == FilterField.other
+          ? picked.every(has.contains)
+          : picked.any(has.contains);
+      if (!passes) return false;
+    }
+  }
+  return true;
+}
+
+/// The rows that pass every filter.
+List<LibraryRow> filterRows(List<LibraryRow> rows, LibraryFilter filter) =>
+    filter.isEmpty
+    ? rows
+    : [
+        for (final row in rows)
+          if (matchesFilter(row, filter)) row,
+      ];
+
+/// Every value a field offers, with how many of [rows] would show if it were
+/// picked as well as the other filters. Fixed lists keep their order; values
+/// read off the rows go most first, then A to Z.
+List<({String value, int count})> countFilterValues(
+  List<LibraryRow> rows,
+  LibraryFilter filter,
+  FilterField field,
+) {
+  final counts = <String, int>{};
+  for (final value in _fixedValues[field] ?? const <String>[]) {
+    counts[value] = 0;
+  }
+  for (final row in rows) {
+    final passes = matchesFilter(row, filter, skip: field);
+    for (final value in readFilterValues(row, field)) {
+      counts[value] = (counts[value] ?? 0) + (passes ? 1 : 0);
+    }
+  }
+  final values = [
+    for (final MapEntry(:key, :value) in counts.entries)
+      (value: key, count: value),
+  ];
+  if (!_fixedValues.containsKey(field)) {
+    values.sort(
+      (a, b) => a.count != b.count
+          ? b.count.compareTo(a.count)
+          : a.value.compareTo(b.value),
+    );
+  }
+  return values;
+}
+
+/// How far a range field's slider reaches: the smallest to the largest value
+/// among [rows], or 1 to 10 for Your score. Its ends mean no limit.
+({num min, num max}) readFilterReach(List<LibraryRow> rows, FilterField field) {
+  if (field == FilterField.yourScore) return (min: 1, max: 10);
+  num? low;
+  num? high;
+  for (final row in rows) {
+    final value = readFilterNumber(row, field);
+    if (value == null) continue;
+    low = low == null ? value : min(low, value);
+    high = high == null ? value : max(high, value);
+  }
+  if (low == null || high == null) return (min: 0, max: 0);
+  final step = readFilterStep(field);
+  return (min: (low / step).floor() * step, max: (high / step).ceil() * step);
+}
+
+/// What a field is set to, as its dropdown reads: "Any", "Isekai, Fantasy
+/// +2", "2010 to 2020", "8 or more", "Unrated".
+String formatFilterSummary(LibraryFilter filter, FilterField field) {
+  if (!filter.isOn(field)) return 'Any';
+  if (isRangeFilter(field)) {
+    final range = filter.rangeOf(field);
+    if (range.unrated) return 'Unrated';
+    final from = range.from;
+    final to = range.to;
+    if (from != null && to != null) {
+      return from == to
+          ? formatFilterNumber(from)
+          : '${formatFilterNumber(from)} to ${formatFilterNumber(to)}';
+    }
+    return from != null
+        ? '${formatFilterNumber(from)} or more'
+        : '${formatFilterNumber(to!)} or less';
+  }
+  final picked = filter.pickedIn(field).toList();
+  if (picked.length <= 2) return picked.join(', ');
+  return '${picked[0]}, ${picked[1]} +${picked.length - 2}';
+}
+
+/// A range value as typed: whole numbers bare, a MAL score with its places.
+String formatFilterNumber(num value) =>
+    value == value.roundToDouble() ? '${value.round()}' : '$value';
+
+/// Snaps [value] onto [field]'s steps, as a slider stop does.
+num snapFilterNumber(FilterField field, num value) {
+  final step = readFilterStep(field);
+  final snapped = (value / step).round() * step;
+  return step is int
+      ? snapped.round()
+      : double.parse(snapped.toStringAsFixed(2));
+}

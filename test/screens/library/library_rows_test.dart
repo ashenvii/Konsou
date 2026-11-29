@@ -283,8 +283,8 @@ void main() {
     Future<void> pumpList(
       WidgetTester tester, {
       double width = 800,
-      ColumnSort? shown,
-      ValueChanged<ListColumn>? onPick,
+      LibrarySort shown = recentFirst,
+      ValueChanged<SortBy>? onPick,
     }) async {
       await loadAppFonts();
       await pump(
@@ -316,7 +316,11 @@ void main() {
           width: 800,
           child: Column(
             children: [
-              LibraryListHeader(shown: null, onPick: (_) {}, showStatus: false),
+              LibraryListHeader(
+                shown: recentFirst,
+                onPick: (_) {},
+                showStatus: false,
+              ),
               LibraryListRow(
                 row: row(malId: 1, malScore: 9.29),
                 showStatus: false,
@@ -379,19 +383,16 @@ void main() {
     testWidgets('a click on a caption picks its column; Status is no sort', (
       tester,
     ) async {
-      final picked = <ListColumn>[];
+      final picked = <SortBy>[];
       await pumpList(tester, onPick: picked.add);
       await tester.tap(find.text('MAL'));
       await tester.tap(find.text('Anime name'));
       await tester.tap(find.text('Status'));
-      expect(picked, [ListColumn.mal, ListColumn.name]);
+      expect(picked, [SortBy.malScore, SortBy.name]);
     });
 
     testWidgets('the sorted column is ink with a pop chevron', (tester) async {
-      await pumpList(
-        tester,
-        shown: (column: ListColumn.episodes, descending: true),
-      );
+      await pumpList(tester, shown: (by: SortBy.episodes, descending: true));
       expect(
         tester.widget<Text>(find.text('Episodes')).style?.color,
         Tokens.ink,

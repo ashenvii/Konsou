@@ -6,7 +6,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'details_database.dart';
 import 'record_database.dart';
 
-/// record.db and details.db, opened together.
+/// konsou.db and details.db, opened together.
 class Databases {
   Databases(this.record, this.details, {this.detailsRebuilt = false});
 
@@ -72,18 +72,30 @@ bool discardBrokenDetails(String path) {
     } finally {
       raw.close();
     }
-  } on SqliteException {
-    broken = true;
+  } on SqliteException catch (error) {
+    // a locked or busy file is in use, not broken
+    broken = _damageCodes.contains(error.resultCode);
   }
   if (!broken) return false;
-  for (final suffix in ['', '-wal', '-shm']) {
-    final file = File('$path$suffix');
-    if (file.existsSync()) file.deleteSync();
+  try {
+    // side files first: a wal left beside a new file would be read into it
+    for (final suffix in ['-wal', '-shm', '']) {
+      final file = File('$path$suffix');
+      if (file.existsSync()) file.deleteSync();
+    }
+  } on FileSystemException {
+    // another process still has it open; leave it for the next start
+    return false;
   }
   return true;
 }
 
+// sqlite's corrupt and not-a-database codes
+const _damageCodes = {11, 26};
+
 void _setUp(Database raw) {
+  // two connections write details.db: its own and the record's attached copy
+  raw.execute('PRAGMA busy_timeout = 5000');
   raw.execute('PRAGMA journal_mode = WAL');
   raw.execute('PRAGMA foreign_keys = ON');
 }

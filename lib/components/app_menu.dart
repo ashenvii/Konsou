@@ -69,9 +69,22 @@ class MenuEntry {
 
 /// The floating menu of [MenuEntry] rows, with hold to confirm rows.
 class AppMenu extends StatelessWidget {
-  const AppMenu({super.key, required this.entries, this.footnote});
+  const AppMenu({
+    super.key,
+    required this.entries,
+    this.footnote,
+    this.panel = true,
+    this.marks,
+  });
+
+  /// Room for the check marks: by default only once a row is checked; on
+  /// for a list of choices that starts with none, so the labels never move.
+  final bool? marks;
 
   final List<MenuEntry> entries;
+
+  /// Off for rows inside a panel of their own, as a filter's values are.
+  final bool panel;
 
   final String? footnote;
 
@@ -81,45 +94,40 @@ class AppMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final marks = entries.any((entry) => entry.selected);
+    final marks = this.marks ?? entries.any((entry) => entry.selected);
+    final rows = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final entry in entries) ...[
+          if (entry.dividerAbove) const Hairline(),
+          entry.hold
+              ? HoldRow(
+                  label: entry.label,
+                  holdTime: AppMenu.holdTime,
+                  onDone: entry.onPressed,
+                  hint: entry.holdHint,
+                )
+              : _MenuRow(entry, showMarks: marks),
+        ],
+        if (footnote != null) ...[
+          const Hairline(),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Tokens.space3,
+              vertical: Tokens.space2,
+            ),
+            // soft ink: muted ink on the surface fill is under 4.5:1
+            child: Text(footnote!, style: AppText.caption(Tokens.inkSoft)),
+          ),
+        ],
+      ],
+    );
+    if (!panel) return rows;
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: minWidth),
-      child: IntrinsicWidth(
-        // it floats over the page, so it has the raised fill and a hairline
-        child: FloatingPanel(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final entry in entries) ...[
-                if (entry.dividerAbove) const Hairline(),
-                entry.hold
-                    ? HoldRow(
-                        label: entry.label,
-                        holdTime: AppMenu.holdTime,
-                        onDone: entry.onPressed,
-                        hint: entry.holdHint,
-                      )
-                    : _MenuRow(entry, showMarks: marks),
-              ],
-              if (footnote != null) ...[
-                const Hairline(),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Tokens.space3,
-                    vertical: Tokens.space2,
-                  ),
-                  // soft ink: muted ink on the surface fill is under 4.5:1
-                  child: Text(
-                    footnote!,
-                    style: AppText.caption(Tokens.inkSoft),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
+      // it floats over the page, so it has the raised fill and a hairline
+      child: IntrinsicWidth(child: FloatingPanel(child: rows)),
     );
   }
 }

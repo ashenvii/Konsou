@@ -14,10 +14,16 @@ const trickleOrder = '''
     WHEN 'completed' THEN 3 WHEN 'dropped' THEN 4 ELSE 5
   END, entry.updated_at DESC''';
 
+// saved, but from before the short field list asked for studios
+const _savedBeforeStudios =
+    "detail.provider_id IS NOT NULL AND json_type(detail.json, '\$.studios') IS NULL";
+
 /// Fetches details in the background, one title at a time, for entries that
-/// have none yet, then matches not-linked entries. It keeps no progress of its
-/// own: what still has no details is what is left. A saved title missing a
-/// newer field is not its work: `ScoreFill` asks for it when it is on screen.
+/// have none yet, then matches not-linked entries, then fetches again the
+/// saved titles from before genres and studios were asked for, which the
+/// Library's filters need. It keeps no progress of its own: what is still
+/// missing is what is left. Any other newer field is not its work:
+/// `ScoreFill` asks for it when it is on screen.
 class Trickle {
   Trickle({
     required this.record,
@@ -43,10 +49,26 @@ class Trickle {
   /// [stop] is called.
   Future<void> run() async {
     _stopped = false;
-    final run = await drainQueue<int>(
-      tag: 'trickle',
+    final missing = await _drain(backfill: false);
+    leftBehind = missing.leftBehind;
+    if (!missing.finished) return;
+    await matching.run();
+    if (_stopped) return;
+    final backfill = await _drain(backfill: true);
+    leftBehind = missing.leftBehind || backfill.leftBehind;
+  }
+
+  Future<({bool finished, bool leftBehind})> _drain({required bool backfill}) {
+    // a backfilled title comes once a run, even if MAL still sent no studios
+    final tried = <int>{};
+    return drainQueue<int>(
+      tag: backfill ? 'trickle backfill' : 'trickle',
       isStopped: () => _stopped,
-      next: _nextTitle,
+      next: (skip) async {
+        final malId = await _nextTitle({...skip, ...tried}, backfill: backfill);
+        if (backfill && malId != null) tried.add(malId);
+        return malId;
+      },
       work: (malId) async => (await detailRequest.fetch(
         malId,
         lane: Lane.trickle,
@@ -54,8 +76,6 @@ class Trickle {
       )).didFail,
       onItem: onProgress,
     );
-    leftBehind = run.leftBehind;
-    if (run.finished) await matching.run();
   }
 
   void stop() {
@@ -63,7 +83,7 @@ class Trickle {
     matching.stop();
   }
 
-  Future<int?> _nextTitle(Set<int> skip) async {
+  Future<int?> _nextTitle(Set<int> skip, {required bool backfill}) async {
     final passOver = {...skip, ...await readGonePages(record, _now())};
     final rows = await record.customSelect('''
       SELECT entry_reference.provider_id
@@ -72,7 +92,7 @@ class Trickle {
         AND entry_reference.provider = 'mal'
       LEFT JOIN details.detail ON detail.provider = 'mal'
         AND detail.provider_id = entry_reference.provider_id
-      WHERE detail.provider_id IS NULL
+      WHERE ${backfill ? _savedBeforeStudios : 'detail.provider_id IS NULL'}
         AND entry_reference.provider_id NOT IN (${passOver.join(', ')})
       ORDER BY $trickleOrder
       LIMIT 1

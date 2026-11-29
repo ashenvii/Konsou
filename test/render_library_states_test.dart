@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/screens/library/grid_display_panel.dart';
+import 'package:konsou/screens/library/list_display_panel.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/design/tokens.dart';
@@ -108,11 +110,97 @@ void main() {
     await tester.pump();
   }, skip: folder == null);
 
+  testWidgets('render the grid Display panel', (tester) async {
+    final key = await pump(tester, rows: sampleRows, layout: 'grid');
+    await tester.tap(find.text('Display'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await capturePng(tester, key, '$folder/display_grid.png');
+    // the Ordering chip, which comes before Properties
+    await tester.tap(find.text('Episodes').first);
+    await tester.pump();
+    await capturePng(tester, key, '$folder/display_grid_episodes.png');
+  }, skip: folder == null);
+
+  testWidgets('render the grid Display with every property', (tester) async {
+    final key = await pump(tester, rows: sampleRows, layout: 'grid');
+    await tester.tap(find.text('Display'));
+    await tester.pump();
+    for (final chip in ['Type', 'Year', 'MAL', 'Your score']) {
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(GridDisplayPanel),
+              matching: find.text(chip),
+            )
+            .last,
+      );
+      await tester.pump();
+    }
+    await tester.pump(const Duration(milliseconds: 600));
+    await capturePng(tester, key, '$folder/display_grid_all.png');
+  }, skip: folder == null);
+
+  testWidgets('render the list Display', (tester) async {
+    final key = await pump(tester, rows: sampleRows, layout: 'list');
+    await tester.tap(find.text('Display'));
+    await tester.pump();
+    for (final chip in ['Type', 'Year', 'Tall']) {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ListDisplayPanel),
+          matching: find.text(chip),
+        ),
+      );
+      await tester.pump();
+    }
+    await tester.pump(const Duration(milliseconds: 600));
+    await capturePng(tester, key, '$folder/display_list.png');
+    await tester.tap(find.text('Show column names'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await capturePng(tester, key, '$folder/display_list_no_names.png');
+  }, skip: folder == null);
+
+  testWidgets('render the filter bar and its panels', (tester) async {
+    final key = await pump(tester, rows: sampleRows, layout: 'grid');
+    await tester.tap(find.text('Filter'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await capturePng(tester, key, '$folder/filter_bar.png');
+    await tester.tap(find.bySemanticsLabel(RegExp('^Type, ')));
+    await tester.pump();
+    await tester.tap(find.text('TV').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await capturePng(tester, key, '$folder/filter_type.png');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel(RegExp('^Your score, ')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await capturePng(tester, key, '$folder/filter_score.png');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel(RegExp('^More filters')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await capturePng(tester, key, '$folder/filter_more.png');
+  }, skip: folder == null);
+
   testWidgets('render the letter strip', (tester) async {
     final key = await pump(tester, rows: sampleRows, layout: 'grid');
-    await tester.tap(find.text('Recent'));
+    await tester.tap(find.text('Display'));
     await tester.pump();
-    await tester.tap(find.text('A to Z'));
+    await tester.tap(find.text('Name'));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pump();
     final probe = await tester.startGesture(
       tester.getCenter(find.text('K').last),

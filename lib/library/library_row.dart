@@ -20,6 +20,13 @@ class LibraryEntry {
     this.franchiseId,
     this.isExtra = false,
     this.isNotAired = false,
+    this.airingStatus,
+    this.season,
+    this.genres = const [],
+    this.studios = const [],
+    this.hasNotes = false,
+    this.airedEpisodes,
+    this.hasGenres = false,
   });
 
   final String entryId;
@@ -51,6 +58,24 @@ class LibraryEntry {
   final bool isExtra;
   final bool isNotAired;
 
+  /// MAL's airing status: currently_airing, finished_airing, not_yet_aired.
+  final String? airingStatus;
+
+  /// MAL's start season: winter, spring, summer or fall.
+  final String? season;
+
+  /// Genres, themes and demographics by name, as MAL lists them.
+  final List<String> genres;
+  final List<String> studios;
+  final bool hasNotes;
+
+  /// The episodes out so far as of the load, the whole count once finished.
+  final int? airedEpisodes;
+
+  /// Saved with its genres and studios (empty ones included), which titles
+  /// saved before they were asked for are still waiting on.
+  final bool hasGenres;
+
   @override
   bool operator ==(Object other) =>
       other is LibraryEntry &&
@@ -70,10 +95,17 @@ class LibraryEntry {
       other.startDate == startDate &&
       other.franchiseId == franchiseId &&
       other.isExtra == isExtra &&
-      other.isNotAired == isNotAired;
+      other.isNotAired == isNotAired &&
+      other.airingStatus == airingStatus &&
+      other.season == season &&
+      _sameItems(other.genres, genres) &&
+      _sameItems(other.studios, studios) &&
+      other.hasNotes == hasNotes &&
+      other.airedEpisodes == airedEpisodes &&
+      other.hasGenres == hasGenres;
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     entryId,
     name,
     status,
@@ -91,7 +123,14 @@ class LibraryEntry {
     franchiseId,
     isExtra,
     isNotAired,
-  );
+    airingStatus,
+    season,
+    Object.hashAll(genres),
+    Object.hashAll(studios),
+    hasNotes,
+    airedEpisodes,
+    hasGenres,
+  ]);
 }
 
 /// One row of the Library: an entry, or a franchise standing for the season

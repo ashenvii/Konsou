@@ -13,9 +13,6 @@ enum LibraryTab {
   notInterested,
 }
 
-/// The Library's sort orders.
-enum LibrarySort { recent, title }
-
 /// Whether a row belongs in a tab; All leaves out Not interested.
 bool isInTab(LibraryRow row, LibraryTab tab) => switch (tab) {
   LibraryTab.all => row.status != EntryStatus.notInterested,
@@ -58,71 +55,78 @@ final _foldedTitles = <String, String>{};
 String foldTitle(String name) =>
     _foldedTitles[name] ??= foldWords(name).join(' ');
 
-/// Rows in the chosen sort order.
+/// What the Library sorts by.
+enum SortBy { recent, name, episodes, malScore, yourScore }
+
+/// The Library's one sort, shared by the grid's Ordering and the list's
+/// column captions.
+typedef LibrarySort = ({SortBy by, bool descending});
+
+/// The sort a new Library starts on, and the one a caption turned off goes
+/// back to: Recent, newest first.
+const recentFirst = (by: SortBy.recent, descending: true);
+
+/// The order a sort starts in when picked: A to Z for Name, newest, most or
+/// highest first for the rest.
+LibrarySort firstOrder(SortBy by) => (by: by, descending: by != SortBy.name);
+
+/// What a click on an Ordering chip does: the chip already on flips its
+/// order, any other starts in its first order.
+LibrarySort nextOrderingSort(LibrarySort current, SortBy by) => current.by == by
+    ? (by: by, descending: !current.descending)
+    : firstOrder(by);
+
+/// What a click on a list caption does: its first order, then flipped, then
+/// off, back to [recentFirst].
+LibrarySort nextCaptionSort(LibrarySort current, SortBy by) {
+  if (current.by != by) return firstOrder(by);
+  if (current == firstOrder(by)) {
+    return (by: by, descending: !current.descending);
+  }
+  return recentFirst;
+}
+
+/// Name sorts keep the rows under a heading for each letter.
+bool isLettered(LibrarySort sort) => sort.by == SortBy.name;
+
+/// A sort's name, as its Ordering chip reads.
+String formatSortBy(SortBy by) => switch (by) {
+  SortBy.recent => 'Recent',
+  SortBy.name => 'Name',
+  SortBy.episodes => 'Episodes',
+  SortBy.malScore => 'MAL score',
+  SortBy.yourScore => 'Your score',
+};
+
+/// The order a sort runs in, in words: "Newest first", "A to Z".
+String formatSortOrder(LibrarySort sort) {
+  final (first, flipped) = switch (sort.by) {
+    SortBy.recent => ('Newest first', 'Oldest first'),
+    SortBy.name => ('A to Z', 'Z to A'),
+    SortBy.episodes => ('Most first', 'Fewest first'),
+    SortBy.malScore || SortBy.yourScore => ('Highest first', 'Lowest first'),
+  };
+  return sort == firstOrder(sort.by) ? first : flipped;
+}
+
+/// [rows] in [sort]'s order. A title with no value (no MAL score, not
+/// scored) goes last either way; ties go A to Z.
 List<LibraryRow> sortRows(List<LibraryRow> rows, LibrarySort sort) {
   int byTitle(LibraryRow first, LibraryRow second) {
     final byName = foldTitle(first.name).compareTo(foldTitle(second.name));
     return byName != 0 ? byName : first.entryId.compareTo(second.entryId);
   }
 
-  int compare(LibraryRow first, LibraryRow second) {
-    final byKey = switch (sort) {
-      LibrarySort.recent => second.changedAt.compareTo(first.changedAt),
-      LibrarySort.title => 0,
-    };
-    return byKey != 0 ? byKey : byTitle(first, second);
-  }
-
-  return [...rows]..sort(compare);
-}
-
-/// A list view column the header bar sorts by. Status is not one: the tab
-/// already sorts statuses apart.
-enum ListColumn { name, episodes, mal, yourScore }
-
-/// A sort picked on the list's header bar, over the sort menu's.
-typedef ColumnSort = ({ListColumn column, bool descending});
-
-/// The sort the menu's [sort] already shows on the header bar: A to Z is the
-/// name column, ascending.
-ColumnSort? columnSortOf(LibrarySort sort) => switch (sort) {
-  LibrarySort.title => (column: ListColumn.name, descending: false),
-  LibrarySort.recent => null,
-};
-
-/// What a click on [column]'s caption does: ascending, then descending, then
-/// off, back to the sort menu's choice. A column the menu already sorts
-/// ascending starts at descending.
-ColumnSort? nextColumnSort(
-  ColumnSort? current,
-  ListColumn column,
-  LibrarySort menu,
-) {
-  final shown = current ?? columnSortOf(menu);
-  if (shown == null || shown.column != column) {
-    return (column: column, descending: false);
-  }
-  if (!shown.descending) return (column: column, descending: true);
-  return null;
-}
-
-/// [rows] in [sort]'s order. A title with no value for the column (no MAL
-/// score, not scored) goes last either way; ties go A to Z.
-List<LibraryRow> sortRowsByColumn(List<LibraryRow> rows, ColumnSort sort) {
-  int byTitle(LibraryRow first, LibraryRow second) {
-    final byName = foldTitle(first.name).compareTo(foldTitle(second.name));
-    return byName != 0 ? byName : first.entryId.compareTo(second.entryId);
-  }
-
-  num? valueOf(LibraryRow row) => switch (sort.column) {
-    ListColumn.name => null,
-    ListColumn.episodes => row.episodesWatched,
-    ListColumn.mal => row.malScore,
-    ListColumn.yourScore => row.score,
+  num? valueOf(LibraryRow row) => switch (sort.by) {
+    SortBy.recent => row.changedAt,
+    SortBy.name => null,
+    SortBy.episodes => row.episodesWatched,
+    SortBy.malScore => row.malScore,
+    SortBy.yourScore => row.score,
   };
 
   int compare(LibraryRow first, LibraryRow second) {
-    if (sort.column == ListColumn.name) {
+    if (sort.by == SortBy.name) {
       final byName = byTitle(first, second);
       return sort.descending ? -byName : byName;
     }

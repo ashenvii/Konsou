@@ -48,6 +48,7 @@ final _rules = <String, (RegExp, Set<String>)>{
       'lib/components/field_text.dart',
       'lib/components/find_field.dart',
       'lib/components/notes_field.dart',
+      'lib/components/number_field.dart',
       'lib/screens/detail/episode_count.dart',
       // the panel's own top field spans its width; it is not a boxed field
       'lib/app/quick_search_layer.dart',

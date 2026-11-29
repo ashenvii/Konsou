@@ -139,11 +139,15 @@ void main() {
       asked,
       (malId) => malId == 9
           ? http.Response('', 403)
-          : http.Response('{"id": $malId, "num_scoring_users": 0}', 200),
+          : http.Response(
+              '{"id": $malId, "num_scoring_users": 0, "studios": []}',
+              200,
+            ),
     ).run();
 
-    // watching and rewatching share the first tier, most recently changed first
-    expect(asked, [4, 1, 3, 9, 8, 2, 7]);
+    // watching and rewatching share the first tier, most recently changed
+    // first; then the saved title from before studios were asked for
+    expect(asked, [4, 1, 3, 9, 8, 2, 7, 5]);
     final saved = await details.select(details.detail).get();
     expect(saved.map((row) => row.providerId).toSet(), {1, 2, 3, 4, 5, 7, 8});
     expect(
@@ -175,7 +179,10 @@ void main() {
 
     await trickleAnswering(
       asked,
-      (malId) => http.Response('{"id": $malId, "num_scoring_users": 0}', 200),
+      (malId) => http.Response(
+        '{"id": $malId, "num_scoring_users": 0, "studios": []}',
+        200,
+      ),
     ).run();
 
     expect(asked, [1]);
@@ -196,7 +203,7 @@ void main() {
               provider: 'mal',
               providerId: 1,
               fetchedAt: 1,
-              json: '{"id": 1}',
+              json: '{"id": 1, "studios": []}',
             ),
           );
       final asked = <int>[];
@@ -212,4 +219,38 @@ void main() {
       expect(asked, isEmpty);
     },
   );
+
+  test('fetches again, once, titles saved before studios were asked for, '
+      'after matching', () async {
+    await addEntry('old', 'completed', 1, malId: 1);
+    await addEntry('new', 'watching', 2, malId: 2);
+    await addEntry('not linked', 'watching', 3);
+    final details = databases.details;
+    for (final (id, json) in [
+      (1, '{"id": 1, "num_scoring_users": 0}'),
+      (2, '{"id": 2, "num_scoring_users": 0, "studios": []}'),
+    ]) {
+      await details
+          .into(details.detail)
+          .insert(
+            DetailCompanion.insert(
+              provider: 'mal',
+              providerId: id,
+              fetchedAt: 1,
+              json: json,
+            ),
+          );
+    }
+    final asked = <int>[];
+
+    // MAL leaving studios out again must not loop
+    await trickleAnswering(
+      asked,
+      (malId) => http.Response('{"id": $malId, "num_scoring_users": 0}', 200),
+    ).run();
+
+    expect(asked, [1]);
+    final attempts = await details.select(details.matchAttempt).get();
+    expect(attempts.single.entryId, 'not linked');
+  });
 }

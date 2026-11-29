@@ -140,6 +140,14 @@ abstract final class Tokens {
   static const double besideGap = 6;
   static const double dimAlpha = 0.78;
 
+  // the Library top's Display panel (DECISIONS "Library top, locked", owner,
+  // 2026-11-29): an on or off chip, as Ordering and Properties are
+  static const double chipHeight = 28;
+
+  // the list's Row height in Display, short and tall around listRowHeight
+  static const double listRowShort = 56;
+  static const double listRowTall = 96;
+
   // the toast, a first guess the owner agreed to (2026-11-12).
   static const double toastMaxWidth = 480;
   // the bar on a toast that shows its time left.

@@ -1,4 +1,7 @@
 import 'package:flutter/widgets.dart';
+
+import '../library/library_view.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers.dart';
@@ -144,7 +147,7 @@ class LibraryRowsSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Tokens.space5),
-          LibraryListHeader(shown: null, onPick: (_) {}),
+          LibraryListHeader(shown: recentFirst, onPick: (_) {}),
           for (final row in sampleRows) _listRow(row),
         ],
       ),

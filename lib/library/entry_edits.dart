@@ -85,7 +85,7 @@ class EntryEdits {
       if (finishing) {
         await _logCompletion(entryId, facts, episodes);
       } else if (facts.status == EntryStatus.completed) {
-        await _takeBackLastCompletion(entryId);
+        await _takeBackLastCompletion(entryId, time);
       }
     });
     return EditResult.done;
@@ -165,7 +165,9 @@ class EntryEdits {
         final withId = [Variable.withString(id)];
         for (final table in [
           'completion',
+          'completion_removal',
           'alert',
+          'alert_removal',
           'details.match_suggestion',
           'details.match_attempt',
           'details.franchise_link',
@@ -215,13 +217,50 @@ class EntryEdits {
           ),
         );
       }
-      await (_record.delete(
+      final kept = {for (final watch in watches) _keyWatch(watch)};
+      for (final watch in await (_record.select(
         _record.completion,
-      )..where((row) => row.entryId.isIn(ids))).go();
+      )..where((row) => row.entryId.isIn(ids))).get()) {
+        if (!kept.contains(_keyWatch(watch))) {
+          await _removeWatch(watch, time);
+        }
+      }
       for (final watch in watches) {
-        await _record.into(_record.completion).insert(watch);
+        // a watch put back is no longer taken back; once that mark has
+        // synced, the next merge drops the watch again
+        await (_record.delete(_record.completionRemoval)..where(
+              (row) =>
+                  row.entryId.equals(watch.entryId) &
+                  row.watchNumber.equals(watch.watchNumber) &
+                  row.completedAt.equals(watch.completedAt),
+            ))
+            .go();
+        await _record
+            .into(_record.completion)
+            .insert(watch, mode: InsertMode.insertOrIgnore);
       }
     });
+  }
+
+  // a watch taken back leaves a mark, so sync does not bring it back
+  Future<void> _removeWatch(Completion watch, int time) async {
+    await _record
+        .into(_record.completionRemoval)
+        .insert(
+          CompletionRemovalCompanion.insert(
+            entryId: watch.entryId,
+            watchNumber: watch.watchNumber,
+            completedAt: watch.completedAt,
+            removedAt: time,
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+    await (_record.delete(_record.completion)..where(
+          (row) =>
+              row.entryId.equals(watch.entryId) &
+              row.watchNumber.equals(watch.watchNumber),
+        ))
+        .go();
   }
 
   Future<void> setScore(String entryId, int? score) async {
@@ -355,7 +394,7 @@ class EntryEdits {
           await _logCompletion(entryId, facts, episodes, estimated: true);
         } else {
           if (facts.status == EntryStatus.completed) {
-            await _takeBackLastCompletion(entryId);
+            await _takeBackLastCompletion(entryId, time);
           }
           await _writeProgress(
             entryId,
@@ -412,16 +451,33 @@ class EntryEdits {
       }
     });
     onChanged?.call();
-    return UndoEdit(() async {
-      await (_record.delete(_record.alert)..where(
-            (alert) =>
-                alert.entryId.equals(entryId) &
-                alert.type.equals('earlier_unmarked') &
-                alert.relatedProviderId.isIn(added),
-          ))
-          .go();
-      onChanged?.call();
-    });
+    return UndoEdit(
+      () => _edit((time) async {
+        final newOnes =
+            _record.alert.entryId.equals(entryId) &
+            _record.alert.type.equals('earlier_unmarked') &
+            _record.alert.relatedProviderId.isIn(added);
+        // a mark for each, so sync does not bring them back
+        for (final alert in await (_record.select(
+          _record.alert,
+        )..where((_) => newOnes)).get()) {
+          await _record
+              .into(_record.alertRemoval)
+              .insert(
+                AlertRemovalCompanion.insert(
+                  entryId: alert.entryId,
+                  relatedProvider: alert.relatedProvider,
+                  relatedProviderId: alert.relatedProviderId,
+                  type: alert.type,
+                  createdAt: alert.createdAt,
+                  removedAt: time,
+                ),
+                mode: InsertMode.insertOrIgnore,
+              );
+        }
+        await (_record.delete(_record.alert)..where((_) => newOnes)).go();
+      }),
+    );
   }
 
   Future<bool> readAutoMarkEarlier() async =>
@@ -473,13 +529,16 @@ class EntryEdits {
         );
   }
 
-  Future<void> _takeBackLastCompletion(String entryId) async {
+  Future<void> _takeBackLastCompletion(String entryId, int time) async {
     final latest = await _lastWatchNumber(entryId);
     if (latest == null) return;
-    await (_record.delete(_record.completion)..where(
-          (row) => row.entryId.equals(entryId) & row.watchNumber.equals(latest),
-        ))
-        .go();
+    final watch =
+        await (_record.select(_record.completion)..where(
+              (row) =>
+                  row.entryId.equals(entryId) & row.watchNumber.equals(latest),
+            ))
+            .getSingle();
+    await _removeWatch(watch, time);
   }
 
   Future<int?> _lastWatchNumber(String entryId) async {
@@ -529,6 +588,10 @@ class EntryEdits {
   int _maxOf(int? total, int watched) =>
       total == null || total < watched ? watched : total;
 }
+
+// one watch: a later finish can reuse a watch number, not its date
+String _keyWatch(Completion watch) =>
+    '${watch.entryId} ${watch.watchNumber} ${watch.completedAt}';
 
 class _Facts {
   const _Facts({

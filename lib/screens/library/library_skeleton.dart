@@ -5,25 +5,37 @@ import '../../components/page_frame.dart';
 import '../../components/skeleton.dart';
 import '../../components/skeleton_lines.dart';
 import '../../design/tokens.dart';
+import '../../library/library_display.dart';
 import '../../library/library_view.dart';
 import 'grid_layout.dart';
+import 'list_columns.dart';
 
-/// Placeholder rows while the Library loads, in grid or list.
+/// Placeholder rows while the Library loads, in grid or list, sized as each
+/// layout's Display sets.
 class LibrarySkeleton extends StatelessWidget {
-  const LibrarySkeleton({super.key, required this.layout});
+  const LibrarySkeleton({
+    super.key,
+    required this.layout,
+    this.columns = const ListColumns(),
+    this.gridDisplay = const GridDisplay(),
+  });
 
   final LibraryLayout layout;
+  final ListColumns columns;
+  final GridDisplay gridDisplay;
 
   @override
   Widget build(BuildContext context) {
     return layout == LibraryLayout.grid
-        ? const _GridSkeleton()
-        : const _ListSkeleton();
+        ? _GridSkeleton(gridDisplay)
+        : _ListSkeleton(columns);
   }
 }
 
 class _GridSkeleton extends StatelessWidget {
-  const _GridSkeleton();
+  const _GridSkeleton(this.display);
+
+  final GridDisplay display;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +44,7 @@ class _GridSkeleton extends StatelessWidget {
         final layout = GridLayout.forWidth(
           constraints.maxWidth - PageFrame.content.horizontal,
           textScaler: MediaQuery.textScalerOf(context),
+          display: display,
         );
         return GridView.builder(
           padding: PageFrame.content,
@@ -56,14 +69,16 @@ class _GridSkeleton extends StatelessWidget {
 }
 
 class _ListSkeleton extends StatelessWidget {
-  const _ListSkeleton();
+  const _ListSkeleton(this.columns);
+
+  final ListColumns columns;
 
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
       padding: PageFrame.content,
       physics: const NeverScrollableScrollPhysics(),
-      itemExtent: Tokens.listRowHeight,
+      itemExtent: columns.rowHeight,
       itemCount: 8,
       itemBuilder: (context, index) => Padding(
         padding: const EdgeInsets.only(right: Tokens.space3),
@@ -79,8 +94,8 @@ class _ListSkeleton extends StatelessWidget {
               ),
             ),
             Skeleton(
-              width: Tokens.listCoverWidth,
-              height: CoverImage.heightFor(Tokens.listCoverWidth),
+              width: columns.coverWidth,
+              height: CoverImage.heightFor(columns.coverWidth),
             ),
             const SizedBox(width: Tokens.space3),
             const Expanded(child: SkeletonLines()),

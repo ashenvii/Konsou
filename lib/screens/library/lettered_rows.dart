@@ -9,19 +9,23 @@ import '../../components/smooth_scroll.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../library/letters.dart';
+import '../../library/library_display.dart';
 import '../../library/library_row.dart';
 import '../../library/library_view.dart';
 import 'grid_layout.dart';
 
 const _stripGutter = LetteredRows.stripGutter;
 
-/// Library rows under letter headings, with the A to Z strip and its jumps.
+/// Library rows under letter headings, with the letter strip and its jumps.
 class LetteredRows extends ConsumerStatefulWidget {
   const LetteredRows({
     super.key,
     required this.rows,
     required this.layout,
     required this.itemBuilder,
+    this.letters = letterHeadings,
+    this.rowHeight = Tokens.listRowHeight,
+    this.gridDisplay = const GridDisplay(),
     this.topInset = 0,
     this.pinned = 0,
   });
@@ -32,6 +36,15 @@ class LetteredRows extends ConsumerStatefulWidget {
   final List<LibraryRow> rows;
   final LibraryLayout layout;
   final Widget Function(BuildContext context, LibraryRow row) itemBuilder;
+
+  /// The headings in the order the rows run, Z first for Z to A.
+  final List<String> letters;
+
+  /// A list row's height, from the list's Display.
+  final double rowHeight;
+
+  /// What a grid card shows and how many go across.
+  final GridDisplay gridDisplay;
 
   /// Room above the first heading for the page's top, which folds to
   /// [pinned] high as the rows scroll under it.
@@ -55,8 +68,8 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
 
   void _jump(String letter) {
     if (_offsets.isEmpty || !_controller.hasClients) return;
-    final from = letterHeadings.indexOf(letter);
-    final target = letterHeadings
+    final from = widget.letters.indexOf(letter);
+    final target = widget.letters
         .skip(from < 0 ? 0 : from)
         .firstWhere(_offsets.containsKey, orElse: () => _offsets.keys.last);
     // the letter lands just under the folded top
@@ -73,18 +86,19 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
     ref.listen(libraryLetterJumpProvider, (_, request) {
       if (request != null) _jump(request.letter);
     });
-    final groups = groupByLetter(widget.rows);
+    final groups = groupByLetter(widget.rows, order: widget.letters);
     final grid = widget.layout == LibraryLayout.grid;
     return LayoutBuilder(
       builder: (context, constraints) {
         final layout = GridLayout.forWidth(
           constraints.maxWidth - PageFrame.content.horizontal - _stripGutter,
           textScaler: MediaQuery.textScalerOf(context),
+          display: widget.gridDisplay,
         );
         // each group is its heading, its rows, then a gap
         double extent(int count) {
           final lines = grid ? (count / layout.columns).ceil() : count;
-          final lineHeight = grid ? layout.cardHeight : Tokens.listRowHeight;
+          final lineHeight = grid ? layout.cardHeight : widget.rowHeight;
           final between = grid ? GridLayout.rowGap * (lines - 1) : 0;
           return Tokens.controlHeight +
               lines * lineHeight +
@@ -125,7 +139,7 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
                           )
                         else
                           SliverFixedExtentList.builder(
-                            itemExtent: Tokens.listRowHeight,
+                            itemExtent: widget.rowHeight,
                             itemCount: group.rows.length,
                             itemBuilder: (context, index) =>
                                 widget.itemBuilder(context, group.rows[index]),
@@ -149,6 +163,7 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: _Strip(
+                    letters: widget.letters,
                     present: {for (final group in groups) group.letter},
                     onLetter: _jump,
                   ),
@@ -184,8 +199,13 @@ class _Heading extends StatelessWidget {
 }
 
 class _Strip extends StatefulWidget {
-  const _Strip({required this.present, required this.onLetter});
+  const _Strip({
+    required this.letters,
+    required this.present,
+    required this.onLetter,
+  });
 
+  final List<String> letters;
   final Set<String> present;
   final ValueChanged<String> onLetter;
 
@@ -198,12 +218,13 @@ class _StripState extends State<_Strip> {
 
   void _point(PointerEvent event, {required bool scroll}) {
     final height = (context.findRenderObject()! as RenderBox).size.height;
-    final slot = height / letterHeadings.length;
+    final letters = widget.letters;
+    final slot = height / letters.length;
     final index = (event.localPosition.dy / slot).floor().clamp(
       0,
-      letterHeadings.length - 1,
+      letters.length - 1,
     );
-    final letter = letterHeadings[index];
+    final letter = letters[index];
     setState(() => _probe = (letter: letter, centre: (index + 0.5) * slot));
     if (scroll) widget.onLetter(letter);
   }
@@ -227,7 +248,7 @@ class _StripState extends State<_Strip> {
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (final letter in letterHeadings)
+                for (final letter in widget.letters)
                   Semantics(
                     button: true,
                     label: formatLetterLabel(letter),

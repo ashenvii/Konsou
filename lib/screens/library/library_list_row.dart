@@ -14,14 +14,15 @@ import '../../components/touch_target.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../library/entry_status.dart';
+import '../../library/library_display.dart';
 import '../../library/library_row.dart';
 import '../../library/row_labels.dart';
 import 'list_columns.dart';
 import 'row_tap_area.dart';
 
 /// A Library title as a row: the checkbox, the cover, the name over its type,
-/// then the status word, the episode display, MAL and Your score, and the
-/// three dots (shown on hover). The
+/// then the columns Display shows (status word, episode display, MAL, Your
+/// score, type, year), and the three dots (shown on hover). The
 /// header bar over the list names the columns (`LibraryListHeader`), so the
 /// row carries no labels of its own.
 class LibraryListRow extends StatefulWidget {
@@ -32,6 +33,7 @@ class LibraryListRow extends StatefulWidget {
     required this.onCheck,
     required this.onContextMenu,
     required this.menu,
+    this.columns = const ListColumns(),
     this.menuShown = false,
     this.showStatus = true,
     this.faded = false,
@@ -50,6 +52,9 @@ class LibraryListRow extends StatefulWidget {
 
   final Widget menu;
 
+  /// The columns Display shows and the row's height.
+  final ListColumns columns;
+
   /// Keeps the three dots showing, as while the quick panel is open.
   final bool menuShown;
 
@@ -67,21 +72,23 @@ class _LibraryListRowState extends State<LibraryListRow> {
   @override
   Widget build(BuildContext context) {
     final row = widget.row;
+    final columns = widget.columns;
     final completed = row.status == EntryStatus.completed;
     return RowTapArea(
       onOpen: widget.onOpen,
       onContextMenu: widget.onContextMenu,
       builder: (context, state) => LayoutBuilder(
         builder: (context, constraints) {
-          // a narrow row also drops Your score
           final textScaler = MediaQuery.textScalerOf(context);
-          final narrow = ListColumns.isNarrow(constraints.maxWidth, textScaler);
+          final narrow = columns.isNarrow(constraints.maxWidth, textScaler);
+          bool has(TitleProperty property) =>
+              columns.hasColumn(property, narrow: narrow);
           return HoverMark(
             on:
                 widget.menuShown ||
                 ((state.hovered || state.focused) && !_overBox),
             child: Container(
-              height: Tokens.listRowHeight,
+              height: columns.rowHeight,
               // the checkbox's tap zone is the whole left cell, so no left padding
               padding: const EdgeInsets.only(right: Tokens.space3),
               child: Row(
@@ -91,13 +98,13 @@ class _LibraryListRowState extends State<LibraryListRow> {
                     onChanged: (value) =>
                         widget.onCheck(value == CheckValue.checked),
                     onHover: (over) => setState(() => _overBox = over),
-                    zone: const Size(Tokens.touchTarget, Tokens.listRowHeight),
+                    zone: Size(Tokens.touchTarget, columns.rowHeight),
                   ),
                   Faded(
                     on: widget.faded,
                     child: CoverView(
                       malId: row.malId,
-                      width: Tokens.listCoverWidth,
+                      width: columns.coverWidth,
                       loading: row.isLoadingDetails,
                     ),
                   ),
@@ -105,14 +112,18 @@ class _LibraryListRowState extends State<LibraryListRow> {
                   Expanded(
                     child: _Titles(
                       row,
-                      narrow: narrow,
-                      showStatus: widget.showStatus,
+                      // what has no column of its own joins the small line
+                      withType: !has(TitleProperty.type),
+                      withStatus:
+                          narrow &&
+                          widget.showStatus &&
+                          columns.shows(TitleProperty.status),
+                      withScore:
+                          narrow && columns.shows(TitleProperty.malScore),
                     ),
                   ),
                   const SizedBox(width: Tokens.space3),
-                  // a narrow row has no status column: the word joins the
-                  // small line under the name instead
-                  if (!narrow && widget.showStatus)
+                  if (has(TitleProperty.status) && widget.showStatus)
                     SizedBox(
                       width: ListColumns.status,
                       child: Align(
@@ -123,9 +134,9 @@ class _LibraryListRowState extends State<LibraryListRow> {
                         ),
                       ),
                     ),
-                  _EpisodeCell(row),
-                  if (!narrow) ...[
-                    _MalCell(row),
+                  if (has(TitleProperty.episodes)) _EpisodeCell(row),
+                  if (has(TitleProperty.malScore)) _MalCell(row),
+                  if (has(TitleProperty.yourScore))
                     SizedBox(
                       width: ListColumns.yourScore(textScaler),
                       // centred under its caption
@@ -135,7 +146,23 @@ class _LibraryListRowState extends State<LibraryListRow> {
                             : CountDisplay(total: '${row.score}'),
                       ),
                     ),
-                  ],
+                  if (has(TitleProperty.type))
+                    _TextCell(
+                      width: ListColumns.type,
+                      text: switch (row.mediaType) {
+                        final type? when type.isNotEmpty => formatType(type),
+                        _ => '',
+                      },
+                      style: AppText.label(Tokens.inkSoft),
+                    ),
+                  if (has(TitleProperty.year))
+                    _TextCell(
+                      width: ListColumns.year,
+                      text: row.isNotLinked || row.isLoadingDetails
+                          ? ''
+                          : formatYear(row.startDate) ?? '?',
+                      style: AppText.tally(Tokens.inkSoft),
+                    ),
                   const SizedBox(width: Tokens.space2),
                   // the three dots show only while the row is hovered or
                   // focused (always on touch); right click does the same
@@ -160,12 +187,39 @@ class _LibraryListRowState extends State<LibraryListRow> {
   }
 }
 
+class _TextCell extends StatelessWidget {
+  const _TextCell({
+    required this.width,
+    required this.text,
+    required this.style,
+  });
+
+  final double width;
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: OneLineText(text, style: style),
+    ),
+  );
+}
+
 class _Titles extends StatelessWidget {
-  const _Titles(this.row, {required this.narrow, required this.showStatus});
+  const _Titles(
+    this.row, {
+    required this.withType,
+    required this.withStatus,
+    required this.withScore,
+  });
 
   final LibraryRow row;
-  final bool narrow;
-  final bool showStatus;
+  final bool withType;
+  final bool withStatus;
+  final bool withScore;
 
   @override
   Widget build(BuildContext context) {
@@ -177,12 +231,12 @@ class _Titles extends StatelessWidget {
       line: row.isNotLinked
           ? 'Not linked'
           : joinParts([
-              if (row.mediaType case final type? when type.isNotEmpty)
+              if (row.mediaType case final type?
+                  when withType && type.isNotEmpty)
                 formatType(type),
-              // a narrow row has no status column
-              if (narrow && showStatus) row.status.label,
+              if (withStatus) row.status.label,
             ]),
-      withScore: narrow && !row.isNotLinked && !row.isScorePending,
+      withScore: withScore && !row.isNotLinked && !row.isScorePending,
       malScore: row.malScore,
     );
   }

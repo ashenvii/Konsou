@@ -59,6 +59,17 @@ CREATE TABLE completion (
 
 CREATE INDEX idx_completion_date ON completion (completed_at);
 
+-- a finished watch taken back; sync drops the same watch another device
+-- still holds. completed_at is part of the key, so a later finish with the
+-- same watch number is a different watch
+CREATE TABLE completion_removal (
+  entry_id      TEXT NOT NULL,
+  watch_number  INTEGER NOT NULL,
+  completed_at  INTEGER NOT NULL,
+  removed_at    INTEGER NOT NULL,
+  PRIMARY KEY (entry_id, watch_number, completed_at)
+) AS CompletionRemoval;
+
 CREATE TABLE alert (
   entry_id             TEXT NOT NULL,
   related_provider     TEXT NOT NULL CHECK (related_provider IN ('mal', 'anilist')),
@@ -71,6 +82,18 @@ CREATE TABLE alert (
   created_at           INTEGER NOT NULL,
   PRIMARY KEY (entry_id, related_provider, related_provider_id, type)
 ) AS Alert;
+
+-- an alert taken back by an undo; sync drops the same alert another device
+-- still holds
+CREATE TABLE alert_removal (
+  entry_id             TEXT NOT NULL,
+  related_provider     TEXT NOT NULL,
+  related_provider_id  INTEGER NOT NULL,
+  type                 TEXT NOT NULL,
+  created_at           INTEGER NOT NULL,
+  removed_at           INTEGER NOT NULL,
+  PRIMARY KEY (entry_id, related_provider, related_provider_id, type, created_at)
+) AS AlertRemoval;
 
 -- an entry id sync folded into another, when two devices added the same title
 CREATE TABLE entry_alias (

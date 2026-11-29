@@ -5,6 +5,8 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
+import 'package:drift/isolate.dart' show DriftRemoteException;
+import 'package:sqlite3/sqlite3.dart';
 
 import '../data/databases.dart';
 import '../data/edit_clock.dart';
@@ -197,9 +199,10 @@ class DriveSync {
     SyncReport report;
     try {
       report = await _mergeIntoRecord(remote, isNewFile: file == null);
-    } catch (_) {
-      if (remote == null) rethrow;
-      // a copy that reads but cannot be merged or saved is damaged too
+    } catch (error) {
+      // a copy that reads but cannot be merged or saved is damaged too; a
+      // lock or a disk error is this device's, so the run waits instead
+      if (remote == null || !_isDamage(error)) rethrow;
       remote = null;
       report = await _mergeIntoRecord(null, isNewFile: file == null);
     }
@@ -322,6 +325,20 @@ Future<SyncRecord> readOldDriveList(String json) async {
     await folder.delete(recursive: true);
   }
 }
+
+// a field missing or of the wrong type, or a value the schema refuses
+bool _isDamage(Object error) {
+  final cause = error is DriftRemoteException ? error.remoteCause : error;
+  if (cause is TypeError ||
+      cause is FormatException ||
+      cause is ArgumentError) {
+    return true;
+  }
+  return cause is SqliteException && _refusedCodes.contains(cause.resultCode);
+}
+
+// sqlite's constraint and type mismatch codes
+const _refusedCodes = {19, 20};
 
 Set<Object?> _readEntryIds(SyncRecord record) => {
   for (final entry in record.entries) entry['entry_id'],

@@ -27,6 +27,8 @@ const appShortcuts = [
   AppShortcut('Back', 'Alt+Left', 'Anywhere'),
   AppShortcut('Back', 'Mouse back button', 'Anywhere'),
   AppShortcut('Find a title', 'Ctrl+F', 'Library'),
+  AppShortcut('Show or hide filters', 'Shift+F', 'Library'),
+  AppShortcut('Open Display', 'Shift+V', 'Library'),
   AppShortcut('Show All', 'Alt+1', 'Library'),
   AppShortcut('Show Watching', 'Alt+2', 'Library'),
   AppShortcut('Show Planned', 'Alt+3', 'Library'),

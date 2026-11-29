@@ -33,7 +33,12 @@ Future<SyncRecord> readLocalRecord(RecordDatabase record) async {
         _readFileEntry(row, references[row['entry_id']] ?? const <Row>[]),
     ],
     completions: await read('completion', completionColumns),
+    completionRemovals: await read(
+      'completion_removal',
+      completionRemovalColumns,
+    ),
     alerts: await read('alert', alertColumns),
+    alertRemovals: await read('alert_removal', alertRemovalColumns),
     deletions: await read('deletion', deletionColumns),
     declines: await read('match_decline', declineColumns),
     aliases: await read('entry_alias', aliasColumns),
@@ -45,20 +50,19 @@ Future<SyncRecord> readLocalRecord(RecordDatabase record) async {
   return mergeRecords(local, SyncRecord());
 }
 
-Row _readFileEntry(Row row, List<Row> references) {
-  final isLinked = references.any(
-    (reference) => reference['provider'] == 'mal',
-  );
-  return orderColumns({
-    ...row,
-    'name': isLinked ? null : row['name'],
-    'references': references,
-  }, entryColumns);
-}
+bool _isLinked(List<Object?> references) =>
+    references.any((reference) => (reference as Map)['provider'] == 'mal');
 
-/// Makes `konsou.db` hold [merged], in one transaction. Names already here
-/// stay; an entry folded into another hands its name over when the kept one
-/// has none.
+Row _readFileEntry(Row row, List<Row> references) => orderColumns({
+  ...row,
+  'name': _isLinked(references) ? null : row['name'],
+  'references': references,
+}, entryColumns);
+
+/// Makes `konsou.db` hold [merged], in one transaction. A not-linked entry
+/// takes the merged name; a linked one keeps the name here, since its name
+/// never goes to Drive. An entry folded into another hands its name over
+/// when the kept one has none.
 Future<void> writeLocalRecord(RecordDatabase record, SyncRecord merged) {
   return record.transaction(() async {
     final localIds = {
@@ -97,15 +101,20 @@ Future<void> writeLocalRecord(RecordDatabase record, SyncRecord merged) {
       final updates = [
         for (final column in entryTableColumns.skip(1))
           '$column = excluded.$column',
-        // a name from another device fills an empty one, never replaces one
-        'name = COALESCE(entry.name, excluded.name)',
+        // a linked name never travels, so the one here stays; a merged
+        // not-linked name wins, or the record never matches Drive's
+        'name = CASE WHEN ? THEN COALESCE(entry.name, excluded.name) '
+            'ELSE COALESCE(excluded.name, entry.name) END',
       ].join(', ');
       for (final entry in merged.entries) {
         batch.customStatement(
           'INSERT INTO entry (${columns.join(', ')}) '
           'VALUES (${_placeholders(columns.length)}) '
           'ON CONFLICT (entry_id) DO UPDATE SET $updates',
-          [for (final column in columns) entry[column]],
+          [
+            for (final column in columns) entry[column],
+            if (_isLinked(entry['references'] as List)) 1 else 0,
+          ],
         );
       }
       for (final id in localIds.difference(mergedIds)) {
@@ -123,7 +132,9 @@ Future<void> writeLocalRecord(RecordDatabase record, SyncRecord merged) {
       for (final table in [
         'entry_reference',
         'completion',
+        'completion_removal',
         'alert',
+        'alert_removal',
         'deletion',
         'match_decline',
         'entry_alias',
@@ -157,7 +168,13 @@ Future<void> writeLocalRecord(RecordDatabase record, SyncRecord merged) {
         '(SELECT name FROM entry WHERE entry.entry_id = completion.entry_id) '
         'WHERE name IS NULL',
       );
+      insertAll(
+        'completion_removal',
+        completionRemovalColumns,
+        merged.completionRemovals,
+      );
       insertAll('alert', alertColumns, merged.alerts);
+      insertAll('alert_removal', alertRemovalColumns, merged.alertRemovals);
       insertAll('deletion', deletionColumns, merged.deletions);
       insertAll('match_decline', declineColumns, merged.declines);
       insertAll('entry_alias', aliasColumns, merged.aliases);

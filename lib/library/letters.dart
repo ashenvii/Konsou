@@ -44,16 +44,21 @@ String readLetter(String name) {
   return letterHeadings.contains(first) ? first : '#';
 }
 
-/// Rows grouped under their letter headings, in strip order.
+/// The strip's headings in the order [sort] runs: Z first for Z to A.
+List<String> readLetterOrder(LibrarySort sort) =>
+    sort.descending ? letterHeadings.reversed.toList() : letterHeadings;
+
+/// Rows grouped under their letter headings, in [order].
 List<({String letter, List<LibraryRow> rows})> groupByLetter(
-  List<LibraryRow> rows,
-) {
+  List<LibraryRow> rows, {
+  List<String> order = letterHeadings,
+}) {
   final byLetter = <String, List<LibraryRow>>{};
   for (final row in rows) {
     byLetter.putIfAbsent(readLetter(row.name), () => []).add(row);
   }
   return [
-    for (final letter in letterHeadings)
+    for (final letter in order)
       if (byLetter.containsKey(letter))
         (letter: letter, rows: byLetter[letter]!),
   ];

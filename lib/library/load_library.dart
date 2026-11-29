@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart' show QueryRow;
 
 import '../data/databases.dart';
@@ -9,11 +11,14 @@ import 'fold_franchises.dart';
 import 'library_row.dart';
 import 'title_language.dart';
 
-/// Every entry as the Library reads it, joined with its MAL details.
+/// Every entry as the Library reads it, joined with its MAL details. The
+/// aired count is as of [now].
 Future<List<LibraryEntry>> loadLibraryEntries(
   Databases databases,
-  TitleLanguage language,
-) async {
+  TitleLanguage language, {
+  DateTime? now,
+}) async {
+  final asOf = now ?? DateTime.now();
   final rows = await databases.record.customSelect('''
     SELECT entry.entry_id, entry.name, entry.status, entry.episodes_watched,
       entry.score, entry.added_at, entry.updated_at,
@@ -23,6 +28,15 @@ Future<List<LibraryEntry>> loadLibraryEntries(
       detail.title, detail.title_english, detail.title_japanese,
       detail.media_type, detail.start_date, detail.episodes, detail.mal_score,
       detail.airing_status = 'not_yet_aired' AS not_aired,
+      detail.airing_status,
+      json_extract(detail.json, '\$.start_season.season') AS season,
+      json_extract(detail.json, '\$.broadcast.start_time') AS broadcast_time,
+      (SELECT json_group_array(json_extract(value, '\$.name'))
+        FROM json_each(detail.json, '\$.genres')) AS genres,
+      (SELECT json_group_array(json_extract(value, '\$.name'))
+        FROM json_each(detail.json, '\$.studios')) AS studios,
+      coalesce(entry.notes, '') != '' AS has_notes,
+      json_type(detail.json, '\$.studios') IS NOT NULL AS has_genres,
       link.franchise_provider_id, link.is_extra
     FROM entry
     LEFT JOIN entry_reference reference
@@ -52,7 +66,34 @@ Future<List<LibraryEntry>> loadLibraryEntries(
         franchiseId: row.read<int?>('franchise_provider_id'),
         isExtra: row.read<bool?>('is_extra') ?? false,
         isNotAired: row.read<bool?>('not_aired') ?? false,
+        airingStatus: row.read<String?>('airing_status'),
+        season: row.read<String?>('season'),
+        genres: _readNames(row, 'genres'),
+        studios: _readNames(row, 'studios'),
+        hasNotes: row.read<bool>('has_notes'),
+        hasGenres: row.read<bool>('has_genres'),
+        // a finished title has every episode out
+        airedEpisodes: row.read<String?>('airing_status') == 'finished_airing'
+            ? row.read<int?>('episodes')
+            : countAiredEpisodes(
+                airingStatus: row.read<String?>('airing_status'),
+                mediaType: row.read<String?>('media_type'),
+                startDate: row.read<String?>('start_date'),
+                broadcastTime: row.read<String?>('broadcast_time'),
+                total: row.read<int?>('episodes'),
+                now: asOf,
+                zeroBeforeAiring: true,
+              ),
       ),
+  ];
+}
+
+List<String> _readNames(QueryRow row, String column) {
+  final names = row.read<String?>(column);
+  if (names == null) return const [];
+  return [
+    for (final name in jsonDecode(names) as List)
+      if (name is String) name,
   ];
 }
 

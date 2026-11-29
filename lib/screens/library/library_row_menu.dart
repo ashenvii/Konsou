@@ -26,6 +26,7 @@ void openQuickPanel(
   BuildContext context,
   PopoverHandle handle, {
   required bool grid,
+  ListColumns columns = const ListColumns(),
 }) {
   final box = context.findRenderObject()! as RenderBox;
   final item = box.localToGlobal(Offset.zero) & box.size;
@@ -36,7 +37,7 @@ void openQuickPanel(
   } else {
     handle.openOver(
       Rect.fromLTRB(
-        item.left + ListColumns.lead,
+        item.left + columns.lead,
         item.top,
         item.right,
         item.bottom,
@@ -57,7 +58,11 @@ class LibraryRowMenu extends StatelessWidget {
     required this.onOpen,
     required this.grid,
     required this.builder,
+    this.columns = const ListColumns(),
   });
+
+  /// The list's columns, so a row's panel starts at its name.
+  final ListColumns columns;
 
   final LibraryRow row;
   final ValueChanged<LibraryRow> onOpen;
@@ -86,7 +91,8 @@ class LibraryRowMenu extends StatelessWidget {
       ),
       builder: (context, handle) => RowMarker(
         entryId: row.entryId,
-        openMenu: () => openQuickPanel(context, handle, grid: grid),
+        openMenu: () =>
+            openQuickPanel(context, handle, grid: grid, columns: columns),
         child: builder(context, handle),
       ),
       popoverBuilder: (context, handle) => _OpenMark(

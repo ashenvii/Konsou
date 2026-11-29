@@ -3,9 +3,11 @@ import 'dart:convert';
 /// A database row as column name to value.
 typedef Row = Map<String, Object?>;
 
+// 2: finished watches and alerts taken back travel as removal rows, which a
+// format 1 app would drop on its next upload
 /// The format number written into `record.json`. A file with a higher one
 /// came from a newer Konsou and is never overwritten.
-const recordFormat = 1;
+const recordFormat = 2;
 
 /// Settings that follow the user to every device. Everything else stays local.
 const syncedSettings = {'title_language'};
@@ -47,7 +49,7 @@ const entryColumns = [...entryTableColumns, 'name', 'references'];
 /// The entry_reference columns sync carries.
 const referenceColumns = ['provider', 'provider_id'];
 
-/// The completion_log columns sync carries.
+/// The completion columns sync carries.
 const completionColumns = [
   'entry_id',
   'watch_number',
@@ -55,6 +57,15 @@ const completionColumns = [
   'episodes_watched',
   'minutes_per_episode',
   'is_estimated',
+];
+
+/// The columns of a finished watch taken back. The first three name the
+/// watch it removes.
+const completionRemovalColumns = [
+  'entry_id',
+  'watch_number',
+  'completed_at',
+  'removed_at',
 ];
 
 /// The alert columns sync carries.
@@ -66,6 +77,17 @@ const alertColumns = [
   'seen',
   'dismissed',
   'created_at',
+];
+
+/// The columns of an alert taken back. All but the last name the alert it
+/// removes.
+const alertRemovalColumns = [
+  'entry_id',
+  'related_provider',
+  'related_provider_id',
+  'type',
+  'created_at',
+  'removed_at',
 ];
 
 /// The deletion columns sync carries.
@@ -95,7 +117,9 @@ class SyncRecord {
   SyncRecord({
     this.entries = const [],
     this.completions = const [],
+    this.completionRemovals = const [],
     this.alerts = const [],
+    this.alertRemovals = const [],
     this.deletions = const [],
     this.declines = const [],
     this.aliases = const [],
@@ -134,7 +158,9 @@ class SyncRecord {
           },
       ],
       completions: read('completions', completionColumns),
+      completionRemovals: read('completion_removals', completionRemovalColumns),
       alerts: read('alerts', alertColumns),
+      alertRemovals: read('alert_removals', alertRemovalColumns),
       deletions: read('deletions', deletionColumns),
       declines: read('declines', declineColumns),
       aliases: read('aliases', aliasColumns),
@@ -144,7 +170,9 @@ class SyncRecord {
 
   final List<Row> entries;
   final List<Row> completions;
+  final List<Row> completionRemovals;
   final List<Row> alerts;
+  final List<Row> alertRemovals;
   final List<Row> deletions;
   final List<Row> declines;
   final List<Row> aliases;
@@ -156,7 +184,9 @@ class SyncRecord {
     'format': recordFormat,
     'entries': entries,
     'completions': completions,
+    'completion_removals': completionRemovals,
     'alerts': alerts,
+    'alert_removals': alertRemovals,
     'deletions': deletions,
     'declines': declines,
     'aliases': aliases,
@@ -177,7 +207,9 @@ class SyncRecord {
 
     take(entries, entryGroups.keys.toList());
     take(completions, const ['completed_at']);
+    take(completionRemovals, const ['removed_at']);
     take(alerts, const ['created_at']);
+    take(alertRemovals, const ['removed_at']);
     take(deletions, const ['deleted_at']);
     take(declines, const ['declined_at']);
     take(settings, const ['updated_at']);

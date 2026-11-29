@@ -10,7 +10,8 @@ import 'quick_panel.dart';
 import 'row_marker.dart';
 import 'status_keys.dart';
 
-/// The Library's keys: a row's menu, status 1 to 4, +1 and letter jumps.
+/// The Library's keys: a row's menu, the filter bar, Display, status 1 to 4,
+/// +1 and letter jumps.
 KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
   if (event is! KeyDownEvent) return KeyEventResult.ignored;
   final focusContext = FocusManager.instance.primaryFocus?.context;
@@ -33,10 +34,18 @@ KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
   if (keys.isControlPressed || keys.isAltPressed || keys.isMetaPressed) {
     return KeyEventResult.ignored;
   }
-  // a letter jumps to its heading in the A to Z view
+  if (key == LogicalKeyboardKey.keyF && keys.isShiftPressed) {
+    ref.read(libraryFilterBarOpenProvider.notifier).toggle();
+    return KeyEventResult.handled;
+  }
+  if (key == LogicalKeyboardKey.keyV && keys.isShiftPressed) {
+    ref.read(libraryDisplayRequestProvider.notifier).open();
+    return KeyEventResult.handled;
+  }
+  // a letter jumps to its heading under a Name sort
   final letter = key.keyLabel.length == 1 ? key.keyLabel.toUpperCase() : '';
-  if (RegExp(r'^[A-Z]$').hasMatch(letter) &&
-      ref.read(librarySortChoiceProvider).value == LibrarySort.title) {
+  final sort = ref.read(librarySortChoiceProvider).value;
+  if (RegExp(r'^[A-Z]$').hasMatch(letter) && sort != null && isLettered(sort)) {
     ref.read(libraryLetterJumpProvider.notifier).to(letter);
     return KeyEventResult.handled;
   }

@@ -25,6 +25,18 @@ void main() {
     expect(File(path).existsSync(), isTrue);
   });
 
+  test('a file locked by another connection is left alone', () {
+    sqlite3.open(path)
+      ..execute('CREATE TABLE t (a)')
+      ..close();
+    final holder = sqlite3.open(path)
+      ..execute('PRAGMA locking_mode = EXCLUSIVE')
+      ..execute('BEGIN EXCLUSIVE');
+    addTearDown(holder.close);
+    expect(discardBrokenDetails(path), isFalse);
+    expect(File(path).existsSync(), isTrue);
+  });
+
   test('a missing file is not a problem', () {
     expect(discardBrokenDetails(path), isFalse);
   });

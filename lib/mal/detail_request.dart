@@ -6,18 +6,20 @@ import '../data/record_database.dart';
 import 'mal_api.dart';
 import 'request_gate.dart';
 
-/// The MAL fields a list row and the franchise scan need.
+/// The MAL fields a list row, the Library's filters and the franchise scan
+/// need. MAL always sends studios when asked, an empty list for none, so a
+/// saved title without them was fetched before they were asked for.
 const shortDetailFields =
     'id,title,main_picture,alternative_titles,start_date,end_date,nsfw,'
     'media_type,status,num_episodes,average_episode_duration,start_season,'
-    'broadcast,mean,num_scoring_users,'
+    'broadcast,mean,num_scoring_users,genres,studios,'
     'related_anime{media_type,status,start_date,num_episodes}';
 
 /// Every MAL field a title page shows.
 const fullDetailFields =
     '$shortDetailFields,synopsis,rank,popularity,num_list_users,'
-    'genres,created_at,updated_at,source,rating,pictures,'
-    'background,related_manga,recommendations,studios,statistics,videos,'
+    'created_at,updated_at,source,rating,pictures,'
+    'background,related_manga,recommendations,statistics,videos,'
     'opening_themes,ending_themes';
 
 /// How a detail fetch went.

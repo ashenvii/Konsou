@@ -177,4 +177,44 @@ void main() {
       'Rick and Morty: The Anime',
     );
   });
+
+  test('a merged not-linked name replaces the one here', () async {
+    final record = databases.record;
+    await writeLocalRecord(
+      record,
+      SyncRecord(
+        entries: [
+          buildEntry('unlinked', name: 'Shingeki no Kyojin'),
+          buildEntry('linked', malId: 16498),
+        ],
+      ),
+    );
+    await record.customStatement(
+      "UPDATE entry SET name = 'Here' WHERE entry_id = 'linked'",
+    );
+    final merged = SyncRecord(
+      entries: [
+        buildEntry('linked', malId: 16498),
+        buildEntry('unlinked', name: 'Attack on Titan'),
+      ],
+    );
+    await writeLocalRecord(record, merged);
+
+    expect((await readLocalRecord(record)).toJson(), merged.toJson());
+    expect(
+      await readValue("SELECT name FROM entry WHERE entry_id = 'linked'"),
+      'Here',
+    );
+  });
+
+  test('removal rows are written and read back', () async {
+    final record = databases.record;
+    final merged = SyncRecord(
+      entries: [buildEntry('x')],
+      completionRemovals: [buildCompletionRemoval('x', 0, 70)],
+      alertRemovals: [buildAlertRemoval('x', 7)],
+    );
+    await writeLocalRecord(record, merged);
+    expect((await readLocalRecord(record)).toJson(), merged.toJson());
+  });
 }

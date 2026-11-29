@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import '../import/import_old_list.dart';
 import 'sync_record.dart';
 
 /// Merges two records into the one every device ends up with. The answer is
@@ -34,29 +35,63 @@ SyncRecord mergeRecords(SyncRecord a, SyncRecord b) {
     (row) => row['entry_id'] as String,
     (x, y) => _pickSmaller(x, y, 'deleted_at'),
   );
-  final removed = {for (final row in deletions) row['entry_id']};
+  final deletedAt = {
+    for (final row in deletions) row['entry_id']: row['deleted_at'] as int,
+  };
+  // an old-app id is the same on every device that imported the list, so a
+  // title re-added there after its removal kept its id; the later side wins,
+  // as it did in the old app
+  bool isRemoved(Row entry) {
+    final removedAt = deletedAt[entry['entry_id']];
+    if (removedAt == null) return false;
+    if (!(entry['entry_id'] as String).startsWith(legacyIdPrefix)) return true;
+    return removedAt >= _readChangedAt(entry);
+  }
+
   final entries = _unionRows(
     [...a.entries, ...b.entries].map(rekey),
     (row) => row['entry_id'] as String,
     _mergeEntry,
-  ).where((entry) => !removed.contains(entry['entry_id'])).toList();
+  ).where((entry) => !isRemoved(entry)).toList();
   final alive = {for (final entry in entries) entry['entry_id']};
+  bool isAlive(Row row) => alive.contains(row['entry_id']);
+
+  final completionRemovals = _unionRows(
+    [
+      ...a.completionRemovals,
+      ...b.completionRemovals,
+    ].map(rekey).where(isAlive),
+    _keyCompletion,
+    (x, y) => _pickSmaller(x, y, 'removed_at'),
+  );
+  final takenBackWatches = {
+    for (final row in completionRemovals) _keyCompletion(row),
+  };
+  final alertRemovals = _unionRows(
+    [...a.alertRemovals, ...b.alertRemovals].map(rekey).where(isAlive),
+    _keyAlertRemoval,
+    (x, y) => _pickSmaller(x, y, 'removed_at'),
+  );
+  final takenBackAlerts = {
+    for (final row in alertRemovals) _keyAlertRemoval(row),
+  };
 
   return SyncRecord(
     entries: entries,
     completions: _unionRows(
-      [
-        ...a.completions,
-        ...b.completions,
-      ].map(rekey).where((row) => alive.contains(row['entry_id'])),
+      [...a.completions, ...b.completions]
+          .map(rekey)
+          .where(isAlive)
+          .where((row) => !takenBackWatches.contains(_keyCompletion(row))),
       (row) => '${row['entry_id']} ${row['watch_number']}',
       _mergeCompletion,
     ),
+    completionRemovals: completionRemovals,
     alerts: _unionRows(
-      [
-        ...a.alerts,
-        ...b.alerts,
-      ].map(rekey).where((row) => alive.contains(row['entry_id'])),
+      [...a.alerts, ...b.alerts]
+          .map(rekey)
+          .where(isAlive)
+          .where((row) => !takenBackAlerts.contains(_keyAlertRemoval(row))),
       (row) => jsonEncode([
         row['entry_id'],
         row['related_provider'],
@@ -65,7 +100,11 @@ SyncRecord mergeRecords(SyncRecord a, SyncRecord b) {
       ]),
       _mergeAlert,
     ),
-    deletions: deletions,
+    alertRemovals: alertRemovals,
+    deletions: [
+      for (final row in deletions)
+        if (!alive.contains(row['entry_id'])) row,
+    ],
     declines: _unionRows(
       [
         ...a.declines,
@@ -139,6 +178,21 @@ Map<String, String> _findDuplicates(
   }
   return found;
 }
+
+// one watch: a later finish can reuse a taken-back watch number, not its date
+String _keyCompletion(Row row) =>
+    '${row['entry_id']} ${row['watch_number']} ${row['completed_at']}';
+
+String _keyAlertRemoval(Row row) => jsonEncode([
+  row['entry_id'],
+  row['related_provider'],
+  row['related_provider_id'],
+  row['type'],
+  row['created_at'],
+]);
+
+int _readChangedAt(Row entry) =>
+    entryGroups.keys.map((column) => entry[column] as int).reduce(max);
 
 bool _isOlder(Row x, Row y) {
   final byAdded = (x['added_at'] as int).compareTo(y['added_at'] as int);
