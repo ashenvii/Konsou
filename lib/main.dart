@@ -1,10 +1,10 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
@@ -15,10 +15,13 @@ import 'app/providers.dart';
 import 'app/routes.dart';
 import 'app/secure_token_store.dart';
 import 'app/services.dart';
+import 'app/uncaught_errors.dart';
+import 'app/window_log.dart';
 import 'components/app_scroll_behavior.dart';
 import 'data/databases.dart';
 import 'design/tokens.dart';
 import 'net/log.dart';
+import 'net/log_header.dart';
 import 'shell/maximize_button_link.dart';
 import 'shell/native_window.dart';
 import 'shell/window_config.dart';
@@ -29,9 +32,18 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (Platform.isWindows) await _setUpWindow();
   final folder = await getApplicationSupportDirectory();
-  await openLog(folder);
-  _logUncaughtErrors();
-  log('app', 'start, ${Platform.operatingSystemVersion}');
+  final package = await PackageInfo.fromPlatform();
+  await openLog(
+    folder,
+    header: logHeader(
+      version: '${package.version}+${package.buildNumber}',
+      system: Platform.operatingSystemVersion,
+      start: DateTime.now(),
+    ),
+  );
+  logUncaughtErrors();
+  WindowLog().start();
+  log('app', 'start');
   final databases = await openDatabases(folder);
   if (databases.detailsRebuilt) {
     log('data', 'details.db failed its check and was rebuilt');
@@ -64,18 +76,6 @@ Future<void> main() async {
     ),
   );
   services.start();
-}
-
-void _logUncaughtErrors() {
-  final show = FlutterError.onError;
-  FlutterError.onError = (details) {
-    log('error', '${details.exceptionAsString()}\n${details.stack}');
-    show?.call(details);
-  };
-  PlatformDispatcher.instance.onError = (error, stack) {
-    log('error', '$error\n$stack');
-    return false;
-  };
 }
 
 Future<void> _setUpWindow() async {
