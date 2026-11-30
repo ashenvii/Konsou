@@ -42,6 +42,7 @@ import 'package:konsou/library/library_display.dart';
 import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/components/step_slider.dart';
 import 'package:konsou/screens/library/library_view_key.dart';
+import 'package:konsou/screens/library/library_list_header.dart';
 import 'package:konsou/screens/library/list_columns.dart';
 import 'package:konsou/screens/library/quick_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';

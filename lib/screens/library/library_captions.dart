@@ -9,6 +9,7 @@ import 'caption_funnel.dart';
 import 'filter_field_control.dart';
 import 'library_filter_bar.dart';
 import 'lettered_rows.dart';
+import 'library_list_header.dart';
 import 'list_columns.dart';
 
 /// List view's caption bar, with a funnel on each column that can be

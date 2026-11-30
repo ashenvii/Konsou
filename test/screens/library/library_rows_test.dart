@@ -22,7 +22,7 @@ import 'package:konsou/library/library_row.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:konsou/screens/library/library_grid_card.dart';
 import 'package:konsou/screens/library/library_list_row.dart';
-import 'package:konsou/screens/library/list_columns.dart';
+import 'package:konsou/screens/library/library_list_header.dart';
 
 import '../../support/render_png.dart';
 

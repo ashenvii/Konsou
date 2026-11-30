@@ -12,7 +12,7 @@ import '../library/entry_status.dart';
 import '../library/library_row.dart';
 import '../screens/library/library_grid_card.dart';
 import '../screens/library/library_list_row.dart';
-import '../screens/library/list_columns.dart';
+import '../screens/library/library_list_header.dart';
 
 LibraryRow _row({
   required String name,
