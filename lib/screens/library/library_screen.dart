@@ -9,6 +9,7 @@ import '../../components/message.dart';
 import '../../components/motion.dart';
 import '../../components/page_frame.dart';
 import '../../components/presence.dart';
+import '../../components/scroll_through_popovers.dart';
 import '../../design/tokens.dart';
 import '../../library/library_display.dart';
 import '../../library/library_filter.dart';
@@ -57,6 +58,26 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   // the press on the Filter key, which the heading leaves to the key
   int? _filterKeyPointer;
 
+  // how many of the top's popovers are open, and where the rows are
+  // scrolled to. While one is open the top holds its fold, so the key it
+  // hangs from never moves out from under it
+  int _menusOpen = 0;
+  double _pixels = 0;
+
+  void _menuOpen(bool open) {
+    if (open) {
+      _menusOpen++;
+      return;
+    }
+    // counted down after the frame: the click that closed a dropdown must
+    // still find it open when the filter bar and the heading hear it, in
+    // whatever order they do, and the close can come mid-build
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _menusOpen--;
+      if (mounted && _menusOpen == 0) _showScrolled(_pixels);
+    });
+  }
+
   // the order the rows had when a quick panel opened, so an edit made in it
   // does not move the row out from under it
   List<String>? _heldOrder;
@@ -76,6 +97,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 
   void _showScrolled(double pixels) {
+    _pixels = pixels;
+    if (_menusOpen > 0) {
+      _covering.value = pixels > 0;
+      return;
+    }
     _fold.value = (pixels / LibraryTop.foldTravel(line: _line)).clamp(0.0, 1.0);
     _covering.value = pixels > 0;
   }
@@ -128,14 +154,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     );
   }
 
-  // the grid's Display, told how wide a card is now and how many go across,
-  // as the grid lays them out (Name's letter strip takes its room)
+  // the grid's Display, told how many cards go across now, as the grid lays
+  // them out (Name's letter strip takes its room)
   Widget _gridPanel({
     required double width,
     required LibrarySort sort,
     required GridDisplay display,
     required ValueChanged<TitleProperty> onToggle,
-    required ValueChanged<double?> onCardWidth,
+    required ValueChanged<int?> onPerRow,
   }) {
     final layout = GridLayout.forWidth(
       width -
@@ -147,8 +173,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     return GridDisplayPanel(
       display: display,
       onToggle: onToggle,
-      onCardWidth: onCardWidth,
-      shownWidth: layout.cardWidth,
+      onPerRow: onPerRow,
       perRow: layout.columns,
     );
   }
@@ -241,80 +266,89 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       onClear: filterChoice.clear,
     );
     // a click anywhere on the heading closes the bar and still does its job,
-    // save on the Filter key, which closes it itself
-    final heading = Listener(
-      behavior: HitTestBehavior.translucent,
-      onPointerDown: (event) {
-        if (event.pointer != _filterKeyPointer) closeFilters();
-      },
-      child: Padding(
-        padding: PageFrame.top,
-        child: Row(
-          children: [
-            Expanded(
-              // a window under the minimum width shrinks the heading instead of overflowing
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: LibraryStatusSwitcher(
-                  selected: tab,
-                  counts: counts,
-                  onSelect: ref.read(libraryTabChoiceProvider.notifier).select,
+    // save on the Filter key, which closes it itself. With one of the bar's
+    // dropdowns open, the click only closes the dropdown
+    // inside the filter bar's tap group, so the click is never held back
+    final heading = TapRegion(
+      groupId: LibraryFilterBar,
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (event) {
+          if (event.pointer != _filterKeyPointer && _menusOpen == 0) {
+            closeFilters();
+          }
+        },
+        child: Padding(
+          padding: PageFrame.top,
+          child: Row(
+            children: [
+              Expanded(
+                // a window under the minimum width shrinks the heading instead of overflowing
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: LibraryStatusSwitcher(
+                    selected: tab,
+                    counts: counts,
+                    onSelect: ref
+                        .read(libraryTabChoiceProvider.notifier)
+                        .select,
+                  ),
                 ),
               ),
-            ),
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const LibraryFind(),
-                    const SizedBox(width: Tokens.space2),
-                    LibrarySortKey(
-                      sort: sort,
-                      onPick: sortChoice.pickSort,
-                      onOrder: sortChoice.pickOrder,
-                    ),
-                    const SizedBox(width: Tokens.space2),
-                    Listener(
-                      onPointerDown: (event) =>
-                          _filterKeyPointer = event.pointer,
-                      child: LibraryFilterKey(
-                        count: filter.count,
-                        open: filtersOpen,
-                        onClear: lineFolded ? filterChoice.clearAll : null,
-                        onPressed: ref
-                            .read(libraryFilterBarOpenProvider.notifier)
-                            .toggle,
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const LibraryFind(),
+                      const SizedBox(width: Tokens.space2),
+                      LibrarySortKey(
+                        sort: sort,
+                        onPick: sortChoice.pickSort,
+                        onOrder: sortChoice.pickOrder,
                       ),
-                    ),
-                    const SizedBox(width: Tokens.space2),
-                    LibraryViewKey(
-                      layout: layout,
-                      onLayout: ref
-                          .read(libraryLayoutChoiceProvider.notifier)
-                          .select,
-                      display: (context) => list
-                          ? ListDisplayPanel(
-                              display: listDisplay,
-                              onToggle: listChoice.toggle,
-                              onRowHeight: listChoice.setRowHeight,
-                            )
-                          : _gridPanel(
-                              width: width,
-                              sort: sort,
-                              display: gridDisplay,
-                              onToggle: gridChoice.toggle,
-                              onCardWidth: gridChoice.setCardWidth,
-                            ),
-                    ),
-                  ],
+                      const SizedBox(width: Tokens.space2),
+                      Listener(
+                        onPointerDown: (event) =>
+                            _filterKeyPointer = event.pointer,
+                        child: LibraryFilterKey(
+                          count: filter.count,
+                          open: filtersOpen,
+                          onClear: lineFolded ? filterChoice.clearAll : null,
+                          onPressed: ref
+                              .read(libraryFilterBarOpenProvider.notifier)
+                              .toggle,
+                        ),
+                      ),
+                      const SizedBox(width: Tokens.space2),
+                      LibraryViewKey(
+                        layout: layout,
+                        onLayout: ref
+                            .read(libraryLayoutChoiceProvider.notifier)
+                            .select,
+                        display: (context) => list
+                            ? ListDisplayPanel(
+                                display: listDisplay,
+                                onToggle: listChoice.toggle,
+                                onRowHeight: listChoice.setRowHeight,
+                              )
+                            : _gridPanel(
+                                width: width,
+                                sort: sort,
+                                display: gridDisplay,
+                                onToggle: gridChoice.toggle,
+                                onPerRow: gridChoice.setPerRow,
+                              ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -416,80 +450,91 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             top: 0,
             left: 0,
             right: 0,
-            child: LibraryTop(
-              fold: _fold,
-              folds: folds,
-              covering: _covering,
-              heading: heading,
-              title: title,
-              lineHeight: line,
-              line: line == 0
-                  ? null
-                  : FiltersOnLine(
-                      filter: filter,
-                      onClear: filterChoice.clear,
-                      onClearAll: filterChoice.clearAll,
-                    ),
-              captions: bar
-                  ? (lead) => LibraryListHeader(
-                      shown: sort,
-                      onPick: sortChoice.pickCaption,
-                      columns: columns,
-                      endInset: LetteredRows.stripGutter,
-                      showStatus: tab == LibraryTab.all,
-                      lead: lead,
-                      funnel: (property, {required shown}) {
-                        final field = captionFilter(property);
-                        if (field == null || found == null) return null;
-                        return CaptionFunnel(
-                          name: formatFilterField(field),
-                          on: filter.isOn(field),
-                          shown: shown,
-                          panel: (context) => fieldPanel(field),
-                        );
-                      },
-                    )
-                  : null,
+            child: _topScope(
+              child: LibraryTop(
+                fold: _fold,
+                folds: folds,
+                covering: _covering,
+                heading: heading,
+                title: title,
+                lineHeight: line,
+                line: line == 0
+                    ? null
+                    : FiltersOnLine(
+                        filter: filter,
+                        onClear: filterChoice.clear,
+                        onClearAll: filterChoice.clearAll,
+                      ),
+                captions: bar
+                    ? (lead) => LibraryListHeader(
+                        shown: sort,
+                        onPick: sortChoice.pickCaption,
+                        columns: columns,
+                        endInset: LetteredRows.stripGutter,
+                        showStatus: tab == LibraryTab.all,
+                        lead: lead,
+                        funnel: (property, {required shown}) {
+                          final field = captionFilter(property);
+                          if (field == null || found == null) return null;
+                          return CaptionFunnel(
+                            name: formatFilterField(field),
+                            on: filter.isOn(field),
+                            shown: shown,
+                            panel: (context) => fieldPanel(field),
+                          );
+                        },
+                      )
+                    : null,
+              ),
             ),
           ),
           // the filter bar lies over the rows under the heading, so they
-          // never move; a click on them closes it and goes no further
-          if (showFilters)
-            Positioned(
-              top: LibraryTop.headingHeight,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: closeFilters,
-                onSecondaryTap: closeFilters,
-              ),
-            ),
+          // never move and still scroll under it; a click on them closes it
+          // and goes no further. Its tap region is off as soon as it closes,
+          // so a click while it fades out goes to the rows
           Positioned(
             top: LibraryTop.headingHeight,
             left: 0,
             right: 0,
-            child: Presence(
-              visible: showFilters,
-              child: showFilters
-                  ? LibraryFilterBar(
-                      fields: [
-                        for (final field in FilterField.values)
-                          if (!funnelled.contains(field)) field,
-                      ],
-                      rows: filterRowsByTab(found, tab),
-                      filter: filter,
-                      onToggle: filterChoice.toggle,
-                      onRange: filterChoice.setRange,
-                      onClear: filterChoice.clear,
-                      onClearAll: filterChoice.clearAll,
-                    )
-                  : null,
+            child: TapRegion(
+              enabled: showFilters,
+              groupId: LibraryFilterBar,
+              consumeOutsideTaps: true,
+              onTapOutside: (_) {
+                // an open dropdown takes the click for itself
+                if (_menusOpen == 0) closeFilters();
+              },
+              child: Presence(
+                visible: showFilters,
+                child: showFilters
+                    ? _topScope(
+                        child: LibraryFilterBar(
+                          fields: [
+                            for (final field in FilterField.values)
+                              if (!funnelled.contains(field)) field,
+                          ],
+                          rows: filterRowsByTab(found, tab),
+                          filter: filter,
+                          onToggle: filterChoice.toggle,
+                          onRange: filterChoice.setRange,
+                          onClear: filterChoice.clear,
+                          onClearAll: filterChoice.clearAll,
+                        ),
+                      )
+                    : null,
+              ),
             ),
           ),
         ],
       ),
     );
   }
+
+  // the top's popovers leave the rows scrolling, and a tap in them counts as
+  // inside the filter bar
+  Widget _topScope({required Widget child}) => ScrollThroughPopovers(
+    group: LibraryFilterBar,
+    onOpen: _menuOpen,
+    child: child,
+  );
 }

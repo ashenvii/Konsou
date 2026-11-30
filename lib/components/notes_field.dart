@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
+import '../design/timings.dart';
 import '../design/tokens.dart';
 import 'countdown.dart';
 import 'field_text.dart';
@@ -19,8 +20,6 @@ class NotesField extends StatefulWidget {
   final String initial;
   final String placeholder;
   final ValueChanged<String> onSave;
-
-  static const saveAfter = Duration(seconds: 1);
 
   @override
   State<NotesField> createState() => NotesFieldState();
@@ -44,7 +43,7 @@ class NotesFieldState extends State<NotesField> {
     setState(() {});
   }
 
-  void _changed(String text) => _wait.start(NotesField.saveAfter);
+  void _changed(String text) => _wait.start(Timings.notesSaveAfter);
 
   /// Saves what is typed now, if it is not saved yet.
   void flush() {

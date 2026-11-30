@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import '../../components/app_button.dart';
-import '../../components/app_menu.dart';
 import '../../components/floating_panel.dart';
 import '../../components/hairline.dart';
 import '../../components/hover_tip.dart';
@@ -108,7 +107,7 @@ class QuickPanel extends StatelessWidget {
                           right: 0,
                           child: RemoveKey(
                             words: _removeWords,
-                            holdTime: AppMenu.holdTime,
+                            holdTime: Tokens.holdTime,
                             onDone: () => _closeAfter(onRemove),
                           ),
                         ),

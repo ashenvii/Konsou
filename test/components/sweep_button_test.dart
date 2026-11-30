@@ -1,3 +1,4 @@
+import 'package:konsou/design/tokens.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,10 +42,10 @@ void main() {
     await tester.pumpWidget(_app(onPressed: () {}));
     expect(tester.hasRunningAnimations, isFalse);
     await tester.pump(
-      SweepButton.firstSweep + const Duration(milliseconds: 50),
+      Tokens.buttonSweepFirst + const Duration(milliseconds: 50),
     );
     expect(tester.hasRunningAnimations, isTrue);
-    await tester.pump(SweepButton.sweepTime);
+    await tester.pump(Tokens.buttonSweep);
     await tester.pump(const Duration(milliseconds: 50));
     expect(tester.hasRunningAnimations, isFalse);
   });
@@ -52,7 +53,7 @@ void main() {
   testWidgets('does not sweep under reduced motion', (tester) async {
     await tester.pumpWidget(_app(onPressed: () {}, still: true));
     await tester.pump(
-      SweepButton.firstSweep + const Duration(milliseconds: 50),
+      Tokens.buttonSweepFirst + const Duration(milliseconds: 50),
     );
     expect(tester.hasRunningAnimations, isFalse);
   });

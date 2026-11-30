@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../components/countdown.dart';
+import '../design/timings.dart';
 import '../library/entry_edits.dart';
 import '../library/library_display.dart';
 import '../library/library_filter.dart';
@@ -15,12 +16,6 @@ import 'toast_host.dart';
 
 part 'library_providers.g.dart';
 
-/// How long the Library waits after a background save before it reloads.
-const libraryReloadGap = Duration(seconds: 10);
-
-/// The shorter wait after data a screen asked for, such as a score on screen.
-const libraryScreenReloadGap = Duration(milliseconds: 1500);
-
 /// The Library's rows, reloaded at most once per gap after data changes.
 @riverpod
 Future<List<LibraryRow>> libraryRows(Ref ref) async {
@@ -29,10 +24,10 @@ Future<List<LibraryRow>> libraryRows(Ref ref) async {
   final slow = Countdown(onDone: ref.invalidateSelf);
   final quick = Countdown(onDone: ref.invalidateSelf);
   final listener = services.dataChanged.listen((_) {
-    if (!slow.running) slow.start(libraryReloadGap);
+    if (!slow.running) slow.start(Timings.reloadGap);
   });
   final screenListener = services.screenDataChanged.listen((_) {
-    if (!quick.running) quick.start(libraryScreenReloadGap);
+    if (!quick.running) quick.start(Timings.screenReloadGap);
   });
   ref.onDispose(() {
     slow.dispose();
@@ -268,8 +263,8 @@ class LibraryPanelOpen extends _$LibraryPanelOpen {
 const _listShownKey = 'library.list.shown';
 const _listRowHeightKey = 'library.list.rowHeight';
 const _gridShownKey = 'library.grid.shown';
-// the old Cards per row is not read, so a saved count reads as Auto
-const _gridCardWidthKey = 'library.grid.cardWidth';
+// the old card width is not read, so a saved width reads as Auto
+const _gridPerRowKey = 'library.grid.perRow';
 
 Set<TitleProperty>? _readProperties(SharedPreferences saved, String key) {
   final names = saved.getStringList(key);
@@ -331,12 +326,14 @@ class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
     const fallback = GridDisplay();
     try {
       final saved = await SharedPreferences.getInstance();
-      final width = saved.getDouble(_gridCardWidthKey);
+      final perRow = saved.getInt(_gridPerRowKey);
       return GridDisplay(
         shown: _readProperties(saved, _gridShownKey) ?? fallback.shown,
-        cardWidth:
-            width != null && width > 0 && width <= GridDisplay.largestCard
-            ? width
+        perRow:
+            perRow != null &&
+                perRow >= GridDisplay.fewestPerRow &&
+                perRow <= GridDisplay.mostPerRow
+            ? perRow
             : null,
       );
     } on Exception {
@@ -356,12 +353,12 @@ class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
   }
 
   /// Null goes back to Auto.
-  Future<void> setCardWidth(double? width) {
-    state = AsyncData(_now.withCardWidth(width));
+  Future<void> setPerRow(int? perRow) {
+    state = AsyncData(_now.withPerRow(perRow));
     return _save(
-      (saved) => width == null
-          ? saved.remove(_gridCardWidthKey)
-          : saved.setDouble(_gridCardWidthKey, width),
+      (saved) => perRow == null
+          ? saved.remove(_gridPerRowKey)
+          : saved.setInt(_gridPerRowKey, perRow),
     );
   }
 }

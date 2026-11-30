@@ -530,7 +530,7 @@ final class PickerSearchProvider
   }
 }
 
-String _$pickerSearchHash() => r'c74b870a4baf91a497fd4634cead18bd1c46e9c9';
+String _$pickerSearchHash() => r'af8d084f66730044fb54c8bdb840a401d980f186';
 
 /// The page picker's search box: the typed MAL search with the typo help.
 

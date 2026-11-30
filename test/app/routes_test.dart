@@ -13,9 +13,10 @@ import 'package:konsou/library/library_row.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/main.dart';
 import 'package:konsou/shell/app_rail.dart';
-import 'package:konsou/shell/window_config.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:konsou/design/timings.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -79,7 +80,7 @@ void main() {
       ),
     );
     // the shell ignores window events for a moment after it opens
-    await tester.pump(WindowConfig.restoreSettle);
+    await tester.pump(Timings.windowRestoreSettle);
     await tester.pumpAndSettle();
     return router;
   }

@@ -5,7 +5,8 @@ import 'slider_track.dart';
 
 /// A slider over a few stops, such as Display's Card size, drawn as a
 /// [SliderTrack] filled up to its thumb. A tap or a drag lands on the
-/// nearest stop; the arrow keys step.
+/// nearest stop; the arrow keys step. With no [onChanged] it is off: grayed
+/// out, and it takes no pointer, key or focus.
 class StepSlider extends StatefulWidget {
   const StepSlider({
     super.key,
@@ -21,7 +22,7 @@ class StepSlider extends StatefulWidget {
   /// Each stop as a screen reader says it.
   final List<String> stops;
   final int index;
-  final ValueChanged<int> onChanged;
+  final ValueChanged<int>? onChanged;
 
   @override
   State<StepSlider> createState() => _StepSliderState();
@@ -34,7 +35,7 @@ class _StepSliderState extends State<StepSlider> {
 
   void _pick(int index) {
     final clamped = index.clamp(0, _last);
-    if (clamped != widget.index) widget.onChanged(clamped);
+    if (clamped != widget.index) widget.onChanged?.call(clamped);
   }
 
   void _pickAt(double dx, double width) =>
@@ -43,16 +44,19 @@ class _StepSliderState extends State<StepSlider> {
   @override
   Widget build(BuildContext context) {
     final index = widget.index;
+    final on = widget.onChanged != null;
     return Semantics(
       slider: true,
+      enabled: on,
       label: widget.label,
       value: widget.stops[index],
-      increasedValue: index < _last ? widget.stops[index + 1] : null,
-      decreasedValue: index > 0 ? widget.stops[index - 1] : null,
-      onIncrease: index < _last ? () => _pick(index + 1) : null,
-      onDecrease: index > 0 ? () => _pick(index - 1) : null,
+      increasedValue: on && index < _last ? widget.stops[index + 1] : null,
+      decreasedValue: on && index > 0 ? widget.stops[index - 1] : null,
+      onIncrease: on && index < _last ? () => _pick(index + 1) : null,
+      onDecrease: on && index > 0 ? () => _pick(index - 1) : null,
       child: FocusableActionDetector(
-        mouseCursor: SystemMouseCursors.click,
+        enabled: on,
+        mouseCursor: on ? SystemMouseCursors.click : MouseCursor.defer,
         onShowFocusHighlight: (on) => setState(() => _focused = on),
         shortcuts: const {
           SingleActivator(LogicalKeyboardKey.arrowLeft): _StepIntent(-1),
@@ -76,14 +80,18 @@ class _StepSliderState extends State<StepSlider> {
               behavior: HitTestBehavior.opaque,
               // the slider's own increase and decrease stand for these
               excludeFromSemantics: true,
-              onTapDown: (details) => _pickAt(details.localPosition.dx, width),
-              onHorizontalDragUpdate: (details) =>
-                  _pickAt(details.localPosition.dx, width),
+              onTapDown: on
+                  ? (details) => _pickAt(details.localPosition.dx, width)
+                  : null,
+              onHorizontalDragUpdate: on
+                  ? (details) => _pickAt(details.localPosition.dx, width)
+                  : null,
               child: SliderTrack(
                 thumbs: [share],
                 fillFrom: 0,
                 fillTo: share,
-                focused: _focused,
+                focused: on && _focused,
+                off: !on,
               ),
             );
           },

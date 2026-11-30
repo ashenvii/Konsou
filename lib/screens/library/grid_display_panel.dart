@@ -8,32 +8,27 @@ import 'display_group.dart';
 import 'display_panel.dart';
 import 'properties_group.dart';
 
-/// Card size's stops, from the narrowest card there is to the widest.
-final cardSizes = [
+/// Card size's stops, fewest cards across at the left, most at the right.
+final _perRowStops = [
   for (
-    var width = Tokens.gridCardMinWidth;
-    width <= GridDisplay.largestCard;
-    width += GridDisplay.cardStep
+    var count = GridDisplay.fewestPerRow;
+    count <= GridDisplay.mostPerRow;
+    count++
   )
-    width,
+    count,
 ];
 
-/// The widest stop no wider than [width], so a row keeps as many cards as it
-/// has (a nearer stop above it could leave one fewer across).
-double fitCardSize(double width) =>
-    cardSizes.lastWhere((size) => size <= width, orElse: () => cardSizes.first);
-
 /// The grid's Display panel: Properties and Card size. The sort is the Sort
-/// key's. Card size is Auto (as many as fit) or a size from the slider;
-/// moving the slider turns Auto off, and turning Auto off keeps the cards as
-/// wide as they are now. Its heading says how many go across at this window.
+/// key's. Card size is Auto (as many as fit) or a count across from the
+/// slider, which is grayed out and does nothing while Auto is on; turning
+/// Auto off starts it at what Auto shows now. Its heading says how many go
+/// across at this window.
 class GridDisplayPanel extends StatelessWidget {
   const GridDisplayPanel({
     super.key,
     required this.display,
     required this.onToggle,
-    required this.onCardWidth,
-    required this.shownWidth,
+    required this.onPerRow,
     required this.perRow,
   });
 
@@ -41,16 +36,18 @@ class GridDisplayPanel extends StatelessWidget {
   final ValueChanged<TitleProperty> onToggle;
 
   /// Null for Auto.
-  final ValueChanged<double?> onCardWidth;
+  final ValueChanged<int?> onPerRow;
 
-  /// How wide a card is now, and how many go across, at this window.
-  final double shownWidth;
+  /// How many cards go across now, at this window.
   final int perRow;
 
   @override
   Widget build(BuildContext context) {
-    final auto = display.cardWidth == null;
-    final size = fitCardSize(display.cardWidth ?? shownWidth);
+    final set = display.perRow;
+    final count = (set ?? perRow).clamp(
+      GridDisplay.fewestPerRow,
+      GridDisplay.mostPerRow,
+    );
     return DisplayPanel(
       groups: [
         PropertiesGroup(
@@ -66,8 +63,8 @@ class GridDisplayPanel extends StatelessWidget {
               Expanded(
                 child: ChoiceKey(
                   label: 'Auto',
-                  on: auto,
-                  onPressed: () => onCardWidth(auto ? size : null),
+                  on: set == null,
+                  onPressed: () => onPerRow(set == null ? count : null),
                 ),
               ),
               const SizedBox(width: Tokens.space3),
@@ -75,9 +72,11 @@ class GridDisplayPanel extends StatelessWidget {
                 flex: 2,
                 child: StepSlider(
                   label: 'Card size',
-                  stops: [for (final width in cardSizes) '${width.round()}'],
-                  index: cardSizes.indexOf(size),
-                  onChanged: (stop) => onCardWidth(cardSizes[stop]),
+                  stops: [for (final count in _perRowStops) '$count across'],
+                  index: _perRowStops.indexOf(count),
+                  onChanged: set == null
+                      ? null
+                      : (stop) => onPerRow(_perRowStops[stop]),
                 ),
               ),
             ],

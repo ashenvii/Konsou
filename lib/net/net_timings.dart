@@ -1,0 +1,27 @@
+/// Every wait, gap and timeout of the network, MAL and sync code. Plain Dart,
+/// and in lib/net so the folders that may not import lib/design can use it;
+/// listed in notes/design/tokens.md with the tokens.
+abstract final class NetTimings {
+  // wait between MAL requests, and how long the API gate waits on one. MAL
+  // answers in well under a second when it answers; about 1 in 80 never did in
+  // the owner's log, and each of those held the queue for the old 30 s
+  static const Duration requestGap = Duration(milliseconds: 500);
+  static const Duration malRequestTimeout = Duration(seconds: 15);
+
+  // wait between picture downloads
+  static const Duration coverRequestGap = Duration(milliseconds: 100);
+
+  // any other request, so a stalled connection never holds its queue until
+  // Windows drops the socket
+  static const Duration requestTimeout = Duration(seconds: 30);
+
+  // after a failed request: the first wait, doubling with each failure in a
+  // row up to the longest
+  static const Duration backoffFirst = Duration(seconds: 5);
+  static const Duration backoffLongest = Duration(minutes: 10);
+
+  // wait after a change before it is synced, and the longest Close waits for a
+  // last sync
+  static const Duration syncChangeDelay = Duration(seconds: 30);
+  static const Duration syncCloseLimit = Duration(seconds: 3);
+}

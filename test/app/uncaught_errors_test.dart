@@ -33,21 +33,27 @@ void main() {
 
   test('a framework error is logged with its stack', () async {
     FlutterError.onError!(
-      FlutterErrorDetails(exception: StateError('bad build'), stack: StackTrace.current),
+      FlutterErrorDetails(
+        exception: StateError('bad build'),
+        stack: StackTrace.current,
+      ),
     );
     await closeLog();
     expect(written(), contains('SEVERE  flutter'));
     expect(written(), contains('Bad state: bad build'));
   });
 
-  test('an error outside the framework is logged and counted handled', () async {
-    final handled = PlatformDispatcher.instance.onError!(
-      StateError('async failure'),
-      StackTrace.current,
-    );
-    await closeLog();
-    expect(handled, isTrue);
-    expect(written(), contains('SEVERE  uncaught'));
-    expect(written(), contains('Bad state: async failure'));
-  });
+  test(
+    'an error outside the framework is logged and counted handled',
+    () async {
+      final handled = PlatformDispatcher.instance.onError!(
+        StateError('async failure'),
+        StackTrace.current,
+      );
+      await closeLog();
+      expect(handled, isTrue);
+      expect(written(), contains('SEVERE  uncaught'));
+      expect(written(), contains('Bad state: async failure'));
+    },
+  );
 }

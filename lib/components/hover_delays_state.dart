@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../design/tokens.dart';
 import 'hover_delays.dart';
 
 /// Gives a State the open and close delays of [HoverDelays].
@@ -10,7 +11,7 @@ mixin HoverDelaysState<T extends StatefulWidget> on State<T> {
     openDelay: hoverOpenDelay,
   );
 
-  Duration get hoverOpenDelay => HoverDelays.defaultOpenDelay;
+  Duration get hoverOpenDelay => Tokens.hoverOpenDelay;
 
   void hoverOpen();
 

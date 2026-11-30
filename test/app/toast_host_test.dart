@@ -1,3 +1,4 @@
+import 'package:konsou/design/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/toast_host.dart';
@@ -157,7 +158,7 @@ void main() {
     host.dismiss();
     expect(missed, 2);
     host.show(offer());
-    await tester.pump(toastActionTime);
+    await tester.pump(Tokens.toastActionTime);
     expect(missed, 3);
     // answered, closed with Undo, or dismissed quietly: not missed
     host.show(offer());

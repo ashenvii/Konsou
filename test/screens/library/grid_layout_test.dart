@@ -53,20 +53,20 @@ void main() {
     );
   });
 
-  test('a set card size keeps the cards that wide: a wider window fits more '
-      'of them, never fewer than one', () {
-    const set = GridDisplay(cardWidth: 240);
+  test('a set count holds as the window grows, the cards growing with it, '
+      'and a window too narrow for it fits what it can', () {
+    const set = GridDisplay(perRow: 4);
     GridLayout at(double width) => GridLayout.forWidth(
       width,
       textScaler: TextScaler.noScaling,
       display: set,
     );
-    // 3 of 240 and 2 gaps of 12 is 744
-    expect(at(744).columns, 3);
-    expect(at(744).cardWidth, 240);
-    expect(at(1500).columns, 6);
-    expect(at(1500).cardWidth, greaterThanOrEqualTo(240));
-    expect(at(1500).cardWidth, lessThan(240 + 240 / 6));
+    expect(at(904).columns, 4);
+    expect(at(1800).columns, 4);
+    expect(at(1800).cardWidth, greaterThan(at(904).cardWidth));
+    // 3 of 168 and 2 gaps of 12 is 528, short of 4
+    expect(at(700).columns, 3);
+    expect(at(700).cardWidth, greaterThanOrEqualTo(Tokens.gridCardMinWidth));
     expect(at(200).columns, 1);
   });
 

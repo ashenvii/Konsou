@@ -13,7 +13,7 @@ import '../mal/request_gate.dart';
 import '../mal/search_request.dart';
 import '../mal/trickle.dart';
 import '../net/log.dart';
-import '../net/request_timeout.dart';
+import '../net/net_timings.dart';
 import '../sync/drive_client.dart';
 import '../sync/drive_sync.dart';
 import '../sync/google_sign_in.dart';
@@ -79,8 +79,8 @@ class Services {
         // the image server is not the API: its own, faster gate
         gate: _coverGate = RequestGate(
           name: 'covers',
-          gap: coverRequestGap,
-          timeout: requestTimeout,
+          gap: NetTimings.coverRequestGap,
+          timeout: NetTimings.requestTimeout,
         ),
         onSaved: _coverSaved.add,
       );

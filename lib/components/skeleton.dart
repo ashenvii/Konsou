@@ -9,8 +9,6 @@ class SkeletonClock extends ChangeNotifier {
 
   static final instance = SkeletonClock._();
 
-  static const sweep = Duration(milliseconds: 1200);
-
   final _watch = Stopwatch()..start();
   var _listening = 0;
   var _scheduled = false;
@@ -18,8 +16,8 @@ class SkeletonClock extends ChangeNotifier {
   bool get ticking => _listening > 0;
 
   double get phase =>
-      (_watch.elapsedMicroseconds % sweep.inMicroseconds) /
-      sweep.inMicroseconds;
+      (_watch.elapsedMicroseconds % Tokens.skeletonSweep.inMicroseconds) /
+      Tokens.skeletonSweep.inMicroseconds;
 
   @override
   void addListener(VoidCallback listener) {

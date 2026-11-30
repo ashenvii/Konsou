@@ -26,7 +26,7 @@ String? formatSeason(TitleDetails details) {
 }
 
 /// "Sundays at 23:00 JST". MAL gives Japan time.
-String? formatBroadcast(TitleDetails details) {
+String? _formatBroadcast(TitleDetails details) {
   final day = details.broadcastDay;
   if (day == null || day.isEmpty) return null;
   final plural = '${capitalise(day)}s';
@@ -58,11 +58,11 @@ const _ratings = {
 };
 
 /// MAL's age rating in words, or null when there is none.
-String? formatRating(String? rating) =>
+String? _formatRating(String? rating) =>
     rating == null || rating.isEmpty ? null : _ratings[rating] ?? rating;
 
 /// "light_novel" as "Light novel".
-String? formatSource(String? source) {
+String? _formatSource(String? source) {
   if (source == null || source.isEmpty) return null;
   return capitalise(source.replaceAll('_', ' '));
 }
@@ -73,10 +73,10 @@ String? formatSource(String? source) {
 List<(String, String)> listInfoRows(TitleDetails details) {
   final rows = <(String, String?)>[
     ('Aired', formatAired(details)),
-    ('Broadcast', formatBroadcast(details)),
+    ('Broadcast', _formatBroadcast(details)),
     ('Duration', formatDuration(details)),
-    ('Source', formatSource(details.source)),
-    ('Rating', formatRating(details.rating)),
+    ('Source', _formatSource(details.source)),
+    ('Rating', _formatRating(details.rating)),
   ];
   return [
     for (final (label, value) in rows)

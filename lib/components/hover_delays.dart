@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../design/tokens.dart';
 import 'countdown.dart';
 
 /// Opens after a short hover and closes after a grace time, so the pointer can
@@ -8,13 +9,9 @@ class HoverDelays {
   HoverDelays({
     required VoidCallback onOpen,
     required VoidCallback onClose,
-    this.openDelay = defaultOpenDelay,
+    this.openDelay = Tokens.hoverOpenDelay,
   }) : _opening = Countdown(onDone: onOpen),
        _closing = Countdown(onDone: onClose);
-
-  static const defaultOpenDelay = Duration(milliseconds: 60);
-  // long enough to cross from the anchor onto the popover, no longer
-  static const closeDelay = Duration(milliseconds: 100);
 
   final Duration openDelay;
   final Countdown _opening;
@@ -27,7 +24,7 @@ class HoverDelays {
 
   void left({required bool isOpen}) {
     _opening.cancel();
-    if (isOpen && !_closing.running) _closing.start(closeDelay);
+    if (isOpen && !_closing.running) _closing.start(Tokens.hoverCloseDelay);
   }
 
   void dispose() {

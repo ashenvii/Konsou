@@ -50,7 +50,7 @@ final class LibraryRowsProvider
   }
 }
 
-String _$libraryRowsHash() => r'0b2dc0024a643b06083371e9e1125971f3321bb1';
+String _$libraryRowsHash() => r'51ad3832cd369a58672bb25f5cdf3b110be8ca85';
 
 /// The shared [EntryEdits], telling sync about each change.
 
@@ -927,7 +927,7 @@ final class LibraryGridDisplayChoiceProvider
 }
 
 String _$libraryGridDisplayChoiceHash() =>
-    r'd521890c75d0f40bf2ee2b5ccedbce897fb47df9';
+    r'f81eea547a474c819169a1f4c511bf9af24fe189';
 
 /// The grid's Display: what a card shows and how many cards go across,
 /// saved between runs.

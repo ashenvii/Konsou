@@ -93,7 +93,7 @@ The one order the Library's rows are in, by Recent, Name, Episodes, MAL score or
 _Avoid_: Sort menu
 
 **Display**:
-The panel the Library's view key opens, holding how the rows look for the layout showing, remembered per layout. The grid's holds Properties and Card size (Auto or a size); the list's holds Properties and Row height.
+The panel the Library's view key opens, holding how the rows look for the layout showing, remembered per layout. The grid's holds Properties and Card size (Auto, or how many cards go across, 3 to 8); the list's holds Properties and Row height.
 _Avoid_: View options, settings
 
 **Properties**:

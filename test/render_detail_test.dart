@@ -9,8 +9,9 @@ import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/watch_order.dart';
 import 'package:konsou/gallery/detail_parts_section.dart';
 
-import 'package:konsou/shell/window_config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:konsou/design/timings.dart';
 
 import 'support/detail_app.dart';
 import 'support/render_png.dart';
@@ -87,7 +88,7 @@ void main() {
           child: detailApp(router, page: page, order: order),
         ),
       );
-      await tester.pump(WindowConfig.restoreSettle);
+      await tester.pump(Timings.windowRestoreSettle);
       router.push(path);
       // a loading skeleton sweeps for as long as it shows, so nothing settles
       await tester.pump(const Duration(seconds: 1));

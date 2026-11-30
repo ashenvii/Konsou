@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../components/countdown.dart';
+import '../design/timings.dart';
 import '../design/tokens.dart';
 import 'maximize_button_link.dart';
 import 'window_config.dart';
@@ -89,7 +90,7 @@ class _AppShellState extends State<AppShell> with WindowListener {
       if (saved == null) _save();
     });
     // ignore the resize and move events caused by restoring the window.
-    _restoreWait.start(WindowConfig.restoreSettle);
+    _restoreWait.start(Timings.windowRestoreSettle);
   }
 
   @override
@@ -156,7 +157,7 @@ class _AppShellState extends State<AppShell> with WindowListener {
 
   void _scheduleSave() {
     if (_restoring) return;
-    _saveWait.start(WindowConfig.saveDelay);
+    _saveWait.start(Timings.windowSaveDelay);
   }
 
   Future<void> _save() async {
@@ -195,7 +196,7 @@ class _AppShellState extends State<AppShell> with WindowListener {
         child: SafeArea(
           child: Stack(
             children: [
-              Positioned.fill(child: widget.child),
+              Positioned.fill(child: TapRegionSurface(child: widget.child)),
               if (widget.overlay != null)
                 Positioned.fill(child: widget.overlay!(0)),
             ],
@@ -243,7 +244,9 @@ class _AppShellState extends State<AppShell> with WindowListener {
                             child: widget.rail,
                           ),
                         ),
-                        Expanded(child: widget.child),
+                        // its own tap surface, so a click on the title
+                        // bar or the rail never closes the page's popovers
+                        Expanded(child: TapRegionSurface(child: widget.child)),
                       ],
                     ),
                   ),

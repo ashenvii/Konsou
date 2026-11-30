@@ -16,8 +16,9 @@ import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/main.dart';
 import 'package:konsou/shell/app_rail.dart';
-import 'package:konsou/shell/window_config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:konsou/design/timings.dart';
 
 import 'support/render_png.dart';
 
@@ -65,7 +66,7 @@ void main() {
         size: const Size(1100, 700),
         path: '$folder/${destination.label.toLowerCase()}.png',
       );
-      await tester.pump(WindowConfig.restoreSettle);
+      await tester.pump(Timings.windowRestoreSettle);
     }
   }, skip: folder == null);
 
@@ -185,7 +186,7 @@ void main() {
       await tester.drag(find.byType(Scrollable).last, const Offset(0, -160));
       await tester.pump(const Duration(milliseconds: 500));
       await capturePng(tester, key, '$folder/library_${layout}_scrolled.png');
-      await tester.pump(WindowConfig.restoreSettle);
+      await tester.pump(Timings.windowRestoreSettle);
     }, skip: folder == null);
   }
 }

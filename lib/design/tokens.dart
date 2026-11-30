@@ -229,6 +229,22 @@ abstract final class Tokens {
   static const Duration countTurn = Duration(seconds: 4);
   static const Duration wordmarkTurn = Duration(seconds: 4);
   static const Duration allLoadedHold = Duration(seconds: 2);
+
+  // timings of things that run on their own, not of a slide or a fade
+  // (owner, 2026-11-30, moved here from the files that held them): a sweep
+  // across a button or a skeleton, how long a hover waits, how long a key is
+  // held, how long a toast stays, how long a wheel glide may run
+  static const Duration skeletonSweep = Duration(milliseconds: 1200);
+  static const Duration buttonSweep = Duration(milliseconds: 720);
+  static const Duration buttonSweepFirst = Duration(milliseconds: 600);
+  static const Duration buttonSweepGap = Duration(seconds: 6);
+  static const Duration hoverOpenDelay = Duration(milliseconds: 60);
+  // long enough to cross from the anchor onto the popover, no longer
+  static const Duration hoverCloseDelay = Duration(milliseconds: 100);
+  static const Duration holdTime = Duration(seconds: 1);
+  static const Duration toastMessageTime = Duration(seconds: 4);
+  static const Duration toastActionTime = Duration(seconds: 6);
+  static const Duration glideLongest = Duration(seconds: 2);
   static const double flapShade = 0.55;
   static const double flapBounce = 8;
   // a lamp waiting on something is an empty ring

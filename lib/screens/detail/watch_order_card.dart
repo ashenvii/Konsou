@@ -61,7 +61,7 @@ class WatchOrderCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            height: watchOrderMetaHeight(context),
+            height: _watchOrderMetaHeight(context),
             child: Row(
               children: [
                 Text(
@@ -105,7 +105,7 @@ const watchOrderGap = Tokens.space3;
 
 /// The number row's height at the current text size, so every cover in the
 /// strip starts at the same line and the arrows can centre on them.
-double watchOrderMetaHeight(BuildContext context) =>
+double _watchOrderMetaHeight(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(Tokens.text2);
 
 /// The narrowest a card can be: as wide as the longest line it may hold, a
@@ -134,9 +134,10 @@ double watchOrderCardMinWidth(BuildContext context) {
 }
 
 /// Where the arrows sit, from the item width, so they centre on the covers.
-double watchOrderArrowTop(BuildContext context, double width) =>
-    StripCard.arrowTop(
-      width,
-      above:
-          watchOrderMetaHeight(context) + Tokens.railLaneHeight + Tokens.space2,
-    );
+double watchOrderArrowTop(
+  BuildContext context,
+  double width,
+) => StripCard.arrowTop(
+  width,
+  above: _watchOrderMetaHeight(context) + Tokens.railLaneHeight + Tokens.space2,
+);

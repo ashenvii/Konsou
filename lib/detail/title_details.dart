@@ -187,11 +187,11 @@ Future<TitleDetails?> readTitleDetails(
             (row) => row.provider.equals('mal') & row.providerId.equals(malId),
           ))
           .getSingleOrNull();
-  return row == null ? null : parseTitleDetails(row, language);
+  return row == null ? null : _parseTitleDetails(row, language);
 }
 
 /// Reads a details.db row into [TitleDetails].
-TitleDetails parseTitleDetails(Detail row, TitleLanguage language) {
+TitleDetails _parseTitleDetails(Detail row, TitleLanguage language) {
   final json = jsonDecode(row.json) as Map<String, dynamic>;
   final alternative = _map(json['alternative_titles']);
   final names = {

@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:konsou/mal/request_gate.dart';
 
+import 'package:konsou/net/net_timings.dart';
+
 /// A clock that only moves when the gate waits, so start times are exact.
 class _FakeTime {
   var now = DateTime.utc(2026, 11, 8);
@@ -34,7 +36,7 @@ void main() {
       gate.send(Lane.trickle, () => time.respond(200)),
       gate.send(Lane.trickle, () => time.respond(200)),
     ]);
-    expect(requestGap, const Duration(milliseconds: 500));
+    expect(NetTimings.requestGap, const Duration(milliseconds: 500));
     expect(time.starts, [0, 500, 1000]);
   });
 

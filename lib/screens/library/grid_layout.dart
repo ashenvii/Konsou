@@ -6,9 +6,9 @@ import '../../design/tokens.dart';
 import '../../library/library_display.dart';
 import 'library_grid_card.dart';
 
-/// How many cards fit across the Library's grid and how big each one is: as
-/// many as fit at the narrowest card (Display's Card size, or the minimum
-/// card width on Auto) with a gap between, sharing the width.
+/// How many cards go across the Library's grid and how big each one is: on
+/// Auto as many as fit at the narrowest card, else Display's Card size count
+/// while that fits, with a gap between, sharing the width.
 class GridLayout {
   const GridLayout({
     required this.columns,
@@ -36,11 +36,11 @@ class GridLayout {
     required TextScaler textScaler,
     GridDisplay display = const GridDisplay(),
   }) {
-    final narrowest = display.cardWidth ?? Tokens.gridCardMinWidth;
-    final columns = max(
+    final fits = max(
       1,
-      ((width + columnGap) / (narrowest + columnGap)).floor(),
+      ((width + columnGap) / (Tokens.gridCardMinWidth + columnGap)).floor(),
     );
+    final columns = min(display.perRow ?? fits, fits);
     final cardWidth = (width - columnGap * (columns - 1)) / columns;
     final cardHeight = LibraryGridCard.heightFor(
       cardWidth,

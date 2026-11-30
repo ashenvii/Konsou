@@ -155,7 +155,7 @@ bool _sameSet(Set<String> first, Set<String> second) =>
 }
 
 /// What a row has for a field of picked values.
-List<String> readFilterValues(LibraryRow row, FilterField field) {
+List<String> _readFilterValues(LibraryRow row, FilterField field) {
   final entry = row.current;
   return switch (field) {
     FilterField.airing => [
@@ -185,7 +185,7 @@ List<String> readFilterValues(LibraryRow row, FilterField field) {
 }
 
 /// What a row has for a range field, null where it has nothing.
-num? readFilterNumber(LibraryRow row, FilterField field) => switch (field) {
+num? _readFilterNumber(LibraryRow row, FilterField field) => switch (field) {
   FilterField.year => int.tryParse(formatYear(row.startDate) ?? ''),
   FilterField.yourScore => row.score,
   FilterField.episodes => row.episodes,
@@ -202,12 +202,12 @@ bool isBehind(LibraryRow row) {
 
 /// Whether [row] passes every filter but [skip]'s. Picked values pass on any
 /// one, except Other, where every picked value must hold.
-bool matchesFilter(LibraryRow row, LibraryFilter filter, {FilterField? skip}) {
+bool _matchesFilter(LibraryRow row, LibraryFilter filter, {FilterField? skip}) {
   for (final field in FilterField.values) {
     if (field == skip || !filter.isOn(field)) continue;
     if (isRangeFilter(field)) {
       final range = filter.rangeOf(field);
-      final value = readFilterNumber(row, field);
+      final value = _readFilterNumber(row, field);
       if (range.unrated) {
         if (value != null) return false;
         continue;
@@ -216,7 +216,7 @@ bool matchesFilter(LibraryRow row, LibraryFilter filter, {FilterField? skip}) {
       if (range.from != null && value < range.from!) return false;
       if (range.to != null && value > range.to!) return false;
     } else {
-      final has = readFilterValues(row, field);
+      final has = _readFilterValues(row, field);
       final picked = filter.pickedIn(field);
       final passes = field == FilterField.other
           ? picked.every(has.contains)
@@ -233,7 +233,7 @@ List<LibraryRow> filterRows(List<LibraryRow> rows, LibraryFilter filter) =>
     ? rows
     : [
         for (final row in rows)
-          if (matchesFilter(row, filter)) row,
+          if (_matchesFilter(row, filter)) row,
       ];
 
 /// Every value a field offers, with how many of [rows] would show if it were
@@ -249,8 +249,8 @@ List<({String value, int count})> countFilterValues(
     counts[value] = 0;
   }
   for (final row in rows) {
-    final passes = matchesFilter(row, filter, skip: field);
-    for (final value in readFilterValues(row, field)) {
+    final passes = _matchesFilter(row, filter, skip: field);
+    for (final value in _readFilterValues(row, field)) {
       counts[value] = (counts[value] ?? 0) + (passes ? 1 : 0);
     }
   }
@@ -296,7 +296,7 @@ FilterRange stepScore(
   num? low;
   num? high;
   for (final row in rows) {
-    final value = readFilterNumber(row, field);
+    final value = _readFilterNumber(row, field);
     if (value == null) continue;
     low = low == null ? value : min(low, value);
     high = high == null ? value : max(high, value);

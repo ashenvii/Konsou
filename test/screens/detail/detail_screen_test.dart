@@ -30,6 +30,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/detail_app.dart';
 
+import 'package:konsou/design/timings.dart';
+
 JumpBar bar(WidgetTester tester) =>
     tester.widget<JumpBar>(find.byType(JumpBar));
 
@@ -58,7 +60,7 @@ void main() {
     final router = buildRouter();
     addTearDown(router.dispose);
     await tester.pumpWidget(detailApp(router, page: page, order: order));
-    await tester.pump(WindowConfig.restoreSettle);
+    await tester.pump(Timings.windowRestoreSettle);
     router.push(path);
     await tester.pumpAndSettle();
     return router;

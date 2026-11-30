@@ -14,6 +14,7 @@ import '../data/record_database.dart';
 import '../import/import_old_list.dart';
 import '../net/backoff.dart';
 import '../net/log.dart';
+import '../net/net_timings.dart';
 import 'drive_client.dart';
 import 'google_sign_in.dart';
 import 'local_record.dart';
@@ -27,12 +28,6 @@ const recordFileName = 'record.json';
 /// The old app's Drive file. Read once when there is no `record.json` yet,
 /// never written.
 const oldListFileName = 'list.json';
-
-/// Wait after a change before it is synced.
-const changeDelay = Duration(seconds: 30);
-
-/// Longest Close waits for a last sync.
-const closeLimit = Duration(seconds: 3);
 
 /// Where sync stands.
 enum SyncPhase { off, syncing, synced, waiting, stopped }
@@ -112,14 +107,17 @@ class DriveSync {
   /// Call after every change to the record; syncs once the changes stop.
   void noteChange() {
     _changeTimer?.cancel();
-    _changeTimer = _startTimer(changeDelay, run);
+    _changeTimer = _startTimer(NetTimings.syncChangeDelay, run);
   }
 
   /// On Close: syncs only when something is not on Drive yet, after any run
-  /// already going, and gives up after [closeLimit] so Close always quits.
+  /// already going, and gives up after [NetTimings.syncCloseLimit] so Close always quits.
   Future<void> runBeforeClose() async {
     try {
-      await _syncBeforeClose().timeout(closeLimit, onTimeout: () {});
+      await _syncBeforeClose().timeout(
+        NetTimings.syncCloseLimit,
+        onTimeout: () {},
+      );
     } catch (error) {
       log('sync', 'close sync failed: ${error.runtimeType}');
     }
@@ -265,7 +263,7 @@ class DriveSync {
     final old = await drive.findFile(oldListFileName);
     if (old == null) return null;
     try {
-      return await readOldDriveList(await drive.downloadFile(old.id));
+      return await _readOldDriveList(await drive.downloadFile(old.id));
     } on ImportRefused {
       return null;
     }
@@ -314,7 +312,7 @@ class DriveSync {
 /// The old app's `list.json` as a record, by importing it into a scratch
 /// pair of databases. Its ids come out as `legacy-<anilist id>`, the same as
 /// on any device that imported the same list, so nothing doubles.
-Future<SyncRecord> readOldDriveList(String json) async {
+Future<SyncRecord> _readOldDriveList(String json) async {
   final folder = await Directory.systemTemp.createTemp('konsou_old_list');
   final scratch = await openDatabases(folder);
   try {

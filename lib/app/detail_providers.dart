@@ -5,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../components/countdown.dart';
 import '../data/databases.dart';
+import '../design/timings.dart';
 import '../detail/provider_page.dart';
 import '../detail/streamer_mode.dart';
 import '../detail/title_details.dart';
@@ -17,7 +18,6 @@ import '../mal/matching.dart';
 import '../mal/search_request.dart';
 import 'library_providers.dart';
 import 'providers.dart';
-import 'quick_search_providers.dart';
 import 'services.dart';
 
 export '../mal/matching.dart' show maxSuggestions;
@@ -152,7 +152,7 @@ void _reloadOnNewData(Ref ref, Services services) {
   _reloadOnEdit(ref, services.databases, ref.invalidateSelf);
   final reload = Countdown(onDone: ref.invalidateSelf);
   final listener = services.screenDataChanged.listen((_) {
-    if (!reload.running) reload.start(libraryScreenReloadGap);
+    if (!reload.running) reload.start(Timings.screenReloadGap);
   });
   ref.onDispose(() {
     reload.dispose();
@@ -320,7 +320,7 @@ class PickerSearch extends _$PickerSearch {
         query.runes.length >= minQueryLength &&
         ref.read(servicesProvider).matching != null;
     state = PickerSearchState(query: query, searching: online);
-    online ? _wait.start(quickSearchDebounce) : _wait.cancel();
+    online ? _wait.start(Timings.searchDebounce) : _wait.cancel();
   }
 
   Future<void> _fetch() async {

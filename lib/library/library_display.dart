@@ -67,25 +67,25 @@ class ListDisplay {
       );
 }
 
-/// How the grid looks: what a card shows under its cover, and how wide a
-/// card is.
+/// How the grid looks: what a card shows under its cover, and how many cards
+/// go across.
 class GridDisplay {
   const GridDisplay({
     this.shown = const {TitleProperty.status, TitleProperty.episodes},
-    this.cardWidth,
+    this.perRow,
   });
 
   final Set<TitleProperty> shown;
 
-  /// The narrowest a card may be, set by Card size; null for Auto, the
-  /// default, as many as fit at the narrowest card there is. Either way the
-  /// cards in a row share what is left over, and a resized window keeps the
-  /// size and changes how many fit.
-  final double? cardWidth;
+  /// How many cards go across, set by Card size; null for Auto, the default,
+  /// as many as fit at the narrowest card there is. A set count holds when
+  /// the window is resized, and the cards grow or shrink to fill the row; a
+  /// window too narrow for it at the narrowest card fits what it can.
+  final int? perRow;
 
-  /// The widest Card size reaches, and its steps.
-  static const largestCard = 320.0;
-  static const cardStep = 8.0;
+  /// Card size's ends.
+  static const fewestPerRow = 3;
+  static const mostPerRow = 8;
 
   bool shows(TitleProperty property) => shown.contains(property);
 
@@ -100,10 +100,10 @@ class GridDisplay {
       shows(TitleProperty.yourScore);
 
   GridDisplay withShown(Set<TitleProperty> shown) =>
-      GridDisplay(shown: shown, cardWidth: cardWidth);
+      GridDisplay(shown: shown, perRow: perRow);
 
-  GridDisplay withCardWidth(double? width) =>
-      GridDisplay(shown: shown, cardWidth: width);
+  GridDisplay withPerRow(int? perRow) =>
+      GridDisplay(shown: shown, perRow: perRow);
 }
 
 /// [shown] with [property] turned on or off.

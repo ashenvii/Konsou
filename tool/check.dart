@@ -11,6 +11,8 @@ import 'duplicates.dart';
 import 'tokens_check.dart';
 
 const _tokensDart = 'lib/design/tokens.dart';
+const _timingsDart = 'lib/design/timings.dart';
+const _netTimingsDart = 'lib/net/net_timings.dart';
 const _tokensMd = 'notes/design/tokens.md';
 
 Future<void> main(List<String> args) async {
@@ -58,7 +60,9 @@ bool _tokens() {
     return false;
   }
   final problems = tokenProblems(
-    File(_tokensDart).readAsStringSync(),
+    File(_tokensDart).readAsStringSync() +
+        File(_timingsDart).readAsStringSync() +
+        File(_netTimingsDart).readAsStringSync(),
     md.readAsStringSync(),
   );
   for (final p in problems) {

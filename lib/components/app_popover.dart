@@ -4,6 +4,7 @@ import 'close_on_escape.dart';
 import 'popover_placement.dart';
 import 'fading_portal.dart';
 import 'presence.dart';
+import 'scroll_through_popovers.dart';
 
 /// Opens and closes a popover from its anchor or its panel.
 abstract interface class PopoverHandle {
@@ -26,6 +27,8 @@ typedef PopoverBuilder = Widget Function(
 );
 
 /// An anchor that opens a floating panel beside it, placed to fit the window.
+/// A click outside closes it and goes no further; under
+/// [ScrollThroughPopovers] the wheel still scrolls the page.
 class AppPopover extends StatefulWidget {
   const AppPopover({
     super.key,
@@ -35,6 +38,7 @@ class AppPopover extends StatefulWidget {
     this.onAnchorHover,
     this.place = placePopover,
     this.backdrop,
+    this.tapGroup,
   });
 
   final PopoverBuilder builder;
@@ -53,6 +57,11 @@ class AppPopover extends StatefulWidget {
 
   final ValueChanged<bool>? onAnchorHover;
 
+  /// Under [ScrollThroughPopovers], a tap on a [TapRegion] in this group
+  /// counts as inside the popover: it stays open and the tap goes through,
+  /// as Display's layout key does.
+  final Object? tapGroup;
+
   @override
   State<AppPopover> createState() => _AppPopoverState();
 }
@@ -62,6 +71,9 @@ class _AppPopoverState extends State<AppPopover>
     implements PopoverHandle {
   Rect _anchor = Rect.zero;
   Rect _lift = Rect.zero;
+
+  // the scope this one told it was open, until it closes
+  ScrollThroughPopovers? _told;
 
   @override
   bool get isOpen => portalOpen;
@@ -80,13 +92,27 @@ class _AppPopoverState extends State<AppPopover>
   Rect _toLayer(Rect global) =>
       overlayBox.globalToLocal(global.topLeft) & global.size;
 
-  void _show(Rect anchor, {Rect? lift}) => openPortal(() {
-    _anchor = anchor;
-    _lift = lift ?? anchor;
-  });
+  void _show(Rect anchor, {Rect? lift}) {
+    if (_told == null) {
+      _told = ScrollThroughPopovers.maybeOf(context);
+      _told?.onOpen(true);
+    }
+    openPortal(() {
+      _anchor = anchor;
+      _lift = lift ?? anchor;
+    });
+  }
+
+  void _untell() {
+    _told?.onOpen(false);
+    _told = null;
+  }
 
   @override
-  void close() => closePortal();
+  void close() {
+    _untell();
+    closePortal();
+  }
 
   @override
   void initState() {
@@ -103,11 +129,13 @@ class _AppPopoverState extends State<AppPopover>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _untell();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final scope = ScrollThroughPopovers.maybeOf(context);
     return FadingPortal(
       controller: portal,
       visible: portalOpen,
@@ -115,6 +143,9 @@ class _AppPopoverState extends State<AppPopover>
         anchor: _anchor,
         gap: widget.gap,
         place: widget.place,
+        scope: scope,
+        open: portalOpen,
+        tapGroup: widget.tapGroup ?? this,
         backdrop: widget.backdrop?.call(context, this, _lift),
         onAnchorHover: widget.onAnchorHover,
         onClose: close,
@@ -130,6 +161,9 @@ class _PopoverLayer extends StatelessWidget {
     required this.anchor,
     required this.gap,
     required this.place,
+    required this.scope,
+    required this.open,
+    required this.tapGroup,
     required this.backdrop,
     required this.onAnchorHover,
     required this.onClose,
@@ -139,6 +173,11 @@ class _PopoverLayer extends StatelessWidget {
   final Rect anchor;
   final double gap;
   final Placer place;
+  final ScrollThroughPopovers? scope;
+
+  /// Off while it fades out, so a click then goes to the page.
+  final bool open;
+  final Object tapGroup;
   final Widget? backdrop;
   final ValueChanged<bool>? onAnchorHover;
   final VoidCallback onClose;
@@ -146,45 +185,62 @@ class _PopoverLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scope = this.scope;
+    final layer = Stack(
+      children: [
+        if (scope == null)
+          Positioned.fill(
+            child:
+                backdrop ??
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onClose,
+                  onSecondaryTap: onClose,
+                ),
+          ),
+        if (onAnchorHover != null)
+          Positioned.fromRect(
+            rect: anchor,
+            child: MouseRegion(
+              opaque: true,
+              onEnter: (_) => onAnchorHover!(true),
+              onExit: (_) => onAnchorHover!(false),
+              child: GestureDetector(behavior: HitTestBehavior.opaque),
+            ),
+          ),
+        Positioned.fill(
+          child: CustomSingleChildLayout(
+            delegate: AnchoredLayout(
+              anchor,
+              gap,
+              place,
+              shown: Presence.shownOf(context),
+            ),
+            // moved each frame of the slide, never redrawn
+            child: RepaintBoundary(child: child),
+          ),
+        ),
+      ],
+    );
     return CloseOnEscape(
       onClose: onClose,
       child: FocusScope(
         autofocus: true,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child:
-                  backdrop ??
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onClose,
-                    onSecondaryTap: onClose,
-                  ),
-            ),
-            if (onAnchorHover != null)
-              Positioned.fromRect(
-                rect: anchor,
-                child: MouseRegion(
-                  opaque: true,
-                  onEnter: (_) => onAnchorHover!(true),
-                  onExit: (_) => onAnchorHover!(false),
-                  child: GestureDetector(behavior: HitTestBehavior.opaque),
+        child: scope == null
+            ? layer
+            // only the panel is hit, so the wheel and the pointer reach the
+            // page around it; a press there closes it and is held back
+            : TapRegion(
+                enabled: open,
+                groupId: tapGroup,
+                consumeOutsideTaps: true,
+                onTapOutside: (_) => onClose(),
+                child: TapRegion(
+                  enabled: open,
+                  groupId: scope.group,
+                  child: layer,
                 ),
               ),
-            Positioned.fill(
-              child: CustomSingleChildLayout(
-                delegate: AnchoredLayout(
-                  anchor,
-                  gap,
-                  place,
-                  shown: Presence.shownOf(context),
-                ),
-                // moved each frame of the slide, never redrawn
-                child: RepaintBoundary(child: child),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

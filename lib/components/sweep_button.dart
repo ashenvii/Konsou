@@ -16,15 +16,6 @@ class SweepButton extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
 
-  /// Time between one sweep starting and the next.
-  static const gap = Duration(seconds: 6);
-
-  /// How long one sweep takes to cross the button.
-  static const sweepTime = Duration(milliseconds: 720);
-
-  /// The first sweep, soon after the button appears.
-  static const firstSweep = Duration(milliseconds: 600);
-
   @override
   State<SweepButton> createState() => _SweepButtonState();
 }
@@ -33,7 +24,7 @@ class _SweepButtonState extends State<SweepButton>
     with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
     vsync: this,
-    duration: SweepButton.sweepTime,
+    duration: Tokens.buttonSweep,
   );
   Timer? _timer;
 
@@ -44,14 +35,14 @@ class _SweepButtonState extends State<SweepButton>
       _timer?.cancel();
       _timer = null;
     } else {
-      _timer ??= Timer(SweepButton.firstSweep, _sweep);
+      _timer ??= Timer(Tokens.buttonSweepFirst, _sweep);
     }
   }
 
   void _sweep() {
     if (!mounted) return;
     _controller.forward(from: 0);
-    _timer = Timer(SweepButton.gap, _sweep);
+    _timer = Timer(Tokens.buttonSweepGap, _sweep);
   }
 
   @override

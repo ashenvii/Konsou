@@ -24,7 +24,8 @@ String _layoutName(LibraryLayout layout) => switch (layout) {
 /// The Library's split view key: an icon key showing the layout, which
 /// switches grid and list on a tap, joined to a Display key that opens
 /// [display] under it, as Shift V does. With no [display] the Display key is
-/// off.
+/// off. Display and the filter bar are never open together: opening one
+/// closes the other.
 class LibraryViewKey extends StatelessWidget {
   const LibraryViewKey({
     super.key,
@@ -37,10 +38,15 @@ class LibraryViewKey extends StatelessWidget {
   final ValueChanged<LibraryLayout> onLayout;
   final WidgetBuilder? display;
 
-  Widget _layoutKey() => _LayoutKey(
-    layout: layout,
-    onPressed: () => onLayout(
-      LibraryLayout.values[(layout.index + 1) % LibraryLayout.values.length],
+  // a click anywhere else closes Display, but a tap on the layout key
+  // switches the layout and leaves it open
+  Widget _layoutKey() => TapRegion(
+    groupId: LibraryViewKey,
+    child: _LayoutKey(
+      layout: layout,
+      onPressed: () => onLayout(
+        LibraryLayout.values[(layout.index + 1) % LibraryLayout.values.length],
+      ),
     ),
   );
 
@@ -49,33 +55,20 @@ class LibraryViewKey extends StatelessWidget {
     final display = this.display;
     return AppPopover(
       gap: Tokens.space1,
-      // a click anywhere closes Display, but the layout key stays live over
-      // the page, so a tap on it switches the layout while Display is open
-      backdrop: (context, handle, lift) => Stack(
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: handle.close,
-              onSecondaryTap: handle.close,
-            ),
-          ),
-          Positioned.fromRect(rect: lift, child: _layoutKey()),
-        ],
-      ),
+      tapGroup: LibraryViewKey,
       builder: (context, handle) => Consumer(
         builder: (context, ref, _) {
           void open() {
+            ref.read(libraryFilterBarOpenProvider.notifier).close();
             final box = context.findRenderObject()! as RenderBox;
-            final whole = box.localToGlobal(Offset.zero) & box.size;
-            handle.openOver(
-              whole,
-              lift: whole.topLeft & Size(Tokens.controlHeight, whole.height),
-            );
+            handle.openOver(box.localToGlobal(Offset.zero) & box.size);
           }
 
           ref.listen(libraryDisplayRequestProvider, (_, _) {
             if (display != null && !handle.isOpen) open();
+          });
+          ref.listen(libraryFilterBarOpenProvider, (_, filtersOpen) {
+            if (filtersOpen) handle.close();
           });
           if (display == null && handle.isOpen) {
             SchedulerBinding.instance.addPostFrameCallback(

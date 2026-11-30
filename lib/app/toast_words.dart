@@ -75,14 +75,14 @@ const selectAllLabel = 'All';
 const selectNoneLabel = 'None';
 
 /// Status shown for a title not on the user's list.
-const notOnListLabel = 'Not on your list';
+const _notOnListLabel = 'Not on your list';
 
 /// How many titles the review has selected.
 String selectedCount(int count, int total) => '$count of $total selected';
 
 /// A stored status as the review shows it.
 String earlierStatusLabel(String? stored) {
-  if (stored == null) return notOnListLabel;
+  if (stored == null) return _notOnListLabel;
   try {
     return EntryStatus.parse(stored).label;
   } on StateError {

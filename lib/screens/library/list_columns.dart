@@ -179,17 +179,35 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
     final showStatus = widget.showStatus;
     final lead = widget.lead;
 
-    // the caption, and its column's funnel at its right when it has one
-    Widget withFunnel(TitleProperty? property, Widget cell) {
+    // the caption, and its column's funnel right after its name when it has
+    // one. With no funnel the whole cell is the caption; with one the two
+    // sit together at the cell's start, or its middle when [centred]
+    Widget cell(
+      String label, {
+      SortBy? column,
+      bool centred = false,
+      TitleProperty? property,
+    }) {
       final funnel = property == null
           ? null
           : widget.funnel?.call(property, shown: _hovered);
-      if (funnel == null) return cell;
-      return Row(
-        children: [
-          Expanded(child: cell),
-          funnel,
-        ],
+      final alignment = centred ? Alignment.center : Alignment.centerLeft;
+      final caption = _Caption(
+        label: label,
+        sorted: column != null && shown.by == column ? shown : null,
+        onPressed: column == null ? null : () => onPick(column),
+        alignment: funnel == null ? alignment : null,
+      );
+      if (funnel == null) return caption;
+      return Align(
+        alignment: alignment,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(child: caption),
+            funnel,
+          ],
+        ),
       );
     }
 
@@ -200,27 +218,21 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
       bool centred = false,
       TitleProperty? property,
     }) {
-      final cell = withFunnel(
-        property,
-        _Caption(
-          label: label,
-          centred: centred,
-          sorted: shown.by == column ? shown : null,
-          onPressed: () => onPick(column),
-        ),
+      final child = cell(
+        label,
+        column: column,
+        centred: centred,
+        property: property,
       );
       return width == null
-          ? Expanded(child: cell)
-          : SizedBox(width: width, child: cell);
+          ? Expanded(child: child)
+          : SizedBox(width: width, child: child);
     }
 
     Widget plain(String label, double width, TitleProperty property) =>
         SizedBox(
           width: width,
-          child: withFunnel(
-            property,
-            _Caption(label: label, sorted: null, onPressed: null),
-          ),
+          child: cell(label, property: property),
         );
 
     return LayoutBuilder(
@@ -247,14 +259,7 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
                 const SizedBox(width: Tokens.space3),
                 if (has(TitleProperty.status) && showStatus)
                   // drawn as a caption, but status is not a sort
-                  const SizedBox(
-                    width: ListColumns.status,
-                    child: _Caption(
-                      label: 'Status',
-                      sorted: null,
-                      onPressed: null,
-                    ),
-                  ),
+                  SizedBox(width: ListColumns.status, child: cell('Status')),
                 if (has(TitleProperty.episodes)) ...[
                   // over the counts, past the season caps' slot
                   const SizedBox(width: ListColumns.seasonSlot),
@@ -299,13 +304,14 @@ class _Caption extends StatelessWidget {
     required this.label,
     required this.sorted,
     required this.onPressed,
-    this.centred = false,
+    this.alignment,
   });
 
   final String label;
 
-  /// Over a column whose values are centred, as Your score's are.
-  final bool centred;
+  /// Where its name sits when it fills its cell; null when it is only as wide
+  /// as its name and sort arrow, as beside a funnel.
+  final Alignment? alignment;
   final LibrarySort? sorted;
 
   /// Null for a column that does not sort.
@@ -329,37 +335,38 @@ class _Caption extends StatelessWidget {
             : lit
             ? Tokens.inkSoft
             : Tokens.inkMuted;
-        return Align(
-          alignment: centred ? Alignment.center : Alignment.centerLeft,
-          child: Container(
-            height: Tokens.controlHeight,
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: sorted != null
-                      ? Tokens.pop
-                      : Tokens.ground.withValues(alpha: 0),
-                  width: Tokens.litEdge,
-                ),
+        final name = Container(
+          height: Tokens.controlHeight,
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: sorted != null
+                    ? Tokens.pop
+                    : Tokens.ground.withValues(alpha: 0),
+                width: Tokens.litEdge,
               ),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: OneLineText(
-                    label,
-                    style: ListColumns.captionStyle(color),
-                  ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: OneLineText(
+                  label,
+                  style: ListColumns.captionStyle(color),
                 ),
-                if (sorted != null) ...[
-                  const SizedBox(width: Tokens.space1),
-                  SortArrow(sort: sorted),
-                ],
+              ),
+              if (sorted != null) ...[
+                const SizedBox(width: Tokens.space1),
+                SortArrow(sort: sorted),
               ],
-            ),
+            ],
           ),
         );
+        final alignment = this.alignment;
+        return alignment == null
+            ? name
+            : Align(alignment: alignment, child: name);
       },
     );
   }

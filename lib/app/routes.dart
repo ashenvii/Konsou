@@ -18,7 +18,7 @@ import 'title_page.dart';
 import 'toast_layer.dart';
 
 /// Route of the component gallery.
-const galleryPath = '/gallery';
+const _galleryPath = '/gallery';
 
 /// Route of a title's page by MAL id, with the entry to show if given.
 String titlePath(int malId, {String? entryId}) => Uri(
@@ -30,14 +30,14 @@ String titlePath(int malId, {String? entryId}) => Uri(
 String entryPath(String entryId) => '/entry/$entryId';
 
 /// A title's page when it has a MAL page, else the entry's own page.
-String detailPath({int? malId, String? entryId}) => switch (malId) {
+String _detailPath({int? malId, String? entryId}) => switch (malId) {
   final malId? => titlePath(malId, entryId: entryId),
   null => entryPath(entryId!),
 };
 
 /// The page route for a Library row.
 String detailPathFor(LibraryRow row) =>
-    detailPath(malId: row.malId, entryId: row.entryId);
+    _detailPath(malId: row.malId, entryId: row.entryId);
 
 DetailScreen _detailScreen(BuildContext context, GoRouterState state) {
   void back() => goBack(context);
@@ -95,7 +95,7 @@ GoRouter buildRouter({
                 QuickSearchLayer(
                   onBrowse: () => context.go(discoverPath),
                   onOpen: (row) => context.push(
-                    detailPath(malId: row.malId, entryId: row.entryId),
+                    _detailPath(malId: row.malId, entryId: row.entryId),
                   ),
                 ),
                 ToastLayer(leftInset: inset),
@@ -133,7 +133,7 @@ GoRouter buildRouter({
             ),
           if (kDebugMode)
             GoRoute(
-              path: galleryPath,
+              path: _galleryPath,
               pageBuilder: (context, state) =>
                   const QuietPage(child: GalleryScreen()),
             ),
@@ -149,6 +149,6 @@ class _OpenGallery extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppButton(
     label: 'Open gallery',
-    onPressed: () => context.go(galleryPath),
+    onPressed: () => context.go(_galleryPath),
   );
 }

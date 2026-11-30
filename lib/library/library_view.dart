@@ -14,7 +14,7 @@ enum LibraryTab {
 }
 
 /// Whether a row belongs in a tab; All leaves out Not interested.
-bool isInTab(LibraryRow row, LibraryTab tab) => switch (tab) {
+bool _isInTab(LibraryRow row, LibraryTab tab) => switch (tab) {
   LibraryTab.all => row.status != EntryStatus.notInterested,
   LibraryTab.watching => row.status.isWatching,
   LibraryTab.planned => row.status == EntryStatus.planned,
@@ -31,7 +31,7 @@ List<LibraryRow> filterRowsByTab(
   Set<String> keep = const {},
 }) => [
   for (final row in rows)
-    if (isInTab(row, tab) || keep.contains(row.entryId)) row,
+    if (_isInTab(row, tab) || keep.contains(row.entryId)) row,
 ];
 
 /// Rows Find matches, or every row when Find is empty.

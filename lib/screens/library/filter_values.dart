@@ -8,10 +8,10 @@ import '../../design/tokens.dart';
 import '../../library/library_filter.dart';
 
 /// How many values a filter lists before it gets a find box.
-const findBoxAbove = 8;
+const _findBoxAbove = 8;
 
 /// A filter's values as checked rows, each with how many titles it would
-/// show. A list of more than [findBoxAbove] has a find box over it and
+/// show. A list of more than [_findBoxAbove] has a find box over it and
 /// scrolls, the picked values first.
 class FilterValues extends StatefulWidget {
   const FilterValues({
@@ -37,7 +37,7 @@ class _FilterValuesState extends State<FilterValues> {
   @override
   Widget build(BuildContext context) {
     final values = widget.values;
-    final long = values.length > findBoxAbove;
+    final long = values.length > _findBoxAbove;
     final query = _query.trim().toLowerCase();
     final found = [
       for (final value in values)

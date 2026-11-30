@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/edit_clock.dart';
 import 'package:konsou/library/entry_edits.dart';
+import 'package:konsou/net/net_timings.dart';
 import 'package:konsou/sync/drive_client.dart';
 import 'package:konsou/sync/drive_sync.dart';
 import 'package:konsou/sync/google_sign_in.dart';
@@ -342,7 +343,10 @@ void main() {
     final pc = await buildDevice();
     pc.sync.noteChange();
     pc.sync.noteChange();
-    expect(pc.timers.map((timer) => timer.$1), [changeDelay, changeDelay]);
+    expect(pc.timers.map((timer) => timer.$1), [
+      NetTimings.syncChangeDelay,
+      NetTimings.syncChangeDelay,
+    ]);
   });
 
   test('Close uploads only what is not on Drive yet', () async {

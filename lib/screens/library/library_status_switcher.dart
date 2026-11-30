@@ -9,7 +9,7 @@ import '../../library/count_format.dart';
 import '../../library/library_view.dart';
 
 /// A tab's name.
-String libraryTabLabel(LibraryTab tab) => switch (tab) {
+String _libraryTabLabel(LibraryTab tab) => switch (tab) {
   LibraryTab.all => 'All',
   LibraryTab.watching => 'Watching',
   LibraryTab.planned => 'Planned',
@@ -47,7 +47,7 @@ class LibraryStatusSwitcher extends StatelessWidget {
     final entries = [
       for (final tab in LibraryTab.values)
         MenuEntry(
-          label: libraryTabLabel(tab),
+          label: _libraryTabLabel(tab),
           selected: tab == selected,
           count: countOf(tab) ?? '0',
           // a hairline after All and before On hold
@@ -58,7 +58,7 @@ class LibraryStatusSwitcher extends StatelessWidget {
     const footnote = 'Alt + 1 to 7 switches without opening';
     if (compact) {
       return MenuSwitcher(
-        current: libraryTabLabel(selected),
+        current: _libraryTabLabel(selected),
         count: countOf(selected),
         entries: entries,
         footnote: footnote,
@@ -67,7 +67,7 @@ class LibraryStatusSwitcher extends StatelessWidget {
     }
     return HeadingSwitcher(
       title: 'Library',
-      current: libraryTabLabel(selected),
+      current: _libraryTabLabel(selected),
       count: countOf(selected),
       footnote: footnote,
       entries: entries,

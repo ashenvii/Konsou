@@ -44,7 +44,7 @@ final class QuickSearchProvider
   }
 }
 
-String _$quickSearchHash() => r'095d2b346f423e91d13e6087e4ed08bd1b204a55';
+String _$quickSearchHash() => r'bd28a0c093f7b9a3f97a3961a09040904fb357a8';
 
 /// Quick search's state and actions: open, type, page, move focus, open a row.
 

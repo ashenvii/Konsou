@@ -4,7 +4,7 @@ import '../library/entry_status.dart';
 import 'app_menu.dart';
 
 /// Every status a title on the list can take, in the menu's order.
-const menuStatuses = [
+const _menuStatuses = [
   EntryStatus.watching,
   EntryStatus.planned,
   EntryStatus.completed,
@@ -21,7 +21,7 @@ List<MenuEntry> statusMenuEntries({
   required ValueChanged<EntryStatus> onPick,
   List<EntryStatus> keyed = const [],
 }) => [
-  for (final status in menuStatuses)
+  for (final status in _menuStatuses)
     MenuEntry(
       label: status.label,
       shortcut: keyed.contains(status) ? '${keyed.indexOf(status) + 1}' : null,

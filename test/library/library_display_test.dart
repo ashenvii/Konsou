@@ -25,7 +25,7 @@ void main() {
     const display = GridDisplay();
     expect(display.showsFoot, isTrue);
     expect(display.showsFacts, isFalse);
-    expect(display.cardWidth, isNull);
+    expect(display.perRow, isNull);
   });
 
   test('the footer goes once both status and episodes are off', () {

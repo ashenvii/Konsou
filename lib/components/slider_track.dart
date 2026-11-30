@@ -6,7 +6,8 @@ import 'focus_ring.dart';
 /// What a slider draws: a thin track, pop between [fillFrom] and [fillTo],
 /// and a square ink thumb edged in pop at each of [thumbs]. Places are
 /// shares of the travel, 0 to 1; the travel is the width less a thumb, so a
-/// thumb at either end stays inside.
+/// thumb at either end stays inside. An [off] slider is grayed out: the fill
+/// and thumb in muted ink, the thumb edged in the track's line.
 class SliderTrack extends StatelessWidget {
   const SliderTrack({
     super.key,
@@ -14,6 +15,7 @@ class SliderTrack extends StatelessWidget {
     required this.fillFrom,
     required this.fillTo,
     this.focused = false,
+    this.off = false,
   });
 
   /// How tall a slider is.
@@ -33,6 +35,7 @@ class SliderTrack extends StatelessWidget {
   final double fillFrom;
   final double fillTo;
   final bool focused;
+  final bool off;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +44,7 @@ class SliderTrack extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final travel = constraints.maxWidth - thumb;
+          final fill = off ? Tokens.inkMuted : Tokens.pop;
           return Stack(
             alignment: Alignment.centerLeft,
             children: [
@@ -52,7 +56,7 @@ class SliderTrack extends StatelessWidget {
               Positioned(
                 left: thumb / 2 + travel * fillFrom,
                 width: travel * (fillTo - fillFrom),
-                child: Container(height: Tokens.space1, color: Tokens.pop),
+                child: Container(height: Tokens.space1, color: fill),
               ),
               for (final share in thumbs)
                 Positioned(
@@ -64,10 +68,10 @@ class SliderTrack extends StatelessWidget {
                       width: thumb,
                       height: thumb,
                       decoration: BoxDecoration(
-                        color: Tokens.ink,
+                        color: off ? Tokens.inkMuted : Tokens.ink,
                         borderRadius: Tokens.keyCorners,
                         border: Border.all(
-                          color: Tokens.pop,
+                          color: off ? Tokens.line : Tokens.pop,
                           width: Tokens.hoverEdge,
                         ),
                       ),

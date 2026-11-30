@@ -4,10 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/main.dart';
 import 'package:konsou/shell/app_rail.dart';
-import 'package:konsou/shell/window_config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/render_png.dart' show loadAppFonts;
+
+import 'package:konsou/design/timings.dart';
 
 void main() {
   // Every route has a barrier under its page. A click the page does not take
@@ -39,7 +40,7 @@ void main() {
       addTearDown(router.dispose);
       router.go(path);
       await tester.pumpWidget(ProviderScope(child: KonsouApp(router: router)));
-      await tester.pump(WindowConfig.restoreSettle);
+      await tester.pump(Timings.windowRestoreSettle);
       for (final spot in const [
         Offset(600, 400),
         Offset(1000, 650),

@@ -17,6 +17,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_google.dart';
 
+import 'package:konsou/design/timings.dart';
+
 void main() {
   late Directory folder;
   late Databases databases;
@@ -90,7 +92,7 @@ void main() {
     // the same signal the trickle sends after each title
     services.notifyDataChanged();
     await Future<void>.delayed(
-      libraryReloadGap + const Duration(milliseconds: 200),
+      Timings.reloadGap + const Duration(milliseconds: 200),
     );
     expect((await container.read(libraryRowsProvider.future)).length, 2);
   });
@@ -168,11 +170,21 @@ void main() {
     expect(saved.rowHeight, RowHeight.tall);
   });
 
+  test('a saved count past Card size\'s ends reads as Auto', () async {
+    SharedPreferences.setMockInitialValues({'library.grid.perRow': 20});
+    final fresh = ProviderContainer(
+      overrides: [servicesProvider.overrideWithValue(services)],
+    );
+    addTearDown(fresh.dispose);
+    final saved = await fresh.read(libraryGridDisplayChoiceProvider.future);
+    expect(saved.perRow, equals(null));
+  });
+
   test('the grid Display remembers its properties and card size', () async {
     final grid = container.read(libraryGridDisplayChoiceProvider.notifier);
     await container.read(libraryGridDisplayChoiceProvider.future);
     await grid.toggle(TitleProperty.malScore);
-    await grid.setCardWidth(240);
+    await grid.setPerRow(5);
     ProviderContainer reopen() {
       final fresh = ProviderContainer(
         overrides: [servicesProvider.overrideWithValue(services)],
@@ -183,10 +195,10 @@ void main() {
 
     var saved = await reopen().read(libraryGridDisplayChoiceProvider.future);
     expect(saved.shows(TitleProperty.malScore), isTrue);
-    expect(saved.cardWidth, 240);
-    await grid.setCardWidth(null);
+    expect(saved.perRow, 5);
+    await grid.setPerRow(null);
     saved = await reopen().read(libraryGridDisplayChoiceProvider.future);
-    expect(saved.cardWidth, equals(null));
+    expect(saved.perRow, equals(null));
   });
 
   test('the layout is grid until picked, then remembered', () async {

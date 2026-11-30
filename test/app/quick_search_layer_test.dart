@@ -22,6 +22,8 @@ import 'package:konsou/mal/request_gate.dart';
 import '../support/fake_google.dart';
 import '../support/render_png.dart' show loadAppFonts;
 
+import 'package:konsou/design/timings.dart';
+
 Map<String, dynamic> _page(int id, String title) => {
   'node': {
     'id': id,
@@ -128,7 +130,7 @@ void main() {
     await tester.enterText(find.byType(EditableText), text);
     await tester.pump();
     // the pause before the online search, then the search and its lookups
-    await tester.pump(quickSearchDebounce);
+    await tester.pump(Timings.searchDebounce);
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 300)),
     );
@@ -160,7 +162,7 @@ void main() {
     expect(find.text('Your list'), findsOneWidget);
     expect(find.text('All anime'), findsOneWidget);
     expect(find.text('Frieren Recap'), findsNothing);
-    await tester.pump(quickSearchDebounce);
+    await tester.pump(Timings.searchDebounce);
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 300)),
     );

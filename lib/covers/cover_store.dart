@@ -13,9 +13,6 @@ import 'cover_size.dart';
 /// Bytes of pictures kept on disk before the oldest go.
 const defaultPoolLimit = 150 * 1024 * 1024;
 
-/// Wait between picture downloads.
-const coverRequestGap = Duration(milliseconds: 100);
-
 /// How a cover fetch went.
 enum CoverOutcome { fetched, current, none, failed }
 

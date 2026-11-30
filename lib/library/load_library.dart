@@ -50,7 +50,7 @@ Future<List<LibraryEntry>> loadLibraryEntries(
     for (final row in rows)
       LibraryEntry(
         entryId: row.read<String>('entry_id'),
-        name: pickTitleName(row, language),
+        name: _pickTitleName(row, language),
         status: EntryStatus.parse(row.read<String>('status')),
         episodesWatched: row.read<int>('episodes_watched'),
         addedAt: row.read<int>('added_at'),
@@ -104,7 +104,7 @@ Future<List<LibraryRow>> loadLibraryRows(
 ) async => foldFranchises(await loadLibraryEntries(databases, language));
 
 /// A row's title in the user's language, else the entry's own name.
-String pickTitleName(QueryRow row, TitleLanguage language) =>
+String _pickTitleName(QueryRow row, TitleLanguage language) =>
     orderTitles(
       language,
       romaji: row.read<String?>('title'),
@@ -149,7 +149,7 @@ Future<Map<int, TitleFacts>> readTitleFacts(
     WHERE provider = 'mal' AND provider_id IN (${malIds.join(', ')})
     ''').get())
     row.read<int>('provider_id'): (
-      name: pickTitleName(row, language),
+      name: _pickTitleName(row, language),
       mediaType: row.read<String?>('media_type'),
       startDate: row.read<String?>('start_date'),
       episodes: row.read<int?>('episodes'),

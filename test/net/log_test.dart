@@ -7,7 +7,8 @@ void main() {
   late Directory folder;
   final separator = Platform.pathSeparator;
 
-  File named(String name) => File('${folder.path}${separator}logs$separator$name');
+  File named(String name) =>
+      File('${folder.path}${separator}logs$separator$name');
   List<String> latestLines() => named('latest.log').readAsLinesSync();
 
   setUp(() {
@@ -59,28 +60,39 @@ void main() {
     expect(named('latest.log').readAsStringSync(), isEmpty);
   });
 
-  test('an error carries its error, its stack and the latest actions', () async {
-    await openLog(folder);
-    for (var press = 1; press <= actionsUnderError + 2; press++) {
-      log(actionTag, 'press $press');
-    }
-    logError('library', 'could not save', StateError('disk full'), StackTrace.current);
-    await closeLog();
-    final text = named('latest.log').readAsStringSync();
-    expect(text, contains('SEVERE  library could not save'));
-    expect(text, contains('  Bad state: disk full'));
-    expect(text, contains('  last actions:'));
-    final underError = text.split('  last actions:').last;
-    expect(underError, contains('press ${actionsUnderError + 2}'));
-    expect(underError, contains('press 3'));
-    expect(underError, isNot(contains('press 2\n')));
-  });
+  test(
+    'an error carries its error, its stack and the latest actions',
+    () async {
+      await openLog(folder);
+      for (var press = 1; press <= actionsUnderError + 2; press++) {
+        log(actionTag, 'press $press');
+      }
+      logError(
+        'library',
+        'could not save',
+        StateError('disk full'),
+        StackTrace.current,
+      );
+      await closeLog();
+      final text = named('latest.log').readAsStringSync();
+      expect(text, contains('SEVERE  library could not save'));
+      expect(text, contains('  Bad state: disk full'));
+      expect(text, contains('  last actions:'));
+      final underError = text.split('  last actions:').last;
+      expect(underError, contains('press ${actionsUnderError + 2}'));
+      expect(underError, contains('press 3'));
+      expect(underError, isNot(contains('press 2\n')));
+    },
+  );
 
   test('a warning has no actions under it', () async {
     await openLog(folder);
     log(actionTag, 'press 1');
     logWarning('sync', 'drive slow');
     await closeLog();
-    expect(named('latest.log').readAsStringSync(), isNot(contains('last actions')));
+    expect(
+      named('latest.log').readAsStringSync(),
+      isNot(contains('last actions')),
+    );
   });
 }

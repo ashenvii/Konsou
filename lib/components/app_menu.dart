@@ -88,8 +88,6 @@ class AppMenu extends StatelessWidget {
 
   final String? footnote;
 
-  static const holdTime = Duration(seconds: 1);
-
   static const minWidth = 200.0;
 
   @override
@@ -104,7 +102,7 @@ class AppMenu extends StatelessWidget {
           entry.hold
               ? HoldRow(
                   label: entry.label,
-                  holdTime: AppMenu.holdTime,
+                  holdTime: Tokens.holdTime,
                   onDone: entry.onPressed,
                   hint: entry.holdHint,
                 )

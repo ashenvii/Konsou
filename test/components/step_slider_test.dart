@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/components/slider_track.dart';
 import 'package:konsou/components/step_slider.dart';
 
 import '../support/pump_widget.dart';
@@ -68,8 +69,45 @@ void main() {
         decreasedValue: 'Auto',
         hasIncreaseAction: true,
         hasDecreaseAction: true,
+        hasEnabledState: true,
+        isEnabled: true,
         isFocusable: true,
         hasFocusAction: true,
+      ),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('with no onChanged it is off: grayed, and a tap, a drag or an '
+      'arrow key does nothing', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpWidget(
+      tester,
+      const SizedBox(
+        width: 200,
+        child: StepSlider(
+          label: 'Cards per row',
+          stops: stops,
+          index: 1,
+          onChanged: null,
+        ),
+      ),
+    );
+    final box = tester.getRect(find.byType(StepSlider));
+    await tester.tapAt(Offset(box.right - 2, box.center.dy));
+    await tester.dragFrom(box.centerLeft, const Offset(150, 0));
+    await tester.pump();
+    final track = tester.widget<SliderTrack>(find.byType(SliderTrack));
+    expect(track.off, isTrue);
+    expect(track.thumbs, [1 / 3]);
+    expect(
+      tester.getSemantics(find.byType(StepSlider)),
+      matchesSemantics(
+        isSlider: true,
+        label: 'Cards per row',
+        value: '3',
+        hasEnabledState: true,
+        isEnabled: false,
       ),
     );
     semantics.dispose();

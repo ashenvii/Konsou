@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../net/log.dart';
-import '../net/request_timeout.dart';
+import '../net/net_timings.dart';
 import 'sync_errors.dart';
 
 /// Sends one request to Google and returns the answer's text. A status in
@@ -17,7 +17,7 @@ Future<String> sendToGoogle(
 }) async {
   final http.Response response;
   try {
-    response = await request().timeout(requestTimeout);
+    response = await request().timeout(NetTimings.requestTimeout);
   } on Exception catch (error) {
     if (error is! TimeoutException &&
         error is! IOException &&

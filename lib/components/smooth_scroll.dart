@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import '../design/tokens.dart';
+
 /// A scroll controller whose wheel notches glide on a spring.
 class SmoothScrollController extends ScrollController {
   @override
@@ -59,8 +61,6 @@ class _GlidingPosition extends ScrollPositionWithSingleContext {
   // a glide that has not landed this long after its last notch lands anyway.
   // Counted from the last notch, never from the first: a long spin keeps
   // moving the target, and cutting it at a fixed time stopped it mid-scroll
-  static const _longest = Duration(seconds: 2);
-
   @override
   void pointerScroll(double delta) {
     if (delta == 0) return;
@@ -105,7 +105,7 @@ class _GlidingPosition extends ScrollPositionWithSingleContext {
     final nextGap = (gap + carry * dt) * fade;
     _speed = (carry - _pull * (gap + carry * dt)) * fade;
     if ((nextGap.abs() < 0.4 && _speed.abs() < 8) ||
-        elapsed - began > _longest) {
+        elapsed - began > Tokens.glideLongest) {
       setPixels(_target);
       _finish();
       return;

@@ -11,8 +11,8 @@ import 'shake.dart';
 
 /// The red that rises through a hold-to-remove key from its foot, [share] of
 /// the way up (0 until held, 1 when the hold is done).
-class HoldFill extends StatelessWidget {
-  const HoldFill({super.key, required this.share});
+class _HoldFill extends StatelessWidget {
+  const _HoldFill({required this.share});
 
   final double share;
 
@@ -28,7 +28,7 @@ class HoldFill extends StatelessWidget {
 
 /// Enter, numpad Enter and Space hold a hold-to-remove key as a press does:
 /// down starts the hold, up lets go.
-KeyEventResult holdOnKeys(
+KeyEventResult _holdOnKeys(
   KeyEvent event, {
   required VoidCallback start,
   required VoidCallback stop,
@@ -45,7 +45,7 @@ KeyEventResult holdOnKeys(
 
 /// A press of the main button starts the hold; a right or middle click is no
 /// hold.
-void holdOnPointer(PointerDownEvent event, VoidCallback start) {
+void _holdOnPointer(PointerDownEvent event, VoidCallback start) {
   if (event.buttons & kPrimaryButton != 0) start();
 }
 
@@ -75,9 +75,9 @@ mixin HoldPress<T extends StatefulWidget> on State<T> {
   }
 
   KeyEventResult holdKey(FocusNode node, KeyEvent event) =>
-      holdOnKeys(event, start: startHold, stop: stopHold);
+      _holdOnKeys(event, start: startHold, stop: stopHold);
 
-  void holdPointer(PointerDownEvent event) => holdOnPointer(event, startHold);
+  void holdPointer(PointerDownEvent event) => _holdOnPointer(event, startHold);
 
   void focusChanged(bool on) {
     setState(() => focused = on);
@@ -123,7 +123,7 @@ class HoldKey extends StatelessWidget {
             child: Stack(
               children: [
                 // empty until held, full when the hold is done
-                HoldFill(share: hold.started ? 1 - share : 0.0),
+                _HoldFill(share: hold.started ? 1 - share : 0.0),
                 face(running),
               ],
             ),

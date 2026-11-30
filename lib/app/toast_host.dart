@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../design/tokens.dart';
 import '../components/countdown.dart';
 import '../library/earlier_titles.dart';
 
@@ -11,12 +12,6 @@ typedef ToastSink = void Function(ToastMessage message);
 
 /// Reverses an edit.
 typedef Undo = Future<void> Function();
-
-/// How long a toast with no action stays.
-const toastMessageTime = Duration(seconds: 4);
-
-/// How long a toast with an action, such as Undo, stays.
-const toastActionTime = Duration(seconds: 6);
 
 /// The earlier titles offered for marking after an entry is finished.
 class ReviewOffer {
@@ -52,7 +47,8 @@ class ToastMessage {
   final VoidCallback? onMissed;
 
   bool get hasAction => undo != null || review != null;
-  Duration get lifetime => hasAction ? toastActionTime : toastMessageTime;
+  Duration get lifetime =>
+      hasAction ? Tokens.toastActionTime : Tokens.toastMessageTime;
 }
 
 /// The toast shown now, and whether the pointer or the review holds it.

@@ -6,7 +6,7 @@ import '../app/load_progress.dart';
 import '../app/load_wordmark.dart';
 import '../components/app_button.dart';
 import '../design/tokens.dart';
-import '../mal/request_gate.dart';
+import '../net/net_timings.dart';
 import '../shell/app_shell.dart';
 
 /// The wordmark on a strip of title bar, fed a made-up first import of 6,499
@@ -35,7 +35,7 @@ class _WordmarkSectionState extends State<WordmarkSection> {
     _tick?.cancel();
     // at MAL's pace, one title each request gap, unless it is waiting
     if (!waiting) {
-      _tick = Timer.periodic(requestGap, (_) {
+      _tick = Timer.periodic(NetTimings.requestGap, (_) {
         if (_job == LoadJob.details && _details < _total) _details++;
         if (_job == LoadJob.covers && _covers < _total) _covers++;
         _sendRunning();

@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../design/timings.dart';
 import '../library/earlier_titles.dart';
 import '../library/entry_status.dart';
 import '../library/library_row.dart';
@@ -15,10 +16,6 @@ import 'library_providers.dart';
 import 'providers.dart';
 
 part 'quick_search_providers.g.dart';
-
-/// A short pause after the last key, so the online search runs once per word
-/// and not once per letter.
-const quickSearchDebounce = Duration(milliseconds: 350);
 
 /// Quick search's state and actions: open, type, page, move focus, open a row.
 @Riverpod(keepAlive: true)
@@ -96,7 +93,7 @@ class QuickSearch extends _$QuickSearch {
       focus: 0,
     );
     if (online) {
-      _debounce = Timer(quickSearchDebounce, () => _fetch(query, run));
+      _debounce = Timer(Timings.searchDebounce, () => _fetch(query, run));
     }
   }
 

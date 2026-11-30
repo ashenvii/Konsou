@@ -2,15 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../design/timings.dart';
 import '../net/log.dart';
 
 /// Logs the window's size, pixel ratio and text scale after the first frame
 /// and again whenever one changes and settles, so a layout bug can be matched
 /// to the size it happened at.
 class WindowLog with WidgetsBindingObserver {
-  /// The pause after the last resize event before the size is logged.
-  static const Duration settle = Duration(milliseconds: 400);
-
   Timer? _timer;
   String? _last;
 
@@ -29,7 +27,7 @@ class WindowLog with WidgetsBindingObserver {
   @override
   void didChangeMetrics() {
     _timer?.cancel();
-    _timer = Timer(settle, _write);
+    _timer = Timer(Timings.windowLogSettle, _write);
   }
 
   @override

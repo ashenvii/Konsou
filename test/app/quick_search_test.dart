@@ -17,6 +17,8 @@ import 'package:konsou/library/quick_search.dart';
 
 import '../support/fake_google.dart';
 
+import 'package:konsou/design/timings.dart';
+
 Map<String, dynamic> _page(
   int id,
   String title, {
@@ -107,7 +109,7 @@ void main() {
 
   // the pause before the online search, and the search itself
   Future<void> settle() => Future<void>.delayed(
-    quickSearchDebounce + const Duration(milliseconds: 400),
+    Timings.searchDebounce + const Duration(milliseconds: 400),
   );
 
   tearDown(() async {

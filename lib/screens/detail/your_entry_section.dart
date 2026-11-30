@@ -5,7 +5,6 @@ import '../../app/detail_providers.dart';
 import '../../app/entry_actions.dart';
 import '../../app/library_providers.dart';
 import '../../components/app_button.dart';
-import '../../components/app_menu.dart';
 import '../../components/date_field.dart';
 import '../../components/hold_row.dart';
 import '../../components/notes_field.dart';
@@ -116,7 +115,7 @@ class _YourEntrySectionState extends ConsumerState<YourEntrySection> {
       width: Tokens.findFieldWidth + 2 * Tokens.space3,
       child: HoldRow(
         label: holdToRemoveLabel,
-        holdTime: AppMenu.holdTime,
+        holdTime: Tokens.holdTime,
         hint: holdToRemoveHint,
         onDone: _remove,
       ),

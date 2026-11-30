@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../components/app_button.dart';
 import '../design/tokens.dart';
 import '../mal/request_gate.dart';
-import '../net/request_timeout.dart';
+import '../net/net_timings.dart';
 
 /// Makes the app's real gates act up, MAL's API and the picture server
 /// together, until set back to Normal or the app restarts.
@@ -45,8 +45,8 @@ class _MalTroubleSectionState extends State<MalTroubleSection> {
         const SizedBox(height: Tokens.space2),
         Text(
           'Now: ${_labels[current]}. Slow never answers, so each request '
-          'gives up after ${malRequestTimeout.inSeconds} s (covers '
-          '${requestTimeout.inSeconds} s). Every request acts up, the '
+          'gives up after ${NetTimings.malRequestTimeout.inSeconds} s (covers '
+          '${NetTimings.requestTimeout.inSeconds} s). Every request acts up, the '
           'background loading too, until it is back on Normal.',
           style: const TextStyle(
             fontFamily: Tokens.mono,

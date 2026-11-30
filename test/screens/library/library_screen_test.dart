@@ -32,6 +32,7 @@ import 'package:konsou/screens/library/library_list_row.dart';
 import 'package:konsou/screens/library/library_screen.dart';
 import 'package:konsou/screens/library/library_status_switcher.dart';
 import 'package:konsou/screens/library/library_top.dart';
+import 'package:konsou/screens/library/caption_funnel.dart';
 import 'package:konsou/screens/library/grid_display_panel.dart';
 import 'package:konsou/screens/library/list_display_panel.dart';
 import 'package:konsou/screens/library/library_filter_bar.dart';
@@ -180,24 +181,27 @@ void main() {
             ),
             child: AppShortcuts(
               libraryOpen: keys,
-              child: Overlay(
-                initialEntries: [
-                  OverlayEntry(
-                    builder: (context) {
-                      final screen = LibraryScreen(
-                        onDiscover: () => discovered++,
-                        onOpen: (row) => opened.add(row.name),
-                      );
-                      // the app's own scrollbar, as main.dart sets it
-                      return appScrolling
-                          ? ScrollConfiguration(
-                              behavior: const AppScrollBehavior(),
-                              child: screen,
-                            )
-                          : screen;
-                    },
-                  ),
-                ],
+              // the shell's own, around the page
+              child: TapRegionSurface(
+                child: Overlay(
+                  initialEntries: [
+                    OverlayEntry(
+                      builder: (context) {
+                        final screen = LibraryScreen(
+                          onDiscover: () => discovered++,
+                          onOpen: (row) => opened.add(row.name),
+                        );
+                        // the app's own scrollbar, as main.dart sets it
+                        return appScrolling
+                            ? ScrollConfiguration(
+                                behavior: const AppScrollBehavior(),
+                                child: screen,
+                              )
+                            : screen;
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -617,6 +621,33 @@ void main() {
       },
     );
 
+    testWidgets('a caption\'s funnel sits right after its name', (
+      tester,
+    ) async {
+      await pumpScreen(tester, sample, size: const Size(1400, 800));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(LibraryScreen)),
+      );
+      await container
+          .read(libraryListDisplayChoiceProvider.notifier)
+          .toggle(TitleProperty.year);
+      await showList(tester);
+      final header = find.byType(LibraryListHeader);
+      for (final name in ['Episodes', 'MAL', 'Your score', 'Year']) {
+        final caption = tester.getRect(
+          find.descendant(of: header, matching: find.text(name)),
+        );
+        final funnel = tester.getRect(
+          find.ancestor(
+            of: find.bySemanticsLabel(RegExp('^Filter $name')),
+            matching: find.byType(CaptionFunnel),
+          ),
+        );
+        // the funnel's own room starts where the name ends
+        expect(funnel.left, closeTo(caption.right, 0.5), reason: name);
+      }
+    });
+
     testWidgets('in list view a shown column is filtered from its caption, '
         'and the bar leaves it out', (tester) async {
       final scored = [
@@ -958,47 +989,216 @@ void main() {
       expect(after.height, greaterThan(before.height));
     });
 
-    testWidgets('Card size: the slider turns Auto off and sets a size, Auto '
-        'brings back as many as fit, and turning Auto off keeps the size', (
+    testWidgets('Card size: Auto grays the slider out, turning it off starts '
+        'at what Auto shows, and the slider runs from fewer to more', (
       tester,
     ) async {
-      await pumpScreen(tester, sample);
+      await pumpScreen(tester, sample, size: const Size(1100, 800));
       double cardWidth() =>
           tester.getSize(find.byType(LibraryGridCard).first).width;
       final auto = cardWidth();
       await openDisplay(tester);
       final panel = find.byType(GridDisplayPanel);
+      GridDisplay display() => tester.widget<GridDisplayPanel>(panel).display;
       final slider = find.byType(StepSlider);
-      // the far right is the widest card
-      final box = tester.getRect(slider);
+      final shown = tester.widget<GridDisplayPanel>(panel).perRow;
+      expect(tester.widget<StepSlider>(slider).onChanged, isNull);
+      // a tap on the grayed-out slider changes nothing
+      var box = tester.getRect(slider);
+      await tester.tapAt(Offset(box.left + 1, box.center.dy));
+      await tester.pump();
+      expect(display().perRow, isNull);
+      await tester.tap(find.text('Auto'));
+      await tester.pump();
+      expect(display().perRow, shown);
+      expect(cardWidth(), auto);
+      // the far left is the fewest cards, so the widest
+      box = tester.getRect(slider);
+      await tester.tapAt(Offset(box.left + 1, box.center.dy));
+      await tester.pump();
+      expect(display().perRow, GridDisplay.fewestPerRow);
+      expect(cardWidth(), greaterThan(auto));
       await tester.tapAt(Offset(box.right - 1, box.center.dy));
       await tester.pump();
-      expect(tester.widget<GridDisplayPanel>(panel).display.cardWidth, 320);
-      expect(cardWidth(), greaterThanOrEqualTo(320));
+      expect(display().perRow, GridDisplay.mostPerRow);
       await tester.tap(find.text('Auto'));
       await tester.pump();
-      expect(tester.widget<GridDisplayPanel>(panel).display.cardWidth, isNull);
+      expect(display().perRow, isNull);
       expect(cardWidth(), auto);
-      // off again: the cards stay as wide as Auto made them, to the step
-      await tester.tap(find.text('Auto'));
-      await tester.pump();
-      final kept = tester.widget<GridDisplayPanel>(panel).display.cardWidth!;
-      expect(kept, lessThanOrEqualTo(auto));
-      expect(auto - kept, lessThan(GridDisplay.cardStep));
     });
 
-    testWidgets('turning Auto off never drops a card from the row', (
-      tester,
-    ) async {
-      // three across at 600: each card is 181 wide, nearer 184 than 176,
-      // and three of 184 no longer fit
+    testWidgets('a set count is kept when the window is resized; the cards '
+        'grow or shrink to keep it', (tester) async {
+      await pumpScreen(tester, sample, size: const Size(1100, 800));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(LibraryScreen)),
+      );
+      await container
+          .read(libraryGridDisplayChoiceProvider.notifier)
+          .setPerRow(3);
+      await tester.pump();
+      double cardWidth() =>
+          tester.getSize(find.byType(LibraryGridCard).first).width;
+      double across() =>
+          tester.getRect(find.byType(LibraryGridCard).at(2)).top -
+          tester.getRect(find.byType(LibraryGridCard).first).top;
+      final narrow = cardWidth();
+      // the third card is still on the first line, the fourth is not
+      expect(across(), 0);
+      // tall enough that the bigger cards' second line is still built
+      tester.view.physicalSize = const Size(1600, 2400);
+      await tester.pump();
+      await tester.pump();
+      expect(cardWidth(), greaterThan(narrow));
+      expect(across(), 0);
+      expect(
+        tester.getRect(find.byType(LibraryGridCard).at(3)).top,
+        greaterThan(tester.getRect(find.byType(LibraryGridCard).first).top),
+      );
+      expect(container.read(libraryGridDisplayChoiceProvider).value!.perRow, 3);
+    });
+
+    testWidgets('turning Auto off never changes the cards', (tester) async {
       await pumpScreen(tester, sample, size: const Size(600, 800));
-      final across = tester.getSize(find.byType(LibraryGridCard).first).width;
+      final width = tester.getSize(find.byType(LibraryGridCard).first).width;
       await openDisplay(tester);
       await tester.tap(find.text('Auto'));
       await tester.pump();
-      expect(tester.getSize(find.byType(LibraryGridCard).first).width, across);
+      expect(tester.getSize(find.byType(LibraryGridCard).first).width, width);
       expect(find.text('3 per row'), findsOneWidget);
+    });
+  });
+
+  group('the top\'s panels', () {
+    final many = [
+      for (var i = 0; i < 60; i++)
+        row('r$i', 'watching', name: 'Title $i', addedAt: i),
+    ];
+
+    Future<void> wheel(WidgetTester tester, Offset at) async {
+      final mouse = TestPointer(1, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(mouse.hover(at));
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, 400)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+    }
+
+    double firstCardTop(WidgetTester tester) =>
+        tester.getRect(find.byType(LibraryGridCard).first).top;
+
+    testWidgets('the wheel scrolls the rows under an open Display, which '
+        'stays open', (tester) async {
+      await pumpScreen(tester, many);
+      final before = firstCardTop(tester);
+      await openDisplay(tester);
+      await wheel(tester, const Offset(550, 600));
+      expect(firstCardTop(tester), lessThan(before));
+      expect(find.byType(GridDisplayPanel), findsOneWidget);
+    });
+
+    testWidgets('the wheel scrolls the rows under the open filter bar, which '
+        'stays open', (tester) async {
+      await pumpScreen(tester, many);
+      await tester.tap(find.text('Filter'));
+      await tester.pump();
+      await tester.pump();
+      final before = firstCardTop(tester);
+      await wheel(tester, const Offset(550, 700));
+      expect(firstCardTop(tester), lessThan(before));
+      expect(find.byType(LibraryFilterBar), findsOneWidget);
+    });
+
+    testWidgets('in list view an open Display holds the fold while the rows '
+        'scroll, and lets it go once closed', (tester) async {
+      await pumpScreen(tester, many);
+      await showList(tester);
+      await openDisplay(tester);
+      final display = tester.getRect(find.text('Display'));
+      await wheel(tester, const Offset(550, 700));
+      expect(find.byType(ListDisplayPanel), findsOneWidget);
+      // the key Display hangs from has not moved
+      expect(tester.getRect(find.text('Display')), display);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      expect(tester.getRect(find.text('Display')).top, lessThan(display.top));
+    });
+
+    testWidgets('a click on the rows closes Display and goes no further', (
+      tester,
+    ) async {
+      await pumpScreen(tester, sample);
+      await openDisplay(tester);
+      await tester.tap(find.text('Alpha'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(GridDisplayPanel), findsNothing);
+      expect(opened, isEmpty);
+      // closed, the next click goes through
+      await tester.tap(find.text('Alpha'));
+      await tester.pump();
+      expect(opened, ['Alpha']);
+    });
+
+    testWidgets('with Display open a click on Filter only closes Display', (
+      tester,
+    ) async {
+      await pumpScreen(tester, sample);
+      await openDisplay(tester);
+      await tester.tap(find.text('Filter'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(GridDisplayPanel), findsNothing);
+      expect(find.byType(LibraryFilterBar), findsNothing);
+    });
+
+    testWidgets('Display and the filter bar are never open together', (
+      tester,
+    ) async {
+      await pumpScreen(tester, sample, keys: true);
+      Future<void> press(LogicalKeyboardKey key) async {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(key);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump();
+      }
+
+      await press(LogicalKeyboardKey.keyF);
+      expect(find.byType(LibraryFilterBar), findsOneWidget);
+      await press(LogicalKeyboardKey.keyV);
+      expect(find.byType(GridDisplayPanel), findsOneWidget);
+      expect(find.byType(LibraryFilterBar), findsNothing);
+      await press(LogicalKeyboardKey.keyF);
+      expect(find.byType(LibraryFilterBar), findsOneWidget);
+      expect(find.byType(GridDisplayPanel), findsNothing);
+    });
+
+    testWidgets('a click inside a filter dropdown leaves the bar open, and a '
+        'click on the rows then closes only the dropdown', (tester) async {
+      await pumpScreen(tester, sample);
+      await tester.tap(find.text('Filter'));
+      await tester.pump();
+      await tester.pump();
+      final type = find.descendant(
+        of: find.byType(LibraryFilterBar),
+        matching: find.byType(FilterDropdown),
+      );
+      await tester.tap(type.first);
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.byType(FilterFieldPanel));
+      await tester.pump();
+      expect(find.byType(LibraryFilterBar), findsOneWidget);
+      await tester.tapAt(const Offset(550, 750));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(FilterFieldPanel), findsNothing);
+      expect(find.byType(LibraryFilterBar), findsOneWidget);
+      expect(opened, isEmpty);
     });
   });
 

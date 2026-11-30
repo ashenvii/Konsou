@@ -21,7 +21,7 @@ const maxSuggestions = 5;
 
 /// How long until an entry Konsou could not link is searched again; the same
 /// wait as a gone page, since titles get provider pages after they are added.
-const matchRetry = goneRecheck;
+const _matchRetry = goneRecheck;
 
 final _brackets = RegExp(r'\s*[(\[][^)\]]*[)\]]');
 final _firstBreak = RegExp(r':| - ');
@@ -43,7 +43,7 @@ List<String> buildMatchQueries(String name) {
 
 /// The words of a name that decide a suggestion: each once, leaving out words
 /// of 3 letters or fewer ("the", "of", "out") unless nothing longer is left.
-List<String> pickNameWords(String name) {
+List<String> _pickNameWords(String name) {
   final words = foldWords(name).toSet().toList();
   final long = [
     for (final word in words)
@@ -55,7 +55,7 @@ List<String> pickNameWords(String name) {
 /// How many of [nameWords] appear in the page's best title. Exact words only:
 /// a saved name is a real title, so a typo allowance here mostly pairs words
 /// like "iris" and "irish".
-int countSharedWords(List<String> nameWords, Map<String, dynamic> page) {
+int _countSharedWords(List<String> nameWords, Map<String, dynamic> page) {
   var best = 0;
   for (final title in readProviderTitles(page)) {
     final titleWords = foldWords(title).toSet();
@@ -119,7 +119,7 @@ class Matching {
   }) async {
     final entry = await _readEntry(entryId);
     final declined = await _readDeclined(entryId);
-    final nameWords = pickNameWords(entry.name);
+    final nameWords = _pickNameWords(entry.name);
     var offered = <_Offer>[];
     for (final query in buildMatchQueries(entry.name)) {
       final results = await searchRequest.search(query, lane: lane);
@@ -127,7 +127,7 @@ class Matching {
       offered = [
         for (final (index, page) in results.indexed)
           if (!declined.contains(page['id']) && page['id'] != entry.malId)
-            if (countSharedWords(nameWords, page) case final shared
+            if (_countSharedWords(nameWords, page) case final shared
                 when shared * 2 >= nameWords.length)
               _Offer(
                 page,
@@ -369,7 +369,7 @@ class Matching {
   /// The next entry with no working provider page that has not been searched
   /// for lately, in the trickle's order.
   Future<String?> _nextEntry(Set<String> skip) async {
-    final retryBefore = _now().subtract(matchRetry).millisecondsSinceEpoch;
+    final retryBefore = _now().subtract(_matchRetry).millisecondsSinceEpoch;
     final rows = await _record
         .customSelect(
           '''
