@@ -18,7 +18,6 @@ void main() {
       TitleProperty.malScore,
       TitleProperty.yourScore,
     });
-    expect(display.columnNames, isTrue);
     expect(display.rowHeight, RowHeight.medium);
   });
 
@@ -26,7 +25,7 @@ void main() {
     const display = GridDisplay();
     expect(display.showsFoot, isTrue);
     expect(display.showsFacts, isFalse);
-    expect(display.cardsPerRow, isNull);
+    expect(display.cardWidth, isNull);
   });
 
   test('the footer goes once both status and episodes are off', () {
@@ -36,13 +35,6 @@ void main() {
     );
     expect(const GridDisplay(shown: {TitleProperty.year}).showsFoot, isFalse);
     expect(const GridDisplay(shown: {TitleProperty.year}).showsFacts, isTrue);
-  });
-
-  test('cards per row: Auto fits all, a set number never more than fit', () {
-    expect(const GridDisplay().columnsFor(6), 6);
-    expect(const GridDisplay(cardsPerRow: 4).columnsFor(6), 4);
-    expect(const GridDisplay(cardsPerRow: 8).columnsFor(5), 5);
-    expect(const GridDisplay(cardsPerRow: 3).columnsFor(1), 1);
   });
 
   test('both layouts offer every property, each once', () {

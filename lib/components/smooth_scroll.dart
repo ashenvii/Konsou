@@ -158,12 +158,14 @@ class _GlideActivity extends ScrollActivity {
   double get velocity => _speed();
 }
 
-/// Gives [builder] a [SmoothScrollController] and disposes of it.
+/// Gives [builder] a [SmoothScrollController] and disposes of it. A new
+/// [restart] sends the view back to the top without building a new one.
 class SmoothScroll extends StatefulWidget {
-  const SmoothScroll({super.key, required this.builder});
+  const SmoothScroll({super.key, required this.builder, this.restart});
 
   final Widget Function(BuildContext context, ScrollController controller)
   builder;
+  final Object? restart;
 
   @override
   State<SmoothScroll> createState() => _SmoothScrollState();
@@ -171,6 +173,18 @@ class SmoothScroll extends StatefulWidget {
 
 class _SmoothScrollState extends State<SmoothScroll> {
   final _controller = SmoothScrollController();
+
+  @override
+  void didUpdateWidget(SmoothScroll old) {
+    super.didUpdateWidget(old);
+    // after this frame: a jump tells the page it scrolled, and the page may
+    // be building
+    if (old.restart != widget.restart) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _controller.hasClients) _controller.jumpTo(0);
+      });
+    }
+  }
 
   @override
   void dispose() {

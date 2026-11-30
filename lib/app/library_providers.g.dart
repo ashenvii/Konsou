@@ -701,7 +701,7 @@ final class LibraryFilterBarOpenProvider
 }
 
 String _$libraryFilterBarOpenHash() =>
-    r'3a0d3bb48b59a07d491765dd9c547526f8cad6a0';
+    r'35bccfbfda7598ef0e1c8b4a51ee9586d07b7f02';
 
 /// Whether the filter bar shows under the Library's heading. Filters still
 /// apply while it is hidden; the Filter key counts them.
@@ -724,18 +724,18 @@ abstract class _$LibraryFilterBarOpen extends $Notifier<bool> {
   }
 }
 
-/// The Library's one sort, saved between runs. The grid's Ordering chips and
-/// the list's column captions both change it.
+/// The Library's one sort, saved between runs. The Sort key and the list's
+/// column captions both change it.
 
 @ProviderFor(LibrarySortChoice)
 final librarySortChoiceProvider = LibrarySortChoiceProvider._();
 
-/// The Library's one sort, saved between runs. The grid's Ordering chips and
-/// the list's column captions both change it.
+/// The Library's one sort, saved between runs. The Sort key and the list's
+/// column captions both change it.
 final class LibrarySortChoiceProvider
     extends $AsyncNotifierProvider<LibrarySortChoice, LibrarySort> {
-  /// The Library's one sort, saved between runs. The grid's Ordering chips and
-  /// the list's column captions both change it.
+  /// The Library's one sort, saved between runs. The Sort key and the list's
+  /// column captions both change it.
   LibrarySortChoiceProvider._()
     : super(
         from: null,
@@ -755,10 +755,10 @@ final class LibrarySortChoiceProvider
   LibrarySortChoice create() => LibrarySortChoice();
 }
 
-String _$librarySortChoiceHash() => r'ec6750597a13117f19f2092cbe84b3ffba3306df';
+String _$librarySortChoiceHash() => r'1e8b8453cfd5411b2497be613f0c90faffe37f9c';
 
-/// The Library's one sort, saved between runs. The grid's Ordering chips and
-/// the list's column captions both change it.
+/// The Library's one sort, saved between runs. The Sort key and the list's
+/// column captions both change it.
 
 abstract class _$LibrarySortChoice extends $AsyncNotifier<LibrarySort> {
   FutureOr<LibrarySort> build();
@@ -844,18 +844,15 @@ abstract class _$LibraryPanelOpen extends $Notifier<int> {
   }
 }
 
-/// The list's Display: its columns, column names and row height, saved
-/// between runs.
+/// The list's Display: its columns and row height, saved between runs.
 
 @ProviderFor(LibraryListDisplayChoice)
 final libraryListDisplayChoiceProvider = LibraryListDisplayChoiceProvider._();
 
-/// The list's Display: its columns, column names and row height, saved
-/// between runs.
+/// The list's Display: its columns and row height, saved between runs.
 final class LibraryListDisplayChoiceProvider
     extends $AsyncNotifierProvider<LibraryListDisplayChoice, ListDisplay> {
-  /// The list's Display: its columns, column names and row height, saved
-  /// between runs.
+  /// The list's Display: its columns and row height, saved between runs.
   LibraryListDisplayChoiceProvider._()
     : super(
         from: null,
@@ -876,10 +873,9 @@ final class LibraryListDisplayChoiceProvider
 }
 
 String _$libraryListDisplayChoiceHash() =>
-    r'206863090253472eaf85e765a94059a0c5dd3d52';
+    r'2d3989b186a3a0a24d80a3f28edfac5fc3c71f5b';
 
-/// The list's Display: its columns, column names and row height, saved
-/// between runs.
+/// The list's Display: its columns and row height, saved between runs.
 
 abstract class _$LibraryListDisplayChoice extends $AsyncNotifier<ListDisplay> {
   FutureOr<ListDisplay> build();
@@ -931,7 +927,7 @@ final class LibraryGridDisplayChoiceProvider
 }
 
 String _$libraryGridDisplayChoiceHash() =>
-    r'e80ab93ed339fd21e380d2aa66d9bf01b7cc1429';
+    r'd521890c75d0f40bf2ee2b5ccedbce897fb47df9';
 
 /// The grid's Display: what a card shows and how many cards go across,
 /// saved between runs.

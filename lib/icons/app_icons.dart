@@ -373,6 +373,30 @@ abstract final class AppIcons {
     ],
   );
 
+  /// A funnel: a list caption's filter.
+  static const funnel = IconDef(
+    lines: [
+      ((2, 3), (14, 3)),
+      ((2, 3), (7, 8)),
+      ((14, 3), (9, 8)),
+      ((7, 8), (7, 14)),
+      ((9, 8), (9, 12)),
+      ((9, 12), (7, 14)),
+    ],
+  );
+
+  /// Two arrows, down and up: the Library's Sort key.
+  static const sort = IconDef(
+    lines: [
+      ((5, 3), (5, 13)),
+      ((2, 10), (5, 13)),
+      ((5, 13), (8, 10)),
+      ((11, 13), (11, 3)),
+      ((8, 6), (11, 3)),
+      ((11, 3), (14, 6)),
+    ],
+  );
+
   static const close = IconDef(lines: [((3, 3), (13, 13)), ((13, 3), (3, 13))]);
 
   static const bin = IconDef(
@@ -431,5 +455,7 @@ abstract final class AppIcons {
     'maximize': maximize,
     'restore': restore,
     'close': close,
+    'sort': sort,
+    'funnel': funnel,
   };
 }

@@ -5,21 +5,24 @@ import '../design/tokens.dart';
 import '../icons/score_star.dart';
 import '../library/row_labels.dart';
 
-/// The small line under a row's name: "TV · 2023" (the Library list gives the
-/// type alone). In a narrow row, where the MAL column has no room, MAL's
-/// score joins it: "TV · ★ 9.29". One
-/// line of text, so on a very small row it ends in an ellipsis like the name.
+/// The small line under a row's name: "TV · 2023" (the Library list gives
+/// what has no column of its own). Where the MAL column has no room, MAL's
+/// score joins it, "TV · ★ 9.29", and then your score in pop, as a card
+/// draws it. One line of text, so on a very small row it ends in an ellipsis
+/// like the name.
 class RowSmallLine extends StatelessWidget {
   const RowSmallLine(
     this.text, {
     super.key,
     this.withScore = false,
     this.malScore,
+    this.yourScore,
   });
 
   final String text;
   final bool withScore;
   final double? malScore;
+  final int? yourScore;
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +41,13 @@ class RowSmallLine extends StatelessWidget {
             TextSpan(
               text: ' ${formatMalScore(malScore)}',
               style: AppText.tally(Tokens.ink, size: Tokens.text1),
+            ),
+          ],
+          if (yourScore case final score?) ...[
+            if (text.isNotEmpty || withScore) const TextSpan(text: partsDot),
+            TextSpan(
+              text: '$score',
+              style: AppText.tally(Tokens.pop, size: Tokens.text1),
             ),
           ],
         ],

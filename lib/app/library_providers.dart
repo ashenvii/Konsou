@@ -190,13 +190,15 @@ class LibraryFilterBarOpen extends _$LibraryFilterBarOpen {
   bool build() => false;
 
   void toggle() => state = !state;
+
+  void close() => state = false;
 }
 
 const _sortKey = 'library.sort';
 const _sortDescendingKey = 'library.sortDescending';
 
-/// The Library's one sort, saved between runs. The grid's Ordering chips and
-/// the list's column captions both change it.
+/// The Library's one sort, saved between runs. The Sort key and the list's
+/// column captions both change it.
 @Riverpod(keepAlive: true)
 class LibrarySortChoice extends _$LibrarySortChoice {
   @override
@@ -218,9 +220,16 @@ class LibrarySortChoice extends _$LibrarySortChoice {
     }
   }
 
-  /// An Ordering chip: flips the sort on, starts any other.
-  Future<void> pickOrdering(SortBy by) =>
-      _select(nextOrderingSort(state.value ?? recentFirst, by));
+  /// A row of the Sort menu: flips the sort on, starts any other.
+  Future<void> pickSort(SortBy by) =>
+      _select(nextPickedSort(state.value ?? recentFirst, by));
+
+  /// One of the Sort menu's two orders: the sort's first order or flipped.
+  Future<void> pickOrder({required bool first}) {
+    final now = state.value ?? recentFirst;
+    final start = firstOrder(now.by);
+    return _select(first ? start : (by: now.by, descending: !start.descending));
+  }
 
   /// A list caption: first order, flipped, then off back to Recent.
   Future<void> pickCaption(SortBy by) =>
@@ -257,10 +266,10 @@ class LibraryPanelOpen extends _$LibraryPanelOpen {
 }
 
 const _listShownKey = 'library.list.shown';
-const _listColumnNamesKey = 'library.list.columnNames';
 const _listRowHeightKey = 'library.list.rowHeight';
 const _gridShownKey = 'library.grid.shown';
-const _gridCardsKey = 'library.grid.cardsPerRow';
+// the old Cards per row is not read, so a saved count reads as Auto
+const _gridCardWidthKey = 'library.grid.cardWidth';
 
 Set<TitleProperty>? _readProperties(SharedPreferences saved, String key) {
   final names = saved.getStringList(key);
@@ -277,8 +286,7 @@ Future<void> _save(Future<void> Function(SharedPreferences saved) write) async {
   }
 }
 
-/// The list's Display: its columns, column names and row height, saved
-/// between runs.
+/// The list's Display: its columns and row height, saved between runs.
 @Riverpod(keepAlive: true)
 class LibraryListDisplayChoice extends _$LibraryListDisplayChoice {
   @override
@@ -288,7 +296,6 @@ class LibraryListDisplayChoice extends _$LibraryListDisplayChoice {
       final saved = await SharedPreferences.getInstance();
       return ListDisplay(
         shown: _readProperties(saved, _listShownKey) ?? fallback.shown,
-        columnNames: saved.getBool(_listColumnNamesKey) ?? fallback.columnNames,
         rowHeight:
             RowHeight.values.asNameMap()[saved.getString(_listRowHeightKey)] ??
             fallback.rowHeight,
@@ -309,12 +316,6 @@ class LibraryListDisplayChoice extends _$LibraryListDisplayChoice {
     );
   }
 
-  Future<void> toggleColumnNames() {
-    final on = !_now.columnNames;
-    state = AsyncData(_now.copyWith(columnNames: on));
-    return _save((saved) => saved.setBool(_listColumnNamesKey, on));
-  }
-
   Future<void> setRowHeight(RowHeight height) {
     state = AsyncData(_now.copyWith(rowHeight: height));
     return _save((saved) => saved.setString(_listRowHeightKey, height.name));
@@ -330,14 +331,12 @@ class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
     const fallback = GridDisplay();
     try {
       final saved = await SharedPreferences.getInstance();
-      final cards = saved.getInt(_gridCardsKey);
+      final width = saved.getDouble(_gridCardWidthKey);
       return GridDisplay(
         shown: _readProperties(saved, _gridShownKey) ?? fallback.shown,
-        cardsPerRow:
-            cards != null &&
-                cards >= GridDisplay.fewestCards &&
-                cards <= GridDisplay.mostCards
-            ? cards
+        cardWidth:
+            width != null && width > 0 && width <= GridDisplay.largestCard
+            ? width
             : null,
       );
     } on Exception {
@@ -356,13 +355,13 @@ class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
     );
   }
 
-  /// Null goes back to as many as fit.
-  Future<void> setCardsPerRow(int? cards) {
-    state = AsyncData(_now.withCardsPerRow(cards));
+  /// Null goes back to Auto.
+  Future<void> setCardWidth(double? width) {
+    state = AsyncData(_now.withCardWidth(width));
     return _save(
-      (saved) => cards == null
-          ? saved.remove(_gridCardsKey)
-          : saved.setInt(_gridCardsKey, cards),
+      (saved) => width == null
+          ? saved.remove(_gridCardWidthKey)
+          : saved.setDouble(_gridCardWidthKey, width),
     );
   }
 }

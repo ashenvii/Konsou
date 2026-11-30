@@ -7,8 +7,8 @@ import 'cap_centered_text.dart';
 import 'hover_mark.dart';
 import 'pressable.dart';
 
-/// A row that is one checkbox, the whole row the control: Display's Show
-/// column names, a filter's Unrated.
+/// A row that is one checkbox, the whole row the control: Your score's
+/// Unrated only.
 class CheckRow extends StatelessWidget {
   const CheckRow({
     super.key,

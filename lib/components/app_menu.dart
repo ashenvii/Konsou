@@ -9,7 +9,7 @@ import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
 import 'hold_row.dart';
 import 'hover_mark.dart';
-import 'key_cap.dart';
+import 'hover_tip.dart';
 import 'motion.dart';
 import 'pressable.dart';
 
@@ -140,6 +140,13 @@ class _MenuRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final keys = entry.shortcut;
+    // a row's key is named in a tip beside it after a short hover
+    if (keys == null) return _row(context);
+    return HoverTip(label: entry.label, keys: keys, child: _row(context));
+  }
+
+  Widget _row(BuildContext context) {
     return Pressable(
       onPressed: entry.onPressed,
       builder: (context, state) {
@@ -191,10 +198,6 @@ class _MenuRow extends StatelessWidget {
                       entry.selected ? Tokens.ink : Tokens.inkSoft,
                     ),
                   ),
-                ],
-                if (entry.shortcut != null) ...[
-                  const SizedBox(width: Tokens.space4),
-                  KeyCaps(entry.shortcut!),
                 ],
               ],
             ),

@@ -6,6 +6,7 @@ import '../../app/library_providers.dart';
 import '../../components/dithered_gradient.dart';
 import '../../components/hold_while_scrolling.dart';
 import '../../components/message.dart';
+import '../../components/motion.dart';
 import '../../components/page_frame.dart';
 import '../../components/presence.dart';
 import '../../design/tokens.dart';
@@ -13,13 +14,18 @@ import '../../library/library_display.dart';
 import '../../library/library_filter.dart';
 import '../../library/library_row.dart';
 import '../../library/library_view.dart';
+import 'caption_funnel.dart';
+import 'filter_field_control.dart';
+import 'filters_on_line.dart';
 import 'grid_display_panel.dart';
+import 'grid_layout.dart';
 import 'library_filter_bar.dart';
 import 'library_filter_key.dart';
 import 'library_find.dart';
 import 'list_display_panel.dart';
 import 'library_row_list.dart';
 import 'library_skeleton.dart';
+import 'library_sort_key.dart';
 import 'library_status_switcher.dart';
 import 'library_top.dart';
 import 'library_view_key.dart';
@@ -48,6 +54,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   final _covering = ValueNotifier<bool>(false);
   String? _shownKey;
 
+  // the press on the Filter key, which the heading leaves to the key
+  int? _filterKeyPointer;
+
   // the order the rows had when a quick panel opened, so an edit made in it
   // does not move the row out from under it
   List<String>? _heldOrder;
@@ -59,9 +68,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     super.dispose();
   }
 
-  // how far the list's top slides as it folds, with the filter bar's height
-  double _travel = LibraryTop.headingHeight;
-
   bool _onScroll(ScrollNotification notification) {
     if (notification.depth == 0 && notification.metrics.axis == Axis.vertical) {
       _showScrolled(notification.metrics.pixels);
@@ -70,7 +76,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 
   void _showScrolled(double pixels) {
-    _fold.value = (pixels / _travel).clamp(0.0, 1.0);
+    _fold.value = (pixels / LibraryTop.foldTravel(line: _line)).clamp(0.0, 1.0);
     _covering.value = pixels > 0;
   }
 
@@ -89,8 +95,74 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     );
   }
 
+  // how tall the line of filters that are on is now, as it slides
+  double _line = 0;
+
   @override
   Widget build(BuildContext context) {
+    final filter = ref.watch(libraryFilterChoiceProvider);
+    final loaded = ref.watch(
+      libraryRowsProvider.select((rows) => rows.value != null),
+    );
+    final textScaler = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        // the line takes its room only while it fits on one line
+        final fits =
+            FiltersOnLine.widthFor(filter, textScaler) <=
+            width - PageFrame.content.horizontal;
+        final wanted = loaded && !filter.isEmpty;
+        return TweenAnimationBuilder<double>(
+          tween: Tween(end: wanted && fits ? FiltersOnLine.height : 0),
+          duration: chooseMotionDuration(context, Tokens.motionSlide),
+          curve: Curves.easeOut,
+          builder: (context, line, _) => _page(
+            context,
+            width: width,
+            line: line,
+            lineFolded: wanted && !fits,
+          ),
+        );
+      },
+    );
+  }
+
+  // the grid's Display, told how wide a card is now and how many go across,
+  // as the grid lays them out (Name's letter strip takes its room)
+  Widget _gridPanel({
+    required double width,
+    required LibrarySort sort,
+    required GridDisplay display,
+    required ValueChanged<TitleProperty> onToggle,
+    required ValueChanged<double?> onCardWidth,
+  }) {
+    final layout = GridLayout.forWidth(
+      width -
+          PageFrame.content.horizontal -
+          (isLettered(sort) ? LetteredRows.stripGutter : 0),
+      textScaler: MediaQuery.textScalerOf(context),
+      display: display,
+    );
+    return GridDisplayPanel(
+      display: display,
+      onToggle: onToggle,
+      onCardWidth: onCardWidth,
+      shownWidth: layout.cardWidth,
+      perRow: layout.columns,
+    );
+  }
+
+  /// The page, [width] wide, with the line of filters [line] tall;
+  /// [lineFolded] when it does not fit, so the Filter key carries an X
+  /// instead.
+  Widget _page(
+    BuildContext context, {
+    required double width,
+    required double line,
+    required bool lineFolded,
+  }) {
+    _line = line;
     // a reload that found nothing new, or only flipped to loading, is not a rebuild
     final loadedRows = ref
         .watch(libraryRowsProvider.select((rows) => RowsSnapshot(rows.value)))
@@ -113,31 +185,29 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         ref.watch(libraryGridDisplayChoiceProvider).value ??
         const GridDisplay();
     final columns = ListColumns(listDisplay);
-    // the list's header bar, which its Display can turn off
-    final bar = list && listDisplay.columnNames;
+    // the list always has its header bar
+    final bar = list;
     final matches = ref.watch(libraryFindMatchesProvider).value;
     final filter = ref.watch(libraryFilterChoiceProvider);
     final filtersOpen = ref.watch(libraryFilterBarOpenProvider);
-    final filtersHeight = filtersOpen
-        ? LibraryFilterBar.heightFor(MediaQuery.textScalerOf(context))
-        : 0.0;
-    _travel = LibraryTop.foldTravel(filters: filtersHeight);
     // find narrows the rows first, then the filters, so the counts follow both
     final found = loadedRows == null
         ? null
         : filterRowsByFind(loadedRows, matches);
     final all = found == null ? null : filterRows(found, filter);
     final counts = all == null ? null : countTabs(all);
-    final rest = LibraryTop.restHeight(list: bar, filters: filtersHeight);
-    final pinned = LibraryTop.pinnedHeight(list: bar, filters: filtersHeight);
-    // an open Find unfolds it, so the field is never hidden
-    final folds = bar && all != null && find == null;
+    final rest = LibraryTop.restHeight(list: bar, line: line);
+    final pinned = LibraryTop.pinnedHeight(list: bar, line: line);
+    // an open Find or filter bar unfolds it, so neither is ever hidden
+    final folds = bar && all != null && find == null && !filtersOpen;
 
-    // a new status, sort, view or search starts at the top, unfolded
-    final key =
-        '$tab $sort $layout $bar $filtersOpen ${filter.hashCode} ${find ?? ''}';
-    if (key != _shownKey) {
-      _shownKey = key;
+    // a new status, sort, view or search starts at the top, unfolded, with
+    // its rows faded in. A new filter starts at the top too, but keeps the
+    // rows it has, so nothing flashes; opening the bar keeps the place
+    final key = '$tab $sort $layout $bar ${find ?? ''}';
+    final shown = '$key ${filter.hashCode}';
+    if (shown != _shownKey) {
+      _shownKey = shown;
       SchedulerBinding.instance.addPostFrameCallback((_) {
         if (mounted) _showScrolled(0);
       });
@@ -147,66 +217,105 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final listChoice = ref.read(libraryListDisplayChoiceProvider.notifier);
     final gridChoice = ref.read(libraryGridDisplayChoiceProvider.notifier);
     final filterChoice = ref.read(libraryFilterChoiceProvider.notifier);
-    final heading = Padding(
-      padding: PageFrame.top,
-      child: Row(
-        children: [
-          Expanded(
-            // a window under the minimum width shrinks the heading instead of overflowing
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: LibraryStatusSwitcher(
-                selected: tab,
-                counts: counts,
-                onSelect: ref.read(libraryTabChoiceProvider.notifier).select,
+    final showFilters = filtersOpen && found != null;
+    final closeFilters = ref.read(libraryFilterBarOpenProvider.notifier).close;
+    // in list view a shown column's filter is its caption's funnel, so the
+    // bar leaves it out; a column the window drops gives it back to the bar
+    final funnelled = !bar
+        ? const <FilterField>{}
+        : {
+            for (final property in columns.columnsFor(
+              width - PageFrame.content.horizontal - LetteredRows.stripGutter,
+              MediaQuery.textScalerOf(context),
+            ))
+              ?captionFilter(property),
+          };
+    Widget fieldPanel(FilterField field) => FilterFieldPanel(
+      control: FilterFieldControl(
+        field: field,
+        rows: filterRowsByTab(found ?? const [], tab),
+        filter: filter,
+        onToggle: filterChoice.toggle,
+        onRange: filterChoice.setRange,
+      ),
+      onClear: filterChoice.clear,
+    );
+    // a click anywhere on the heading closes the bar and still does its job,
+    // save on the Filter key, which closes it itself
+    final heading = Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (event) {
+        if (event.pointer != _filterKeyPointer) closeFilters();
+      },
+      child: Padding(
+        padding: PageFrame.top,
+        child: Row(
+          children: [
+            Expanded(
+              // a window under the minimum width shrinks the heading instead of overflowing
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: LibraryStatusSwitcher(
+                  selected: tab,
+                  counts: counts,
+                  onSelect: ref.read(libraryTabChoiceProvider.notifier).select,
+                ),
               ),
             ),
-          ),
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const LibraryFind(),
-                  const SizedBox(width: Tokens.space2),
-                  LibraryFilterKey(
-                    count: filter.count,
-                    open: filtersOpen,
-                    onPressed: ref
-                        .read(libraryFilterBarOpenProvider.notifier)
-                        .toggle,
-                  ),
-                  const SizedBox(width: Tokens.space2),
-                  LibraryViewKey(
-                    layout: layout,
-                    onLayout: ref
-                        .read(libraryLayoutChoiceProvider.notifier)
-                        .select,
-                    display: (context) => list
-                        ? ListDisplayPanel(
-                            sort: sort,
-                            display: listDisplay,
-                            onOrdering: sortChoice.pickOrdering,
-                            onToggle: listChoice.toggle,
-                            onColumnNames: listChoice.toggleColumnNames,
-                            onRowHeight: listChoice.setRowHeight,
-                          )
-                        : GridDisplayPanel(
-                            sort: sort,
-                            display: gridDisplay,
-                            onOrdering: sortChoice.pickOrdering,
-                            onToggle: gridChoice.toggle,
-                            onCardsPerRow: gridChoice.setCardsPerRow,
-                          ),
-                  ),
-                ],
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const LibraryFind(),
+                    const SizedBox(width: Tokens.space2),
+                    LibrarySortKey(
+                      sort: sort,
+                      onPick: sortChoice.pickSort,
+                      onOrder: sortChoice.pickOrder,
+                    ),
+                    const SizedBox(width: Tokens.space2),
+                    Listener(
+                      onPointerDown: (event) =>
+                          _filterKeyPointer = event.pointer,
+                      child: LibraryFilterKey(
+                        count: filter.count,
+                        open: filtersOpen,
+                        onClear: lineFolded ? filterChoice.clearAll : null,
+                        onPressed: ref
+                            .read(libraryFilterBarOpenProvider.notifier)
+                            .toggle,
+                      ),
+                    ),
+                    const SizedBox(width: Tokens.space2),
+                    LibraryViewKey(
+                      layout: layout,
+                      onLayout: ref
+                          .read(libraryLayoutChoiceProvider.notifier)
+                          .select,
+                      display: (context) => list
+                          ? ListDisplayPanel(
+                              display: listDisplay,
+                              onToggle: listChoice.toggle,
+                              onRowHeight: listChoice.setRowHeight,
+                            )
+                          : _gridPanel(
+                              width: width,
+                              sort: sort,
+                              display: gridDisplay,
+                              onToggle: gridChoice.toggle,
+                              onCardWidth: gridChoice.setCardWidth,
+                            ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
     // the folded top's short title opens the same status menu
@@ -263,6 +372,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 finding: matches != null,
                 filtered: !filter.isEmpty,
                 onClearFilters: filterChoice.clearAll,
+                restart: filter,
                 layout: layout,
                 sort: sort,
                 columns: columns,
@@ -312,14 +422,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               covering: _covering,
               heading: heading,
               title: title,
-              filtersHeight: filtersHeight,
-              filters: !filtersOpen || found == null
+              lineHeight: line,
+              line: line == 0
                   ? null
-                  : LibraryFilterBar(
-                      rows: filterRowsByTab(found, tab),
+                  : FiltersOnLine(
                       filter: filter,
-                      onToggle: filterChoice.toggle,
-                      onRange: filterChoice.setRange,
                       onClear: filterChoice.clear,
                       onClearAll: filterChoice.clearAll,
                     ),
@@ -331,6 +438,52 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       endInset: LetteredRows.stripGutter,
                       showStatus: tab == LibraryTab.all,
                       lead: lead,
+                      funnel: (property, {required shown}) {
+                        final field = captionFilter(property);
+                        if (field == null || found == null) return null;
+                        return CaptionFunnel(
+                          name: formatFilterField(field),
+                          on: filter.isOn(field),
+                          shown: shown,
+                          panel: (context) => fieldPanel(field),
+                        );
+                      },
+                    )
+                  : null,
+            ),
+          ),
+          // the filter bar lies over the rows under the heading, so they
+          // never move; a click on them closes it and goes no further
+          if (showFilters)
+            Positioned(
+              top: LibraryTop.headingHeight,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: closeFilters,
+                onSecondaryTap: closeFilters,
+              ),
+            ),
+          Positioned(
+            top: LibraryTop.headingHeight,
+            left: 0,
+            right: 0,
+            child: Presence(
+              visible: showFilters,
+              child: showFilters
+                  ? LibraryFilterBar(
+                      fields: [
+                        for (final field in FilterField.values)
+                          if (!funnelled.contains(field)) field,
+                      ],
+                      rows: filterRowsByTab(found, tab),
+                      filter: filter,
+                      onToggle: filterChoice.toggle,
+                      onRange: filterChoice.setRange,
+                      onClear: filterChoice.clear,
+                      onClearAll: filterChoice.clearAll,
                     )
                   : null,
             ),

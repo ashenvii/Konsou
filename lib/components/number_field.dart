@@ -8,7 +8,8 @@ import 'sunk_well.dart';
 
 /// A small well for a number, such as a filter's From and To. Empty means no
 /// number. While it is not being typed in, it follows [value] from outside,
-/// as when a slider moves.
+/// as when a slider moves, and once left it shows [value] again, so a number
+/// held to a reach reads as held.
 class NumberField extends StatefulWidget {
   const NumberField({
     super.key,
@@ -33,7 +34,13 @@ class NumberField extends StatefulWidget {
 
 class _NumberFieldState extends State<NumberField> {
   late final _controller = TextEditingController(text: widget.value);
-  final _focus = FocusNode();
+  late final _focus = FocusNode()..addListener(_left);
+
+  void _left() {
+    if (!_focus.hasFocus && _controller.text != widget.value) {
+      _controller.text = widget.value;
+    }
+  }
 
   @override
   void didUpdateWidget(NumberField old) {

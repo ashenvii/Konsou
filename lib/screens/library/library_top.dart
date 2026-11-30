@@ -3,14 +3,16 @@ import 'package:flutter/widgets.dart';
 
 import '../../components/page_frame.dart';
 import '../../design/tokens.dart';
+import 'filters_on_line.dart';
 
-/// The Library's top: the heading row, the filter bar under it while open,
-/// and in list view the header bar under those. In grid view it never folds: the rows scroll up under it. In list view
+/// The Library's top: the heading row, and in list view the header bar under
+/// it. In grid view it never folds: the rows scroll up under it. In list view
 /// it folds with them: the whole top slides up as one piece, so nothing in it
-/// changes size; the heading and the filter bar fade as they go, the chassis
-/// fill fades in, and
+/// changes size; the heading fades as it goes, the chassis fill fades in, and
 /// the title in short ([title], "All 3357") fades in at the left of the header
-/// bar.
+/// bar. Under the heading, the filters that are on ([line], [lineHeight]
+/// tall, which slides) go with it. The filter bar is not part of it: it lies
+/// over the rows.
 class LibraryTop extends StatelessWidget {
   const LibraryTop({
     super.key,
@@ -20,14 +22,13 @@ class LibraryTop extends StatelessWidget {
     required this.title,
     this.folds = false,
     this.captions,
-    this.filters,
-    this.filtersHeight = 0,
+    this.line,
+    this.lineHeight = 0,
   });
 
-  /// The filter bar under the heading row, [filtersHeight] tall; null while
-  /// it is hidden.
-  final Widget? filters;
-  final double filtersHeight;
+  /// The filters that are on, under the heading; null when there are none.
+  final Widget? line;
+  final double lineHeight;
 
   /// 0 at the top of the page and 1 once folded.
   final ValueListenable<double> fold;
@@ -47,17 +48,17 @@ class LibraryTop extends StatelessWidget {
   static const headingHeight =
       Tokens.space2 + Tokens.controlHeight + Tokens.space4;
 
-  /// How tall it is at the top of the page, with a filter bar [filters] tall.
-  static double restHeight({required bool list, double filters = 0}) =>
-      headingHeight + filters + (list ? Tokens.controlHeight : 0);
+  /// How tall it is at the top of the page, with a [line] of filters.
+  static double restHeight({required bool list, double line = 0}) =>
+      headingHeight + line + (list ? Tokens.controlHeight : 0);
 
   /// How tall it stays once folded.
-  static double pinnedHeight({required bool list, double filters = 0}) =>
-      list ? Tokens.controlHeight : headingHeight + filters;
+  static double pinnedHeight({required bool list, double line = 0}) =>
+      list ? Tokens.controlHeight : headingHeight + line;
 
-  /// How far the list's top slides up as it folds: the heading and the
-  /// filter bar.
-  static double foldTravel({double filters = 0}) => headingHeight + filters;
+  /// How far the list's top slides up as it folds: the heading and the line
+  /// of filters.
+  static double foldTravel({double line = 0}) => headingHeight + line;
 
   @override
   Widget build(BuildContext context) {
@@ -66,10 +67,8 @@ class LibraryTop extends StatelessWidget {
     // the parts are built once here, and a scroll only moves and fades them,
     // so no frame of the fold rebuilds, lays out or repaints what is in them
     final heading = RepaintBoundary(child: this.heading);
-    final filters = this.filters == null
-        ? null
-        : RepaintBoundary(child: this.filters);
-    final travel = foldTravel(filters: filtersHeight);
+    final travel = foldTravel(line: lineHeight);
+    final line = this.line == null ? null : RepaintBoundary(child: this.line);
     final bar = captions == null
         ? null
         : RepaintBoundary(
@@ -90,7 +89,7 @@ class LibraryTop extends StatelessWidget {
             ),
           );
     return SizedBox(
-      height: restHeight(list: list, filters: filtersHeight),
+      height: restHeight(list: list, line: lineHeight),
       child: ClipRect(
         child: ListenableBuilder(
           listenable: Listenable.merge([fold, covering]),
@@ -135,15 +134,25 @@ class LibraryTop extends StatelessWidget {
                       child: Opacity(opacity: 1 - at, child: heading),
                     ),
                   ),
-                  if (filters != null)
+                  if (line != null)
                     Positioned(
                       top: headingHeight,
-                      left: 0,
-                      right: 0,
-                      height: filtersHeight,
-                      child: IgnorePointer(
-                        ignoring: at > 0.5,
-                        child: Opacity(opacity: 1 - at, child: filters),
+                      left: PageFrame.content.left,
+                      right: PageFrame.content.right,
+                      height: lineHeight,
+                      // it slides in from under the heading, cut at its edge.
+                      // Once too long it folds away, cut at the right as it goes
+                      child: ClipRect(
+                        child: OverflowBox(
+                          alignment: Alignment.bottomLeft,
+                          minHeight: FiltersOnLine.height,
+                          maxHeight: FiltersOnLine.height,
+                          maxWidth: double.infinity,
+                          child: IgnorePointer(
+                            ignoring: at > 0.5,
+                            child: Opacity(opacity: 1 - at, child: line),
+                          ),
+                        ),
                       ),
                     ),
                   if (bar != null)

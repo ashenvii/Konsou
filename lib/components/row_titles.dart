@@ -15,6 +15,7 @@ class RowTitles extends StatelessWidget {
     this.nameColor = Tokens.ink,
     this.withScore = false,
     this.malScore,
+    this.yourScore,
   });
 
   final String name;
@@ -22,6 +23,7 @@ class RowTitles extends StatelessWidget {
   final Color nameColor;
   final bool withScore;
   final double? malScore;
+  final int? yourScore;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -30,7 +32,12 @@ class RowTitles extends StatelessWidget {
     children: [
       OneLineText(name, style: AppText.label(nameColor)),
       const SizedBox(height: Tokens.space2),
-      RowSmallLine(line, withScore: withScore, malScore: malScore),
+      RowSmallLine(
+        line,
+        withScore: withScore,
+        malScore: malScore,
+        yourScore: yourScore,
+      ),
     ],
   );
 }

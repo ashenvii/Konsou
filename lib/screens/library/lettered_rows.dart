@@ -28,7 +28,11 @@ class LetteredRows extends ConsumerStatefulWidget {
     this.gridDisplay = const GridDisplay(),
     this.topInset = 0,
     this.pinned = 0,
+    this.restart,
   });
+
+  /// A new one sends the rows back to the top, as a new filter does.
+  final Object? restart;
 
   /// Room the letter strip takes at the right of the rows.
   static const stripGutter = Tokens.space5 + Tokens.space2;
@@ -56,27 +60,25 @@ class LetteredRows extends ConsumerStatefulWidget {
 }
 
 class _LetteredRowsState extends ConsumerState<LetteredRows> {
-  final _controller = SmoothScrollController();
+  // the view's, from the SmoothScroll it is built in
+  ScrollController? _scroll;
 
   var _offsets = <String, double>{};
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
   void _jump(String letter) {
-    if (_offsets.isEmpty || !_controller.hasClients) return;
+    final controller = _scroll;
+    if (_offsets.isEmpty || controller == null || !controller.hasClients) {
+      return;
+    }
     final from = widget.letters.indexOf(letter);
     final target = widget.letters
         .skip(from < 0 ? 0 : from)
         .firstWhere(_offsets.containsKey, orElse: () => _offsets.keys.last);
     // the letter lands just under the folded top
-    _controller.jumpTo(
+    controller.jumpTo(
       min(
         _offsets[target]! + widget.topInset - widget.pinned,
-        _controller.position.maxScrollExtent,
+        controller.position.maxScrollExtent,
       ),
     );
   }
@@ -88,91 +90,95 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
     });
     final groups = groupByLetter(widget.rows, order: widget.letters);
     final grid = widget.layout == LibraryLayout.grid;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final layout = GridLayout.forWidth(
-          constraints.maxWidth - PageFrame.content.horizontal - _stripGutter,
-          textScaler: MediaQuery.textScalerOf(context),
-          display: widget.gridDisplay,
-        );
-        // each group is its heading, its rows, then a gap
-        double extent(int count) {
-          final lines = grid ? (count / layout.columns).ceil() : count;
-          final lineHeight = grid ? layout.cardHeight : widget.rowHeight;
-          final between = grid ? GridLayout.rowGap * (lines - 1) : 0;
-          return Tokens.controlHeight +
-              lines * lineHeight +
-              between +
-              GridLayout.rowGap;
-        }
+    return SmoothScroll(
+      restart: widget.restart,
+      builder: (context, scroll) => LayoutBuilder(
+        builder: (context, constraints) {
+          _scroll = scroll;
+          final layout = GridLayout.forWidth(
+            constraints.maxWidth - PageFrame.content.horizontal - _stripGutter,
+            textScaler: MediaQuery.textScalerOf(context),
+            display: widget.gridDisplay,
+          );
+          // each group is its heading, its rows, then a gap
+          double extent(int count) {
+            final lines = grid ? (count / layout.columns).ceil() : count;
+            final lineHeight = grid ? layout.cardHeight : widget.rowHeight;
+            final between = grid ? GridLayout.rowGap * (lines - 1) : 0;
+            return Tokens.controlHeight +
+                lines * lineHeight +
+                between +
+                GridLayout.rowGap;
+          }
 
-        var at = 0.0;
-        _offsets = {};
-        for (final group in groups) {
-          _offsets[group.letter] = at;
-          at += extent(group.rows.length);
-        }
-        return Stack(
-          children: [
-            CustomScrollView(
-              controller: _controller,
-              // rows a screen either side are built, so they load ahead
-              scrollCacheExtent: const ScrollCacheExtent.viewport(1),
-              slivers: [
-                SliverToBoxAdapter(child: SizedBox(height: widget.topInset)),
-                for (final group in groups)
-                  SliverPadding(
-                    // room on the right for the letter strip
-                    padding: EdgeInsets.only(
-                      left: PageFrame.content.left,
-                      right: PageFrame.content.right + _stripGutter,
-                    ),
-                    sliver: SliverMainAxisGroup(
-                      slivers: [
-                        SliverToBoxAdapter(child: _Heading(group.letter)),
-                        if (grid)
-                          SliverGrid.builder(
-                            gridDelegate: layout.delegate,
-                            itemCount: group.rows.length,
-                            itemBuilder: (context, index) =>
-                                widget.itemBuilder(context, group.rows[index]),
-                          )
-                        else
-                          SliverFixedExtentList.builder(
-                            itemExtent: widget.rowHeight,
-                            itemCount: group.rows.length,
-                            itemBuilder: (context, index) =>
-                                widget.itemBuilder(context, group.rows[index]),
+          var at = 0.0;
+          _offsets = {};
+          for (final group in groups) {
+            _offsets[group.letter] = at;
+            at += extent(group.rows.length);
+          }
+          return Stack(
+            children: [
+              CustomScrollView(
+                controller: scroll,
+                // rows a screen either side are built, so they load ahead
+                scrollCacheExtent: const ScrollCacheExtent.viewport(1),
+                slivers: [
+                  SliverToBoxAdapter(child: SizedBox(height: widget.topInset)),
+                  for (final group in groups)
+                    SliverPadding(
+                      // room on the right for the letter strip
+                      padding: EdgeInsets.only(
+                        left: PageFrame.content.left,
+                        right: PageFrame.content.right + _stripGutter,
+                      ),
+                      sliver: SliverMainAxisGroup(
+                        slivers: [
+                          SliverToBoxAdapter(child: _Heading(group.letter)),
+                          if (grid)
+                            SliverGrid.builder(
+                              gridDelegate: layout.delegate,
+                              itemCount: group.rows.length,
+                              itemBuilder: (context, index) => widget
+                                  .itemBuilder(context, group.rows[index]),
+                            )
+                          else
+                            SliverFixedExtentList.builder(
+                              itemExtent: widget.rowHeight,
+                              itemCount: group.rows.length,
+                              itemBuilder: (context, index) => widget
+                                  .itemBuilder(context, group.rows[index]),
+                            ),
+                          const SliverToBoxAdapter(
+                            child: SizedBox(height: GridLayout.rowGap),
                           ),
-                        const SliverToBoxAdapter(
-                          child: SizedBox(height: GridLayout.rowGap),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-              ],
-            ),
-            Positioned(
-              top: widget.topInset,
-              bottom: Tokens.space2,
-              // left of the scrollbar, which sits against the window edge
-              right: Tokens.scrollbarWidth + Tokens.space1,
-              child: Align(
-                alignment: Alignment.centerRight,
-                // a short window shrinks the strip instead of overflowing
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: _Strip(
-                    letters: widget.letters,
-                    present: {for (final group in groups) group.letter},
-                    onLetter: _jump,
+                ],
+              ),
+              Positioned(
+                top: widget.topInset,
+                bottom: Tokens.space2,
+                // left of the scrollbar, which sits against the window edge
+                right: Tokens.scrollbarWidth + Tokens.space1,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  // a short window shrinks the strip instead of overflowing
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: _Strip(
+                      letters: widget.letters,
+                      present: {for (final group in groups) group.letter},
+                      onLetter: _jump,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     );
   }
 }

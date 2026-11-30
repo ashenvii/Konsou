@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/cover_image.dart';
 import 'package:konsou/design/tokens.dart';
+import 'package:konsou/library/library_display.dart';
 import 'package:konsou/screens/library/grid_layout.dart';
 
 void main() {
@@ -50,6 +51,23 @@ void main() {
       ).columns,
       2,
     );
+  });
+
+  test('a set card size keeps the cards that wide: a wider window fits more '
+      'of them, never fewer than one', () {
+    const set = GridDisplay(cardWidth: 240);
+    GridLayout at(double width) => GridLayout.forWidth(
+      width,
+      textScaler: TextScaler.noScaling,
+      display: set,
+    );
+    // 3 of 240 and 2 gaps of 12 is 744
+    expect(at(744).columns, 3);
+    expect(at(744).cardWidth, 240);
+    expect(at(1500).columns, 6);
+    expect(at(1500).cardWidth, greaterThanOrEqualTo(240));
+    expect(at(1500).cardWidth, lessThan(240 + 240 / 6));
+    expect(at(200).columns, 1);
   });
 
   test('the card is tall enough for its cover and two lines of text', () {

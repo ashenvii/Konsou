@@ -71,10 +71,15 @@ LibraryRow row({
 Future<void> pump(
   WidgetTester tester,
   Widget child, {
-  double width = 800,
+  // wide enough for every default column, Your score's funnel included
+  double width = 900,
   bool still = false,
 }) {
   if (child is LibraryListRow) child = SizedBox(width: width, child: child);
+  // the test window is as wide as the row, so the row is not cut to it
+  tester.view.physicalSize = Size(width, 600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   return tester.pumpWidget(
     ProviderScope(
       child: Directionality(
@@ -163,7 +168,7 @@ void main() {
 
     testWidgets('a narrow row: the status and MAL join the small line, no '
         'Your score', (tester) async {
-      await pump(tester, listRow(row(malId: 1, malScore: 9.29)), width: 360);
+      await pump(tester, listRow(row(malId: 1, malScore: 9.29)), width: 500);
       expect(find.text('Watching'), findsNothing);
       expect(
         find.descendant(
@@ -178,6 +183,21 @@ void main() {
         find.descendant(
           of: find.byType(RowSmallLine),
           matching: find.textContaining('9.29', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the narrowest row gives Episodes to the small line too', (
+      tester,
+    ) async {
+      await pump(tester, listRow(row(malId: 1, malScore: 9.29)), width: 360);
+      expect(find.byType(CountDisplay), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(RowSmallLine),
+          matching: find.textContaining(' / ', findRichText: true),
         ),
         findsOneWidget,
       );
@@ -366,10 +386,10 @@ void main() {
       );
     });
 
-    testWidgets('narrow: Status, MAL and Your score go with their columns', (
+    testWidgets('narrow: Status, MAL and Your score go first, Episodes stays', (
       tester,
     ) async {
-      await pumpList(tester, width: 360);
+      await pumpList(tester, width: 500);
       expect(find.text('Status'), findsNothing);
       expect(find.text('MAL'), findsNothing);
       expect(find.text('Your score'), findsNothing);

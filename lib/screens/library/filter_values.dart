@@ -39,18 +39,17 @@ class _FilterValuesState extends State<FilterValues> {
     final values = widget.values;
     final long = values.length > findBoxAbove;
     final query = _query.trim().toLowerCase();
-    final shown = [
+    final found = [
       for (final value in values)
         if (query.isEmpty || value.value.toLowerCase().contains(query)) value,
     ];
-    if (long) {
-      // picked first; the rest keep their order, most titles first
-      shown.sort(
-        (a, b) =>
-            (widget.picked.contains(b.value) ? 1 : 0) -
-            (widget.picked.contains(a.value) ? 1 : 0),
-      );
-    }
+    bool picked(({String value, int count}) value) =>
+        widget.picked.contains(value.value);
+    // picked first; the rest keep their order, most titles first. Not a sort:
+    // past 32 values it does not keep ties in order
+    final shown = long
+        ? [...found.where(picked), ...found.where((value) => !picked(value))]
+        : found;
     final rows = AppMenu(
       panel: false,
       marks: true,

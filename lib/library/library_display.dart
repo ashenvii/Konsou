@@ -1,5 +1,3 @@
-import 'dart:math';
-
 /// What a list row or a grid card can show beside the name, as Display's
 /// Properties chips turn on and off.
 enum TitleProperty { status, episodes, malScore, yourScore, type, year }
@@ -54,45 +52,40 @@ class ListDisplay {
       TitleProperty.malScore,
       TitleProperty.yourScore,
     },
-    this.columnNames = true,
     this.rowHeight = RowHeight.medium,
   });
 
   final Set<TitleProperty> shown;
-
-  /// The header bar over the rows, which is also the list's sort.
-  final bool columnNames;
   final RowHeight rowHeight;
 
   bool shows(TitleProperty property) => shown.contains(property);
 
-  ListDisplay copyWith({
-    Set<TitleProperty>? shown,
-    bool? columnNames,
-    RowHeight? rowHeight,
-  }) => ListDisplay(
-    shown: shown ?? this.shown,
-    columnNames: columnNames ?? this.columnNames,
-    rowHeight: rowHeight ?? this.rowHeight,
-  );
+  ListDisplay copyWith({Set<TitleProperty>? shown, RowHeight? rowHeight}) =>
+      ListDisplay(
+        shown: shown ?? this.shown,
+        rowHeight: rowHeight ?? this.rowHeight,
+      );
 }
 
-/// How the grid looks: what a card shows under its cover, and how many
-/// cards go across.
+/// How the grid looks: what a card shows under its cover, and how wide a
+/// card is.
 class GridDisplay {
   const GridDisplay({
     this.shown = const {TitleProperty.status, TitleProperty.episodes},
-    this.cardsPerRow,
+    this.cardWidth,
   });
 
   final Set<TitleProperty> shown;
 
-  /// Null for as many as fit, the default.
-  final int? cardsPerRow;
+  /// The narrowest a card may be, set by Card size; null for Auto, the
+  /// default, as many as fit at the narrowest card there is. Either way the
+  /// cards in a row share what is left over, and a resized window keeps the
+  /// size and changes how many fit.
+  final double? cardWidth;
 
-  /// The fewest and most cards a row can be set to.
-  static const fewestCards = 3;
-  static const mostCards = 8;
+  /// The widest Card size reaches, and its steps.
+  static const largestCard = 320.0;
+  static const cardStep = 8.0;
 
   bool shows(TitleProperty property) => shown.contains(property);
 
@@ -106,16 +99,11 @@ class GridDisplay {
       shows(TitleProperty.malScore) ||
       shows(TitleProperty.yourScore);
 
-  /// How many cards go across: as many as fit at [fit], or the set number,
-  /// never more than fit.
-  int columnsFor(int fit) =>
-      cardsPerRow == null ? fit : max(1, min(cardsPerRow!, fit));
-
   GridDisplay withShown(Set<TitleProperty> shown) =>
-      GridDisplay(shown: shown, cardsPerRow: cardsPerRow);
+      GridDisplay(shown: shown, cardWidth: cardWidth);
 
-  GridDisplay withCardsPerRow(int? cards) =>
-      GridDisplay(shown: shown, cardsPerRow: cards);
+  GridDisplay withCardWidth(double? width) =>
+      GridDisplay(shown: shown, cardWidth: width);
 }
 
 /// [shown] with [property] turned on or off.

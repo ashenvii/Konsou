@@ -43,7 +43,12 @@ class LibraryRowList extends StatelessWidget {
     this.topInset = 0,
     this.pinned = 0,
     this.dimmed = false,
+    this.restart,
   });
+
+  /// A new one sends the rows back to the top without building them anew,
+  /// as a new filter does.
+  final Object? restart;
 
   /// A quick panel is open: every cover but its title's is grey.
   final bool dimmed;
@@ -118,6 +123,7 @@ class LibraryRowList extends StatelessWidget {
         gridDisplay: gridDisplay,
         topInset: topInset,
         pinned: pinned,
+        restart: restart,
         itemBuilder: _item,
       );
     }
@@ -128,6 +134,7 @@ class LibraryRowList extends StatelessWidget {
     // rows a screen either side are built, so they load ahead of the view
     const ahead = ScrollCacheExtent.viewport(1);
     return SmoothScroll(
+      restart: restart,
       builder: (context, controller) => layout == LibraryLayout.grid
           ? LayoutBuilder(
               builder: (context, constraints) => GridView.builder(

@@ -58,8 +58,8 @@ String foldTitle(String name) =>
 /// What the Library sorts by.
 enum SortBy { recent, name, episodes, malScore, yourScore }
 
-/// The Library's one sort, shared by the grid's Ordering and the list's
-/// column captions.
+/// The Library's one sort, shared by the Sort key and the list's column
+/// captions.
 typedef LibrarySort = ({SortBy by, bool descending});
 
 /// The sort a new Library starts on, and the one a caption turned off goes
@@ -70,9 +70,9 @@ const recentFirst = (by: SortBy.recent, descending: true);
 /// highest first for the rest.
 LibrarySort firstOrder(SortBy by) => (by: by, descending: by != SortBy.name);
 
-/// What a click on an Ordering chip does: the chip already on flips its
+/// What a row of the Sort key's menu does: the sort already on flips its
 /// order, any other starts in its first order.
-LibrarySort nextOrderingSort(LibrarySort current, SortBy by) => current.by == by
+LibrarySort nextPickedSort(LibrarySort current, SortBy by) => current.by == by
     ? (by: by, descending: !current.descending)
     : firstOrder(by);
 
@@ -89,7 +89,7 @@ LibrarySort nextCaptionSort(LibrarySort current, SortBy by) {
 /// Name sorts keep the rows under a heading for each letter.
 bool isLettered(LibrarySort sort) => sort.by == SortBy.name;
 
-/// A sort's name, as its Ordering chip reads.
+/// A sort's name, as the Sort key reads.
 String formatSortBy(SortBy by) => switch (by) {
   SortBy.recent => 'Recent',
   SortBy.name => 'Name',
@@ -98,14 +98,17 @@ String formatSortBy(SortBy by) => switch (by) {
   SortBy.yourScore => 'Your score',
 };
 
+/// The two orders [by] runs in, in words: its first order, then flipped.
+(String, String) formatSortOrders(SortBy by) => switch (by) {
+  SortBy.recent => ('Newest first', 'Oldest first'),
+  SortBy.name => ('A to Z', 'Z to A'),
+  SortBy.episodes => ('Most first', 'Fewest first'),
+  SortBy.malScore || SortBy.yourScore => ('Highest first', 'Lowest first'),
+};
+
 /// The order a sort runs in, in words: "Newest first", "A to Z".
 String formatSortOrder(LibrarySort sort) {
-  final (first, flipped) = switch (sort.by) {
-    SortBy.recent => ('Newest first', 'Oldest first'),
-    SortBy.name => ('A to Z', 'Z to A'),
-    SortBy.episodes => ('Most first', 'Fewest first'),
-    SortBy.malScore || SortBy.yourScore => ('Highest first', 'Lowest first'),
-  };
+  final (first, flipped) = formatSortOrders(sort.by);
   return sort == firstOrder(sort.by) ? first : flipped;
 }
 

@@ -80,9 +80,11 @@ class _LibraryListRowState extends State<LibraryListRow> {
       builder: (context, state) => LayoutBuilder(
         builder: (context, constraints) {
           final textScaler = MediaQuery.textScalerOf(context);
-          final narrow = columns.isNarrow(constraints.maxWidth, textScaler);
-          bool has(TitleProperty property) =>
-              columns.hasColumn(property, narrow: narrow);
+          final kept = columns.columnsFor(constraints.maxWidth, textScaler);
+          bool has(TitleProperty property) => kept.contains(property);
+          // shown, but dropped for room
+          bool dropped(TitleProperty property) =>
+              columns.shows(property) && !has(property);
           return HoverMark(
             on:
                 widget.menuShown ||
@@ -114,12 +116,12 @@ class _LibraryListRowState extends State<LibraryListRow> {
                       row,
                       // what has no column of its own joins the small line
                       withType: !has(TitleProperty.type),
+                      withYear: dropped(TitleProperty.year),
                       withStatus:
-                          narrow &&
-                          widget.showStatus &&
-                          columns.shows(TitleProperty.status),
-                      withScore:
-                          narrow && columns.shows(TitleProperty.malScore),
+                          widget.showStatus && dropped(TitleProperty.status),
+                      withEpisodes: dropped(TitleProperty.episodes),
+                      withScore: dropped(TitleProperty.malScore),
+                      withYourScore: dropped(TitleProperty.yourScore),
                     ),
                   ),
                   const SizedBox(width: Tokens.space3),
@@ -212,14 +214,20 @@ class _Titles extends StatelessWidget {
   const _Titles(
     this.row, {
     required this.withType,
+    required this.withYear,
     required this.withStatus,
+    required this.withEpisodes,
     required this.withScore,
+    required this.withYourScore,
   });
 
   final LibraryRow row;
   final bool withType;
+  final bool withYear;
   final bool withStatus;
+  final bool withEpisodes;
   final bool withScore;
+  final bool withYourScore;
 
   @override
   Widget build(BuildContext context) {
@@ -234,10 +242,14 @@ class _Titles extends StatelessWidget {
               if (row.mediaType case final type?
                   when withType && type.isNotEmpty)
                 formatType(type),
+              if (withYear) formatYear(row.startDate),
               if (withStatus) row.status.label,
+              if (withEpisodes)
+                formatProgress(row.episodesWatched, row.episodes),
             ]),
       withScore: withScore && !row.isNotLinked && !row.isScorePending,
       malScore: row.malScore,
+      yourScore: withYourScore ? row.score : null,
     );
   }
 }

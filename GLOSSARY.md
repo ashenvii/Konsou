@@ -85,31 +85,27 @@ An entry whose details have not been fetched yet.
 _Avoid_: Placeholder, skeleton (for the state)
 
 **Library**:
-The screen that lists every entry. Its top row is the title, then the status word as a switcher (All, Watching, Planned, Completed, On hold, Dropped, Not interested, each with its count), Find, and the split view key: an icon that switches grid and list on a tap, joined to Display.
+The screen that lists every entry. Its top row is the title, then the status word as a switcher (All, Watching, Planned, Completed, On hold, Dropped, Not interested, each with its count), Find, the Sort key, the Filter key, and the split view key: an icon that switches grid and list on a tap, joined to Display.
 _Avoid_: My List, Collection
 
 **Sort**:
-The one order the Library's rows are in, by Recent, Name, Episodes, MAL score or Your score, each one way or flipped. The grid sets it with Ordering, the list with its header bar.
+The one order the Library's rows are in, by Recent, Name, Episodes, MAL score or Your score, each one way or flipped. The Sort key in the heading sets it in both layouts; the list's header bar sets the same sort.
 _Avoid_: Sort menu
 
 **Display**:
-The panel the Library's view key opens, holding how the rows look for the layout showing, remembered per layout. The grid's holds Ordering, Properties and Card size; the list's holds Properties, Show column names and Row height, plus Ordering while the column names are off.
+The panel the Library's view key opens, holding how the rows look for the layout showing, remembered per layout. The grid's holds Properties and Card size (Auto or a size); the list's holds Properties and Row height.
 _Avoid_: View options, settings
-
-**Ordering**:
-The grid's sort as a row of chips in Display. A click starts a sort in its first order; on the chip in use it flips.
-_Avoid_: Sort menu
 
 **Properties**:
 What a row or card shows besides its cover and name (status, episodes, MAL, your score, type, year), turned on and off as chips in Display.
 _Avoid_: Fields, columns (for the choice)
 
 **Chip**:
-A small choice that is on or off, as Ordering's are.
+A small choice that is on or off, as Properties' are.
 _Avoid_: Pill, tag (for this), toggle
 
 **Filter bar**:
-The row of dropdowns the Library's Filter key shows under its heading, narrowing the rows by Airing, Type, Genre, Year, Your score and, under More, Season, Studio, Episodes, Watched, MAL score and Other. Not saved between runs.
+The dropdowns the Library's Filter key opens over the rows under its heading, narrowing them by Airing, Type, Genre, Year, Your score, Season, Studio, Episodes, Watched, MAL score and Other, wrapping to more lines in a narrow window. In list view a column that shows is filtered from a funnel on its caption instead. The filters that are on show as a line under the heading while it fits on one line. Not saved between runs.
 _Avoid_: Filter panel, filter builder, query
 
 **Behind on episodes**:

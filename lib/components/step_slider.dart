@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 
 import 'slider_track.dart';
 
-/// A slider over a few stops, such as Display's Cards per row, drawn as a
+/// A slider over a few stops, such as Display's Card size, drawn as a
 /// [SliderTrack] filled up to its thumb. A tap or a drag lands on the
 /// nearest stop; the arrow keys step.
 class StepSlider extends StatefulWidget {

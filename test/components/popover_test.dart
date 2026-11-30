@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/app_button.dart';
 import 'package:konsou/components/app_menu.dart';
+import 'package:konsou/components/hover_tip.dart';
 import 'package:konsou/components/app_popover.dart';
 import 'package:konsou/components/popover_placement.dart';
 import 'package:konsou/design/tokens.dart';
@@ -155,7 +156,9 @@ void main() {
       );
       await tester.tap(find.text('Planned'));
       expect(taken, ['p']);
-      expect(find.text('1'), findsOneWidget);
+      // the shortcut is named in a hover tip, not drawn on the row
+      expect(find.text('1'), findsNothing);
+      expect(find.byType(HoverTip), findsNWidgets(2));
       expect(tester.getSize(find.byType(AppMenu)).width, AppMenu.minWidth);
     });
 

@@ -9,16 +9,16 @@ import '../../components/one_line_text.dart';
 import '../../components/pressable.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
-import '../../icons/app_icon.dart';
-import '../../icons/app_icons.dart';
 import '../../library/library_display.dart';
 import '../../library/library_view.dart';
+import 'caption_funnel.dart';
+import 'library_sort_key.dart';
 
 /// The Library list's columns, shared by its header bar and its rows so the
 /// two always line up: the ones Display shows, at the row height it picked.
-/// A row that would leave the name less than a grid card's width drops every
-/// column but Episodes; the status and MAL's score join the small line under
-/// the name instead.
+/// A row that would leave the name less than a grid card's width drops its
+/// columns one at a time, in [dropOrder], until the name has that room; each
+/// one dropped joins the small line under the name.
 class ListColumns {
   const ListColumns([this.display = const ListDisplay()]);
 
@@ -62,40 +62,67 @@ class ListColumns {
   /// The menu key at the row's end and the gaps around it.
   static const trail = Tokens.space2 + Tokens.controlHeight + Tokens.space3;
 
-  /// What a wide row takes beside the name at this text size. The status
-  /// column counts on every tab, so all tabs go narrow at one width.
-  double besideName(TextScaler textScaler) =>
-      lead +
-      Tokens.space3 +
-      (shows(TitleProperty.status) ? status : 0) +
-      (shows(TitleProperty.episodes) ? episodes : 0) +
-      (shows(TitleProperty.malScore) ? mal : 0) +
-      (shows(TitleProperty.yourScore) ? yourScore(textScaler) : 0) +
-      (shows(TitleProperty.type) ? type : 0) +
-      (shows(TitleProperty.year) ? year : 0) +
-      trail;
+  /// The order a row drops its columns in as it narrows.
+  static const dropOrder = [
+    TitleProperty.year,
+    TitleProperty.type,
+    TitleProperty.status,
+    TitleProperty.malScore,
+    TitleProperty.yourScore,
+    TitleProperty.episodes,
+  ];
 
-  bool isNarrow(double rowWidth, TextScaler textScaler) =>
-      rowWidth - besideName(textScaler) < Tokens.gridCardMinWidth;
+  /// How wide [property]'s column is at this text size.
+  static double widthOf(TitleProperty property, TextScaler textScaler) =>
+      switch (property) {
+        TitleProperty.status => status,
+        TitleProperty.episodes => episodes,
+        TitleProperty.malScore => mal,
+        TitleProperty.yourScore => yourScore(textScaler),
+        TitleProperty.type => type,
+        TitleProperty.year => year,
+      };
 
-  /// Whether [property] has its own column in a row this wide.
-  bool hasColumn(TitleProperty property, {required bool narrow}) =>
-      shows(property) && (property == TitleProperty.episodes || !narrow);
+  /// What a row takes beside the name at this text size with [columns], every
+  /// shown one by default. The status column counts on every tab, so all tabs
+  /// drop their columns at one width.
+  double besideName(TextScaler textScaler, {Set<TitleProperty>? columns}) {
+    var width = lead + Tokens.space3 + trail;
+    for (final property in columns ?? display.shown) {
+      width += widthOf(property, textScaler);
+    }
+    return width;
+  }
+
+  /// The shown properties that have a column of their own in a row
+  /// [rowWidth] wide: all of them while the name keeps a grid card's width,
+  /// else what is left once [dropOrder] has taken enough.
+  Set<TitleProperty> columnsFor(double rowWidth, TextScaler textScaler) {
+    final kept = {...display.shown};
+    for (final property in dropOrder) {
+      if (rowWidth - besideName(textScaler, columns: kept) >=
+          Tokens.gridCardMinWidth) {
+        break;
+      }
+      kept.remove(property);
+    }
+    return kept;
+  }
 
   static TextStyle captionStyle(Color color) =>
       AppText.label(color, bold: true, size: Tokens.text1);
 
   static const yourScoreLabel = 'Your score';
 
-  /// As wide as its caption at the current text size, and never narrower
-  /// than a two-digit well.
+  /// As wide as its caption and its funnel at the current text size, and
+  /// never narrower than a two-digit well.
   static double yourScore(TextScaler textScaler) {
     final width = measureText(
       yourScoreLabel,
       captionStyle(Tokens.ink),
       textScaler: textScaler,
     ).width.ceilToDouble();
-    return max(width + Tokens.space2, Tokens.space5 * 2);
+    return max(width + captionFunnelRoom + Tokens.space2, Tokens.space5 * 2);
   }
 }
 
@@ -104,7 +131,8 @@ class ListColumns {
 /// (`LibraryTop`), and puts the folded title in its [lead]. Name, Episodes, MAL
 /// and Your score sort the list on a click (first order, flipped, off back to
 /// Recent); [shown] is the Library's sort, marked when it is one of them.
-class LibraryListHeader extends StatelessWidget {
+/// A column with a filter has its [funnel] beside its caption.
+class LibraryListHeader extends StatefulWidget {
   const LibraryListHeader({
     super.key,
     required this.shown,
@@ -113,7 +141,12 @@ class LibraryListHeader extends StatelessWidget {
     this.endInset = 0,
     this.lead,
     this.showStatus = true,
+    this.funnel,
   });
+
+  /// The funnel beside [property]'s caption, told whether the pointer is
+  /// over the captions; null for none.
+  final Widget? Function(TitleProperty property, {required bool shown})? funnel;
 
   final ListColumns columns;
 
@@ -130,89 +163,135 @@ class LibraryListHeader extends StatelessWidget {
   final double endInset;
 
   @override
+  State<LibraryListHeader> createState() => _LibraryListHeaderState();
+}
+
+class _LibraryListHeaderState extends State<LibraryListHeader> {
+  // the pointer is over the captions, so their funnels show
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
+    final columns = widget.columns;
+    final shown = widget.shown;
+    final onPick = widget.onPick;
+    final endInset = widget.endInset;
+    final showStatus = widget.showStatus;
+    final lead = widget.lead;
+
+    // the caption, and its column's funnel at its right when it has one
+    Widget withFunnel(TitleProperty? property, Widget cell) {
+      final funnel = property == null
+          ? null
+          : widget.funnel?.call(property, shown: _hovered);
+      if (funnel == null) return cell;
+      return Row(
+        children: [
+          Expanded(child: cell),
+          funnel,
+        ],
+      );
+    }
+
     Widget caption(
       SortBy column,
       String label, {
       double? width,
       bool centred = false,
+      TitleProperty? property,
     }) {
-      final cell = _Caption(
-        label: label,
-        centred: centred,
-        sorted: shown.by == column ? shown : null,
-        onPressed: () => onPick(column),
+      final cell = withFunnel(
+        property,
+        _Caption(
+          label: label,
+          centred: centred,
+          sorted: shown.by == column ? shown : null,
+          onPressed: () => onPick(column),
+        ),
       );
       return width == null
           ? Expanded(child: cell)
           : SizedBox(width: width, child: cell);
     }
 
+    Widget plain(String label, double width, TitleProperty property) =>
+        SizedBox(
+          width: width,
+          child: withFunnel(
+            property,
+            _Caption(label: label, sorted: null, onPressed: null),
+          ),
+        );
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final textScaler = MediaQuery.textScalerOf(context);
-        final narrow = columns.isNarrow(
+        final kept = columns.columnsFor(
           constraints.maxWidth - endInset,
           textScaler,
         );
-        bool has(TitleProperty property) =>
-            columns.hasColumn(property, narrow: narrow);
-        return Container(
-          height: Tokens.controlHeight,
-          padding: EdgeInsets.only(right: endInset),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: Tokens.line)),
-          ),
-          child: Row(
-            children: [
-              SizedBox(width: columns.lead, child: lead),
-              caption(SortBy.name, 'Anime name'),
-              const SizedBox(width: Tokens.space3),
-              if (has(TitleProperty.status) && showStatus)
-                // drawn as a caption, but status is not a sort
-                const _Plain('Status', width: ListColumns.status),
-              if (has(TitleProperty.episodes)) ...[
-                // over the counts, past the season caps' slot
-                const SizedBox(width: ListColumns.seasonSlot),
-                caption(
-                  SortBy.episodes,
-                  'Episodes',
-                  width: ListColumns.episodes - ListColumns.seasonSlot,
-                ),
+        bool has(TitleProperty property) => kept.contains(property);
+        return MouseRegion(
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: Container(
+            height: Tokens.controlHeight,
+            padding: EdgeInsets.only(right: endInset),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Tokens.line)),
+            ),
+            child: Row(
+              children: [
+                SizedBox(width: columns.lead, child: lead),
+                caption(SortBy.name, 'Anime name'),
+                const SizedBox(width: Tokens.space3),
+                if (has(TitleProperty.status) && showStatus)
+                  // drawn as a caption, but status is not a sort
+                  const SizedBox(
+                    width: ListColumns.status,
+                    child: _Caption(
+                      label: 'Status',
+                      sorted: null,
+                      onPressed: null,
+                    ),
+                  ),
+                if (has(TitleProperty.episodes)) ...[
+                  // over the counts, past the season caps' slot
+                  const SizedBox(width: ListColumns.seasonSlot),
+                  caption(
+                    SortBy.episodes,
+                    'Episodes',
+                    width: ListColumns.episodes - ListColumns.seasonSlot,
+                    property: TitleProperty.episodes,
+                  ),
+                ],
+                if (has(TitleProperty.malScore))
+                  caption(
+                    SortBy.malScore,
+                    'MAL',
+                    width: ListColumns.mal,
+                    property: TitleProperty.malScore,
+                  ),
+                if (has(TitleProperty.yourScore))
+                  caption(
+                    SortBy.yourScore,
+                    ListColumns.yourScoreLabel,
+                    width: ListColumns.yourScore(textScaler),
+                    centred: true,
+                    property: TitleProperty.yourScore,
+                  ),
+                if (has(TitleProperty.type))
+                  plain('Type', ListColumns.type, TitleProperty.type),
+                if (has(TitleProperty.year))
+                  plain('Year', ListColumns.year, TitleProperty.year),
+                const SizedBox(width: ListColumns.trail),
               ],
-              if (has(TitleProperty.malScore))
-                caption(SortBy.malScore, 'MAL', width: ListColumns.mal),
-              if (has(TitleProperty.yourScore))
-                caption(
-                  SortBy.yourScore,
-                  ListColumns.yourScoreLabel,
-                  width: ListColumns.yourScore(textScaler),
-                  centred: true,
-                ),
-              if (has(TitleProperty.type))
-                const _Plain('Type', width: ListColumns.type),
-              if (has(TitleProperty.year))
-                const _Plain('Year', width: ListColumns.year),
-              const SizedBox(width: ListColumns.trail),
-            ],
+            ),
           ),
         );
       },
     );
   }
-}
-
-class _Plain extends StatelessWidget {
-  const _Plain(this.label, {required this.width});
-
-  final String label;
-  final double width;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: width,
-    child: _Caption(label: label, sorted: null, onPressed: null),
-  );
 }
 
 class _Caption extends StatelessWidget {
@@ -275,14 +354,7 @@ class _Caption extends StatelessWidget {
                 ),
                 if (sorted != null) ...[
                   const SizedBox(width: Tokens.space1),
-                  RotatedBox(
-                    quarterTurns: sorted.descending ? 0 : 2,
-                    child: const AppIcon(
-                      AppIcons.chevronDown,
-                      size: Tokens.text1,
-                      color: Tokens.pop,
-                    ),
-                  ),
+                  SortArrow(sort: sorted),
                 ],
               ],
             ),

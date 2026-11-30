@@ -149,12 +149,12 @@ void main() {
       }
     });
 
-    test('an Ordering chip starts its sort, and flips the one in use', () {
-      final mal = nextOrderingSort(recentFirst, SortBy.malScore);
+    test('a Sort menu row starts its sort, and flips the one in use', () {
+      final mal = nextPickedSort(recentFirst, SortBy.malScore);
       expect(mal, (by: SortBy.malScore, descending: true));
-      final flipped = nextOrderingSort(mal, SortBy.malScore);
+      final flipped = nextPickedSort(mal, SortBy.malScore);
       expect(flipped, (by: SortBy.malScore, descending: false));
-      expect(nextOrderingSort(flipped, SortBy.malScore), mal);
+      expect(nextPickedSort(flipped, SortBy.malScore), mal);
     });
 
     test('a caption goes first order, flipped, then off to Recent', () {

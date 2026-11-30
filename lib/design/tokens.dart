@@ -141,7 +141,7 @@ abstract final class Tokens {
   static const double dimAlpha = 0.78;
 
   // the Library top's Display panel (DECISIONS "Library top, locked", owner,
-  // 2026-11-29): an on or off chip, as Ordering and Properties are
+  // 2026-11-29): an on or off chip, as Properties are
   static const double chipHeight = 28;
 
   // the list's Row height in Display, short and tall around listRowHeight

@@ -5,7 +5,7 @@ import 'floating_panel.dart';
 
 /// A floating panel as wide as a popover, its [children] one under another,
 /// scrolling only when the room it is given is too short: Display, a filter
-/// and More.
+/// and the Sort key's menu.
 class PanelColumn extends StatelessWidget {
   const PanelColumn({
     super.key,

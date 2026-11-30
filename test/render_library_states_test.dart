@@ -116,10 +116,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await capturePng(tester, key, '$folder/display_grid.png');
-    // the Ordering chip, which comes before Properties
-    await tester.tap(find.text('Episodes').first);
+  }, skip: folder == null);
+
+  testWidgets('render the Sort key and its menu', (tester) async {
+    final key = await pump(tester, rows: sampleRows, layout: 'grid');
+    await tester.tap(find.bySemanticsLabel(RegExp('^Sort, ')));
     await tester.pump();
-    await capturePng(tester, key, '$folder/display_grid_episodes.png');
+    await tester.pump(const Duration(milliseconds: 300));
+    await capturePng(tester, key, '$folder/sort_menu.png');
   }, skip: folder == null);
 
   testWidgets('render the grid Display with every property', (tester) async {
@@ -185,11 +189,22 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump();
-    await tester.tap(find.bySemanticsLabel(RegExp('^More filters')));
+    await tester.tap(find.text('Filter'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    await capturePng(tester, key, '$folder/filter_more.png');
+    await capturePng(tester, key, '$folder/filter_line.png');
+  }, skip: folder == null);
+
+  testWidgets('render the shortcut tip under the Filter key', (tester) async {
+    final key = await pump(tester, rows: sampleRows, layout: 'grid');
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.text('Filter')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 300));
+    await capturePng(tester, key, '$folder/tip_filter.png');
   }, skip: folder == null);
 
   testWidgets('render the letter strip', (tester) async {

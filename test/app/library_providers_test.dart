@@ -106,9 +106,17 @@ void main() {
   test('the sort is Recent until picked, then remembered', () async {
     expect(await container.read(librarySortChoiceProvider.future), recentFirst);
     final sorts = container.read(librarySortChoiceProvider.notifier);
-    await sorts.pickOrdering(SortBy.malScore);
-    await sorts.pickOrdering(SortBy.malScore);
+    await sorts.pickSort(SortBy.malScore);
+    await sorts.pickSort(SortBy.malScore);
     const lowestFirst = (by: SortBy.malScore, descending: false);
+    expect(container.read(librarySortChoiceProvider).value, lowestFirst);
+    // the Sort menu's two orders set the direction outright
+    await sorts.pickOrder(first: true);
+    expect(container.read(librarySortChoiceProvider).value, (
+      by: SortBy.malScore,
+      descending: true,
+    ));
+    await sorts.pickOrder(first: false);
     expect(container.read(librarySortChoiceProvider).value, lowestFirst);
     final fresh = ProviderContainer(
       overrides: [servicesProvider.overrideWithValue(services)],
@@ -149,7 +157,6 @@ void main() {
     final list = container.read(libraryListDisplayChoiceProvider.notifier);
     await container.read(libraryListDisplayChoiceProvider.future);
     await list.toggle(TitleProperty.type);
-    await list.toggleColumnNames();
     await list.setRowHeight(RowHeight.tall);
     final fresh = ProviderContainer(
       overrides: [servicesProvider.overrideWithValue(services)],
@@ -158,15 +165,14 @@ void main() {
     final saved = await fresh.read(libraryListDisplayChoiceProvider.future);
     expect(saved.shows(TitleProperty.type), isTrue);
     expect(saved.shows(TitleProperty.status), isTrue);
-    expect(saved.columnNames, isFalse);
     expect(saved.rowHeight, RowHeight.tall);
   });
 
-  test('the grid Display remembers its properties and cards per row', () async {
+  test('the grid Display remembers its properties and card size', () async {
     final grid = container.read(libraryGridDisplayChoiceProvider.notifier);
     await container.read(libraryGridDisplayChoiceProvider.future);
     await grid.toggle(TitleProperty.malScore);
-    await grid.setCardsPerRow(6);
+    await grid.setCardWidth(240);
     ProviderContainer reopen() {
       final fresh = ProviderContainer(
         overrides: [servicesProvider.overrideWithValue(services)],
@@ -177,10 +183,10 @@ void main() {
 
     var saved = await reopen().read(libraryGridDisplayChoiceProvider.future);
     expect(saved.shows(TitleProperty.malScore), isTrue);
-    expect(saved.cardsPerRow, 6);
-    await grid.setCardsPerRow(null);
+    expect(saved.cardWidth, 240);
+    await grid.setCardWidth(null);
     saved = await reopen().read(libraryGridDisplayChoiceProvider.future);
-    expect(saved.cardsPerRow, equals(null));
+    expect(saved.cardWidth, equals(null));
   });
 
   test('the layout is grid until picked, then remembered', () async {

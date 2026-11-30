@@ -20,7 +20,7 @@ BoxDecoration choiceDecoration({required bool on, required bool lit}) =>
 Color choiceInk({required bool on, required bool lit}) =>
     on ? Tokens.onPop : (lit ? Tokens.ink : Tokens.inkMuted);
 
-/// A small choice that is on or off, as the Display panel's Ordering chips
+/// A small choice that is on or off, as the Display panel's Properties chips
 /// are: a well with a hairline, pop when on.
 class ToggleChip extends StatelessWidget {
   const ToggleChip({

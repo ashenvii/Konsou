@@ -8,9 +8,9 @@ import '../../components/toggle_chip.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 
-/// One of the filter bar's dropdowns: a well that reads what is set ("Any"
-/// until then), pop once set, opening [panel] under it on a click. [content]
-/// replaces the reading, as More's icon and count do.
+/// One of the filter bar's dropdowns: a well as wide as it is given that
+/// reads what is set ("Any" until then), pop once set, opening [panel] under
+/// it on a click.
 class FilterDropdown extends StatefulWidget {
   const FilterDropdown({
     super.key,
@@ -18,19 +18,16 @@ class FilterDropdown extends StatefulWidget {
     required this.on,
     required this.panel,
     this.summary,
-    this.content,
-    this.width = fullWidth,
   });
 
-  /// The dropdown's width where the bar has room; it narrows when not.
-  static const fullWidth = Tokens.space5 * 5 + Tokens.space4;
+  /// The narrowest a dropdown gets: the bar fits as many across as this
+  /// allows and shares out the rest.
+  static const minWidth = Tokens.space5 * 5 + Tokens.space4;
 
   final String label;
   final String? summary;
-  final Widget Function(Color color)? content;
   final bool on;
   final WidgetBuilder panel;
-  final double? width;
 
   @override
   State<FilterDropdown> createState() => _FilterDropdownState();
@@ -54,7 +51,6 @@ class _FilterDropdownState extends State<FilterDropdown> {
     final label = widget.label;
     final summary = widget.summary;
     final on = widget.on;
-    final content = widget.content;
     return AppPopover(
       gap: Tokens.space1,
       builder: (context, handle) => Pressable(
@@ -66,25 +62,17 @@ class _FilterDropdownState extends State<FilterDropdown> {
           final color = choiceInk(on: on, lit: lit);
           return Container(
             key: _well,
-            width: widget.width,
             height: Tokens.controlHeight,
             padding: const EdgeInsets.only(left: Tokens.space2),
             decoration: choiceDecoration(on: on, lit: lit),
             child: Row(
-              // a reading fills the well; More's content sizes it
-              mainAxisSize: content == null
-                  ? MainAxisSize.max
-                  : MainAxisSize.min,
               children: [
-                if (content case final content?)
-                  content(color)
-                else
-                  Expanded(
-                    child: OneLineText(
-                      summary ?? '',
-                      style: AppText.label(color, size: Tokens.text1),
-                    ),
+                Expanded(
+                  child: OneLineText(
+                    summary ?? '',
+                    style: AppText.label(color, size: Tokens.text1),
                   ),
+                ),
                 MenuChevron(color: color, open: handle.isOpen),
                 const SizedBox(width: Tokens.space1),
               ],

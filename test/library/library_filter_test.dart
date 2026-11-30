@@ -192,6 +192,18 @@ void main() {
     expect(mal.max, closeTo(9.3, 0.001));
   });
 
+  test('a MAL score reach ends on whole steps that read as typed', () {
+    final scores = [
+      row('a', malScore: 1.16),
+      row('b', malScore: 1.15),
+      row('c', malScore: 9.11),
+    ];
+    final reach = readFilterReach(scores, FilterField.malScore);
+    // 1.15 is a step itself, so the reach starts there, not a step under
+    expect(formatFilterNumber(reach.min), '1.15');
+    expect(formatFilterNumber(reach.max), '9.15');
+  });
+
   test('the dropdown reads what is set', () {
     const none = LibraryFilter();
     expect(formatFilterSummary(none, FilterField.genre), 'Any');
@@ -217,6 +229,70 @@ void main() {
     final off = on.toggle(FilterField.type, 'TV');
     expect(off.isEmpty, isTrue);
     expect(off, const LibraryFilter());
+  });
+
+  test('a typed number is held to the reach, and an end means no limit', () {
+    const years = (min: 2004, max: 2025);
+    num? from(num value) =>
+        holdFilterNumber(FilterField.year, value, years, from: true);
+    num? to(num value) =>
+        holdFilterNumber(FilterField.year, value, years, from: false);
+    expect(from(1990), isNull);
+    expect(from(2004), isNull);
+    expect(from(2010.4), 2010);
+    expect(from(3000), 2025);
+    expect(to(3000), isNull);
+    expect(to(2025), isNull);
+    expect(to(1990), 2004);
+    expect(to(2010), 2010);
+    const scores = (min: 1, max: 10);
+    expect(
+      holdFilterNumber(FilterField.yourScore, 40, scores, from: false),
+      isNull,
+    );
+    expect(
+      holdFilterNumber(FilterField.malScore, 8.43, (
+        min: 7,
+        max: 10,
+      ), from: true),
+      8.45,
+    );
+  });
+
+  test('a typed end is held to the other end too', () {
+    const years = (min: 2004, max: 2025);
+    expect(
+      holdFilterNumber(FilterField.year, 2018, years, from: true, other: 2015),
+      2015,
+    );
+    expect(
+      holdFilterNumber(FilterField.year, 2011, years, from: false, other: 2012),
+      2012,
+    );
+    expect(
+      holdFilterNumber(FilterField.year, 2010, years, from: true, other: 2015),
+      2010,
+    );
+  });
+
+  test('Your score steps from 1 to 10, its ends meaning no limit', () {
+    FilterRange step(FilterRange range, {required bool from, int by = 1}) =>
+        stepScore(range, from: from, by: by);
+    const any = FilterRange();
+    expect(step(any, from: true), const FilterRange(from: 2));
+    expect(step(any, from: true, by: -1), any);
+    expect(step(any, from: false, by: -1), const FilterRange(to: 9));
+    expect(step(any, from: false), any);
+    expect(step(const FilterRange(from: 2), from: true, by: -1), any);
+    // From and To never pass each other
+    const five = FilterRange(from: 5, to: 5);
+    expect(step(five, from: true), five);
+    expect(step(five, from: false, by: -1), five);
+    // a step leaves Unrated
+    expect(
+      step(const FilterRange(unrated: true), from: true),
+      const FilterRange(from: 2),
+    );
   });
 
   test('a MAL score snaps to its 0.05 steps', () {

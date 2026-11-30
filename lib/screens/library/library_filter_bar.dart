@@ -1,7 +1,9 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 
 import '../../components/app_menu.dart';
-import '../../components/count_badge.dart';
+import '../../components/floating_panel.dart';
 import '../../components/panel_column.dart';
 import '../../components/hairline.dart';
 import '../../components/one_line_text.dart';
@@ -9,17 +11,15 @@ import '../../components/page_frame.dart';
 import '../../components/text_action.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
-import '../../icons/app_icon.dart';
-import '../../icons/app_icons.dart';
 import '../../library/library_filter.dart';
 import '../../library/library_row.dart';
 import 'filter_dropdown.dart';
 import 'filter_field_control.dart';
 
-/// The bar the Filter key opens under the Library's heading: a labelled
-/// dropdown for Airing, Type, Genre, Year and Your score, More for the rest,
-/// and Clear all once anything is set. It keeps one line, the dropdowns
-/// narrowing in a narrow window.
+/// The bar the Filter key opens over the top of the Library's rows: each of
+/// [fields] as a labelled dropdown (every field but those a list column's
+/// funnel sets), the dropdowns sharing the width and wrapping to more lines
+/// in a narrow window, and Clear all once anything is set.
 class LibraryFilterBar extends StatelessWidget {
   const LibraryFilterBar({
     super.key,
@@ -29,7 +29,10 @@ class LibraryFilterBar extends StatelessWidget {
     required this.onRange,
     required this.onClear,
     required this.onClearAll,
+    this.fields = FilterField.values,
   });
+
+  final List<FilterField> fields;
 
   /// The tab's rows after Find, before the filters.
   final List<LibraryRow> rows;
@@ -39,186 +42,131 @@ class LibraryFilterBar extends StatelessWidget {
   final ValueChanged<FilterField> onClear;
   final VoidCallback onClearAll;
 
-  static TextStyle _label(Color color) =>
-      AppText.label(color, bold: true, size: Tokens.text1);
+  static const _across = Tokens.space2;
+  static const _down = Tokens.space3;
 
-  /// How tall the bar is at this text size.
-  static double heightFor(TextScaler textScaler) =>
-      Tokens.space1 +
-      textScaler.scale(Tokens.text1) +
-      Tokens.besideGap +
-      Tokens.controlHeight +
-      Tokens.space3;
-
-  Widget _control(FilterField field, {bool chips = false}) =>
-      FilterFieldControl(
-        field: field,
-        rows: rows,
-        filter: filter,
-        onToggle: onToggle,
-        onRange: onRange,
-        chips: chips,
-      );
-
-  Widget _column(String label, Widget dropdown) => Column(
+  Widget _column(String label, Widget control) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      OneLineText(label, style: _label(Tokens.inkMuted)),
+      OneLineText(
+        label,
+        style: AppText.label(Tokens.inkMuted, bold: true, size: Tokens.text1),
+      ),
       const SizedBox(height: Tokens.besideGap),
-      dropdown,
+      control,
     ],
   );
 
+  Widget _dropdown(FilterField field) {
+    final name = formatFilterField(field);
+    return _column(
+      name,
+      FilterDropdown(
+        label: name,
+        summary: formatFilterSummary(filter, field),
+        on: filter.isOn(field),
+        panel: (context) => FilterFieldPanel(
+          control: FilterFieldControl(
+            field: field,
+            rows: rows,
+            filter: filter,
+            onToggle: onToggle,
+            onRange: onRange,
+          ),
+          onClear: onClear,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final moreOn = moreFilters.where(filter.isOn).length;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        PageFrame.content.left,
-        Tokens.space1,
-        PageFrame.content.right,
-        Tokens.space3,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (final field in mainFilters) ...[
-            Flexible(
-              child: SizedBox(
-                width: FilterDropdown.fullWidth,
-                child: _column(
-                  formatFilterField(field),
-                  FilterDropdown(
-                    width: double.infinity,
-                    label: formatFilterField(field),
-                    summary: formatFilterSummary(filter, field),
-                    on: filter.isOn(field),
-                    panel: (context) => _FieldPanel(
-                      control: _control(field),
-                      clearLabel: 'Clear ${formatFilterField(field)}',
-                      onClear: () => onClear(field),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: Tokens.space2),
-          ],
-          // More's column has no label, but keeps the dropdowns' line
-          _column(
-            '',
-            FilterDropdown(
-              label: 'More filters',
-              summary: moreOn == 0 ? null : '$moreOn on',
-              on: moreOn > 0,
-              width: null,
-              content: (color) => Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppIcon(AppIcons.sliders, size: Tokens.text2, color: color),
-                  const SizedBox(width: Tokens.space2),
-                  OneLineText(
-                    'More',
-                    style: AppText.label(color, size: Tokens.text1),
-                  ),
-                  if (moreOn > 0) ...[
-                    const SizedBox(width: Tokens.space2),
-                    CountBadge(moreOn, onAccent: true),
-                  ],
-                ],
-              ),
-              panel: (context) => PanelColumn(
-                children: [
-                  for (final (index, field) in moreFilters.indexed) ...[
-                    if (index > 0) const Hairline(),
-                    _MoreHeading(
-                      name: formatFilterField(field),
-                      summary: filter.isOn(field)
-                          ? formatFilterSummary(filter, field)
-                          : null,
-                    ),
-                    _control(field, chips: true),
-                  ],
-                ],
+    final cells = [
+      for (final field in fields) _dropdown(field),
+      // its column has no label, but keeps the dropdowns' line
+      if (!filter.isEmpty)
+        _column(
+          '',
+          SizedBox(
+            height: Tokens.controlHeight,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextAction(
+                label: 'Clear all',
+                quiet: true,
+                onPressed: onClearAll,
               ),
             ),
           ),
-          if (!filter.isEmpty) ...[
-            const SizedBox(width: Tokens.space3),
-            SizedBox(
-              height: Tokens.controlHeight,
-              child: Center(
-                child: TextAction(
-                  label: 'Clear all',
-                  quiet: true,
-                  onPressed: onClearAll,
-                ),
-              ),
-            ),
-          ],
-        ],
+        ),
+    ];
+    return DecoratedBox(
+      // it lies over the rows, so it stands off them as a panel does
+      decoration: const BoxDecoration(
+        color: Tokens.chassisTop,
+        border: Border(bottom: BorderSide(color: Tokens.line)),
+        boxShadow: dropShadow,
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          PageFrame.content.left,
+          Tokens.space1,
+          PageFrame.content.right,
+          Tokens.space3,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // as many across as fit at the narrowest, sharing what is left
+            final width = constraints.maxWidth;
+            final across = max(
+              1,
+              ((width + _across) / (FilterDropdown.minWidth + _across)).floor(),
+            );
+            final cell = (width - _across * (across - 1)) / across;
+            return Wrap(
+              spacing: _across,
+              runSpacing: _down,
+              children: [
+                for (final child in cells) SizedBox(width: cell, child: child),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
 }
 
-class _FieldPanel extends StatelessWidget {
-  const _FieldPanel({
+/// One filter's panel, as a bar dropdown and a list caption's funnel open
+/// it: the field's [control], then Clear and its name.
+class FilterFieldPanel extends StatelessWidget {
+  const FilterFieldPanel({
+    super.key,
     required this.control,
-    required this.clearLabel,
     required this.onClear,
   });
 
-  final Widget control;
-  final String clearLabel;
-  final VoidCallback onClear;
+  final FilterFieldControl control;
+  final ValueChanged<FilterField> onClear;
 
   @override
   Widget build(BuildContext context) {
+    final field = control.field;
     return PanelColumn(
       children: [
         control,
         const Hairline(),
         AppMenu(
           panel: false,
-          entries: [MenuEntry(label: clearLabel, onPressed: onClear)],
+          entries: [
+            MenuEntry(
+              label: 'Clear ${formatFilterField(field)}',
+              onPressed: () => onClear(field),
+            ),
+          ],
         ),
       ],
-    );
-  }
-}
-
-class _MoreHeading extends StatelessWidget {
-  const _MoreHeading({required this.name, required this.summary});
-
-  final String name;
-  final String? summary;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Tokens.space3,
-        Tokens.space3,
-        Tokens.space3,
-        0,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: OneLineText(
-              name,
-              style: AppText.label(Tokens.ink, size: Tokens.text1),
-            ),
-          ),
-          if (summary != null)
-            OneLineText(
-              summary!,
-              style: AppText.tally(Tokens.inkSoft, size: Tokens.text1),
-            ),
-        ],
-      ),
     );
   }
 }

@@ -5,7 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/library_providers.dart';
 import '../../components/app_popover.dart';
 import '../../components/cap_centered_text.dart';
-import '../../components/key_cap.dart';
+import '../../components/hover_tip.dart';
+import '../../components/popover_placement.dart';
 import '../../components/menu_chevron.dart';
 import '../../components/pressable.dart';
 import '../../components/raised_key.dart';
@@ -145,34 +146,38 @@ class _DisplayKey extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final off = onPressed == null;
-    return Pressable(
+    return HoverTip(
       label: 'Display',
-      expanded: off ? null : open,
-      onPressed: onPressed,
-      builder: (context, state) => RaisedKey(
-        lit: !off && (state.hovered || state.focused || open),
-        sunk: state.pressed,
-        corners: Tokens.keyCorners.copyWith(
-          topLeft: Radius.zero,
-          bottomLeft: Radius.zero,
-        ),
-        child: Container(
-          height: Tokens.controlHeight,
-          padding: const EdgeInsets.symmetric(horizontal: Tokens.space2),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CapCenteredText(
-                'Display',
-                style: AppText.label(off ? Tokens.inkMuted : Tokens.ink),
-              ),
-              const SizedBox(width: Tokens.space2),
-              const KeyCaps('Shift+V'),
-              MenuChevron(
-                color: off ? Tokens.inkMuted : Tokens.pop,
-                open: open,
-              ),
-            ],
+      keys: 'Shift+V',
+      place: placePopover,
+      child: Pressable(
+        label: 'Display',
+        expanded: off ? null : open,
+        onPressed: onPressed,
+        builder: (context, state) => RaisedKey(
+          lit: !off && (state.hovered || state.focused || open),
+          sunk: state.pressed,
+          corners: Tokens.keyCorners.copyWith(
+            topLeft: Radius.zero,
+            bottomLeft: Radius.zero,
+          ),
+          child: Container(
+            height: Tokens.controlHeight,
+            padding: const EdgeInsets.symmetric(horizontal: Tokens.space2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CapCenteredText(
+                  'Display',
+                  style: AppText.label(off ? Tokens.inkMuted : Tokens.ink),
+                ),
+
+                MenuChevron(
+                  color: off ? Tokens.inkMuted : Tokens.pop,
+                  open: open,
+                ),
+              ],
+            ),
           ),
         ),
       ),

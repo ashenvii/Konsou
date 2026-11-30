@@ -1,16 +1,16 @@
 import 'package:flutter/widgets.dart';
 
 import '../../components/one_line_text.dart';
-import '../../components/toggle_chip.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../library/library_filter.dart';
 import '../../library/library_row.dart';
 import 'filter_range.dart';
 import 'filter_values.dart';
+import 'score_steps.dart';
 
-/// What sets one filter: its values (rows, or chips when [chips] and the list
-/// is short) or its range, read off [rows] with the other filters on.
+/// What sets one filter: its values or its range, read off [rows] with the
+/// other filters on.
 class FilterFieldControl extends StatelessWidget {
   const FilterFieldControl({
     super.key,
@@ -19,7 +19,6 @@ class FilterFieldControl extends StatelessWidget {
     required this.filter,
     required this.onToggle,
     required this.onRange,
-    this.chips = false,
   });
 
   final FilterField field;
@@ -29,19 +28,23 @@ class FilterFieldControl extends StatelessWidget {
   final LibraryFilter filter;
   final void Function(FilterField field, String value) onToggle;
   final void Function(FilterField field, FilterRange range) onRange;
-  final bool chips;
 
   @override
   Widget build(BuildContext context) {
     if (isRangeFilter(field)) {
       return Padding(
         padding: const EdgeInsets.all(Tokens.space2),
-        child: FilterRangeControl(
-          field: field,
-          range: filter.rangeOf(field),
-          reach: readFilterReach(rows, field),
-          onChanged: (range) => onRange(field, range),
-        ),
+        child: field == FilterField.yourScore
+            ? ScoreSteps(
+                range: filter.rangeOf(field),
+                onChanged: (range) => onRange(field, range),
+              )
+            : FilterRangeControl(
+                field: field,
+                range: filter.rangeOf(field),
+                reach: readFilterReach(rows, field),
+                onChanged: (range) => onRange(field, range),
+              ),
       );
     }
     final values = countFilterValues(rows, filter, field);
@@ -56,28 +59,6 @@ class FilterFieldControl extends StatelessWidget {
               style: AppText.label(Tokens.inkSoft),
             ),
           );
-    }
-    if (chips && values.length <= findBoxAbove) {
-      return Padding(
-        padding: const EdgeInsets.all(Tokens.space2),
-        child: Wrap(
-          spacing: Tokens.besideGap,
-          runSpacing: Tokens.besideGap,
-          children: [
-            for (final value in values)
-              ToggleChip(
-                label: value.value,
-                on: picked.contains(value.value),
-                spokenLabel: '${value.value}, ${value.count}',
-                onPressed: () => onToggle(field, value.value),
-                trailing: (color) => OneLineText(
-                  '${value.count}',
-                  style: AppText.tally(color, size: Tokens.text1),
-                ),
-              ),
-          ],
-        ),
-      );
     }
     final list = FilterValues(
       field: field,

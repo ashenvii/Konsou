@@ -1,16 +1,15 @@
 import 'package:flutter/widgets.dart';
 
-import '../../components/check_row.dart';
 import '../../components/number_field.dart';
 import '../../components/one_line_text.dart';
 import '../../components/range_slider.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../library/library_filter.dart';
+import 'from_to.dart';
 
 /// A range filter's From and To, with a two-handled slider under them whose
-/// ends mean no limit, and for Your score, Unrated. Picking Unrated clears
-/// the numbers; a number clears Unrated.
+/// ends mean no limit. Your score has its own control, `ScoreSteps`.
 class FilterRangeControl extends StatelessWidget {
   const FilterRangeControl({
     super.key,
@@ -33,48 +32,44 @@ class FilterRangeControl extends StatelessWidget {
         ((value - reach.min) / step).round().clamp(0, last);
     num valueAt(int stop) => snapFilterNumber(field, reach.min + stop * step);
     final decimals = step is! int;
-    final label = AppText.label(Tokens.inkMuted, size: Tokens.text1);
+    // what is typed is held to the reach and the other end as it is typed
+    num? hold(num? value, {required bool from}) => value == null
+        ? null
+        : holdFilterNumber(
+            field,
+            value,
+            reach,
+            from: from,
+            other: from ? range.to : range.from,
+          );
     final ends = AppText.tally(Tokens.inkMuted, size: Tokens.text1);
 
-    Widget box(String name, num? value, num end, ValueChanged<num?> onTyped) =>
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            OneLineText(name, style: label),
-            const SizedBox(height: Tokens.space1),
-            NumberField(
-              value: value == null ? '' : formatFilterNumber(value),
-              placeholder: formatFilterNumber(end),
-              decimals: decimals,
-              onChanged: onTyped,
-            ),
-          ],
-        );
+    Widget box(num? value, num end, ValueChanged<num?> onTyped) => NumberField(
+      value: value == null ? '' : formatFilterNumber(value),
+      placeholder: formatFilterNumber(end),
+      decimals: decimals,
+      onChanged: onTyped,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: box(
-                'From',
-                range.from,
-                reach.min,
-                (value) => onChanged(FilterRange(from: value, to: range.to)),
-              ),
+        FromTo(
+          from: box(
+            range.from,
+            reach.min,
+            (value) => onChanged(
+              FilterRange(from: hold(value, from: true), to: range.to),
             ),
-            const SizedBox(width: Tokens.space3),
-            Expanded(
-              child: box(
-                'To',
-                range.to,
-                reach.max,
-                (value) => onChanged(FilterRange(from: range.from, to: value)),
-              ),
+          ),
+          to: box(
+            range.to,
+            reach.max,
+            (value) => onChanged(
+              FilterRange(from: range.from, to: hold(value, from: false)),
             ),
-          ],
+          ),
         ),
         const SizedBox(height: Tokens.space2),
         RangeStepSlider(
@@ -95,14 +90,6 @@ class FilterRangeControl extends StatelessWidget {
             OneLineText(formatFilterNumber(reach.max), style: ends),
           ],
         ),
-        if (field == FilterField.yourScore) ...[
-          const SizedBox(height: Tokens.space2),
-          CheckRow(
-            label: 'Unrated',
-            checked: range.unrated,
-            onPressed: () => onChanged(FilterRange(unrated: !range.unrated)),
-          ),
-        ],
       ],
     );
   }

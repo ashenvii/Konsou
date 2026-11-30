@@ -7,28 +7,49 @@ import 'package:konsou/screens/library/list_columns.dart';
 void main() {
   const scales = [1.0, 1.25, 1.5, 2.0];
 
-  test('a wide row always leaves the name a card width', () {
+  const every = ListColumns(ListDisplay(shown: {...TitleProperty.values}));
+
+  test('columns drop one at a time, in order, only while the name needs the '
+      'room, and the name keeps a card width while any column is left', () {
     for (final scale in scales) {
       final textScaler = TextScaler.linear(scale);
       for (var width = 300.0; width <= 2000; width++) {
-        if (const ListColumns().isNarrow(width, textScaler)) continue;
+        final kept = every.columnsFor(width, textScaler);
+        final dropped = ListColumns.dropOrder
+            .where((property) => !kept.contains(property))
+            .toList();
+        // what went is the front of the order
         expect(
-          width - const ListColumns().besideName(textScaler),
-          greaterThanOrEqualTo(Tokens.gridCardMinWidth),
+          dropped,
+          ListColumns.dropOrder.take(dropped.length).toList(),
           reason: '$width wide at ${scale}x',
         );
+        final room = width - every.besideName(textScaler, columns: kept);
+        if (kept.isNotEmpty) {
+          expect(room, greaterThanOrEqualTo(Tokens.gridCardMinWidth));
+        }
+        // and no more went than the name needed
+        if (dropped.isNotEmpty) {
+          final back = {...kept, dropped.last};
+          expect(
+            width - every.besideName(textScaler, columns: back),
+            lessThan(Tokens.gridCardMinWidth),
+            reason: '$width wide at ${scale}x',
+          );
+        }
       }
     }
   });
 
-  test('the row goes narrow the moment the name would drop below a card', () {
-    for (final scale in scales) {
-      final textScaler = TextScaler.linear(scale);
-      final edge =
-          const ListColumns().besideName(textScaler) + Tokens.gridCardMinWidth;
-      expect(const ListColumns().isNarrow(edge, textScaler), isFalse);
-      expect(const ListColumns().isNarrow(edge - 1, textScaler), isTrue);
-    }
+  test('a wide row keeps every column', () {
+    const scaler = TextScaler.linear(1);
+    final edge = every.besideName(scaler) + Tokens.gridCardMinWidth;
+    expect(every.columnsFor(edge, scaler), {...TitleProperty.values});
+    expect(
+      every.columnsFor(edge - 1, scaler),
+      isNot(contains(TitleProperty.year)),
+    );
+    expect(every.columnsFor(edge - 1, scaler), contains(TitleProperty.type));
   });
 
   test('larger text moves the switch to a wider row', () {
@@ -49,16 +70,6 @@ void main() {
           ListColumns.type +
           ListColumns.year,
     );
-  });
-
-  test('a narrow row keeps only Episodes as a column', () {
-    const columns = ListColumns(ListDisplay(shown: {...TitleProperty.values}));
-    for (final property in TitleProperty.values) {
-      expect(
-        columns.hasColumn(property, narrow: true),
-        property == TitleProperty.episodes,
-      );
-    }
   });
 
   test('the cover follows the row height: 12 shorter, two thirds as wide', () {

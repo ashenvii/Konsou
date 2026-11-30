@@ -6,19 +6,29 @@ import 'hover_delays_state.dart';
 import 'floating_panel.dart';
 import 'popover_placement.dart';
 import 'fading_portal.dart';
+import 'key_cap.dart';
 
-/// Says in words what an icon does, beside it, after a short hover. It never
-/// takes a click: the pointer goes straight through to what is underneath.
-/// Each time [reveal] fires it shows at once, without the wait.
+/// Says in words what an icon does, beside it, after a short hover, with its
+/// shortcut as key caps when it has one ([keys]). It never takes a click:
+/// the pointer goes straight through to what is underneath. Each time
+/// [reveal] fires it shows at once, without the wait.
 class HoverTip extends StatefulWidget {
   const HoverTip({
     super.key,
     required this.label,
     required this.child,
     this.reveal,
+    this.keys,
+    this.place,
   });
 
   final String label;
+
+  /// The control's shortcut, such as Shift+F.
+  final String? keys;
+
+  /// Where the tip goes: beside when null, under for a key in a header.
+  final Placer? place;
   final Widget child;
   final Listenable? reveal;
 
@@ -77,18 +87,31 @@ class _HoverTipState extends State<HoverTip>
       overlay: (context) => IgnorePointer(
         child: ExcludeSemantics(
           child: CustomSingleChildLayout(
-            delegate: AnchoredLayout(_anchor, Tokens.space1, placeBeside),
+            delegate: AnchoredLayout(
+              _anchor,
+              Tokens.space1,
+              widget.place ?? placeBeside,
+            ),
             child: FloatingPanel(
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: Tokens.space3,
                   vertical: Tokens.space2,
                 ),
-                child: Text(
-                  widget.label,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: AppText.label(Tokens.ink),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      widget.label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: AppText.label(Tokens.ink),
+                    ),
+                    if (widget.keys case final keys?) ...[
+                      const SizedBox(width: Tokens.space3),
+                      KeyCaps(keys),
+                    ],
+                  ],
                 ),
               ),
             ),

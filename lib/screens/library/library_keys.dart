@@ -34,6 +34,12 @@ KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
   if (keys.isControlPressed || keys.isAltPressed || keys.isMetaPressed) {
     return KeyEventResult.ignored;
   }
+  // Escape closes the filter bar; an open dropdown takes it first
+  if (key == LogicalKeyboardKey.escape &&
+      ref.read(libraryFilterBarOpenProvider)) {
+    ref.read(libraryFilterBarOpenProvider.notifier).close();
+    return KeyEventResult.handled;
+  }
   if (key == LogicalKeyboardKey.keyF && keys.isShiftPressed) {
     ref.read(libraryFilterBarOpenProvider.notifier).toggle();
     return KeyEventResult.handled;

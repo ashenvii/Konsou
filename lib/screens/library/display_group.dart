@@ -5,7 +5,7 @@ import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 
 /// One group in the Display panel: a small heading, an optional word at its
-/// right (the order in use, for Ordering), and what the group holds.
+/// right (how many cards go across, for Card size), and what the group holds.
 class DisplayGroup extends StatelessWidget {
   const DisplayGroup({
     super.key,

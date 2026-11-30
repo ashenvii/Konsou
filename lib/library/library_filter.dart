@@ -3,7 +3,7 @@ import 'dart:math';
 import 'library_row.dart';
 import 'row_labels.dart';
 
-/// What the Library's filter bar can narrow the rows by.
+/// What the Library's filter bar can narrow the rows by, in the bar's order.
 enum FilterField {
   airing,
   type,
@@ -17,25 +17,6 @@ enum FilterField {
   malScore,
   other,
 }
-
-/// The fields with a dropdown of their own on the bar, in its order.
-const mainFilters = [
-  FilterField.airing,
-  FilterField.type,
-  FilterField.genre,
-  FilterField.year,
-  FilterField.yourScore,
-];
-
-/// The fields under More, in its order.
-const moreFilters = [
-  FilterField.season,
-  FilterField.studio,
-  FilterField.episodes,
-  FilterField.watched,
-  FilterField.malScore,
-  FilterField.other,
-];
 
 /// A field's name, as its label reads.
 String formatFilterField(FilterField field) => switch (field) {
@@ -287,10 +268,31 @@ List<({String value, int count})> countFilterValues(
   return values;
 }
 
+/// The scores a title can be given.
+const scoreReach = (min: 1, max: 10);
+
+/// [range] with Your score's From ([from]) or To moved [by] steps, held
+/// between the other end and 1 or 10. An end means no limit, so it is null
+/// there. A step leaves Unrated.
+FilterRange stepScore(
+  FilterRange range, {
+  required bool from,
+  required int by,
+}) {
+  final low = range.unrated ? scoreReach.min : range.from ?? scoreReach.min;
+  final high = range.unrated ? scoreReach.max : range.to ?? scoreReach.max;
+  final newLow = from ? (low + by).clamp(scoreReach.min, high) : low;
+  final newHigh = from ? high : (high + by).clamp(low, scoreReach.max);
+  return FilterRange(
+    from: newLow == scoreReach.min ? null : newLow,
+    to: newHigh == scoreReach.max ? null : newHigh,
+  );
+}
+
 /// How far a range field's slider reaches: the smallest to the largest value
 /// among [rows], or 1 to 10 for Your score. Its ends mean no limit.
 ({num min, num max}) readFilterReach(List<LibraryRow> rows, FilterField field) {
-  if (field == FilterField.yourScore) return (min: 1, max: 10);
+  if (field == FilterField.yourScore) return scoreReach;
   num? low;
   num? high;
   for (final row in rows) {
@@ -301,7 +303,13 @@ List<({String value, int count})> countFilterValues(
   }
   if (low == null || high == null) return (min: 0, max: 0);
   final step = readFilterStep(field);
-  return (min: (low / step).floor() * step, max: (high / step).ceil() * step);
+  // 1.15 / 0.05 comes out a hair under 23, so a value already on a step
+  // would floor a step lower; and the steps are snapped so they read as typed
+  const slack = 1e-9;
+  return (
+    min: snapFilterNumber(field, ((low / step) + slack).floor() * step),
+    max: snapFilterNumber(field, ((high / step) - slack).ceil() * step),
+  );
 }
 
 /// What a field is set to, as its dropdown reads: "Any", "Isekai, Fantasy
@@ -330,6 +338,23 @@ String formatFilterSummary(LibraryFilter filter, FilterField field) {
 /// A range value as typed: whole numbers bare, a MAL score with its places.
 String formatFilterNumber(num value) =>
     value == value.roundToDouble() ? '${value.round()}' : '$value';
+
+/// A typed From ([from]) or To held inside [reach] and snapped onto
+/// [field]'s steps, never past the [other] end. The end on its own side
+/// means no limit, as the slider's ends do, so it is null there.
+num? holdFilterNumber(
+  FilterField field,
+  num value,
+  ({num min, num max}) reach, {
+  required bool from,
+  num? other,
+}) {
+  final low = from ? reach.min : other ?? reach.min;
+  final high = from ? other ?? reach.max : reach.max;
+  final held = snapFilterNumber(field, value.clamp(low, high));
+  if (from ? held <= reach.min : held >= reach.max) return null;
+  return held;
+}
 
 /// Snaps [value] onto [field]'s steps, as a slider stop does.
 num snapFilterNumber(FilterField field, num value) {
