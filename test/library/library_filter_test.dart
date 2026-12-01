@@ -170,18 +170,28 @@ void main() {
     expect(types, [(value: 'Movie', count: 1), (value: 'TV', count: 0)]);
   });
 
-  test('fixed lists go A to Z too and show values nobody has', () {
+  test('Season and Airing keep their natural order and show values nobody '
+      'has', () {
     final seasons = countFilterValues(
       rows,
       const LibraryFilter(),
       FilterField.season,
     );
     expect(seasons, [
-      (value: 'Fall', count: 2),
+      (value: 'Winter', count: 0),
       (value: 'Spring', count: 0),
       (value: 'Summer', count: 1),
-      (value: 'Winter', count: 0),
+      (value: 'Fall', count: 2),
     ]);
+    final airing = countFilterValues(
+      rows,
+      const LibraryFilter(),
+      FilterField.airing,
+    );
+    expect(
+      [for (final value in airing) value.value],
+      ['Airing', 'Not yet aired', 'Finished'],
+    );
   });
 
   test('values go A to Z whatever their counts, case left out', () {

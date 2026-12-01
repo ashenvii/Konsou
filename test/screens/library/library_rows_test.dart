@@ -215,7 +215,7 @@ void main() {
         ),
       );
       expect(countOf(tester), ('4', '12', null));
-      expect(find.text('S2'), findsOneWidget);
+      expect(find.text('s2'), findsOneWidget);
       expect(tester.getTopLeft(find.byType(CountDisplay).first).dx, single);
       expect(tester.getRect(find.byType(SeasonCap)).right, lessThan(single));
     });
@@ -489,7 +489,8 @@ void main() {
       await pumpCard(tester, card(row(malId: 1, malScore: 9.29)));
       final edge = tester.getTopLeft(find.byType(LibraryGridCard)).dx;
       expect(tester.getTopLeft(find.byType(CoverImage)).dx, edge);
-      expect(tester.getTopLeft(find.byType(StatusMark)).dx, edge);
+      // the count alone spans the row from the same edge
+      expect(tester.getTopLeft(find.byType(CountDisplay)).dx, edge);
       expect(tester.getTopLeft(find.text('Frieren')).dx, edge);
       expect(
         tester.getSize(find.byType(CoverImage)).width,
@@ -589,7 +590,7 @@ void main() {
         card(row(malId: 1, seasonsDone: 1, seasonsTotal: 2, seasonNumber: 2)),
       );
       expect(countOf(tester), ('4', '12', null));
-      expect(find.text('S2'), findsOneWidget);
+      expect(find.text('s2'), findsOneWidget);
     });
 
     testWidgets('hover rings the cover and lifts the card', (tester) async {

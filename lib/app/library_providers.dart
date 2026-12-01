@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../components/countdown.dart';
 import '../design/timings.dart';
 import '../library/entry_edits.dart';
+import '../library/filter_presets.dart';
 import '../library/library_display.dart';
 import '../library/library_filter.dart';
 import '../library/library_row.dart';
@@ -178,6 +179,60 @@ class LibraryFilterChoice extends _$LibraryFilterChoice {
   void clear(FilterField field) => state = state.clear(field);
 
   void clearAll() => state = const LibraryFilter();
+
+  /// A preset's filters, in place of the ones on.
+  void apply(LibraryFilter filter) => state = filter;
+}
+
+const _presetsKey = 'library.presets';
+
+/// The Library's saved filter presets, kept between runs, in the order they
+/// were saved.
+@Riverpod(keepAlive: true)
+class LibraryPresets extends _$LibraryPresets {
+  @override
+  Future<List<FilterPreset>> build() async {
+    try {
+      final saved = (await SharedPreferences.getInstance()).getString(
+        _presetsKey,
+      );
+      return saved == null ? const [] : decodePresets(saved);
+    } on Exception {
+      return const [];
+    }
+  }
+
+  /// [filter] saved as a new preset under [name].
+  Future<void> add(String name, LibraryFilter filter) => _save([
+    ...?state.value,
+    FilterPreset(
+      id: '${DateTime.now().microsecondsSinceEpoch}',
+      name: name,
+      filter: filter,
+    ),
+  ]);
+
+  Future<void> rename(String id, String name) => _save([
+    for (final preset in state.value ?? const <FilterPreset>[])
+      preset.id == id ? preset.withName(name) : preset,
+  ]);
+
+  Future<void> remove(String id) => _save([
+    for (final preset in state.value ?? const <FilterPreset>[])
+      if (preset.id != id) preset,
+  ]);
+
+  Future<void> _save(List<FilterPreset> presets) async {
+    state = AsyncData(presets);
+    try {
+      await (await SharedPreferences.getInstance()).setString(
+        _presetsKey,
+        encodePresets(presets),
+      );
+    } on Exception {
+      // not remembered, but they still apply
+    }
+  }
 }
 
 /// Whether the filter bar shows under the Library's heading. Filters still
@@ -218,7 +273,8 @@ class LibrarySortChoice extends _$LibrarySortChoice {
     }
   }
 
-  /// A row of the Sort menu: flips the sort on, starts any other.
+  /// A row of the Sort menu or a list caption: flips the sort on, starts any
+  /// other.
   Future<void> pickSort(SortBy by) =>
       _select(nextPickedSort(state.value ?? recentFirst, by));
 
@@ -228,10 +284,6 @@ class LibrarySortChoice extends _$LibrarySortChoice {
     final start = firstOrder(now.by);
     return _select(first ? start : (by: now.by, descending: !start.descending));
   }
-
-  /// A list caption: first order, flipped, then off back to Recent.
-  Future<void> pickCaption(SortBy by) =>
-      _select(nextCaptionSort(state.value ?? recentFirst, by));
 
   Future<void> _select(LibrarySort sort) async {
     state = AsyncData(sort);

@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import '../../app/cover_view.dart';
 import '../../components/skeleton_swap.dart';
 import '../../components/card_foot.dart';
+import '../../components/status_mark.dart';
+import '../../library/entry_status.dart';
 import '../../components/card_name.dart';
 import '../../components/cover_image.dart';
 import '../../components/faded.dart';
@@ -17,11 +19,13 @@ import '../../library/library_row.dart';
 import '../../library/row_labels.dart';
 import 'row_tap_area.dart';
 
-/// A Library title as a grid card: the cover, the footer under it (status
-/// icon, a franchise's season cap, the count), then the name on two lines,
-/// with what Display shows: the type in the cover's corner, and the year,
-/// MAL's score and your score on a line under the name. Cover, footer and
-/// name share one left edge. Hover and keyboard focus ring the cover and lift
+/// A Library title as a grid card: the cover, one row under it, then the name
+/// on two lines, with what Display shows. On the cover the type sits at the
+/// top left, and the status over your score in one stack at the top right.
+/// The row holds the year and MAL's score at the left, a franchise's season
+/// cap and the count with its progress fill at the right; the count spans
+/// the row when the facts are off, and with all three off there is no row.
+/// Cover, row and name share one left edge. Hover and keyboard focus ring the cover and lift
 /// the card. Right click (a long press on touch) opens the
 /// title's quick panel.
 class LibraryGridCard extends StatelessWidget {
@@ -54,8 +58,8 @@ class LibraryGridCard extends StatelessWidget {
 
   final ValueChanged<Offset> onContextMenu;
 
-  /// The height a card of [width] takes: the cover, the footer, the name's
-  /// two lines and the facts line, as [display] shows them.
+  /// The height a card of [width] takes: the cover, the row under it when
+  /// [display] shows one, and the name's two lines.
   static double heightFor(
     double width,
     TextScaler textScaler, [
@@ -64,10 +68,47 @@ class LibraryGridCard extends StatelessWidget {
       CoverImage.heightFor(width) +
       (display.showsFoot ? Tokens.cardFootHeight : 0) +
       Tokens.space1 +
-      CardName.heightFor(textScaler) +
-      (display.showsFacts
-          ? Tokens.space1 + MalScoreLine.heightFor(textScaler)
-          : 0);
+      CardName.heightFor(textScaler);
+
+  /// The status over your score at the cover's top right, or null when
+  /// neither shows.
+  Widget? _corner(LibraryRow row) {
+    final status = showStatus && display.shows(TitleProperty.status)
+        ? row.status
+        : null;
+    final score = display.shows(TitleProperty.yourScore) ? row.score : null;
+    if (status == null && score == null) return null;
+    return _CornerStack(status: status, score: score);
+  }
+
+  /// The row under the cover: the year and MAL's score at the left, the
+  /// season cap and the count at the right.
+  Widget _foot() {
+    final linked = !row.isNotLinked && !row.isLoadingDetails;
+    final episodes = display.shows(TitleProperty.episodes);
+    final total = row.episodes;
+    return CardFoot(
+      stretch: true,
+      countSize: Tokens.text1,
+      count: episodes ? countLibraryRow(row) : null,
+      season: episodes ? row.seasonNumber : null,
+      progress: total != null && total > 0 ? row.episodesWatched / total : null,
+      facts: [
+        if (display.shows(TitleProperty.year) && linked)
+          OneLineText(
+            formatCardWhen(row.startDate, notAired: row.isNotAired),
+            style: AppText.tally(Tokens.inkSoft, size: Tokens.text1),
+          ),
+        // nothing while MAL is asked, then the score fades in
+        if (display.shows(TitleProperty.malScore) && linked)
+          SkeletonSwap(
+            loading: row.isScorePending,
+            skeleton: const SizedBox.shrink(),
+            child: MalScoreLine(score: row.malScore),
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -118,28 +159,15 @@ class LibraryGridCard extends StatelessWidget {
                               top: 0,
                               child: KeyCaps(formatType(type)),
                             ),
+                        if (_corner(row) case final corner?)
+                          Positioned(right: 0, top: 0, child: corner),
                       ],
                     ),
                   ),
                 ),
-                if (display.showsFoot)
-                  CardFoot(
-                    status: showStatus && display.shows(TitleProperty.status)
-                        ? row.status
-                        : null,
-                    count: display.shows(TitleProperty.episodes)
-                        ? countLibraryRow(row)
-                        : null,
-                    season: display.shows(TitleProperty.episodes)
-                        ? row.seasonNumber
-                        : null,
-                  ),
+                if (display.showsFoot) _foot(),
                 const SizedBox(height: Tokens.space1),
                 CardName(row.name, loading: loading),
-                if (display.showsFacts) ...[
-                  const SizedBox(height: Tokens.space1),
-                  _Facts(row, display: display),
-                ],
               ],
             ),
           ),
@@ -149,50 +177,61 @@ class LibraryGridCard extends StatelessWidget {
   }
 }
 
-/// The line under a card's name: the year, MAL's score, your score in pop,
-/// each only when Display shows it and the title has it.
-class _Facts extends StatelessWidget {
-  const _Facts(this.row, {required this.display});
+/// The cover's top right stack: the status over your score, each cap one
+/// width, whichever of them shows.
+class _CornerStack extends StatelessWidget {
+  const _CornerStack({this.status, this.score});
 
-  final LibraryRow row;
-  final GridDisplay display;
+  final EntryStatus? status;
+  final int? score;
+
+  Widget _face(Widget child) => Container(
+    width: Tokens.coverCapWidth,
+    color: Tokens.keyCapFace,
+    padding: const EdgeInsets.symmetric(vertical: Tokens.keyPadY),
+    alignment: Alignment.center,
+    child: child,
+  );
 
   @override
   Widget build(BuildContext context) {
-    final linked = !row.isNotLinked && !row.isLoadingDetails;
-    final score = row.score;
-    return SizedBox(
-      height: MalScoreLine.heightFor(MediaQuery.textScalerOf(context)),
-      child: Row(
-        children: [
-          if (display.shows(TitleProperty.year) && linked) ...[
-            OneLineText(
-              formatCardWhen(row.startDate, notAired: row.isNotAired),
-              style: AppText.tally(Tokens.inkSoft, size: Tokens.text1),
-            ),
-            const SizedBox(width: Tokens.space3),
-          ],
-          if (display.shows(TitleProperty.malScore) && linked) ...[
-            // nothing while MAL is asked, then the score fades in
-            Flexible(
-              child: SkeletonSwap(
-                loading: row.isScorePending,
-                skeleton: const SizedBox.shrink(),
-                child: MalScoreLine(score: row.malScore),
+    final status = this.status;
+    final score = this.score;
+    // the slab under the faces is the key's side, as on the type's cap
+    return ColoredBox(
+      color: Tokens.keyCapSlab,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: Tokens.keyDepth),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (status != null)
+              _face(
+                Semantics(
+                  label: status.label,
+                  excludeSemantics: true,
+                  child: StatusMark(
+                    status,
+                    color: Tokens.inkSoft,
+                    size: Tokens.text2,
+                  ),
+                ),
               ),
-            ),
-            if (!row.isScorePending) const SizedBox(width: Tokens.space3),
-          ],
-          if (display.shows(TitleProperty.yourScore) && score != null)
-            Semantics(
-              label: 'Your score $score',
-              excludeSemantics: true,
-              child: OneLineText(
-                '$score',
-                style: AppText.led(Tokens.pop, size: Tokens.text1),
+            if (status != null && score != null) const SizedBox(height: 1),
+            if (score != null)
+              _face(
+                Semantics(
+                  label: 'Your score $score',
+                  excludeSemantics: true,
+                  child: Text(
+                    '$score',
+                    maxLines: 1,
+                    style: AppText.led(Tokens.pop, size: Tokens.text1),
+                  ),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

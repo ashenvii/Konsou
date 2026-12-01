@@ -54,10 +54,10 @@ const behindOnEpisodes = 'Behind on episodes';
 /// A value of Other: a title with notes.
 const hasNotes = 'Has notes';
 
-/// The values a field offers in a fixed order; the rest are read off the
-/// rows.
+/// The values a field offers whatever the rows hold; the rest are read off
+/// the rows.
 const _fixedValues = {
-  FilterField.airing: ['Airing', 'Finished', 'Not yet aired'],
+  FilterField.airing: ['Airing', 'Not yet aired', 'Finished'],
   FilterField.season: ['Winter', 'Spring', 'Summer', 'Fall'],
   FilterField.other: [behindOnEpisodes, hasNotes],
 };
@@ -237,9 +237,14 @@ List<LibraryRow> filterRows(List<LibraryRow> rows, LibraryFilter filter) =>
           if (_matchesFilter(row, filter)) row,
       ];
 
+/// The fields whose values read in their own order (the year's seasons, a
+/// show's run), not A to Z (owner, 2026-12-01).
+const _naturalOrder = {FilterField.airing, FilterField.season};
+
 /// Every value a field offers, with how many of [rows] would show if it were
-/// picked as well as the other filters, always A to Z (owner, 2026-12-01),
-/// fixed lists too, so a name is found where the alphabet puts it.
+/// picked as well as the other filters. Airing and Season keep their natural
+/// order; every other field reads A to Z, so a name is found where the
+/// alphabet puts it.
 List<({String value, int count})> countFilterValues(
   List<LibraryRow> rows,
   LibraryFilter filter,
@@ -259,6 +264,8 @@ List<({String value, int count})> countFilterValues(
     for (final MapEntry(:key, :value) in counts.entries)
       (value: key, count: value),
   ];
+  // the fixed values were put in first, in their order
+  if (_naturalOrder.contains(field)) return values;
   // folded as names are for the Name sort: case and accents left out
   return values..sort((a, b) {
     final byName = foldTitle(a.value).compareTo(foldTitle(b.value));

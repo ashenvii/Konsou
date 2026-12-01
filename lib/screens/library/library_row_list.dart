@@ -141,6 +141,7 @@ class LibraryRowList extends StatelessWidget {
                 gridDelegate: GridLayout.forWidth(
                   constraints.maxWidth - PageFrame.content.horizontal,
                   textScaler: MediaQuery.textScalerOf(context),
+                  windowWidth: MediaQuery.sizeOf(context).width,
                   display: gridDisplay,
                 ).delegate,
                 itemCount: rows.length,
@@ -150,12 +151,8 @@ class LibraryRowList extends StatelessWidget {
           : ListView.builder(
               controller: controller,
               scrollCacheExtent: ahead,
-              // the same room on the right as Name gives its letter strip,
-              // so a row is as wide under every sort
-              padding: PageFrame.content.copyWith(
-                top: topInset,
-                right: PageFrame.content.right + LetteredRows.stripGutter,
-              ),
+              // only Name's letter strip takes room on the right
+              padding: PageFrame.content.copyWith(top: topInset),
               itemExtent: columns.rowExtent,
               itemCount: rows.length,
               itemBuilder: (context, index) => _item(context, rows[index]),

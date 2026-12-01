@@ -134,6 +134,15 @@ abstract final class Tokens {
   static const double cardLift = 2;
   static const double popoverWidth = 290;
 
+  // the grid card's cover badges and footer (DECISIONS "Grid card, cover
+  // badges", owner, 2026-12-02): one width for each cap in the cover's top
+  // right stack, the count's progress tint, and Auto's narrowest card in a
+  // window narrower than narrowWindowWidth
+  static const double coverCapWidth = 28;
+  static const double progressFillAlpha = 0.18;
+  static const double gridCardNarrowMinWidth = 150;
+  static const double narrowWindowWidth = 400;
+
   // the quick panel's place and the page under it (DECISIONS "Library fixes
   // and quick panel, round 10", owner, 2026-11-26): the gap between a card and
   // its panel, and Quick search's dim, shared by both

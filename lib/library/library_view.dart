@@ -62,29 +62,19 @@ enum SortBy { recent, name, episodes, malScore, yourScore }
 /// captions.
 typedef LibrarySort = ({SortBy by, bool descending});
 
-/// The sort a new Library starts on, and the one a caption turned off goes
-/// back to: Recent, newest first.
+/// The sort a new Library starts on: Recent, newest first.
 const recentFirst = (by: SortBy.recent, descending: true);
 
 /// The order a sort starts in when picked: A to Z for Name, newest, most or
 /// highest first for the rest.
 LibrarySort firstOrder(SortBy by) => (by: by, descending: by != SortBy.name);
 
-/// What a row of the Sort key's menu does: the sort already on flips its
-/// order, any other starts in its first order.
+/// What a row of the Sort key's menu and a click on a list caption do: the
+/// sort already on flips its order, any other starts in its first order.
+/// Only the Sort key goes back to Recent.
 LibrarySort nextPickedSort(LibrarySort current, SortBy by) => current.by == by
     ? (by: by, descending: !current.descending)
     : firstOrder(by);
-
-/// What a click on a list caption does: its first order, then flipped, then
-/// off, back to [recentFirst].
-LibrarySort nextCaptionSort(LibrarySort current, SortBy by) {
-  if (current.by != by) return firstOrder(by);
-  if (current == firstOrder(by)) {
-    return (by: by, descending: !current.descending);
-  }
-  return recentFirst;
-}
 
 /// Name sorts keep the rows under a heading for each letter.
 bool isLettered(LibrarySort sort) => sort.by == SortBy.name;

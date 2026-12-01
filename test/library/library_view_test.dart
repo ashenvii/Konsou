@@ -149,32 +149,22 @@ void main() {
       }
     });
 
-    test('a Sort menu row starts its sort, and flips the one in use', () {
-      final mal = nextPickedSort(recentFirst, SortBy.malScore);
-      expect(mal, (by: SortBy.malScore, descending: true));
-      final flipped = nextPickedSort(mal, SortBy.malScore);
-      expect(flipped, (by: SortBy.malScore, descending: false));
-      expect(nextPickedSort(flipped, SortBy.malScore), mal);
-    });
-
-    test('a caption goes first order, flipped, then off to Recent', () {
-      final first = nextCaptionSort(recentFirst, SortBy.episodes);
-      expect(first, (by: SortBy.episodes, descending: true));
-      final flipped = nextCaptionSort(first, SortBy.episodes);
-      expect(flipped, (by: SortBy.episodes, descending: false));
-      expect(nextCaptionSort(flipped, SortBy.episodes), recentFirst);
-    });
+    test(
+      'a Sort menu row or caption starts its sort, flips the one in use',
+      () {
+        final mal = nextPickedSort(recentFirst, SortBy.malScore);
+        expect(mal, (by: SortBy.malScore, descending: true));
+        final flipped = nextPickedSort(mal, SortBy.malScore);
+        expect(flipped, (by: SortBy.malScore, descending: false));
+        expect(nextPickedSort(flipped, SortBy.malScore), mal);
+      },
+    );
 
     test('another caption starts again at its first order', () {
       expect(
-        nextCaptionSort((by: SortBy.malScore, descending: false), SortBy.name),
+        nextPickedSort((by: SortBy.malScore, descending: false), SortBy.name),
         nameUp,
       );
-    });
-
-    test('Oldest first from the grid goes off to Recent on a caption', () {
-      const oldest = (by: SortBy.recent, descending: false);
-      expect(nextCaptionSort(oldest, SortBy.name), nameUp);
     });
 
     test('the order reads in words', () {

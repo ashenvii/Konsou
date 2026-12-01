@@ -67,8 +67,8 @@ class ListDisplay {
       );
 }
 
-/// How the grid looks: what a card shows under its cover, and how many cards
-/// go across.
+/// How the grid looks: what a card shows on and under its cover, and how many
+/// cards go across.
 class GridDisplay {
   const GridDisplay({
     this.shown = const {TitleProperty.status, TitleProperty.episodes},
@@ -95,15 +95,12 @@ class GridDisplay {
 
   bool shows(TitleProperty property) => shown.contains(property);
 
-  /// The footer under the cover: the status icon and the count.
+  /// The row under the cover: the year, MAL's score and the count. Status
+  /// and your score sit on the cover.
   bool get showsFoot =>
-      shows(TitleProperty.status) || shows(TitleProperty.episodes);
-
-  /// The line under the name: year, MAL's score, your score.
-  bool get showsFacts =>
+      shows(TitleProperty.episodes) ||
       shows(TitleProperty.year) ||
-      shows(TitleProperty.malScore) ||
-      shows(TitleProperty.yourScore);
+      shows(TitleProperty.malScore);
 
   GridDisplay withShown(Set<TitleProperty> shown) =>
       GridDisplay(shown: shown, count: count, auto: auto);

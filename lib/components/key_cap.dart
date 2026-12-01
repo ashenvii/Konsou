@@ -3,11 +3,13 @@ import 'package:flutter/widgets.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 
-/// Key caps for a shortcut such as Ctrl+K, one cap per key.
+/// Key caps for a shortcut such as Ctrl+K, one cap per key. [edged] rings
+/// each face, as the season cap is, so it reads as a badge.
 class KeyCaps extends StatelessWidget {
-  const KeyCaps(this.keys, {super.key});
+  const KeyCaps(this.keys, {super.key, this.edged = false});
 
   final String keys;
+  final bool edged;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +27,7 @@ class KeyCaps extends StatelessWidget {
                 style: AppText.tally(Tokens.inkMuted, size: Tokens.text1),
               ),
             ),
-          _KeyCap(part),
+          _KeyCap(part, edged: edged),
         ],
       ],
     );
@@ -33,9 +35,10 @@ class KeyCaps extends StatelessWidget {
 }
 
 class _KeyCap extends StatelessWidget {
-  const _KeyCap(this.label);
+  const _KeyCap(this.label, {required this.edged});
 
   final String label;
+  final bool edged;
 
   @override
   Widget build(BuildContext context) {
@@ -44,12 +47,17 @@ class _KeyCap extends StatelessWidget {
       color: Tokens.keyCapSlab,
       child: Padding(
         padding: const EdgeInsets.only(bottom: Tokens.keyDepth),
-        child: ColoredBox(
-          color: Tokens.keyCapFace,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Tokens.keyCapFace,
+            border: edged ? Border.all(color: Tokens.checkboxEdge) : null,
+          ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Tokens.keyPadX,
-              vertical: Tokens.keyPadY,
+            // a ring takes its width out of the padding, so an edged cap is
+            // as big as a plain one
+            padding: EdgeInsets.symmetric(
+              horizontal: Tokens.keyPadX - (edged ? 1 : 0),
+              vertical: Tokens.keyPadY - (edged ? 1 : 0),
             ),
             child: Text(
               label,

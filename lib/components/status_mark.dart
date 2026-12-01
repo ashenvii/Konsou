@@ -14,6 +14,7 @@ class StatusMark extends StatelessWidget {
     super.key,
     this.color = Tokens.ink,
     this.green = true,
+    this.size = Tokens.iconSize,
   });
 
   final EntryStatus status;
@@ -24,6 +25,8 @@ class StatusMark extends StatelessWidget {
   /// Off for a Completed that is not the whole story, such as a franchise with
   /// a season left: the check is drawn in the quieter ink.
   final bool green;
+
+  final double size;
 
   static IconDef iconFor(EntryStatus status) => switch (status) {
     EntryStatus.watching => AppIcons.watching,
@@ -39,7 +42,7 @@ class StatusMark extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppIcon(
       iconFor(status),
-      size: Tokens.iconSize,
+      size: size,
       color: status != EntryStatus.completed
           ? color
           : green

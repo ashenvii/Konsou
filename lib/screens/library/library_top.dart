@@ -140,14 +140,12 @@ class LibraryTop extends StatelessWidget {
                       left: PageFrame.content.left,
                       right: PageFrame.content.right,
                       height: lineHeight,
-                      // it slides in from under the heading, cut at its edge.
-                      // Once too long it folds away, cut at the right as it goes
+                      // it slides in from under the heading, cut at its edge
                       child: ClipRect(
                         child: OverflowBox(
                           alignment: Alignment.bottomLeft,
                           minHeight: FiltersOnLine.height,
                           maxHeight: FiltersOnLine.height,
-                          maxWidth: double.infinity,
                           child: IgnorePointer(
                             ignoring: at > 0.5,
                             child: Opacity(opacity: 1 - at, child: line),

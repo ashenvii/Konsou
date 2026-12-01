@@ -11,6 +11,7 @@ import 'package:konsou/app/services.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/record_database.dart';
 import 'package:konsou/library/entry_status.dart';
+import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/library/library_display.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -127,21 +128,54 @@ void main() {
     expect(await fresh.read(librarySortChoiceProvider.future), lowestFirst);
   });
 
+  test('a caption flips its sort back and forth, never off', () async {
+    final sorts = container.read(librarySortChoiceProvider.notifier);
+    await container.read(librarySortChoiceProvider.future);
+    await sorts.pickSort(SortBy.name);
+    await sorts.pickSort(SortBy.name);
+    expect(container.read(librarySortChoiceProvider).value, (
+      by: SortBy.name,
+      descending: true,
+    ));
+    await sorts.pickSort(SortBy.name);
+    expect(container.read(librarySortChoiceProvider).value, (
+      by: SortBy.name,
+      descending: false,
+    ));
+  });
+
   test(
-    'a caption changes the same sort, and off goes back to Recent',
+    'presets are added, renamed and removed, and kept between runs',
     () async {
-      final sorts = container.read(librarySortChoiceProvider.notifier);
-      await container.read(librarySortChoiceProvider.future);
-      await sorts.pickCaption(SortBy.name);
-      await sorts.pickCaption(SortBy.name);
-      expect(container.read(librarySortChoiceProvider).value, (
-        by: SortBy.name,
-        descending: true,
-      ));
-      await sorts.pickCaption(SortBy.name);
-      expect(container.read(librarySortChoiceProvider).value, recentFirst);
+      final presets = container.read(libraryPresetsProvider.notifier);
+      expect(await container.read(libraryPresetsProvider.future), isEmpty);
+      final movies = const LibraryFilter().toggle(FilterField.type, 'Movie');
+      await presets.add('Movies', movies);
+      await presets.add(
+        'TV',
+        const LibraryFilter().toggle(FilterField.type, 'TV'),
+      );
+      final first = container.read(libraryPresetsProvider).value!.first.id;
+      await presets.rename(first, 'Films');
+      final last = container.read(libraryPresetsProvider).value!.last.id;
+      await presets.remove(last);
+      final fresh = ProviderContainer(
+        overrides: [servicesProvider.overrideWithValue(services)],
+      );
+      addTearDown(fresh.dispose);
+      final saved = await fresh.read(libraryPresetsProvider.future);
+      expect([for (final p in saved) p.name], ['Films']);
+      expect(saved.single.filter, movies);
     },
   );
+
+  test('applying a preset puts its filters in place of the ones on', () {
+    final filters = container.read(libraryFilterChoiceProvider.notifier);
+    filters.toggle(FilterField.genre, 'Drama');
+    final movies = const LibraryFilter().toggle(FilterField.type, 'Movie');
+    filters.apply(movies);
+    expect(container.read(libraryFilterChoiceProvider), movies);
+  });
 
   test('A to Z saved by the old sort menu reads as Name, A to Z', () async {
     SharedPreferences.setMockInitialValues({'library.sort': 'title'});

@@ -99,6 +99,7 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
           final layout = GridLayout.forWidth(
             constraints.maxWidth - PageFrame.content.horizontal - _stripGutter,
             textScaler: MediaQuery.textScalerOf(context),
+            windowWidth: MediaQuery.sizeOf(context).width,
             display: widget.gridDisplay,
           );
           // each group is its heading, its rows, then a gap

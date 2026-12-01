@@ -5,6 +5,7 @@ import '../../app/library_providers.dart';
 import '../../components/page_frame.dart';
 import '../../components/room_between.dart';
 import '../../design/tokens.dart';
+import '../../library/filter_presets.dart';
 import '../../library/library_display.dart';
 import '../../library/library_filter.dart';
 import '../../library/library_view.dart';
@@ -13,15 +14,16 @@ import 'grid_layout.dart';
 import 'library_filter_bar.dart';
 import 'library_filter_key.dart';
 import 'library_find.dart';
+import 'library_presets_key.dart';
 import 'library_sort_key.dart';
 import 'library_status_switcher.dart';
 import 'library_view_key.dart';
 import 'lettered_rows.dart';
 import 'list_display_panel.dart';
 
-/// The Library's heading row: the status tabs on the left, Find, Sort, Filter
-/// and the view key on the right. A click anywhere on it closes the filter
-/// bar and still does its job.
+/// The Library's heading row: the status tabs on the left, Find, Sort,
+/// Presets, Filter and the view key on the right. A click anywhere on it
+/// closes the filter bar and still does its job.
 class LibraryHeading extends ConsumerStatefulWidget {
   const LibraryHeading({
     super.key,
@@ -32,7 +34,6 @@ class LibraryHeading extends ConsumerStatefulWidget {
     required this.layout,
     required this.filter,
     required this.filtersOpen,
-    required this.lineFolded,
     required this.listDisplay,
     required this.gridDisplay,
     required this.menusOpen,
@@ -46,9 +47,6 @@ class LibraryHeading extends ConsumerStatefulWidget {
   final LibraryLayout layout;
   final LibraryFilter filter;
   final bool filtersOpen;
-
-  /// The line of filters does not fit, so the Filter key carries an X.
-  final bool lineFolded;
   final ListDisplay listDisplay;
   final GridDisplay gridDisplay;
 
@@ -71,6 +69,7 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
           PageFrame.content.horizontal -
           (isLettered(widget.sort) ? LetteredRows.stripGutter : 0),
       textScaler: MediaQuery.textScalerOf(context),
+      windowWidth: MediaQuery.sizeOf(context).width,
       display: widget.gridDisplay,
     );
     final choice = ref.read(libraryGridDisplayChoiceProvider.notifier);
@@ -101,6 +100,10 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
     final sortChoice = ref.read(librarySortChoiceProvider.notifier);
     final listChoice = ref.read(libraryListDisplayChoiceProvider.notifier);
     final filterBar = ref.read(libraryFilterBarOpenProvider.notifier);
+    final filterChoice = ref.read(libraryFilterChoiceProvider.notifier);
+    final presetChoice = ref.read(libraryPresetsProvider.notifier);
+    final presets = ref.watch(libraryPresetsProvider).value ?? const [];
+    final lit = findLitPreset(presets, widget.filter);
     final list = widget.layout == LibraryLayout.list;
     // inside the filter bar's tap group, so the click is never held back
     return TapRegion(
@@ -146,16 +149,23 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
                     onOrder: sortChoice.pickOrder,
                   ),
                   const SizedBox(width: Tokens.space2),
+                  LibraryPresetsKey(
+                    presets: presets,
+                    lit: lit,
+                    // the one on comes off; any other takes the place of
+                    // the filters that are on
+                    onApply: (preset) => preset.id == lit?.id
+                        ? filterChoice.clearAll()
+                        : filterChoice.apply(preset.filter),
+                    onRename: presetChoice.rename,
+                    onRemove: presetChoice.remove,
+                  ),
+                  const SizedBox(width: Tokens.space2),
                   Listener(
                     onPointerDown: (event) => _filterKeyPointer = event.pointer,
                     child: LibraryFilterKey(
                       count: widget.filter.count,
                       open: widget.filtersOpen,
-                      onClear: widget.lineFolded
-                          ? ref
-                                .read(libraryFilterChoiceProvider.notifier)
-                                .clearAll
-                          : null,
                       onPressed: filterBar.toggle,
                     ),
                   ),

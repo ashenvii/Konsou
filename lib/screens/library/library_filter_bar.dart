@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
+import '../../components/app_button.dart';
 import '../../components/app_menu.dart';
 import '../../components/floating_panel.dart';
 import '../../components/panel_column.dart';
@@ -11,15 +12,19 @@ import '../../components/page_frame.dart';
 import '../../components/text_action.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
+import '../../library/filter_presets.dart';
 import '../../library/library_filter.dart';
 import '../../library/library_row.dart';
 import 'filter_dropdown.dart';
 import 'filter_field_control.dart';
+import 'preset_name_editor.dart';
 
-/// The bar the Filter key opens over the top of the Library's rows: each of
-/// [fields] as a labelled dropdown (every field but those a list column's
-/// funnel sets), the dropdowns sharing the width and wrapping to more lines
-/// in a narrow window, and Clear all once anything is set.
+/// The bar the Filter key opens over the top of the Library's rows: every
+/// field as a labelled dropdown, in both layouts and at every width (a list
+/// caption's funnel opens the same filter), the dropdowns sharing the width
+/// and wrapping to more lines in a narrow window, and Clear all once anything
+/// is set. Under them, Save preset keeps the filters that are on under a
+/// name.
 class LibraryFilterBar extends StatelessWidget {
   const LibraryFilterBar({
     super.key,
@@ -29,10 +34,11 @@ class LibraryFilterBar extends StatelessWidget {
     required this.onRange,
     required this.onClear,
     required this.onClearAll,
-    this.fields = FilterField.values,
+    required this.onSavePreset,
   });
 
-  final List<FilterField> fields;
+  /// The filters that are on, saved as a preset under the name given.
+  final ValueChanged<String> onSavePreset;
 
   /// The tab's rows after Find, before the filters.
   final List<LibraryRow> rows;
@@ -83,7 +89,7 @@ class LibraryFilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cells = [
-      for (final field in fields) _dropdown(field),
+      for (final field in FilterField.values) _dropdown(field),
       // its column has no label, but keeps the dropdowns' line
       if (!filter.isEmpty)
         _column(
@@ -124,11 +130,22 @@ class LibraryFilterBar extends StatelessWidget {
               ((width + _across) / (FilterDropdown.minWidth + _across)).floor(),
             );
             final cell = (width - _across * (across - 1)) / across;
-            return Wrap(
-              spacing: _across,
-              runSpacing: _down,
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final child in cells) SizedBox(width: cell, child: child),
+                Wrap(
+                  spacing: _across,
+                  runSpacing: _down,
+                  children: [
+                    for (final child in cells)
+                      SizedBox(width: cell, child: child),
+                  ],
+                ),
+                const SizedBox(height: Tokens.space3),
+                const Hairline(),
+                const SizedBox(height: Tokens.space3),
+                _SavePreset(filter: filter, onSave: onSavePreset),
               ],
             );
           },
@@ -166,6 +183,68 @@ class FilterFieldPanel extends StatelessWidget {
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// Save preset, under the bar's dropdowns: a key that works while a filter
+/// is on, then the name, which starts as what the filters say.
+class _SavePreset extends StatefulWidget {
+  const _SavePreset({required this.filter, required this.onSave});
+
+  final LibraryFilter filter;
+  final ValueChanged<String> onSave;
+
+  @override
+  State<_SavePreset> createState() => _SavePresetState();
+}
+
+class _SavePresetState extends State<_SavePreset> {
+  var _naming = false;
+
+  @override
+  void didUpdateWidget(_SavePreset old) {
+    super.didUpdateWidget(old);
+    // with every filter off there is nothing left to save
+    if (widget.filter.isEmpty) _naming = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filter = widget.filter;
+    if (_naming) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: PresetNameEditor(
+          initial: suggestPresetName(filter),
+          action: 'Save',
+          onDone: (name) {
+            widget.onSave(name.isEmpty ? suggestPresetName(filter) : name);
+            setState(() => _naming = false);
+          },
+          onCancel: () => setState(() => _naming = false),
+        ),
+      );
+    }
+    return Row(
+      children: [
+        AppButton(
+          label: 'Save preset',
+          kind: ButtonKind.secondary,
+          onPressed: filter.isEmpty
+              ? null
+              : () => setState(() => _naming = true),
+        ),
+        if (filter.isEmpty) ...[
+          const SizedBox(width: Tokens.space3),
+          Flexible(
+            child: OneLineText(
+              'Set a filter to save it',
+              style: AppText.label(Tokens.inkSoft, size: Tokens.text1),
+            ),
+          ),
+        ],
       ],
     );
   }

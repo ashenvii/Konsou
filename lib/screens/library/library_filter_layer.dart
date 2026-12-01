@@ -18,7 +18,6 @@ class LibraryFilterLayer extends ConsumerWidget {
     required this.found,
     required this.tab,
     required this.filter,
-    required this.fields,
     required this.menusOpen,
     required this.onMenuOpen,
   });
@@ -28,9 +27,6 @@ class LibraryFilterLayer extends ConsumerWidget {
   final List<LibraryRow>? found;
   final LibraryTab tab;
   final LibraryFilter filter;
-
-  /// The fields the bar offers: those no caption funnel carries.
-  final List<FilterField> fields;
   final ValueGetter<int> menusOpen;
   final ValueChanged<bool> onMenuOpen;
 
@@ -61,13 +57,15 @@ class LibraryFilterLayer extends ConsumerWidget {
                   group: LibraryFilterBar,
                   onOpen: onMenuOpen,
                   child: LibraryFilterBar(
-                    fields: fields,
                     rows: filterRowsByTab(rows, tab),
                     filter: filter,
                     onToggle: choice.toggle,
                     onRange: choice.setRange,
                     onClear: choice.clear,
                     onClearAll: choice.clearAll,
+                    onSavePreset: (name) => ref
+                        .read(libraryPresetsProvider.notifier)
+                        .add(name, filter),
                   ),
                 )
               : null,

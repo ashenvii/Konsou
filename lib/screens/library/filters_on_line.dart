@@ -1,7 +1,7 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../components/cap_centered_text.dart';
-import '../../components/measure_text.dart';
 import '../../components/pressable.dart';
 import '../../components/text_action.dart';
 import '../../components/toggle_chip.dart';
@@ -12,9 +12,10 @@ import '../../icons/app_icons.dart';
 import '../../library/library_filter.dart';
 
 /// The filters that are on, as one line under the Library's heading: each a
-/// pop chip naming it, with an X that takes it off, then Clear all. It is
-/// shown only while it fits on one line ([widthFor]); past that the Filter
-/// key carries the count and an X instead.
+/// pop chip naming it, with an X that takes it off, then Clear all. Chips past
+/// the line's width scroll sideways (touchpad, Shift and the wheel, or a
+/// drag) while Clear all
+/// stays in place, so every filter can be seen and taken off in one click.
 class FiltersOnLine extends StatelessWidget {
   const FiltersOnLine({
     super.key,
@@ -39,46 +40,39 @@ class FiltersOnLine extends StatelessWidget {
   static String _text(LibraryFilter filter, FilterField field) =>
       '${formatFilterField(field)}: ${formatFilterSummary(filter, field)}';
 
-  /// How wide the line is at this text size, all on one line.
-  static double widthFor(LibraryFilter filter, TextScaler textScaler) {
-    var width = TextAction.widthFor('Clear all', textScaler);
-    for (final field in FilterField.values.where(filter.isOn)) {
-      final text = measureText(
-        _text(filter, field),
-        _style(Tokens.onPop),
-        textScaler: textScaler,
-      ).width.ceilToDouble();
-      // a chip's border sits outside its padding
-      width +=
-          _decoration.padding.horizontal +
-          Tokens.space2 +
-          text +
-          Tokens.chipHeight +
-          _gap;
-    }
-    return width;
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.topLeft,
-      child: SizedBox(
-        height: Tokens.controlHeight,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final field in FilterField.values.where(filter.isOn)) ...[
-              _Chip(
-                text: _text(filter, field),
-                name: formatFilterField(field),
-                onClear: () => onClear(field),
+    return SizedBox(
+      height: Tokens.controlHeight,
+      child: Row(
+        children: [
+          Flexible(
+            child: ScrollConfiguration(
+              // a mouse drags it too; the wheel stays with the rows
+              behavior: ScrollConfiguration.of(context).copyWith(
+                scrollbars: false,
+                dragDevices: PointerDeviceKind.values.toSet(),
               ),
-              const SizedBox(width: _gap),
-            ],
-            TextAction(label: 'Clear all', quiet: true, onPressed: onClearAll),
-          ],
-        ),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final field in FilterField.values.where(filter.isOn))
+                      Padding(
+                        padding: const EdgeInsets.only(right: _gap),
+                        child: _Chip(
+                          text: _text(filter, field),
+                          name: formatFilterField(field),
+                          onClear: () => onClear(field),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          TextAction(label: 'Clear all', quiet: true, onPressed: onClearAll),
+        ],
       ),
     );
   }

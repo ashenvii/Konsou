@@ -5,14 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/library_providers.dart';
 import '../../components/dithered_gradient.dart';
 import '../../components/motion.dart';
-import '../../components/page_frame.dart';
 import '../../components/scroll_through_popovers.dart';
 import '../../design/tokens.dart';
 import '../../library/library_display.dart';
 import '../../library/library_filter.dart';
 import '../../library/library_row.dart';
 import '../../library/library_view.dart';
-import 'caption_funnel.dart';
 import 'library_captions.dart';
 import 'library_content.dart';
 import 'library_filter_layer.dart';
@@ -21,7 +19,6 @@ import 'filters_on_line.dart';
 import 'library_filter_bar.dart';
 import 'library_status_switcher.dart';
 import 'library_top.dart';
-import 'lettered_rows.dart';
 import 'list_columns.dart';
 
 /// The Library screen.
@@ -94,38 +91,22 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final loaded = ref.watch(
       libraryRowsProvider.select((rows) => rows.value != null),
     );
-    final textScaler = MediaQuery.textScalerOf(context);
     return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        // the line takes its room only while it fits on one line
-        final fits =
-            FiltersOnLine.widthFor(filter, textScaler) <=
-            width - PageFrame.content.horizontal;
-        final wanted = loaded && !filter.isEmpty;
-        return TweenAnimationBuilder<double>(
-          tween: Tween(end: wanted && fits ? FiltersOnLine.height : 0),
-          duration: chooseMotionDuration(context, Tokens.motionSlide),
-          curve: Curves.easeOut,
-          builder: (context, line, _) => _page(
-            context,
-            width: width,
-            line: line,
-            lineFolded: wanted && !fits,
-          ),
-        );
-      },
+      builder: (context, constraints) => TweenAnimationBuilder<double>(
+        tween: Tween(end: loaded && !filter.isEmpty ? FiltersOnLine.height : 0),
+        duration: chooseMotionDuration(context, Tokens.motionSlide),
+        curve: Curves.easeOut,
+        builder: (context, line, _) =>
+            _page(context, width: constraints.maxWidth, line: line),
+      ),
     );
   }
 
-  /// The page, [width] wide, with the line of filters [line] tall;
-  /// [lineFolded] when it does not fit, so the Filter key carries an X
-  /// instead.
+  /// The page, [width] wide, with the line of filters [line] tall.
   Widget _page(
     BuildContext context, {
     required double width,
     required double line,
-    required bool lineFolded,
   }) {
     _line = line;
     // a reload that found nothing new, or only flipped to loading, is not a rebuild
@@ -179,17 +160,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     }
 
     final filterChoice = ref.read(libraryFilterChoiceProvider.notifier);
-    // in list view a shown column's filter is its caption's funnel, so the
-    // bar leaves it out; a column the window drops gives it back to the bar
-    final funnelled = !bar
-        ? const <FilterField>{}
-        : {
-            for (final property in columns.columnsFor(
-              width - PageFrame.content.horizontal - LetteredRows.stripGutter,
-              MediaQuery.textScalerOf(context),
-            ))
-              ?captionFilter(property),
-          };
     // the folded top's short title opens the same status menu
     final title = FittedBox(
       fit: BoxFit.scaleDown,
@@ -257,7 +227,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   layout: layout,
                   filter: filter,
                   filtersOpen: filtersOpen,
-                  lineFolded: lineFolded,
                   listDisplay: listDisplay,
                   gridDisplay: gridDisplay,
                   menusOpen: () => _menusOpen,
@@ -288,10 +257,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             found: found,
             tab: tab,
             filter: filter,
-            fields: [
-              for (final field in FilterField.values)
-                if (!funnelled.contains(field)) field,
-            ],
             menusOpen: () => _menusOpen,
             onMenuOpen: _menuOpen,
           ),

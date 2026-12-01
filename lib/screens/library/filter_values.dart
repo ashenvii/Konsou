@@ -10,8 +10,8 @@ import '../../library/library_filter.dart';
 /// How many values a filter lists before it gets a find box.
 const _findBoxAbove = 8;
 
-/// A filter's values as checked rows, A to Z, each with how many titles it
-/// would show. A list of more than [_findBoxAbove] has a find box over it
+/// A filter's values as checked rows, in [values]' order, each with how many
+/// titles it would show. A list of more than [_findBoxAbove] has a find box over it
 /// and scrolls.
 class FilterValues extends StatefulWidget {
   const FilterValues({
@@ -43,13 +43,12 @@ class _FilterValuesState extends State<FilterValues> {
       for (final value in values)
         if (query.isEmpty || value.value.toLowerCase().contains(query)) value,
     ];
-    // the values' own A to Z order, picked or not
-    final shown = found;
+    // in the order they came, picked or not
     final rows = AppMenu(
       panel: false,
       marks: true,
       entries: [
-        for (final value in shown)
+        for (final value in found)
           MenuEntry(
             label: value.value,
             count: '${value.count}',
@@ -87,7 +86,7 @@ class _FilterValuesState extends State<FilterValues> {
             Tokens.space1,
           ),
           child: OneLineText(
-            '${shown.length} of ${values.length}',
+            '${found.length} of ${values.length}',
             style: muted,
           ),
         ),
@@ -95,7 +94,7 @@ class _FilterValuesState extends State<FilterValues> {
           constraints: const BoxConstraints(
             maxHeight: Tokens.controlHeight * 6,
           ),
-          child: shown.isEmpty
+          child: found.isEmpty
               ? Padding(
                   padding: const EdgeInsets.all(Tokens.space3),
                   child: OneLineText(

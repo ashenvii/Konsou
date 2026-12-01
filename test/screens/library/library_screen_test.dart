@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/components/card_foot.dart';
+import 'package:konsou/components/mal_score_line.dart';
 import 'package:konsou/screens/library/library_filter_key.dart';
 import 'package:konsou/screens/library/library_sort_key.dart';
 import 'package:konsou/icons/app_icon.dart';
@@ -602,31 +604,43 @@ void main() {
       expect(find.byType(FiltersOnLine), findsNothing);
     });
 
-    testWidgets(
-      'a line that needs two lines folds into an X on the Filter key',
-      (tester) async {
-        await pumpScreen(tester, mixed, size: const Size(420, 800));
-        await openBar(tester);
-        await tester.tap(dropdown('Year'));
-        await tester.pump();
-        await tester.enterText(find.byType(EditableText).first, '2015');
-        await tester.pump();
-        await closePanel(tester);
-        await tester.tap(dropdown('Type'));
-        await tester.pump();
-        await tester.tap(find.text('Movie'));
-        await tester.pump();
-        await closePanel(tester);
-        await tester.tap(find.text('Filter'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
-        expect(find.byType(FiltersOnLine), findsNothing);
-        await tester.tap(find.bySemanticsLabel('Clear all filters'));
-        await tester.pump();
-        expect(order(tester), hasLength(3));
-        expect(find.bySemanticsLabel('Clear all filters'), findsNothing);
-      },
-    );
+    testWidgets('a line too long for its room scrolls sideways, Clear all '
+        'stays in place, and the Filter key has no X', (tester) async {
+      await pumpScreen(tester, mixed, size: const Size(420, 800));
+      final filters = ProviderScope.containerOf(
+        tester.element(find.byType(LibraryScreen)),
+      ).read(libraryFilterChoiceProvider.notifier);
+      filters.toggle(FilterField.type, 'Movie');
+      filters.setRange(FilterField.year, const FilterRange(from: 2015));
+      filters.setRange(FilterField.yourScore, const FilterRange(from: 3));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      final line = find.byType(FiltersOnLine);
+      expect(line, findsOneWidget);
+      expect(find.bySemanticsLabel('Clear all filters'), findsNothing);
+      final room = tester.getRect(line);
+      final clear = tester.getRect(
+        find.descendant(of: line, matching: find.text('Clear all')),
+      );
+      expect(clear.right, lessThanOrEqualTo(room.right));
+      // the last chip starts past the room, and a drag brings it in
+      final last = find.bySemanticsLabel('Remove Your score');
+      expect(tester.getRect(last).right, greaterThan(clear.left));
+      await tester.drag(
+        find.descendant(of: line, matching: find.byType(Scrollable)),
+        const Offset(-1000, 0),
+      );
+      await tester.pump();
+      expect(tester.getRect(last).right, lessThanOrEqualTo(clear.left));
+      await tester.tap(last);
+      await tester.pump();
+      expect(find.text('Year: 2015 or more'), findsOneWidget);
+      await tester.tap(
+        find.descendant(of: line, matching: find.text('Clear all')),
+      );
+      await tester.pump();
+      expect(order(tester), hasLength(3));
+    });
 
     testWidgets('a caption\'s funnel sits right after its name', (
       tester,
@@ -692,7 +706,7 @@ void main() {
     });
 
     testWidgets('in list view a shown column is filtered from its caption, '
-        'and the bar leaves it out', (tester) async {
+        'and the bar keeps it and reads the same filter', (tester) async {
       final scored = [
         row('a', 'watching', name: 'Alpha', score: 3),
         row('b', 'watching', name: 'Bravo', score: 8),
@@ -704,11 +718,9 @@ void main() {
         of: find.byType(LibraryFilterBar),
         matching: dropdown(label),
       );
-      for (final shown in ['Episodes', 'MAL score', 'Your score']) {
-        expect(inBar(shown), findsNothing, reason: shown);
-      }
-      for (final other in ['Airing', 'Type', 'Year', 'Watched']) {
-        expect(inBar(other), findsOneWidget, reason: other);
+      for (final field in FilterField.values) {
+        final name = formatFilterField(field);
+        expect(inBar(name), findsOneWidget, reason: name);
       }
       await tester.tap(find.text('Filter'));
       await tester.pump();
@@ -732,9 +744,14 @@ void main() {
         ],
         ['Bravo'],
       );
+      await openBar(tester);
+      expect(
+        find.bySemanticsLabel(RegExp('^Your score, 5 or more')),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('a column the window drops gives its filter back to the bar', (
+    testWidgets('a column the window drops takes its funnel with it', (
       tester,
     ) async {
       await pumpScreen(tester, mixed, size: const Size(560, 800));
@@ -896,38 +913,8 @@ void main() {
       expect(order(tester), hasLength(3));
     });
 
-    testWidgets('a line too long for its room is cut while it folds away, '
-        'never spilled', (tester) async {
-      Future<void> slide() async {
-        for (var i = 0; i < 8; i++) {
-          await tester.pump(const Duration(milliseconds: 60));
-        }
-      }
-
-      await pumpScreen(tester, mixed, size: const Size(600, 800));
-      final filters = ProviderScope.containerOf(
-        tester.element(find.byType(LibraryScreen)),
-      ).read(libraryFilterChoiceProvider.notifier);
-      filters.toggle(FilterField.type, 'Movie');
-      await slide();
-      expect(find.byType(FiltersOnLine), findsOneWidget);
-      // one more no longer fits: the line folds away with both on it
-      filters.setRange(FilterField.year, const FilterRange(from: 2015));
-      filters.setRange(FilterField.yourScore, const FilterRange(from: 3));
-      await slide();
-      expect(find.byType(FiltersOnLine), findsNothing);
-      filters.clear(FilterField.year);
-      filters.clear(FilterField.yourScore);
-      await slide();
-      // a window too narrow for it does the same
-      tester.view.physicalSize = const Size(300, 800);
-      await slide();
-      expect(find.byType(FiltersOnLine), findsNothing);
-    });
-
-    testWidgets('a line that shows fits its room at a larger text size', (
-      tester,
-    ) async {
+    testWidgets('the line stays inside its room at any width and a larger '
+        'text size', (tester) async {
       await pumpScreen(
         tester,
         mixed,
@@ -943,24 +930,19 @@ void main() {
         FilterField.yourScore,
         const FilterRange(from: 3, to: 9),
       );
-      var shown = 0;
-      // each chip's border counts, so a line a few pixels too long folds
-      for (var width = 1120.0; width >= 1040; width -= 4) {
+      for (final width in [1120.0, 600.0, 300.0]) {
         tester.view.physicalSize = Size(width, 800);
         for (var i = 0; i < 8; i++) {
           await tester.pump(const Duration(milliseconds: 60));
         }
         final line = find.byType(FiltersOnLine);
-        if (line.evaluate().isEmpty) continue;
-        shown++;
-        final drawn = find.descendant(of: line, matching: find.byType(Row));
+        expect(line, findsOneWidget, reason: 'at $width');
         expect(
-          tester.getSize(drawn.first).width,
+          tester.getSize(line).width,
           lessThanOrEqualTo(width - PageFrame.content.horizontal),
           reason: 'at $width',
         );
       }
-      expect(shown, greaterThan(0));
     });
 
     testWidgets('at phone width and 150% text every dropdown opens in both '
@@ -1014,10 +996,112 @@ void main() {
         findsOneWidget,
       );
     });
+
+    group('presets', () {
+      Finder presetsKey() => find.bySemanticsLabel(RegExp('^Presets'));
+
+      Future<void> openPresets(WidgetTester tester) async {
+        await tester.tap(presetsKey());
+        await tester.pump();
+        await tester.pump();
+      }
+
+      Future<void> saveMovies(WidgetTester tester, {String? name}) async {
+        await openBar(tester);
+        await tester.tap(dropdown('Type'));
+        await tester.pump();
+        await tester.tap(find.text('Movie'));
+        await tester.pump();
+        await closePanel(tester);
+        await tester.tap(find.text('Save preset'));
+        await tester.pump();
+        if (name != null) {
+          await tester.enterText(find.byType(EditableText).last, name);
+        }
+        await tester.tap(find.text('Save'));
+        await tester.pump();
+        await tester.pump();
+      }
+
+      testWidgets('Save preset works only while a filter is on', (
+        tester,
+      ) async {
+        await pumpScreen(tester, mixed);
+        await openBar(tester);
+        expect(find.text('Set a filter to save it'), findsOneWidget);
+        await tester.tap(find.text('Save preset'));
+        await tester.pump();
+        expect(find.text('Save'), findsNothing);
+      });
+
+      testWidgets('a saved preset is named for its filters and lit while '
+          'they are on', (tester) async {
+        await pumpScreen(tester, mixed);
+        await saveMovies(tester);
+        expect(
+          find.bySemanticsLabel(RegExp('^Presets, Movie on')),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Filter'));
+        await tester.pump();
+        await openPresets(tester);
+        expect(find.bySemanticsLabel(RegExp('^Movie, on')), findsOneWidget);
+      });
+
+      testWidgets('a preset takes the place of the filters that are on, and '
+          'comes off when clicked again', (tester) async {
+        await pumpScreen(tester, mixed);
+        await saveMovies(tester, name: 'Films');
+        await tester.tap(find.text('Clear all').first);
+        await tester.pump();
+        await tester.tap(find.text('Filter'));
+        await tester.pump();
+        // another filter on first; the preset replaces it
+        ProviderScope.containerOf(tester.element(find.byType(LibraryScreen)))
+            .read(libraryFilterChoiceProvider.notifier)
+            .toggle(FilterField.genre, 'Drama');
+        await tester.pump();
+        await openPresets(tester);
+        await tester.tap(find.text('Films'));
+        await tester.pump();
+        await tester.pump();
+        expect(order(tester), ['Bravo']);
+        expect(find.text('Type: Movie'), findsOneWidget);
+        expect(find.text('Genre: Drama'), findsNothing);
+        await openPresets(tester);
+        await tester.tap(find.text('Films'));
+        await tester.pump();
+        await tester.pump();
+        expect(order(tester), hasLength(3));
+      });
+
+      testWidgets('the pencil renames a preset; the X asks, then deletes it '
+          'and leaves the filters on', (tester) async {
+        await pumpScreen(tester, mixed);
+        await saveMovies(tester, name: 'Films');
+        await tester.tap(find.text('Filter'));
+        await tester.pump();
+        await openPresets(tester);
+        await tester.tap(find.bySemanticsLabel('Rename Films'));
+        await tester.pump();
+        await tester.enterText(find.byType(EditableText).last, 'Movies');
+        await tester.tap(find.text('Rename'));
+        await tester.pump();
+        expect(find.text('Movies'), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel('Delete Movies'));
+        await tester.pump();
+        expect(find.textContaining('Delete “Movies”?'), findsOneWidget);
+        await tester.tap(find.text('Delete'));
+        await tester.pump();
+        expect(find.textContaining('No presets yet'), findsOneWidget);
+        expect(find.text('Type: Movie'), findsOneWidget);
+      });
+    });
   });
 
   group('grid Display', () {
-    testWidgets('MAL on a card puts its score under the name', (tester) async {
+    testWidgets('MAL on a card puts its score in the row under the cover, '
+        'so the card keeps its height', (tester) async {
       await pumpScreen(tester, sample);
       final before = tester.getSize(find.byType(LibraryGridCard).first);
       await openDisplay(tester);
@@ -1029,7 +1113,14 @@ void main() {
       );
       await tester.pump();
       final after = tester.getSize(find.byType(LibraryGridCard).first);
-      expect(after.height, greaterThan(before.height));
+      expect(after.height, before.height);
+      expect(
+        find.descendant(
+          of: find.byType(CardFoot).first,
+          matching: find.byType(MalScoreLine),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Card size: the first open keeps how many fit, Auto grays the '
@@ -1671,7 +1762,7 @@ void main() {
   });
 
   testWidgets('the list view names its columns on one bar; a caption sorts '
-      'first order, flipped, then back to Recent', (tester) async {
+      'first order, then flips back and forth', (tester) async {
     await pumpScreen(tester, [
       row('a', 'watching', name: 'Alpha', addedAt: 1, score: 5),
       row('b', 'watching', name: 'Bravo', addedAt: 3, score: 9),
@@ -1704,7 +1795,7 @@ void main() {
     await click('Your score');
     expect(names(), ['Alpha', 'Bravo', 'Charlie']);
     await click('Your score');
-    expect(names(), ['Bravo', 'Charlie', 'Alpha']);
+    expect(names(), ['Bravo', 'Alpha', 'Charlie']);
   });
 
   testWidgets('the Sort key sorts both layouts; a row flips the sort in use, '

@@ -24,17 +24,28 @@ void main() {
   test('a card starts with the status and the count, as today', () {
     const display = GridDisplay();
     expect(display.showsFoot, isTrue);
-    expect(display.showsFacts, isFalse);
     expect(display.perRow, isNull);
   });
 
-  test('the footer goes once both status and episodes are off', () {
+  test('the row under the cover holds the year, MAL score and the count; '
+      'status and your score sit on the cover', () {
+    for (final property in [
+      TitleProperty.episodes,
+      TitleProperty.year,
+      TitleProperty.malScore,
+    ]) {
+      expect(GridDisplay(shown: {property}).showsFoot, isTrue);
+    }
     expect(
-      const GridDisplay(shown: {TitleProperty.episodes}).showsFoot,
-      isTrue,
+      const GridDisplay(
+        shown: {
+          TitleProperty.status,
+          TitleProperty.yourScore,
+          TitleProperty.type,
+        },
+      ).showsFoot,
+      isFalse,
     );
-    expect(const GridDisplay(shown: {TitleProperty.year}).showsFoot, isFalse);
-    expect(const GridDisplay(shown: {TitleProperty.year}).showsFacts, isTrue);
   });
 
   test('both layouts offer every property, each once', () {

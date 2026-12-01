@@ -638,7 +638,7 @@ final class LibraryFilterChoiceProvider
 }
 
 String _$libraryFilterChoiceHash() =>
-    r'e74f8e0a2de1a797d69e2d96e0be8cb91bef8b2d';
+    r'89a062f10b4c5b9d4b608a49532011c11d590224';
 
 /// The filters set on the Library. Like Find, they last while the app runs
 /// and are not saved.
@@ -654,6 +654,61 @@ abstract class _$LibraryFilterChoice extends $Notifier<LibraryFilter> {
             as $ClassProviderElement<
               AnyNotifier<LibraryFilter, LibraryFilter>,
               LibraryFilter,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// The Library's saved filter presets, kept between runs, in the order they
+/// were saved.
+
+@ProviderFor(LibraryPresets)
+final libraryPresetsProvider = LibraryPresetsProvider._();
+
+/// The Library's saved filter presets, kept between runs, in the order they
+/// were saved.
+final class LibraryPresetsProvider
+    extends $AsyncNotifierProvider<LibraryPresets, List<FilterPreset>> {
+  /// The Library's saved filter presets, kept between runs, in the order they
+  /// were saved.
+  LibraryPresetsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'libraryPresetsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$libraryPresetsHash();
+
+  @$internal
+  @override
+  LibraryPresets create() => LibraryPresets();
+}
+
+String _$libraryPresetsHash() => r'9c1d665b8ba031b65a6c2be08aefd9ac993fd889';
+
+/// The Library's saved filter presets, kept between runs, in the order they
+/// were saved.
+
+abstract class _$LibraryPresets extends $AsyncNotifier<List<FilterPreset>> {
+  FutureOr<List<FilterPreset>> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref as $Ref<AsyncValue<List<FilterPreset>>, List<FilterPreset>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<List<FilterPreset>>, List<FilterPreset>>,
+              AsyncValue<List<FilterPreset>>,
               Object?,
               Object?
             >;
@@ -755,7 +810,7 @@ final class LibrarySortChoiceProvider
   LibrarySortChoice create() => LibrarySortChoice();
 }
 
-String _$librarySortChoiceHash() => r'1e8b8453cfd5411b2497be613f0c90faffe37f9c';
+String _$librarySortChoiceHash() => r'6ad38587755ffdf437d2a09acf4bdad9a8b60435';
 
 /// The Library's one sort, saved between runs. The Sort key and the list's
 /// column captions both change it.

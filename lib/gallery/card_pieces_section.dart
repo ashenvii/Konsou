@@ -4,6 +4,7 @@ import '../app/detail_providers.dart';
 import '../components/card_foot.dart';
 import '../components/key_cap.dart';
 import '../components/mal_score_line.dart';
+import '../components/one_line_text.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../library/entry_status.dart';
@@ -25,6 +26,12 @@ const _types = [
   'pv',
 ];
 
+/// The year and MAL's score, as a grid card's row shows them.
+final _facts = [
+  OneLineText('2019', style: AppText.tally(Tokens.inkSoft, size: Tokens.text1)),
+  const MalScoreLine(score: 8.79),
+];
+
 /// The pieces every card shares, each in its states: the footer as it sits
 /// in the well under a cover, the type tag, and the MAL score line.
 class CardPiecesSection extends StatelessWidget {
@@ -36,44 +43,55 @@ class CardPiecesSection extends StatelessWidget {
     children: [
       _samples(Tokens.space4, [
         _foot(
-          'Watching',
+          'Year, MAL, count',
           CardFoot(
-            status: EntryStatus.watching,
+            stretch: true,
+            countSize: Tokens.text1,
             count: countCard(onList: true, watched: 9, total: 28),
-          ),
-        ),
-        _foot(
-          'Franchise, done',
-          CardFoot(
-            status: EntryStatus.completed,
-            count: countCard(onList: true, watched: 13, total: 13),
-            season: 4,
+            progress: 9 / 28,
+            facts: _facts,
           ),
         ),
         _foot(
           'Franchise, season 2',
           CardFoot(
-            status: EntryStatus.watching,
+            stretch: true,
+            countSize: Tokens.text1,
             count: countCard(onList: true, watched: 3, total: 12),
+            progress: 3 / 12,
             season: 2,
+            facts: _facts,
           ),
         ),
         _foot(
-          'No total yet',
-          CardFoot(status: EntryStatus.planned, count: countCard(onList: true)),
-        ),
-        _foot(
-          'On hold',
+          'Count alone spans',
           CardFoot(
-            status: EntryStatus.onHold,
-            count: countCard(onList: true, watched: 3, total: 12),
+            stretch: true,
+            countSize: Tokens.text1,
+            count: countCard(onList: true, watched: 13, total: 13),
+            progress: 1,
+            season: 4,
           ),
         ),
+        _foot(
+          'Nothing watched yet',
+          CardFoot(
+            stretch: true,
+            countSize: Tokens.text1,
+            count: countCard(onList: true, total: 1),
+            progress: 0,
+            facts: _facts,
+          ),
+        ),
+        _foot('Facts alone', CardFoot(count: null, facts: _facts)),
         _foot(
           'Long counts',
           CardFoot(
-            status: EntryStatus.rewatching,
+            stretch: true,
+            countSize: Tokens.text1,
             count: countCard(onList: true, watched: 1071, total: 1100),
+            progress: 1071 / 1100,
+            facts: _facts,
           ),
         ),
         _foot(

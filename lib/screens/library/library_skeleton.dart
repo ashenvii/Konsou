@@ -44,6 +44,7 @@ class _GridSkeleton extends StatelessWidget {
         final layout = GridLayout.forWidth(
           constraints.maxWidth - PageFrame.content.horizontal,
           textScaler: MediaQuery.textScalerOf(context),
+          windowWidth: MediaQuery.sizeOf(context).width,
           display: display,
         );
         return GridView.builder(

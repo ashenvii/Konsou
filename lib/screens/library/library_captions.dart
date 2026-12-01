@@ -40,9 +40,10 @@ class LibraryCaptions extends ConsumerWidget {
     final filterChoice = ref.read(libraryFilterChoiceProvider.notifier);
     return LibraryListHeader(
       shown: sort,
-      onPick: ref.read(librarySortChoiceProvider.notifier).pickCaption,
+      onPick: ref.read(librarySortChoiceProvider.notifier).pickSort,
       columns: columns,
-      endInset: LetteredRows.stripGutter,
+      // Name's letter strip takes its room; every other sort gives it back
+      endInset: isLettered(sort) ? LetteredRows.stripGutter : 0,
       showStatus: tab == LibraryTab.all,
       lead: lead,
       funnel: (property, {required shown}) {

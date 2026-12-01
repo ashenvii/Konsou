@@ -142,6 +142,9 @@ abstract final class AppIcons {
     ],
   );
 
+  /// A saved filter preset: the bookmark Planned draws too.
+  static const preset = planned;
+
   static const onHold = IconDef(
     fills: [
       [(4, 2), (7, 2), (7, 14), (4, 14)],
