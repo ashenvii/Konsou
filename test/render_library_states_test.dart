@@ -60,8 +60,7 @@ void main() {
                   child: Overlay(
                     initialEntries: [
                       OverlayEntry(
-                        builder: (_) =>
-                            LibraryScreen(onDiscover: () {}, onOpen: (_) {}),
+                        builder: (_) => LibraryScreen(onOpen: (_) {}),
                       ),
                     ],
                   ),

@@ -102,7 +102,7 @@ void main() {
 
   testWidgets('the rail stays while the page changes', (tester) async {
     await pumpApp(tester);
-    await tester.tap(railItem('Discover'));
+    await tester.tap(railItem('Watching'));
     await tester.pumpAndSettle();
     expect(find.byType(AppRail), findsOneWidget);
   });

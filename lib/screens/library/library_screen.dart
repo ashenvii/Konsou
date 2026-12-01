@@ -26,13 +26,8 @@ import 'list_columns.dart';
 
 /// The Library screen.
 class LibraryScreen extends ConsumerStatefulWidget {
-  const LibraryScreen({
-    super.key,
-    required this.onDiscover,
-    required this.onOpen,
-  });
+  const LibraryScreen({super.key, required this.onOpen});
 
-  final VoidCallback onDiscover;
   final ValueChanged<LibraryRow> onOpen;
 
   @override
@@ -240,7 +235,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   gridDisplay: gridDisplay,
                   rest: rest,
                   pinned: pinned,
-                  onDiscover: widget.onDiscover,
                   onOpen: widget.onOpen,
                 ),
               ),

@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../components/group_heading.dart';
 import '../components/message.dart';
 import '../components/page_dim.dart';
-import '../components/app_button.dart';
 import '../components/app_checkbox.dart';
 import '../components/close_on_escape.dart';
 import '../components/cover_image.dart';
@@ -32,10 +31,7 @@ import 'quick_search_providers.dart';
 /// Quick search: the page dimmed, and the popover dropped under the search
 /// well. It opens from the well or Ctrl K.
 class QuickSearchLayer extends ConsumerStatefulWidget {
-  const QuickSearchLayer({super.key, this.onBrowse, this.onOpen});
-
-  /// Browse all: leave the search for Discover.
-  final VoidCallback? onBrowse;
+  const QuickSearchLayer({super.key, this.onOpen});
 
   /// A row was opened: go to its Detail page.
   final ValueChanged<QuickRow>? onOpen;
@@ -137,12 +133,7 @@ class _QuickSearchLayerState extends ConsumerState<QuickSearchLayer> {
                               ),
                             ),
                           ),
-                          _Footer(
-                            onBrowse: () {
-                              search.close();
-                              widget.onBrowse?.call();
-                            },
-                          ),
+                          const _Footer(),
                         ],
                       ),
                     ),
@@ -561,9 +552,7 @@ class _LoadMoreState extends State<_LoadMore> with _KeepsInView<_LoadMore> {
 }
 
 class _Footer extends StatelessWidget {
-  const _Footer({required this.onBrowse});
-
-  final VoidCallback onBrowse;
+  const _Footer();
 
   @override
   Widget build(BuildContext context) {
@@ -595,8 +584,6 @@ class _Footer extends StatelessWidget {
               const Spacer(),
               // search by screenshot is not built yet, so this does nothing
               SweepButton(label: 'Screenshot', onPressed: () {}),
-              const SizedBox(width: Tokens.space2),
-              AppButton(label: 'Browse all', onPressed: onBrowse),
             ],
           ),
         ),

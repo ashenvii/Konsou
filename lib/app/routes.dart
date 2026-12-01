@@ -93,7 +93,6 @@ GoRouter buildRouter({
             overlay: (inset) => Stack(
               children: [
                 QuickSearchLayer(
-                  onBrowse: () => context.go(discoverPath),
                   onOpen: (row) => context.push(
                     _detailPath(malId: row.malId, entryId: row.entryId),
                   ),
@@ -105,13 +104,16 @@ GoRouter buildRouter({
           ),
         ),
         routes: [
-          for (final destination in [...railDestinations, settingsDestination])
+          for (final destination in [
+            ...railDestinations,
+            ...hiddenDestinations,
+            settingsDestination,
+          ])
             GoRoute(
               path: destination.path,
               pageBuilder: (context, state) => QuietPage(
                 child: switch (destination.path) {
                   libraryPath => LibraryScreen(
-                    onDiscover: () => context.go(discoverPath),
                     onOpen: (row) => context.push(detailPathFor(row)),
                   ),
                   settingsPath => TitlePage(

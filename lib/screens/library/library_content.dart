@@ -34,7 +34,6 @@ class LibraryContent extends ConsumerStatefulWidget {
     required this.gridDisplay,
     required this.rest,
     required this.pinned,
-    required this.onDiscover,
     required this.onOpen,
   });
 
@@ -62,7 +61,6 @@ class LibraryContent extends ConsumerStatefulWidget {
 
   /// The top's height, folded: where the scrollbar starts.
   final double pinned;
-  final VoidCallback onDiscover;
   final ValueChanged<LibraryRow> onOpen;
 
   @override
@@ -148,7 +146,6 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
               topInset: message ? 0 : widget.rest,
               pinned: widget.pinned,
               dimmed: widget.panelOpen,
-              onDiscover: widget.onDiscover,
               onOpen: widget.onOpen,
             ),
           );

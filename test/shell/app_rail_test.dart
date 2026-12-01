@@ -33,15 +33,11 @@ void main() {
     return picked;
   }
 
-  testWidgets('shows the five places, Settings last', (tester) async {
+  testWidgets('shows the three places, Settings last', (tester) async {
     await pumpRail(tester, libraryPath);
-    for (final label in [
-      'Library',
-      'Watching',
-      'Discover',
-      'Schedule',
-      'Settings',
-    ]) {
+    expect(find.bySemanticsLabel('Discover'), findsNothing);
+    expect(find.bySemanticsLabel('Schedule'), findsNothing);
+    for (final label in ['Library', 'Watching', 'Settings']) {
       expect(find.bySemanticsLabel(label), findsOneWidget);
     }
     final library = tester.getTopLeft(find.bySemanticsLabel('Library')).dy;
@@ -64,14 +60,14 @@ void main() {
   testWidgets('only the page showing is cyan, with a mark on the edge', (
     tester,
   ) async {
-    await pumpRail(tester, discoverPath);
-    expect(iconOf(tester, 'Discover'), Tokens.pop);
+    await pumpRail(tester, watchingPath);
+    expect(iconOf(tester, 'Watching'), Tokens.pop);
     final mark = find.descendant(
-      of: find.bySemanticsLabel('Discover'),
+      of: find.bySemanticsLabel('Watching'),
       matching: find.byKey(const Key('rail-lit-edge')),
     );
     expect(tester.getSize(mark).width, Tokens.litEdge);
-    for (final label in ['Library', 'Watching', 'Schedule', 'Settings']) {
+    for (final label in ['Library', 'Settings']) {
       expect(iconOf(tester, label), Tokens.inkMuted);
     }
   });
@@ -84,23 +80,23 @@ void main() {
 
   testWidgets('a tap names the place', (tester) async {
     final picked = await pumpRail(tester, libraryPath);
-    await tester.tap(find.bySemanticsLabel('Schedule'));
+    await tester.tap(find.bySemanticsLabel('Watching'));
     await tester.tap(find.bySemanticsLabel('Settings'));
-    expect(picked, [schedulePath, settingsPath]);
+    expect(picked, [watchingPath, settingsPath]);
   });
 
   testWidgets('hover says the name beside the icon and never eats a click', (
     tester,
   ) async {
     final picked = await pumpRail(tester, libraryPath);
-    final item = find.bySemanticsLabel('Discover');
+    final item = find.bySemanticsLabel('Watching');
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
     await mouse.moveTo(tester.getCenter(item));
     await tester.pump(const Duration(milliseconds: 400)); // the tip delay
     await tester.pump();
-    final tip = find.text('Discover');
+    final tip = find.text('Watching');
     expect(tip, findsOneWidget);
     expect(
       tester.getTopLeft(tip).dx,
@@ -109,7 +105,7 @@ void main() {
     await mouse.down(tester.getCenter(item));
     await mouse.up();
     await tester.pump();
-    expect(picked, [discoverPath]);
-    expect(find.text('Discover'), findsNothing);
+    expect(picked, [watchingPath]);
+    expect(find.text('Watching'), findsNothing);
   });
 }

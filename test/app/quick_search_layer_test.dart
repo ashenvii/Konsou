@@ -148,7 +148,7 @@ void main() {
     expect(find.text('Type a title'), findsOneWidget);
     expect(find.text('Recent'), findsOneWidget);
     expect(find.text('Frieren'), findsOneWidget);
-    expect(find.text('Browse all'), findsOneWidget);
+    expect(find.text('Browse all'), findsNothing);
     expect(find.byType(SweepButton), findsOneWidget);
     expect(find.text('Screenshot'), findsOneWidget);
   });

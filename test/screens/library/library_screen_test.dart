@@ -124,13 +124,11 @@ class FakeEdits implements EntryActions {
 
 void main() {
   late FakeEdits edits;
-  late int discovered;
   late List<String> opened;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     edits = FakeEdits();
-    discovered = 0;
     opened = [];
   });
 
@@ -189,7 +187,6 @@ void main() {
                     OverlayEntry(
                       builder: (context) {
                         final screen = LibraryScreen(
-                          onDiscover: () => discovered++,
                           onOpen: (row) => opened.add(row.name),
                         );
                         // the app's own scrollbar, as main.dart sets it
@@ -1723,11 +1720,10 @@ void main() {
     expect(saved, 'list');
   });
 
-  testWidgets('an empty library says so and offers Discover', (tester) async {
+  testWidgets('an empty library says so', (tester) async {
     await pumpScreen(tester, const []);
     expect(find.text('Your library is empty.'), findsOneWidget);
-    await tester.tap(find.text('Go to Discover'));
-    expect(discovered, 1);
+    expect(find.text('Go to Discover'), findsNothing);
   });
 
   testWidgets('a tab with nothing in it says so', (tester) async {

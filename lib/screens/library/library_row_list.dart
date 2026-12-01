@@ -34,7 +34,6 @@ class LibraryRowList extends StatelessWidget {
     this.onClearFilters,
     required this.layout,
     required this.sort,
-    required this.onDiscover,
     required this.onOpen,
     this.columns = const ListColumns(),
     this.gridDisplay = const GridDisplay(),
@@ -84,17 +83,12 @@ class LibraryRowList extends StatelessWidget {
   /// under once it has folded to [pinned] high.
   final double topInset;
   final double pinned;
-  final VoidCallback onDiscover;
   final ValueChanged<LibraryRow> onOpen;
 
   @override
   Widget build(BuildContext context) {
     if (libraryIsEmpty) {
-      return Message(
-        'Your library is empty.',
-        padding: libraryMessagePadding,
-        action: AppButton(label: 'Go to Discover', onPressed: onDiscover),
-      );
+      return Message('Your library is empty.', padding: libraryMessagePadding);
     }
     if (rows.isEmpty && filtered) {
       return Message(
