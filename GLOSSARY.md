@@ -93,7 +93,7 @@ The one order the Library's rows are in, by Recent, Name, Episodes, MAL score or
 _Avoid_: Sort menu
 
 **Display**:
-The panel the Library's view key opens, holding how the rows look for the layout showing, remembered per layout. The grid's holds Properties and Card size (Auto, or how many cards go across, 3 to 8); the list's holds Properties and Row height.
+The panel the Library's view key opens, holding how the rows look for the layout showing, remembered per layout. The grid's holds Properties and Card size (Auto, or how many cards go across, 3 to 8, kept at every window size; under Auto the slider stays on its count); the list's holds Properties and Row height.
 _Avoid_: View options, settings
 
 **Properties**:
@@ -105,7 +105,7 @@ A small choice that is on or off, as Properties' are.
 _Avoid_: Pill, tag (for this), toggle
 
 **Filter bar**:
-The dropdowns the Library's Filter key opens over the rows under its heading, narrowing them by Airing, Type, Genre, Year, Your score, Season, Studio, Episodes, Watched, MAL score and Other, wrapping to more lines in a narrow window. In list view a column that shows is filtered from a funnel on its caption instead. The filters that are on show as a line under the heading while it fits on one line. Not saved between runs.
+The dropdowns the Library's Filter key opens over the rows under its heading, narrowing them by Airing, Type, Genre, Year, Your score, Season, Studio, Episodes, Watched, MAL score and Other, wrapping to more lines in a narrow window. In list view a column that shows is filtered from a funnel on its caption instead. The filters that are on show as a line under the heading while it fits on one line. Each filter lists its values A to Z. Not saved between runs.
 _Avoid_: Filter panel, filter builder, query
 
 **Behind on episodes**:

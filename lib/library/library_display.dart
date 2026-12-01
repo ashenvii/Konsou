@@ -72,16 +72,22 @@ class ListDisplay {
 class GridDisplay {
   const GridDisplay({
     this.shown = const {TitleProperty.status, TitleProperty.episodes},
-    this.perRow,
+    this.count,
+    this.auto = true,
   });
 
   final Set<TitleProperty> shown;
 
-  /// How many cards go across, set by Card size; null for Auto, the default,
-  /// as many as fit at the narrowest card there is. A set count holds when
-  /// the window is resized, and the cards grow or shrink to fill the row; a
-  /// window too narrow for it at the narrowest card fits what it can.
-  final int? perRow;
+  /// Card size's count across, as its slider shows it; null until it is
+  /// first set. It stays put while [auto] is on.
+  final int? count;
+
+  /// Auto, the default: as many cards as fit at the narrowest card there is.
+  final bool auto;
+
+  /// How many cards go across: [count] at every window size, the cards
+  /// growing or shrinking to fill the row; null for Auto.
+  int? get perRow => auto ? null : count;
 
   /// Card size's ends.
   static const fewestPerRow = 3;
@@ -100,10 +106,13 @@ class GridDisplay {
       shows(TitleProperty.yourScore);
 
   GridDisplay withShown(Set<TitleProperty> shown) =>
-      GridDisplay(shown: shown, perRow: perRow);
+      GridDisplay(shown: shown, count: count, auto: auto);
 
-  GridDisplay withPerRow(int? perRow) =>
-      GridDisplay(shown: shown, perRow: perRow);
+  GridDisplay withCount(int? count) =>
+      GridDisplay(shown: shown, count: count, auto: auto);
+
+  GridDisplay withAuto(bool auto) =>
+      GridDisplay(shown: shown, count: count, auto: auto);
 }
 
 /// [shown] with [property] turned on or off.

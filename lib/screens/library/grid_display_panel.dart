@@ -19,32 +19,31 @@ final _perRowStops = [
 ];
 
 /// The grid's Display panel: Properties and Card size. The sort is the Sort
-/// key's. Card size is Auto (as many as fit) or a count across from the
-/// slider, which is grayed out and does nothing while Auto is on; turning
-/// Auto off starts it at what Auto shows now. Its heading says how many go
-/// across at this window.
+/// key's. Card size is Auto (as many as fit) or the slider's count across,
+/// kept at every window size. While Auto is on the slider is grayed out,
+/// does nothing and stays on its count; turning Auto off starts there. Its
+/// heading says how many go across now.
 class GridDisplayPanel extends StatelessWidget {
   const GridDisplayPanel({
     super.key,
     required this.display,
     required this.onToggle,
-    required this.onPerRow,
+    required this.onCount,
+    required this.onAuto,
     required this.perRow,
   });
 
   final GridDisplay display;
   final ValueChanged<TitleProperty> onToggle;
-
-  /// Null for Auto.
-  final ValueChanged<int?> onPerRow;
+  final ValueChanged<int> onCount;
+  final ValueChanged<bool> onAuto;
 
   /// How many cards go across now, at this window.
   final int perRow;
 
   @override
   Widget build(BuildContext context) {
-    final set = display.perRow;
-    final count = (set ?? perRow).clamp(
+    final count = (display.count ?? perRow).clamp(
       GridDisplay.fewestPerRow,
       GridDisplay.mostPerRow,
     );
@@ -63,8 +62,8 @@ class GridDisplayPanel extends StatelessWidget {
               Expanded(
                 child: ChoiceKey(
                   label: 'Auto',
-                  on: set == null,
-                  onPressed: () => onPerRow(set == null ? count : null),
+                  on: display.auto,
+                  onPressed: () => onAuto(!display.auto),
                 ),
               ),
               const SizedBox(width: Tokens.space3),
@@ -74,9 +73,9 @@ class GridDisplayPanel extends StatelessWidget {
                   label: 'Card size',
                   stops: [for (final count in _perRowStops) '$count across'],
                   index: _perRowStops.indexOf(count),
-                  onChanged: set == null
+                  onChanged: display.auto
                       ? null
-                      : (stop) => onPerRow(_perRowStops[stop]),
+                      : (stop) => onCount(_perRowStops[stop]),
                 ),
               ),
             ],

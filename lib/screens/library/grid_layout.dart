@@ -8,7 +8,7 @@ import 'library_grid_card.dart';
 
 /// How many cards go across the Library's grid and how big each one is: on
 /// Auto as many as fit at the narrowest card, else Display's Card size count
-/// while that fits, with a gap between, sharing the width.
+/// at any width, with a gap between, sharing the width.
 class GridLayout {
   const GridLayout({
     required this.columns,
@@ -36,11 +36,12 @@ class GridLayout {
     required TextScaler textScaler,
     GridDisplay display = const GridDisplay(),
   }) {
-    final fits = max(
-      1,
-      ((width + columnGap) / (Tokens.gridCardMinWidth + columnGap)).floor(),
-    );
-    final columns = min(display.perRow ?? fits, fits);
+    final columns =
+        display.perRow ??
+        max(
+          1,
+          ((width + columnGap) / (Tokens.gridCardMinWidth + columnGap)).floor(),
+        );
     final cardWidth = (width - columnGap * (columns - 1)) / columns;
     final cardHeight = LibraryGridCard.heightFor(
       cardWidth,

@@ -1,11 +1,39 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
-import '../design/tokens.dart';
+import 'wheel_curve.dart';
 
-/// A scroll controller whose wheel notches glide on a spring.
+/// Whether a wheel glide is running anywhere. Hover holds still while it
+/// does (owner, 2026-12-01): rows sliding under a still pointer do not light
+/// one after another, and the one under it lights once the glide lands.
+/// Clicks still land during a glide.
+abstract final class WheelGlides {
+  static final _active = ValueNotifier<bool>(false);
+  static var _running = 0;
+
+  static ValueListenable<bool> get active => _active;
+
+  static void _begin() {
+    _running++;
+    _active.value = true;
+  }
+
+  static void _end() {
+    _running--;
+    if (_running <= 0) {
+      _running = 0;
+      _active.value = false;
+    }
+  }
+}
+
+/// A scroll controller whose wheel notches glide as Chrome's do: each notch
+/// is the platform's own step, on Chrome's ease-in-out curve ([WheelCurve]),
+/// and a notch mid-glide moves the target while keeping the speed.
 class SmoothScrollController extends ScrollController {
   @override
   ScrollPosition createScrollPosition(
@@ -22,12 +50,6 @@ class SmoothScrollController extends ScrollController {
   );
 }
 
-// settles in about 0.4s, like chrome
-const _pull = 14.0;
-
-/// How far one wheel notch goes, against the platform's own step.
-const wheelBoost = 1.4;
-
 class _GlidingPosition extends ScrollPositionWithSingleContext {
   _GlidingPosition({
     required super.physics,
@@ -39,13 +61,11 @@ class _GlidingPosition extends ScrollPositionWithSingleContext {
   });
 
   Ticker? _ticker;
-  Duration? _last;
-  Duration? _began;
-  double _target = 0;
-  double _speed = 0;
-
-  // where the spring is, unrounded; what is drawn is this on a whole pixel
-  double _at = 0;
+  WheelCurve? _curve;
+  // the glide's own clock, in seconds, as of the last frame drawn: a notch
+  // between frames picks the curve up from what is on screen
+  double _now = 0;
+  Duration _lastFrame = Duration.zero;
 
   bool get _gliding => _ticker?.isActive ?? false;
 
@@ -54,64 +74,62 @@ class _GlidingPosition extends ScrollPositionWithSingleContext {
   // every frame of the glide is drawn on a whole device pixel, not only its
   // rest: a picture cached on its own layer is drawn on whole pixels while
   // the page around it is not, and at a fraction between them a seam shows.
-  // Only the drawn place is rounded; the spring runs on [_at], so rounding
-  // can never hold it short of its stop
+  // Only the drawn place is rounded; the curve runs unrounded
   double _snap(double offset) => (offset * _ratio).roundToDouble() / _ratio;
 
-  // a glide that has not landed this long after its last notch lands anyway.
-  // Counted from the last notch, never from the first: a long spin keeps
-  // moving the target, and cutting it at a fixed time stopped it mid-scroll
   @override
   void pointerScroll(double delta) {
-    if (delta == 0) return;
     final still = MediaQuery.maybeDisableAnimationsOf(
       context.notificationContext!,
     );
-    if (still ?? false) return super.pointerScroll(delta);
-    final from = _gliding ? _target : pixels;
+    if (delta == 0 || (still ?? false)) return super.pointerScroll(delta);
     // the glide rests on a whole device pixel, so glows, masks and the pinned
-    // bar's edge are drawn the same way at every stop, not shifted by half a
-    // pixel on every other notch
+    // bar's edge are drawn the same way at every stop
     _ratio =
         MediaQuery.maybeDevicePixelRatioOf(context.notificationContext!) ?? 1;
-    final target = _snap(from + delta * wheelBoost);
-    final clamped = target.clamp(minScrollExtent, maxScrollExtent);
-    if (clamped == from) return;
-    _target = clamped;
-    if (_gliding) {
-      // restart the safety count from this notch
-      _began = null;
+    final curve = _curve;
+    final from = _gliding && curve != null ? curve.target : pixels;
+    final target = _snap(from + delta).clamp(minScrollExtent, maxScrollExtent);
+    if (target == from) return;
+    updateUserScrollDirection(
+      delta > 0 ? ScrollDirection.reverse : ScrollDirection.forward,
+    );
+    if (_gliding && curve != null) {
+      curve.retarget(_now, target);
       return;
     }
-    _speed = 0;
-    _last = null;
-    _began = null;
-    _at = pixels;
-    beginActivity(_GlideActivity(this, () => _speed));
+    _curve = WheelCurve(from: pixels, to: target);
+    _now = 0;
+    _lastFrame = Duration.zero;
+    beginActivity(_GlideActivity(this, () => _curve?.velocityAt(_now) ?? 0));
     (_ticker ??= context.vsync.createTicker(_tick)).start();
   }
 
+  // the glide's clock moves in whole frames of the display: at least one a
+  // frame, more when frames were dropped. Measured on the owner's data, the
+  // engine sometimes begins a frame 5 ms after the last instead of 16.7, and
+  // a glide timed by the clock moved a quarter step on it, a visible stutter
+  // amid even ones. Counted in frames, every shown frame moves alike
   void _tick(Duration elapsed) {
-    final last = _last;
-    _last = elapsed;
-    final began = _began ??= elapsed;
-    if (last == null) return;
-    // a long frame must not throw the spring past its target
-    final dt = ((elapsed - last).inMicroseconds / 1e6).clamp(0.0, 0.05);
-    _target = _target.clamp(minScrollExtent, maxScrollExtent);
-    final gap = _at - _target;
-    final carry = _speed + _pull * gap;
-    final fade = math.exp(-_pull * dt);
-    final nextGap = (gap + carry * dt) * fade;
-    _speed = (carry - _pull * (gap + carry * dt)) * fade;
-    if ((nextGap.abs() < 0.4 && _speed.abs() < 8) ||
-        elapsed - began > Tokens.glideLongest) {
-      setPixels(_target);
-      _finish();
-      return;
+    final curve = _curve;
+    if (curve == null) return _finish();
+    final rate = View.maybeOf(context.notificationContext!)
+        ?.display
+        .refreshRate;
+    final frame = 1 / (rate != null && rate > 0 ? rate : 60);
+    final since = (elapsed - _lastFrame).inMicroseconds / 1e6;
+    _lastFrame = elapsed;
+    if (elapsed > Duration.zero) {
+      _now += math.max(1, (since / frame).round()) * frame;
     }
-    _at = _target + nextGap;
-    final overscroll = setPixels(_snap(_at));
+    // the list got shorter or longer under the glide: land inside it
+    final inside = curve.target.clamp(minScrollExtent, maxScrollExtent);
+    if (inside != curve.target) curve.retarget(_now, inside);
+    if (_now >= curve.end) {
+      setPixels(curve.target);
+      return _finish();
+    }
+    final overscroll = setPixels(_snap(curve.valueAt(_now)));
     if (overscroll != 0) _finish();
   }
 
@@ -122,15 +140,14 @@ class _GlidingPosition extends ScrollPositionWithSingleContext {
 
   void _stop() {
     _ticker?.stop();
-    _last = null;
-    _began = null;
-    _speed = 0;
+    _curve = null;
+    _now = 0;
   }
 
   @override
   void beginActivity(ScrollActivity? newActivity) {
     // a drag, a jump or an animation takes over from the glide
-    if (_gliding) _stop();
+    if (_gliding && newActivity is! _GlideActivity) _stop();
     super.beginActivity(newActivity);
   }
 
@@ -144,7 +161,9 @@ class _GlidingPosition extends ScrollPositionWithSingleContext {
 // counts as scrolling but still takes clicks, like flutter's own wheel scroll
 // and like a browser: a click lands on whatever is under the pointer
 class _GlideActivity extends ScrollActivity {
-  _GlideActivity(super.delegate, this._speed);
+  _GlideActivity(super.delegate, this._speed) {
+    WheelGlides._begin();
+  }
 
   final double Function() _speed;
 
@@ -156,6 +175,12 @@ class _GlideActivity extends ScrollActivity {
 
   @override
   double get velocity => _speed();
+
+  @override
+  void dispose() {
+    WheelGlides._end();
+    super.dispose();
+  }
 }
 
 /// Gives [builder] a [SmoothScrollController] and disposes of it. A new

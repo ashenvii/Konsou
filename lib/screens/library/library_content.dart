@@ -5,6 +5,7 @@ import '../../app/library_providers.dart';
 import '../../components/hold_while_scrolling.dart';
 import '../../components/message.dart';
 import '../../components/presence.dart';
+import '../../components/skeleton_swap.dart';
 import '../../library/library_display.dart';
 import '../../library/library_filter.dart';
 import '../../library/library_row.dart';
@@ -87,11 +88,22 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
     );
   }
 
+  // the view the rows first showed: it comes in with the skeleton's fade,
+  // so it does not fade a second time
+  String? _firstView;
+
   @override
   Widget build(BuildContext context) {
     final all = widget.all;
-    if (all == null) {
-      return Padding(
+    if (all != null) {
+      _firstView ??= widget.viewKey;
+      // once another view has shown, coming back to the first one fades too
+      if (_firstView != widget.viewKey) _firstView = '';
+    }
+    return SkeletonSwap(
+      loading: all == null,
+      alignment: Alignment.topLeft,
+      skeleton: Padding(
         padding: EdgeInsets.only(top: widget.rest),
         child: widget.failed
             ? Message(
@@ -103,8 +115,12 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
                 columns: widget.columns,
                 gridDisplay: widget.gridDisplay,
               ),
-      );
-    }
+      ),
+      child: all == null ? const SizedBox.shrink() : _rows(all),
+    );
+  }
+
+  Widget _rows(List<LibraryRow> all) {
     final sorted = sortRows(
       filterRowsByTab(all, widget.tab, keep: widget.kept),
       widget.sort,
@@ -114,6 +130,7 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
     return Presence(
       key: ValueKey('fade ${widget.viewKey}'),
       visible: true,
+      startShown: widget.viewKey == _firstView,
       child: HoldWhileScrolling(
         // the view is in the key too: swapping the scroll view mid-scroll
         // would never report that scroll's end

@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
@@ -40,11 +41,58 @@ class Faded extends StatelessWidget {
       duration: chooseMotionDuration(context, Tokens.motionQuick),
       curve: Curves.easeOut,
       child: child,
-      // filtered even at no fade, so the cover is not remounted on every hover
-      builder: (context, fade, child) => ColorFiltered(
-        colorFilter: ColorFilter.matrix(_matrix(fade)),
-        child: child,
-      ),
+      // one widget at every fade, so the cover is not remounted on every
+      // hover; at no fade it draws with no layer of its own
+      builder: (context, fade, child) => _FadeFilter(fade: fade, child: child),
+    );
+  }
+}
+
+// a colour filter that is not there at no fade: a filtered layer costs an
+// offscreen pass per cover per frame, and every grid card has one
+class _FadeFilter extends SingleChildRenderObjectWidget {
+  const _FadeFilter({required this.fade, super.child});
+
+  final double fade;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderFadeFilter(fade);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderFadeFilter).fade = fade;
+}
+
+class _RenderFadeFilter extends RenderProxyBox {
+  _RenderFadeFilter(this._fade);
+
+  double _fade;
+  set fade(double value) {
+    if (value == _fade) return;
+    final filtered = _fade > 0;
+    _fade = value;
+    if (filtered != (value > 0)) markNeedsCompositingBitsUpdate();
+    markNeedsPaint();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => child != null && _fade > 0;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final child = this.child;
+    if (child == null) return;
+    if (_fade <= 0) {
+      layer = null;
+      context.paintChild(child, offset);
+      return;
+    }
+    layer = context.pushColorFilter(
+      offset,
+      ColorFilter.matrix(Faded._matrix(_fade)),
+      super.paint,
+      oldLayer: layer is ColorFilterLayer ? layer! as ColorFilterLayer : null,
     );
   }
 }

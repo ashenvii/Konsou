@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/components/pressable.dart';
 import 'package:konsou/components/smooth_scroll.dart';
 
 void main() {
@@ -38,7 +39,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 16));
     expect(controller.offset, inInclusiveRange(1, 199));
     await tester.pumpAndSettle();
-    expect(controller.offset, 200 * wheelBoost);
+    expect(controller.offset, 200);
   });
 
   testWidgets('notches during a glide add up', (tester) async {
@@ -48,7 +49,7 @@ void main() {
     await wheel(tester, 200);
     await tester.pump();
     await tester.pumpAndSettle();
-    expect(controller.offset, 400 * wheelBoost);
+    expect(controller.offset, 400);
   });
 
   testWidgets('a notch mid-glide keeps the speed instead of restarting', (
@@ -65,7 +66,7 @@ void main() {
     // still moving forward, never pulled back or stopped by the new notch
     expect(controller.offset, greaterThan(before));
     await tester.pumpAndSettle();
-    expect(controller.offset, 400 * wheelBoost);
+    expect(controller.offset, 400);
   });
 
   testWidgets('a drag stops the glide', (tester) async {
@@ -110,16 +111,16 @@ void main() {
 
   testWidgets('a long spin is not cut short', (tester) async {
     await pumpList(tester);
-    // one notch every 50 ms for 5 s, well past the safety limit
+    // one notch every 50 ms for 5 s
     for (var i = 0; i < 100; i++) {
       await wheel(tester, 20);
       await tester.pump(const Duration(milliseconds: 50));
     }
     final spinning = controller.offset;
-    expect(spinning, lessThan(100 * 20 * wheelBoost));
+    expect(spinning, lessThan(100 * 20));
     await tester.pumpAndSettle();
-    expect(controller.offset, 100 * 20 * wheelBoost);
-    expect(spinning, greaterThan(100 * 20 * wheelBoost * 0.8));
+    expect(controller.offset, 100 * 20);
+    expect(spinning, greaterThan(100 * 20 * 0.8));
   });
 
   testWidgets('every glide lands and the list takes clicks after it', (
@@ -163,13 +164,86 @@ void main() {
         isFalse,
         reason: 'still gliding at $ratio, at ${position.pixels}',
       );
-      expect(position.pixels, closeTo(420 * wheelBoost, 1 / ratio));
+      expect(position.pixels, closeTo(420, 1 / ratio));
       expect((position.pixels * ratio) % 1, closeTo(0, 1e-6));
       await tester.tapAt(const Offset(100, 100));
       expect(tapped, 1, reason: 'a click after the glide at $ratio');
       await tester.pumpWidget(const SizedBox());
       controller.dispose();
     }
+  });
+
+  testWidgets("a notch glides over Chrome's 0.2 s, then lands", (tester) async {
+    await pumpList(tester);
+    await wheel(tester, 100);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // halfway through the ease-in-out, about halfway there
+    expect(controller.offset, inInclusiveRange(30, 70));
+    await tester.pump(const Duration(milliseconds: 110));
+    expect(controller.offset, 100);
+    expect(controller.position.activity?.isScrolling, isFalse);
+  });
+
+  testWidgets('hover holds still while a glide runs, then lights the row '
+      'under the pointer', (tester) async {
+    controller = SmoothScrollController();
+    addTearDown(controller.dispose);
+    final hovered = <int>{};
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: ListView.builder(
+          controller: controller,
+          itemExtent: 50,
+          itemCount: 200,
+          itemBuilder: (context, index) => Pressable(
+            onPressed: () {},
+            builder: (context, state) {
+              if (state.hovered) {
+                hovered.add(index);
+              } else {
+                hovered.remove(index);
+              }
+              return Text('$index');
+            },
+          ),
+        ),
+      ),
+    );
+    final pointer = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(pointer.hover(const Offset(100, 125)));
+    await tester.pump();
+    expect(hovered, {2});
+    await tester.sendEventToBinding(pointer.scroll(const Offset(0, 300)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(hovered, isEmpty);
+    for (var f = 0; controller.position.activity!.isScrolling; f++) {
+      expect(hovered, isEmpty, reason: 'frame $f of the glide');
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pumpAndSettle();
+    expect(controller.offset, 300);
+    expect(hovered, {8});
+  });
+
+  testWidgets("a frame that comes early still moves a whole frame's step", (
+    tester,
+  ) async {
+    await pumpList(tester);
+    await wheel(tester, 400);
+    await tester.pump();
+    final steps = <double>[];
+    var last = controller.offset;
+    // frames 16.7 ms apart, but one comes 5 ms after the last
+    for (final ms in [17, 17, 17, 5, 17, 17]) {
+      await tester.pump(Duration(milliseconds: ms));
+      steps.add(controller.offset - last);
+      last = controller.offset;
+    }
+    // the early frame moves at least as far as the frame before it
+    expect(steps[3], greaterThanOrEqualTo(steps[2] * 0.8));
   });
 
   testWidgets('it jumps when the system turns animations off', (tester) async {

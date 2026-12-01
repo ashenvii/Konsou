@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../design/tokens.dart';
 import '../library/row_labels.dart';
 import 'skeleton_lines.dart';
+import 'skeleton_swap.dart';
 
 /// Text cut to [lines] lines with an ellipsis, always as tall as that many
 /// lines at any text size, so what sits under it never moves. While
@@ -33,9 +34,11 @@ class HeldLines extends StatelessWidget {
             child: Text('\n' * (lines - 1), maxLines: lines, style: style),
           ),
           // the bars share out the held room, so they never change its height
-          if (loading)
-            Positioned.fill(
-              child: Semantics(
+          Positioned.fill(
+            child: SkeletonSwap(
+              loading: loading,
+              alignment: Alignment.topLeft,
+              skeleton: Semantics(
                 label: loadingDetails,
                 child: Column(
                   children: [
@@ -51,14 +54,14 @@ class HeldLines extends StatelessWidget {
                   ],
                 ),
               ),
-            )
-          else
-            Text(
-              text,
-              maxLines: lines,
-              overflow: TextOverflow.ellipsis,
-              style: style,
+              child: Text(
+                text,
+                maxLines: lines,
+                overflow: TextOverflow.ellipsis,
+                style: style,
+              ),
             ),
+          ),
         ],
       ),
     );

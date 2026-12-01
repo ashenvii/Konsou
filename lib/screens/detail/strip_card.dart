@@ -12,6 +12,7 @@ import '../../components/key_cap.dart';
 import '../../components/mal_score_line.dart';
 import '../../components/one_line_text.dart';
 import '../../components/skeleton_lines.dart';
+import '../../components/skeleton_swap.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../detail/strip_title.dart';
@@ -126,10 +127,11 @@ class StripCard extends StatelessWidget {
           const SizedBox(height: Tokens.space2),
           CardName(title.name, color: nameInk, loading: title.name.isEmpty),
           const SizedBox(height: Tokens.space1),
-          if (loading || title.isScorePending)
-            const SkeletonLine(size: Tokens.text1)
-          else
-            MalScoreLine(score: title.malScore),
+          SkeletonSwap(
+            loading: loading || title.isScorePending,
+            skeleton: const SkeletonLine(size: Tokens.text1),
+            child: MalScoreLine(score: title.malScore),
+          ),
           const SizedBox(height: Tokens.space1),
           OneLineText(state, style: stateStyle(stateInk)),
           const SizedBox(height: Tokens.space2),

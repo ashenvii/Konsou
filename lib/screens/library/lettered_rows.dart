@@ -13,6 +13,7 @@ import '../../library/library_display.dart';
 import '../../library/library_row.dart';
 import '../../library/library_view.dart';
 import 'grid_layout.dart';
+import 'list_columns.dart';
 
 const _stripGutter = LetteredRows.stripGutter;
 
@@ -24,7 +25,7 @@ class LetteredRows extends ConsumerStatefulWidget {
     required this.layout,
     required this.itemBuilder,
     this.letters = letterHeadings,
-    this.rowHeight = Tokens.listRowHeight,
+    this.rowHeight = Tokens.listRowHeight + ListColumns.rowGap,
     this.gridDisplay = const GridDisplay(),
     this.topInset = 0,
     this.pinned = 0,
@@ -44,7 +45,7 @@ class LetteredRows extends ConsumerStatefulWidget {
   /// The headings in the order the rows run, Z first for Z to A.
   final List<String> letters;
 
-  /// A list row's height, from the list's Display.
+  /// What a list row takes down the list, its gap under it included.
   final double rowHeight;
 
   /// What a grid card shows and how many go across.

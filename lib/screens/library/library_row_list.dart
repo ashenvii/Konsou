@@ -113,7 +113,7 @@ class LibraryRowList extends StatelessWidget {
         rows: rows,
         layout: layout,
         letters: readLetterOrder(sort),
-        rowHeight: columns.rowHeight,
+        rowHeight: columns.rowExtent,
         gridDisplay: gridDisplay,
         topInset: topInset,
         pinned: pinned,
@@ -156,7 +156,7 @@ class LibraryRowList extends StatelessWidget {
                 top: topInset,
                 right: PageFrame.content.right + LetteredRows.stripGutter,
               ),
-              itemExtent: columns.rowHeight,
+              itemExtent: columns.rowExtent,
               itemCount: rows.length,
               itemBuilder: (context, index) => _item(context, rows[index]),
             ),
@@ -165,7 +165,7 @@ class LibraryRowList extends StatelessWidget {
 
   Widget _item(BuildContext context, LibraryRow row) {
     final grid = layout == LibraryLayout.grid;
-    return LibraryRowMenu(
+    final item = LibraryRowMenu(
       row: row,
       onOpen: onOpen,
       grid: grid,
@@ -216,5 +216,12 @@ class LibraryRowList extends StatelessWidget {
               ),
             ),
     );
+    // the gap under a list row is outside its hover mark
+    return grid
+        ? item
+        : Padding(
+            padding: const EdgeInsets.only(bottom: ListColumns.rowGap),
+            child: item,
+          );
   }
 }

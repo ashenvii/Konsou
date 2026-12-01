@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/cover_image.dart';
+import 'package:konsou/components/skeleton.dart';
 import 'package:konsou/design/tokens.dart';
 
 import '../support/pump_widget.dart';
@@ -31,5 +33,66 @@ void main() {
 
   test('the height is one and a half widths', () {
     expect(CoverImage.heightFor(200), 300);
+  });
+
+  testWidgets('it decodes in steps, so a resize by a few pixels decodes '
+      'nothing new', (tester) async {
+    final folder = Directory.systemTemp.createTempSync('konsou_cover_step');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final file = File('${folder.path}/1.webp')..writeAsBytesSync([1, 2, 3]);
+    int? decodedAt(double width) {
+      final image = tester.widget<Image>(find.byType(Image));
+      return (image.image as ResizeImage).width;
+    }
+
+    await pumpWidget(tester, CoverImage(width: 168, file: file));
+    final at168 = decodedAt(168);
+    await pumpWidget(tester, CoverImage(width: 170, file: file));
+    expect(decodedAt(170), at168);
+    expect(at168! % 64, 0);
+    expect(at168, greaterThanOrEqualTo(168));
+  });
+
+  testWidgets('once drawn, a new size or a lookup in flight keeps the '
+      'picture instead of blanking it', (tester) async {
+    final folder = Directory.systemTemp.createTempSync('konsou_cover_keep');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    // a one pixel png
+    final file = File('${folder.path}/1.png')
+      ..writeAsBytesSync(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhf'
+          'DwAChwGA60e6kgAAAABJRU5ErkJggg==',
+        ),
+      );
+    const key = ValueKey(1);
+    bool showsPicture() => find
+        .byType(RawImage)
+        .evaluate()
+        .any((element) => (element.widget as RawImage).image != null);
+
+    Future<void> draw(Widget cover) async {
+      await pumpWidget(tester, cover);
+      for (var i = 0; i < 20 && !showsPicture(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+    }
+
+    await draw(CoverImage(key: key, width: 168, file: file));
+    expect(showsPicture(), isTrue);
+    // a bigger card: a new decode, the old picture stays meanwhile
+    await pumpWidget(tester, CoverImage(key: key, width: 400, file: file));
+    expect(showsPicture(), isTrue);
+    expect(find.byType(Skeleton), findsNothing);
+    // the file is being looked up again at the new size
+    await pumpWidget(
+      tester,
+      const CoverImage(key: key, width: 400, loading: true),
+    );
+    expect(showsPicture(), isTrue);
+    expect(find.byType(Skeleton), findsNothing);
   });
 }

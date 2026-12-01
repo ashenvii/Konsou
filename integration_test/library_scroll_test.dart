@@ -39,8 +39,9 @@ const _layout = String.fromEnvironment(
   defaultValue: 'list',
 );
 
-// one wheel notch on windows, before the app's own boost
-const _notch = 60.0;
+// one wheel notch on windows at the default three lines: the engine sends
+// lines * 100 / 3 pixels (flutter_window.cc, UpdateScrollOffsetMultiplier)
+const _notch = 100.0;
 const _notches = 120;
 const _notchGap = Duration(milliseconds: 50);
 const _settle = Duration(milliseconds: 800);
@@ -171,11 +172,20 @@ Map<String, Object> _summarise(List<FrameTiming> timings, List<double> steps) {
   // still between two that moved: the eye reads both as a hitch
   var jumps = 0;
   var stalls = 0;
+  // the steps around each jump, to tell a curve's own surge from a late frame
+  final around = <String>[];
   for (var i = 1; i < steps.length - 1; i++) {
     final before = steps[i - 1].abs();
     final now = steps[i].abs();
     final after = steps[i + 1].abs();
-    if (before > 2 && now > 2 * before + 4) jumps++;
+    if (before > 2 && now > 2 * before + 4) {
+      jumps++;
+      final from = i < 3 ? 0 : i - 3;
+      final to = i + 3 > steps.length ? steps.length : i + 3;
+      around.add(
+        '$i: ${[for (final s in steps.sublist(from, to)) s.round()]}',
+      );
+    }
     if (now == 0 && before > 2 && after > 2) stalls++;
   }
   return {
@@ -186,6 +196,12 @@ Map<String, Object> _summarise(List<FrameTiming> timings, List<double> steps) {
     'gap_list_over_1_5x': [
       for (final g in gaps)
         if (g > interval * 1.5) g.round(),
+    ],
+    // frames that began well inside one interval: an extra frame whose
+    // short time step moves the glide only a little
+    'gaps_under_half': [
+      for (var i = 0; i < gaps.length; i++)
+        if (gaps[i] < interval * 0.5) '${i + 1}: ${gaps[i].toStringAsFixed(1)}',
     ],
     'late_to_screen': shownGaps.where((g) => g > interval * 1.5).length,
     'worst_screen_gap_ms': shownGaps.isEmpty
@@ -200,6 +216,7 @@ Map<String, Object> _summarise(List<FrameTiming> timings, List<double> steps) {
     'scroll_frames': steps.length,
     'step_jumps': jumps,
     'step_stalls': stalls,
+    'step_jump_list': around,
     'max_step_px': steps.isEmpty
         ? 0
         : steps.map((s) => s.abs()).reduce((a, b) => a > b ? a : b),

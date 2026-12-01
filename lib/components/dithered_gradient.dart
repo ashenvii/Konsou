@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -42,7 +43,10 @@ Uint8List ditheredRows(Color top, Color bottom, int height, {int seed = 1}) {
 
 /// Paints a top to bottom gradient dithered at the screen's own pixels, so
 /// a long, dark ramp has no visible steps. Until the first noise is ready it
-/// shows the plain gradient.
+/// shows the plain gradient. The noise is made once, as tall as the display,
+/// and drawn at the box's height by picking its nearest rows: every row is
+/// dithered on its own, so any pick of them is still the same ramp. A resize
+/// makes nothing new, so the page never flashes while the window is dragged.
 class DitheredGradient extends StatefulWidget {
   const DitheredGradient({
     super.key,
@@ -65,7 +69,8 @@ class _DitheredGradientState extends State<DitheredGradient> {
   int _asked = 0;
 
   void _build(int rows) {
-    if (rows == _rows || rows == _asked || rows < 1) return;
+    // a box no taller than the noise draws from it as it is
+    if (rows <= _rows || rows <= _asked || rows < 1) return;
     _asked = rows;
     final colors = (widget.top, widget.bottom);
     ui.decodeImageFromPixels(
@@ -111,7 +116,10 @@ class _DitheredGradientState extends State<DitheredGradient> {
         final height = constraints.hasBoundedHeight
             ? constraints.maxHeight
             : MediaQuery.sizeOf(context).height;
-        final rows = (height * scale).round();
+        // at least the display's height, so dragging the window taller
+        // within it makes no new noise
+        final display = View.maybeOf(context)?.display.size.height ?? 0;
+        final rows = max((height * scale).round(), display.round());
         // one frame later, so nothing is started from inside a layout
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _build(rows);
@@ -158,8 +166,9 @@ class _GradientPainter extends CustomPainter {
       );
       return;
     }
-    // the tile is in screen pixels: draw it at one image pixel to one pixel,
-    // with no smoothing, and stretch it only if the height has just changed
+    // across, one image pixel to one screen pixel; down, the noise's rows
+    // squeezed to the box's height with no smoothing, so each screen row
+    // is one of them whole
     final matrix = Matrix4.identity()
       ..scaleByDouble(1 / scale, size.height / noise.height, 1, 1);
     canvas.drawRect(

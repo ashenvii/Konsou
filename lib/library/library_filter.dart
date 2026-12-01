@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'library_row.dart';
+import 'library_view.dart';
 import 'row_labels.dart';
 
 /// What the Library's filter bar can narrow the rows by, in the bar's order.
@@ -237,8 +238,8 @@ List<LibraryRow> filterRows(List<LibraryRow> rows, LibraryFilter filter) =>
       ];
 
 /// Every value a field offers, with how many of [rows] would show if it were
-/// picked as well as the other filters. Fixed lists keep their order; values
-/// read off the rows go most first, then A to Z.
+/// picked as well as the other filters, always A to Z (owner, 2026-12-01),
+/// fixed lists too, so a name is found where the alphabet puts it.
 List<({String value, int count})> countFilterValues(
   List<LibraryRow> rows,
   LibraryFilter filter,
@@ -258,14 +259,11 @@ List<({String value, int count})> countFilterValues(
     for (final MapEntry(:key, :value) in counts.entries)
       (value: key, count: value),
   ];
-  if (!_fixedValues.containsKey(field)) {
-    values.sort(
-      (a, b) => a.count != b.count
-          ? b.count.compareTo(a.count)
-          : a.value.compareTo(b.value),
-    );
-  }
-  return values;
+  // folded as names are for the Name sort: case and accents left out
+  return values..sort((a, b) {
+    final byName = foldTitle(a.value).compareTo(foldTitle(b.value));
+    return byName != 0 ? byName : a.value.compareTo(b.value);
+  });
 }
 
 /// The scores a title can be given.

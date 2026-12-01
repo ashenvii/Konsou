@@ -36,7 +36,10 @@ Future<List<LibraryRow>> libraryRows(Ref ref) async {
     screenListener.cancel();
   });
   final databases = services.databases;
-  return loadLibraryRows(databases, await readTitleLanguage(databases.record));
+  return loadLibraryRowsAside(
+    databases,
+    await readTitleLanguage(databases.record),
+  );
 }
 
 /// The shared [EntryEdits], telling sync about each change.
@@ -263,8 +266,10 @@ class LibraryPanelOpen extends _$LibraryPanelOpen {
 const _listShownKey = 'library.list.shown';
 const _listRowHeightKey = 'library.list.rowHeight';
 const _gridShownKey = 'library.grid.shown';
-// the old card width is not read, so a saved width reads as Auto
+// Card size's count; saved before Auto had a key of its own, a count meant
+// Auto was off. The old card width is not read
 const _gridPerRowKey = 'library.grid.perRow';
+const _gridAutoKey = 'library.grid.auto';
 
 Set<TitleProperty>? _readProperties(SharedPreferences saved, String key) {
   final names = saved.getStringList(key);
@@ -326,15 +331,17 @@ class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
     const fallback = GridDisplay();
     try {
       final saved = await SharedPreferences.getInstance();
-      final perRow = saved.getInt(_gridPerRowKey);
+      final kept = saved.getInt(_gridPerRowKey);
+      final count =
+          kept != null &&
+              kept >= GridDisplay.fewestPerRow &&
+              kept <= GridDisplay.mostPerRow
+          ? kept
+          : null;
       return GridDisplay(
         shown: _readProperties(saved, _gridShownKey) ?? fallback.shown,
-        perRow:
-            perRow != null &&
-                perRow >= GridDisplay.fewestPerRow &&
-                perRow <= GridDisplay.mostPerRow
-            ? perRow
-            : null,
+        count: count,
+        auto: count == null || (saved.getBool(_gridAutoKey) ?? false),
       );
     } on Exception {
       return fallback;
@@ -352,14 +359,21 @@ class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
     );
   }
 
-  /// Null goes back to Auto.
-  Future<void> setPerRow(int? perRow) {
-    state = AsyncData(_now.withPerRow(perRow));
-    return _save(
-      (saved) => perRow == null
-          ? saved.remove(_gridPerRowKey)
-          : saved.setInt(_gridPerRowKey, perRow),
-    );
+  /// Sets Card size's count, Auto left as it is.
+  Future<void> setCount(int count) {
+    state = AsyncData(_now.withCount(count));
+    final auto = _now.auto;
+    // Auto too: a count with no Auto saved reads as Auto off
+    return _save((saved) async {
+      await saved.setInt(_gridPerRowKey, count);
+      await saved.setBool(_gridAutoKey, auto);
+    });
+  }
+
+  /// Turns Auto on or off; off starts at the count the slider shows.
+  Future<void> setAuto(bool auto) {
+    state = AsyncData(_now.withAuto(auto));
+    return _save((saved) => saved.setBool(_gridAutoKey, auto));
   }
 }
 

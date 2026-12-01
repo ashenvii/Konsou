@@ -10,9 +10,9 @@ import '../../library/library_filter.dart';
 /// How many values a filter lists before it gets a find box.
 const _findBoxAbove = 8;
 
-/// A filter's values as checked rows, each with how many titles it would
-/// show. A list of more than [_findBoxAbove] has a find box over it and
-/// scrolls, the picked values first.
+/// A filter's values as checked rows, A to Z, each with how many titles it
+/// would show. A list of more than [_findBoxAbove] has a find box over it
+/// and scrolls.
 class FilterValues extends StatefulWidget {
   const FilterValues({
     super.key,
@@ -43,13 +43,8 @@ class _FilterValuesState extends State<FilterValues> {
       for (final value in values)
         if (query.isEmpty || value.value.toLowerCase().contains(query)) value,
     ];
-    bool picked(({String value, int count}) value) =>
-        widget.picked.contains(value.value);
-    // picked first; the rest keep their order, most titles first. Not a sort:
-    // past 32 values it does not keep ties in order
-    final shown = long
-        ? [...found.where(picked), ...found.where((value) => !picked(value))]
-        : found;
+    // the values' own A to Z order, picked or not
+    final shown = found;
     final rows = AppMenu(
       panel: false,
       marks: true,

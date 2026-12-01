@@ -17,9 +17,15 @@ Future<List<LibraryEntry>> loadLibraryEntries(
   Databases databases,
   TitleLanguage language, {
   DateTime? now,
+}) => _readEntries(databases.record, language, now: now);
+
+Future<List<LibraryEntry>> _readEntries(
+  RecordDatabase record,
+  TitleLanguage language, {
+  DateTime? now,
 }) async {
   final asOf = now ?? DateTime.now();
-  final rows = await databases.record.customSelect('''
+  final rows = await record.customSelect('''
     SELECT entry.entry_id, entry.name, entry.status, entry.episodes_watched,
       entry.score, entry.added_at, entry.updated_at,
       reference.provider_id AS mal_id,
@@ -102,6 +108,21 @@ Future<List<LibraryRow>> loadLibraryRows(
   Databases databases,
   TitleLanguage language,
 ) async => foldFranchises(await loadLibraryEntries(databases, language));
+
+/// [loadLibraryRows] on a short-lived isolate of its own, through drift's
+/// `computeWithDatabase`: the read rows land there, not
+/// here, and turning several thousand into rows and folding the franchises
+/// never holds up a frame. The rows come back without being copied. Every
+/// background save reloads the Library, so this runs often while the app
+/// fetches details.
+Future<List<LibraryRow>> loadLibraryRowsAside(
+  Databases databases,
+  TitleLanguage language,
+) => databases.record.computeWithDatabase(
+  connect: RecordDatabase.new,
+  computation: (record) async =>
+      foldFranchises(await _readEntries(record, language)),
+);
 
 /// A row's title in the user's language, else the entry's own name.
 String _pickTitleName(QueryRow row, TitleLanguage language) =>

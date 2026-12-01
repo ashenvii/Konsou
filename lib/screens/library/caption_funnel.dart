@@ -18,12 +18,18 @@ FilterField? captionFilter(TitleProperty property) => switch (property) {
   TitleProperty.status => null,
 };
 
+/// How big a caption's funnel is: a step over the caption's own text
+/// (owner, 2026-12-01).
+const _funnelSize = Tokens.text2;
+
 /// How much room a caption's funnel takes beside its name.
-const captionFunnelRoom = Tokens.space1 + Tokens.text1;
+const captionFunnelRoom = Tokens.space1 + _funnelSize;
 
 /// A list caption's funnel: opens its column's filter under it. It shows
 /// while the pointer is over the captions ([shown]), while focused, and in
-/// pop while the filter is on.
+/// pop while the filter is on. It lights as a caption does, muted, then soft
+/// ink under the pointer, and sits on the caption's centre line, above the
+/// room its sort edge keeps.
 class CaptionFunnel extends StatelessWidget {
   const CaptionFunnel({
     super.key,
@@ -49,21 +55,20 @@ class CaptionFunnel extends StatelessWidget {
         builder: (context, state) {
           final lit = state.hovered || state.focused || handle.isOpen;
           final visible = on || lit || shown;
-          return SizedBox(
+          return Container(
             width: captionFunnelRoom,
             height: Tokens.controlHeight,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: visible
-                  ? AppIcon(
-                      AppIcons.funnel,
-                      size: Tokens.text1,
-                      color: on
-                          ? Tokens.pop
-                          : (lit ? Tokens.ink : Tokens.inkMuted),
-                    )
-                  : null,
-            ),
+            padding: const EdgeInsets.only(bottom: Tokens.litEdge),
+            alignment: Alignment.centerRight,
+            child: visible
+                ? AppIcon(
+                    AppIcons.funnel,
+                    size: _funnelSize,
+                    color: on
+                        ? Tokens.pop
+                        : (lit ? Tokens.inkSoft : Tokens.inkMuted),
+                  )
+                : null,
           );
         },
       ),

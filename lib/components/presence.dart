@@ -14,6 +14,7 @@ class Presence extends StatefulWidget {
     required this.child,
     this.openTime = Tokens.motionOpen,
     this.onGone,
+    this.startShown = false,
   });
 
   final bool visible;
@@ -22,6 +23,10 @@ class Presence extends StatefulWidget {
 
   /// Called once the fade out has finished.
   final VoidCallback? onGone;
+
+  /// Shown from its first frame with no fade in, when [visible] at the start.
+  /// Later changes fade as usual.
+  final bool startShown;
 
   /// The nearest Presence's fade, 0 gone and 1 shown, eased.
   static Animation<double>? shownOf(BuildContext context) =>
@@ -51,6 +56,7 @@ class _PresenceState extends State<Presence>
   void initState() {
     super.initState();
     _kept = widget.child;
+    if (widget.visible && widget.startShown) _controller.value = 1;
   }
 
   @override

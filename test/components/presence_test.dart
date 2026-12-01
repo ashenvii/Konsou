@@ -47,4 +47,24 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('box')), findsOneWidget);
   });
+
+  testWidgets('startShown is in at once, and still fades out', (tester) async {
+    Widget presence({required bool visible}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Presence(
+        visible: visible,
+        startShown: true,
+        child: const Text('in'),
+      ),
+    );
+    await tester.pumpWidget(presence(visible: true));
+    final fade = tester.widget<FadeTransition>(find.byType(FadeTransition));
+    expect(fade.opacity.value, 1);
+    await tester.pumpWidget(presence(visible: false));
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(
+      tester.widget<FadeTransition>(find.byType(FadeTransition)).opacity.value,
+      inExclusiveRange(0, 1),
+    );
+  });
 }

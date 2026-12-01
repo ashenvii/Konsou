@@ -4,7 +4,9 @@ import '../../app/detail_providers.dart';
 import '../../components/fact_row.dart';
 import '../../components/held_lines.dart';
 import '../../components/mal_score_line.dart';
+import '../../components/one_line_text.dart';
 import '../../components/skeleton_lines.dart';
+import '../../components/skeleton_swap.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../detail/info_labels.dart';
@@ -120,16 +122,22 @@ class CardDetails extends StatelessWidget {
                   maxLines: 1,
                   style: AppText.paragraph(Tokens.inkMuted),
                 )
-              : scorePending
-              ? const SkeletonLine()
-              : MalScoreLine(score: malScore, size: Tokens.text2),
+              : SkeletonSwap(
+                  loading: scorePending,
+                  skeleton: const SkeletonLine(),
+                  child: MalScoreLine(score: malScore, size: Tokens.text2),
+                ),
         ),
         fact('Aired', value: aired ?? ''),
         fact('Length', value: length ?? ''),
-        if (waiting)
-          fact('Genres', child: const SkeletonLine())
-        else
-          fact('Genres', value: genres.join(', ')),
+        fact(
+          'Genres',
+          child: SkeletonSwap(
+            loading: waiting,
+            skeleton: const SkeletonLine(),
+            child: OneLineText(genres.join(', '), style: paragraph),
+          ),
+        ),
         fact('Progress', value: progress),
       ],
     );

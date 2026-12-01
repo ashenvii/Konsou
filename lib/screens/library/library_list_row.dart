@@ -10,6 +10,7 @@ import '../../components/season_cap.dart';
 import '../../components/hover_mark.dart';
 import '../../components/one_line_text.dart';
 import '../../components/skeleton_lines.dart';
+import '../../components/skeleton_swap.dart';
 import '../../components/touch_target.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
@@ -231,9 +232,14 @@ class _Titles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (row.isLoadingDetails) {
-      return Semantics(label: loadingDetails, child: const SkeletonLines());
-    }
+    return SkeletonSwap(
+      loading: row.isLoadingDetails,
+      skeleton: Semantics(label: loadingDetails, child: const SkeletonLines()),
+      child: _named(),
+    );
+  }
+
+  Widget _named() {
     return RowTitles(
       name: row.name,
       line: row.isNotLinked
@@ -308,17 +314,15 @@ class _MalCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Widget? value;
-    if (row.isLoadingDetails || row.isScorePending) {
-      value = const SkeletonLine();
-    } else if (row.isNotLinked) {
-      value = null;
-    } else {
-      value = MalScoreLine(score: row.malScore, size: Tokens.text2);
-    }
     return SizedBox(
       width: ListColumns.mal,
-      child: Align(alignment: Alignment.centerLeft, child: value),
+      child: SkeletonSwap(
+        loading: row.isLoadingDetails || row.isScorePending,
+        skeleton: const SkeletonLine(),
+        child: row.isNotLinked
+            ? const SizedBox.shrink()
+            : MalScoreLine(score: row.malScore, size: Tokens.text2),
+      ),
     );
   }
 }

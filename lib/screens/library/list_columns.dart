@@ -27,6 +27,13 @@ class ListColumns {
     RowHeight.tall => Tokens.listRowTall,
   };
 
+  /// The gap under each row, so neighbouring rows, their covers and a
+  /// hovered row's wash stay apart (owner, 2026-12-01).
+  static const rowGap = Tokens.space2;
+
+  /// What each row takes down the list: its height, then [rowGap].
+  double get rowExtent => rowHeight + rowGap;
+
   /// A row's cover: a little shorter than the row, two thirds as wide as tall.
   double get coverWidth =>
       ((rowHeight - Tokens.space3) * 2 / 3).roundToDouble();

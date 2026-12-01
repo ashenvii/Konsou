@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
 import 'focus_ring.dart';
+import 'smooth_scroll.dart';
 import 'touch_target.dart';
 
 /// Whether a pressable is hovered, focused or pressed, for its builder.
@@ -53,9 +54,35 @@ class Pressable extends StatefulWidget {
 }
 
 class _PressableState extends State<Pressable> {
-  bool _hovered = false;
+  // the pointer is over it; it reads as hovered only while no wheel glide
+  // runs, so rows sliding under a still pointer do not light in turn
+  bool _inside = false;
   bool _focused = false;
   bool _pressed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WheelGlides.active.addListener(_glideChanged);
+  }
+
+  @override
+  void dispose() {
+    WheelGlides.active.removeListener(_glideChanged);
+    super.dispose();
+  }
+
+  // only the one under the pointer changes when a glide starts or lands
+  void _glideChanged() {
+    if (_inside) setState(() {});
+  }
+
+  void _setInside(bool inside) {
+    if (_inside == inside) return;
+    _inside = inside;
+    // mid-glide nothing shows it, so nothing is rebuilt
+    if (!WheelGlides.active.value) setState(() {});
+  }
 
   void _setPressed(bool pressed) {
     if (_pressed != pressed) setState(() => _pressed = pressed);
@@ -74,7 +101,7 @@ class _PressableState extends State<Pressable> {
       context,
       // A disabled control does not light up under the pointer.
       PressState(
-        hovered: _hovered && enabled,
+        hovered: _inside && !WheelGlides.active.value && enabled,
         focused: _focused,
         pressed: _pressed && enabled,
       ),
@@ -101,8 +128,8 @@ class _PressableState extends State<Pressable> {
         },
         onShowFocusHighlight: (v) => setState(() => _focused = v),
         child: MouseRegion(
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() => _hovered = false),
+          onEnter: (_) => _setInside(true),
+          onExit: (_) => _setInside(false),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: widget.onPressed,

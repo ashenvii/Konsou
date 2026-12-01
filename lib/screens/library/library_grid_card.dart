@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../app/cover_view.dart';
+import '../../components/skeleton_swap.dart';
 import '../../components/card_foot.dart';
 import '../../components/card_name.dart';
 import '../../components/cover_image.dart';
@@ -171,11 +172,16 @@ class _Facts extends StatelessWidget {
             ),
             const SizedBox(width: Tokens.space3),
           ],
-          if (display.shows(TitleProperty.malScore) &&
-              linked &&
-              !row.isScorePending) ...[
-            Flexible(child: MalScoreLine(score: row.malScore)),
-            const SizedBox(width: Tokens.space3),
+          if (display.shows(TitleProperty.malScore) && linked) ...[
+            // nothing while MAL is asked, then the score fades in
+            Flexible(
+              child: SkeletonSwap(
+                loading: row.isScorePending,
+                skeleton: const SizedBox.shrink(),
+                child: MalScoreLine(score: row.malScore),
+              ),
+            ),
+            if (!row.isScorePending) const SizedBox(width: Tokens.space3),
           ],
           if (display.shows(TitleProperty.yourScore) && score != null)
             Semantics(

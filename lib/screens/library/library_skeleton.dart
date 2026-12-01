@@ -78,10 +78,13 @@ class _ListSkeleton extends StatelessWidget {
     return ListView.builder(
       padding: PageFrame.content,
       physics: const NeverScrollableScrollPhysics(),
-      itemExtent: columns.rowHeight,
+      itemExtent: columns.rowExtent,
       itemCount: 8,
       itemBuilder: (context, index) => Padding(
-        padding: const EdgeInsets.only(right: Tokens.space3),
+        padding: const EdgeInsets.only(
+          right: Tokens.space3,
+          bottom: ListColumns.rowGap,
+        ),
         child: Row(
           children: [
             const SizedBox(

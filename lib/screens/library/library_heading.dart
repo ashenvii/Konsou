@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
 import '../../components/page_frame.dart';
+import '../../components/room_between.dart';
 import '../../design/tokens.dart';
 import '../../library/library_display.dart';
 import '../../library/library_filter.dart';
@@ -72,10 +73,25 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
       textScaler: MediaQuery.textScalerOf(context),
       display: widget.gridDisplay,
     );
+    final choice = ref.read(libraryGridDisplayChoiceProvider.notifier);
+    final display = widget.gridDisplay;
+    // the slider's first count is how many fit the first time the panel
+    // opens; from then on it never moves with the window
+    if (display.count == null) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => choice.setCount(
+          layout.columns.clamp(
+            GridDisplay.fewestPerRow,
+            GridDisplay.mostPerRow,
+          ),
+        ),
+      );
+    }
     return GridDisplayPanel(
-      display: widget.gridDisplay,
-      onToggle: ref.read(libraryGridDisplayChoiceProvider.notifier).toggle,
-      onPerRow: ref.read(libraryGridDisplayChoiceProvider.notifier).setPerRow,
+      display: display,
+      onToggle: choice.toggle,
+      onCount: choice.setCount,
+      onAuto: choice.setAuto,
       perRow: layout.columns,
     );
   }
@@ -100,70 +116,66 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
         },
         child: Padding(
           padding: PageFrame.top,
-          child: Row(
-            children: [
-              Expanded(
-                // a window under the minimum width shrinks the heading instead of overflowing
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: LibraryStatusSwitcher(
-                    selected: widget.tab,
-                    counts: widget.counts,
-                    onSelect: ref
-                        .read(libraryTabChoiceProvider.notifier)
+          // the keys keep their size; the status title gives way only when
+          // they leave it too little; Find opens into what is left between
+          // them. On a narrow screen the keys take at most half
+          child: RoomBetween(
+            gap: Tokens.space2,
+            endShare: 0.5,
+            start: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: LibraryStatusSwitcher(
+                selected: widget.tab,
+                counts: widget.counts,
+                onSelect: ref.read(libraryTabChoiceProvider.notifier).select,
+              ),
+            ),
+            middle: LayoutBuilder(
+              builder: (context, room) => LibraryFind(room: room.maxWidth),
+            ),
+            end: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  LibrarySortKey(
+                    sort: widget.sort,
+                    onPick: sortChoice.pickSort,
+                    onOrder: sortChoice.pickOrder,
+                  ),
+                  const SizedBox(width: Tokens.space2),
+                  Listener(
+                    onPointerDown: (event) => _filterKeyPointer = event.pointer,
+                    child: LibraryFilterKey(
+                      count: widget.filter.count,
+                      open: widget.filtersOpen,
+                      onClear: widget.lineFolded
+                          ? ref
+                                .read(libraryFilterChoiceProvider.notifier)
+                                .clearAll
+                          : null,
+                      onPressed: filterBar.toggle,
+                    ),
+                  ),
+                  const SizedBox(width: Tokens.space2),
+                  LibraryViewKey(
+                    layout: widget.layout,
+                    onLayout: ref
+                        .read(libraryLayoutChoiceProvider.notifier)
                         .select,
+                    display: (context) => list
+                        ? ListDisplayPanel(
+                            display: widget.listDisplay,
+                            onToggle: listChoice.toggle,
+                            onRowHeight: listChoice.setRowHeight,
+                          )
+                        : _gridPanel(),
                   ),
-                ),
+                ],
               ),
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const LibraryFind(),
-                      const SizedBox(width: Tokens.space2),
-                      LibrarySortKey(
-                        sort: widget.sort,
-                        onPick: sortChoice.pickSort,
-                        onOrder: sortChoice.pickOrder,
-                      ),
-                      const SizedBox(width: Tokens.space2),
-                      Listener(
-                        onPointerDown: (event) =>
-                            _filterKeyPointer = event.pointer,
-                        child: LibraryFilterKey(
-                          count: widget.filter.count,
-                          open: widget.filtersOpen,
-                          onClear: widget.lineFolded
-                              ? ref
-                                    .read(libraryFilterChoiceProvider.notifier)
-                                    .clearAll
-                              : null,
-                          onPressed: filterBar.toggle,
-                        ),
-                      ),
-                      const SizedBox(width: Tokens.space2),
-                      LibraryViewKey(
-                        layout: widget.layout,
-                        onLayout: ref
-                            .read(libraryLayoutChoiceProvider.notifier)
-                            .select,
-                        display: (context) => list
-                            ? ListDisplayPanel(
-                                display: widget.listDisplay,
-                                onToggle: listChoice.toggle,
-                                onRowHeight: listChoice.setRowHeight,
-                              )
-                            : _gridPanel(),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

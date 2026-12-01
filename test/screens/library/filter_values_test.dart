@@ -5,7 +5,7 @@ import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/screens/library/filter_values.dart';
 
 void main() {
-  testWidgets('a long list keeps most first under the picked values', (
+  testWidgets('a long list keeps the order it is given, picked or not', (
     tester,
   ) async {
     // more than the 32 a sort can take before it stops keeping ties in order
@@ -36,9 +36,7 @@ void main() {
     );
     final shown = tester.widget<AppMenu>(find.byType(AppMenu)).entries;
     expect(shown.map((entry) => entry.label), [
-      'Genre 20',
-      for (var i = 0; i < 40; i++)
-        if (i != 20) 'Genre $i',
+      for (var i = 0; i < 40; i++) 'Genre $i',
     ]);
   });
 }

@@ -6,6 +6,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/screens/library/library_filter_key.dart';
+import 'package:konsou/screens/library/library_sort_key.dart';
+import 'package:konsou/icons/app_icon.dart';
+import 'package:konsou/shell/window_config.dart';
 import 'package:konsou/components/presence.dart';
 import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/library_providers.dart';
@@ -208,6 +212,11 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
+    // the skeleton fades out under the rows, then leaves
+    if (rows != null || live != null) {
+      await tester.pump(Tokens.motionFirstFade);
+      await tester.pump(Tokens.motionFirstFade);
+    }
   }
 
   final sample = [
@@ -646,6 +655,42 @@ void main() {
       }
     });
 
+    testWidgets('a funnel is a step bigger than the caption and sits on its '
+        'centre line', (tester) async {
+      await pumpScreen(tester, sample, size: const Size(1400, 800));
+      await showList(tester);
+      final header = find.byType(LibraryListHeader);
+      // the funnels show while the pointer is over the captions
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(header));
+      await tester.pump();
+      final caption = tester.getRect(
+        find.descendant(of: header, matching: find.text('Episodes')),
+      );
+      final icon = find.descendant(
+        of: find.ancestor(
+          of: find.bySemanticsLabel(RegExp('^Filter Episodes')),
+          matching: find.byType(CaptionFunnel),
+        ),
+        matching: find.byType(AppIcon),
+      );
+      expect(tester.getSize(icon), const Size.square(Tokens.text2));
+      expect(tester.getCenter(icon).dy, closeTo(caption.center.dy, 0.5));
+    });
+
+    testWidgets('list rows have a gap under each, outside the hover mark', (
+      tester,
+    ) async {
+      await pumpScreen(tester, sample);
+      await showList(tester);
+      final rows = find.byType(LibraryListRow);
+      final first = tester.getRect(rows.at(0));
+      final second = tester.getRect(rows.at(1));
+      expect(first.height, Tokens.listRowHeight);
+      expect(second.top - first.bottom, ListColumns.rowGap);
+    });
+
     testWidgets('in list view a shown column is filtered from its caption, '
         'and the bar leaves it out', (tester) async {
       final scored = [
@@ -987,20 +1032,37 @@ void main() {
       expect(after.height, greaterThan(before.height));
     });
 
-    testWidgets('Card size: Auto grays the slider out, turning it off starts '
-        'at what Auto shows, and the slider runs from fewer to more', (
-      tester,
-    ) async {
+    testWidgets('Card size: the first open keeps how many fit, Auto grays the '
+        'slider out and it never moves with the window, turning Auto off '
+        'starts there, and the slider runs from fewer to more', (tester) async {
       await pumpScreen(tester, sample, size: const Size(1100, 800));
       double cardWidth() =>
           tester.getSize(find.byType(LibraryGridCard).first).width;
       final auto = cardWidth();
       await openDisplay(tester);
+      await tester.pump();
       final panel = find.byType(GridDisplayPanel);
       GridDisplay display() => tester.widget<GridDisplayPanel>(panel).display;
       final slider = find.byType(StepSlider);
+      int sliderAt() => tester.widget<StepSlider>(slider).index;
       final shown = tester.widget<GridDisplayPanel>(panel).perRow;
+      expect(display().count, shown);
       expect(tester.widget<StepSlider>(slider).onChanged, isNull);
+      final kept = sliderAt();
+      // a wider window: Auto fits more, the grayed slider stays put. A
+      // resize closes the panel, so it is opened again each time
+      Future<void> resizeTo(Size size) async {
+        tester.view.physicalSize = size;
+        await tester.pump();
+        await tester.pump();
+        if (panel.evaluate().isEmpty) await openDisplay(tester);
+        await tester.pump();
+      }
+
+      await resizeTo(const Size(1800, 800));
+      expect(tester.widget<GridDisplayPanel>(panel).perRow, greaterThan(shown));
+      expect(sliderAt(), kept);
+      await resizeTo(const Size(1100, 800));
       // a tap on the grayed-out slider changes nothing
       var box = tester.getRect(slider);
       await tester.tapAt(Offset(box.left + 1, box.center.dy));
@@ -1022,6 +1084,7 @@ void main() {
       await tester.tap(find.text('Auto'));
       await tester.pump();
       expect(display().perRow, isNull);
+      expect(display().count, GridDisplay.mostPerRow);
       expect(cardWidth(), auto);
     });
 
@@ -1031,9 +1094,9 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(LibraryScreen)),
       );
-      await container
-          .read(libraryGridDisplayChoiceProvider.notifier)
-          .setPerRow(3);
+      final grid = container.read(libraryGridDisplayChoiceProvider.notifier);
+      await grid.setCount(3);
+      await grid.setAuto(false);
       await tester.pump();
       double cardWidth() =>
           tester.getSize(find.byType(LibraryGridCard).first).width;
@@ -1255,6 +1318,26 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100)); // the fade out
     await tester.pump();
     expect(menu, findsNothing);
+  });
+
+  testWidgets('in the smallest window Find opens into the room left and the '
+      'keys beside it keep their size', (tester) async {
+    await pumpScreen(tester, sample, size: WindowConfig.minSize);
+    Size key() => tester.getSize(find.byType(LibrarySortKey));
+    final before = key();
+    final filterBefore = tester.getSize(find.byType(LibraryFilterKey));
+    await tester.tap(find.bySemanticsLabel('Find'));
+    await tester.pump();
+    await tester.pump(Tokens.motionSlide);
+    await tester.pump(Tokens.motionSlide);
+    expect(key(), before);
+    expect(tester.getSize(find.byType(LibraryFilterKey)), filterBefore);
+    final field = tester.getRect(find.byType(FindField));
+    expect(field.width, lessThanOrEqualTo(Tokens.findFieldWidth));
+    expect(
+      field.right,
+      lessThanOrEqualTo(tester.getRect(find.byType(LibrarySortKey)).left),
+    );
   });
 
   testWidgets('Find narrows the rows and the counts follow it', (tester) async {

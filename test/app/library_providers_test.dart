@@ -184,7 +184,8 @@ void main() {
     final grid = container.read(libraryGridDisplayChoiceProvider.notifier);
     await container.read(libraryGridDisplayChoiceProvider.future);
     await grid.toggle(TitleProperty.malScore);
-    await grid.setPerRow(5);
+    await grid.setAuto(false);
+    await grid.setCount(5);
     ProviderContainer reopen() {
       final fresh = ProviderContainer(
         overrides: [servicesProvider.overrideWithValue(services)],
@@ -196,9 +197,34 @@ void main() {
     var saved = await reopen().read(libraryGridDisplayChoiceProvider.future);
     expect(saved.shows(TitleProperty.malScore), isTrue);
     expect(saved.perRow, 5);
-    await grid.setPerRow(null);
+    await grid.setAuto(true);
     saved = await reopen().read(libraryGridDisplayChoiceProvider.future);
     expect(saved.perRow, equals(null));
+    // Auto keeps the slider's count
+    expect(saved.count, 5);
+  });
+
+  test('a count first set under Auto leaves Auto on', () async {
+    final grid = container.read(libraryGridDisplayChoiceProvider.notifier);
+    await container.read(libraryGridDisplayChoiceProvider.future);
+    await grid.setCount(6);
+    final fresh = ProviderContainer(
+      overrides: [servicesProvider.overrideWithValue(services)],
+    );
+    addTearDown(fresh.dispose);
+    final saved = await fresh.read(libraryGridDisplayChoiceProvider.future);
+    expect(saved.auto, isTrue);
+    expect(saved.count, 6);
+  });
+
+  test('a count saved before Auto had its own key reads as Auto off', () async {
+    SharedPreferences.setMockInitialValues({'library.grid.perRow': 4});
+    final fresh = ProviderContainer(
+      overrides: [servicesProvider.overrideWithValue(services)],
+    );
+    addTearDown(fresh.dispose);
+    final saved = await fresh.read(libraryGridDisplayChoiceProvider.future);
+    expect(saved.perRow, 4);
   });
 
   test('the layout is grid until picked, then remembered', () async {

@@ -40,12 +40,16 @@ class CoverView extends ConsumerWidget {
     final kept = ref.watch(
       keptCoversProvider.select((covers) => covers.value?[(id, size)]),
     );
-    if (kept != null) return CoverImage(width: width, file: kept);
+    if (kept != null) {
+      return CoverImage(key: ValueKey(id), width: width, file: kept);
+    }
     final listRead = ref.watch(
       keptCoversProvider.select((covers) => covers.hasValue),
     );
     // the list of kept covers is still being read: a moment, so no skeleton
-    if (!listRead) return CoverImage(width: width, loading: loading);
+    if (!listRead) {
+      return CoverImage(key: ValueKey(id), width: width, loading: loading);
+    }
     if (loading) {
       // without details the cover lookup came back empty, so look again later
       ref.listen(detailOnScreenProvider(id, lane: lane), (_, state) {
@@ -68,7 +72,10 @@ class CoverView extends ConsumerWidget {
         );
       }
     });
+    // keyed by title, so a row that now shows another title never keeps the
+    // last one's picture while the new one loads
     return CoverImage(
+      key: ValueKey(id),
       width: width,
       file: file,
       // still reading or fetching it, or the details are not in yet
