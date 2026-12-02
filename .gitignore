@@ -75,8 +75,8 @@ devtools_options.yaml
 # Resource compiler temp files
 windows/runner/RC??????
 
-# rendered screen images for looking at on a phone
-shots/
+# rendered screen images, written by tool/shots.dart
+renders/
 
 # written by tool/code_map.dart on every check
 CODE_MAP.md
