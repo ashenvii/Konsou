@@ -18,7 +18,7 @@ import '../../icons/icon_def.dart';
 import '../../library/filter_presets.dart';
 import 'preset_name_editor.dart';
 
-/// The Library's Presets key, beside Filter: lit while a preset is on, it
+/// The Presets key at the start of the filter bar's presets line: lit while a preset is on, it
 /// opens the saved presets. A row applies its preset in place of the filters
 /// that are on, or takes them off when it is the one on; each row's pencil
 /// renames it and its X deletes it, after asking.
@@ -201,6 +201,7 @@ class _PresetsPanelState extends State<_PresetsPanel> {
               TextAction(label: 'Keep it', quiet: true, onPressed: _list),
               const SizedBox(width: Tokens.space3),
               AppButton(
+                icon: AppIcons.bin,
                 label: 'Delete',
                 kind: ButtonKind.secondary,
                 onPressed: () {

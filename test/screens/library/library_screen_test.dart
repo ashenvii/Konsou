@@ -439,20 +439,35 @@ void main() {
       await closePanel(tester);
       expect(order(tester), ['Bravo']);
       expect(tester.widget<HeadingSwitcher>(heading).count, '1');
-      final barClear = find.descendant(
-        of: find.byType(LibraryFilterBar),
+      // Clear all is on the line under the heading, not in the bar
+      expect(
+        find.descendant(
+          of: find.byType(LibraryFilterBar),
+          matching: find.text('Clear all'),
+        ),
+        findsNothing,
+      );
+      final lineClear = find.descendant(
+        of: find.byType(FiltersOnLine),
         matching: find.text('Clear all'),
       );
-      expect(barClear, findsOneWidget);
+      expect(lineClear, findsOneWidget);
       // the key counts the filters even with the bar hidden
       await tester.tap(find.text('Filter'));
       await tester.pump();
       expect(find.bySemanticsLabel(RegExp('^Filter, 1 on')), findsOneWidget);
+      // the bar opens under the line, so its Clear all works with the bar
+      // open, and leaves it open
       await tester.tap(find.text('Filter'));
       await tester.pump();
-      await tester.tap(barClear);
+      expect(
+        tester.getTopLeft(find.byType(LibraryFilterBar)).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(lineClear).dy),
+      );
+      await tester.tap(lineClear);
       await tester.pump();
       expect(order(tester), hasLength(3));
+      expect(find.byType(LibraryFilterBar), findsOneWidget);
     });
 
     testWidgets('a From year keeps the titles from then on', (tester) async {
@@ -479,15 +494,21 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('^More')), findsNothing);
     });
 
-    testWidgets('the dropdowns share the width and wrap in a narrow window', (
-      tester,
-    ) async {
+    testWidgets('the dropdowns share the width, at most 6 across, and wrap in '
+        'a narrow window', (tester) async {
       Rect at(String label) => tester.getRect(dropdown(label));
       await pumpScreen(tester, mixed, size: const Size(1600, 800));
       await openBar(tester);
       final wide = at('Airing').width;
       expect(wide, greaterThan(FilterDropdown.minWidth));
-      expect(at('Other').width, wide);
+      expect(at('Other').width, closeTo(wide, 0.01));
+      // 6 on the first line, 5 on the second, the presets line above both
+      expect(at('Season').top, at('Airing').top);
+      expect(at('Studio').top, greaterThan(at('Airing').top));
+      expect(
+        tester.getTopLeft(find.text('Save preset')).dy,
+        lessThan(at('Airing').top),
+      );
       await tester.tap(find.text('Filter'));
       await tester.pump();
       await pumpScreen(tester, mixed, size: const Size(600, 800));
@@ -1028,7 +1049,6 @@ void main() {
       ) async {
         await pumpScreen(tester, mixed);
         await openBar(tester);
-        expect(find.text('Set a filter to save it'), findsOneWidget);
         await tester.tap(find.text('Save preset'));
         await tester.pump();
         expect(find.text('Save'), findsNothing);
@@ -1042,8 +1062,6 @@ void main() {
           find.bySemanticsLabel(RegExp('^Presets, Movie on')),
           findsOneWidget,
         );
-        await tester.tap(find.text('Filter'));
-        await tester.pump();
         await openPresets(tester);
         expect(find.bySemanticsLabel(RegExp('^Movie, on')), findsOneWidget);
       });
@@ -1054,21 +1072,17 @@ void main() {
         await saveMovies(tester, name: 'Films');
         await tester.tap(find.text('Clear all').first);
         await tester.pump();
-        await tester.tap(find.text('Filter'));
-        await tester.pump();
         // another filter on first; the preset replaces it
         ProviderScope.containerOf(tester.element(find.byType(LibraryScreen)))
             .read(libraryFilterChoiceProvider.notifier)
             .toggle(FilterField.genre, 'Drama');
         await tester.pump();
-        await openPresets(tester);
         await tester.tap(find.text('Films'));
         await tester.pump();
         await tester.pump();
         expect(order(tester), ['Bravo']);
         expect(find.text('Type: Movie'), findsOneWidget);
         expect(find.text('Genre: Drama'), findsNothing);
-        await openPresets(tester);
         await tester.tap(find.text('Films'));
         await tester.pump();
         await tester.pump();
@@ -1079,15 +1093,13 @@ void main() {
           'and leaves the filters on', (tester) async {
         await pumpScreen(tester, mixed);
         await saveMovies(tester, name: 'Films');
-        await tester.tap(find.text('Filter'));
-        await tester.pump();
         await openPresets(tester);
         await tester.tap(find.bySemanticsLabel('Rename Films'));
         await tester.pump();
         await tester.enterText(find.byType(EditableText).last, 'Movies');
         await tester.tap(find.text('Rename'));
         await tester.pump();
-        expect(find.text('Movies'), findsOneWidget);
+        expect(find.text('Movies'), findsWidgets);
         await tester.tap(find.bySemanticsLabel('Delete Movies'));
         await tester.pump();
         expect(find.textContaining('Delete “Movies”?'), findsOneWidget);
@@ -1100,6 +1112,31 @@ void main() {
   });
 
   group('grid Display', () {
+    testWidgets('Reset shows only once Display is changed, and puts this '
+        'layout back', (tester) async {
+      await pumpScreen(tester, sample);
+      await openDisplay(tester);
+      expect(find.text('Reset'), findsNothing);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(GridDisplayPanel),
+          matching: find.text('MAL'),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Reset'), findsOneWidget);
+      await tester.tap(find.text('Reset'));
+      await tester.pump();
+      expect(find.text('Reset'), findsNothing);
+      expect(
+        tester
+            .widget<GridDisplayPanel>(find.byType(GridDisplayPanel))
+            .display
+            .isDefault,
+        isTrue,
+      );
+    });
+
     testWidgets('MAL on a card puts its score in the row under the cover, '
         'so the card keeps its height', (tester) async {
       await pumpScreen(tester, sample);

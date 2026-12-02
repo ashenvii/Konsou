@@ -372,6 +372,15 @@ class LibraryListDisplayChoice extends _$LibraryListDisplayChoice {
     state = AsyncData(_now.copyWith(rowHeight: height));
     return _save((saved) => saved.setString(_listRowHeightKey, height.name));
   }
+
+  /// Back to the columns and row height a new list starts with.
+  Future<void> reset() {
+    state = const AsyncData(ListDisplay());
+    return _save((saved) async {
+      await saved.remove(_listShownKey);
+      await saved.remove(_listRowHeightKey);
+    });
+  }
 }
 
 /// The grid's Display: what a card shows and how many cards go across,
@@ -426,6 +435,15 @@ class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
   Future<void> setAuto(bool auto) {
     state = AsyncData(_now.withAuto(auto));
     return _save((saved) => saved.setBool(_gridAutoKey, auto));
+  }
+
+  /// Back to what a new grid shows, on Auto; the slider keeps its count.
+  Future<void> reset() {
+    state = AsyncData(GridDisplay(count: _now.count));
+    return _save((saved) async {
+      await saved.remove(_gridShownKey);
+      await saved.setBool(_gridAutoKey, true);
+    });
   }
 }
 

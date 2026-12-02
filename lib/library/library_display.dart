@@ -60,6 +60,11 @@ class ListDisplay {
 
   bool shows(TitleProperty property) => shown.contains(property);
 
+  /// Whether it is as a new list starts, so Reset has nothing to do.
+  bool get isDefault =>
+      _sameShown(shown, const ListDisplay().shown) &&
+      rowHeight == const ListDisplay().rowHeight;
+
   ListDisplay copyWith({Set<TitleProperty>? shown, RowHeight? rowHeight}) =>
       ListDisplay(
         shown: shown ?? this.shown,
@@ -95,6 +100,10 @@ class GridDisplay {
 
   bool shows(TitleProperty property) => shown.contains(property);
 
+  /// Whether it is as a new grid starts (the slider's count aside), so Reset
+  /// has nothing to do.
+  bool get isDefault => auto && _sameShown(shown, const GridDisplay().shown);
+
   /// The row under the cover: the year, MAL's score and the count. Status
   /// and your score sit on the cover.
   bool get showsFoot =>
@@ -119,3 +128,6 @@ Set<TitleProperty> toggleProperty(
 ) => shown.contains(property)
     ? ({...shown}..remove(property))
     : {...shown, property};
+
+bool _sameShown(Set<TitleProperty> first, Set<TitleProperty> second) =>
+    first.length == second.length && first.containsAll(second);

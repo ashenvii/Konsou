@@ -1,7 +1,9 @@
+import 'package:flutter/widgets.dart' show Text;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/design/tokens.dart';
 import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
@@ -19,6 +21,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:konsou/design/timings.dart';
 
 void main() {
+  // the page's own heading; the rail names each page too, in a smaller size
+  Finder pageTitle(String label) => find.byWidgetPredicate(
+    (widget) =>
+        widget is Text &&
+        widget.data == label &&
+        widget.style?.fontSize == Tokens.text3,
+  );
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   // the rail item itself, not the page title that shares its name
@@ -87,7 +97,7 @@ void main() {
 
   testWidgets('opens on the Library', (tester) async {
     await pumpApp(tester);
-    expect(find.text('Library'), findsOneWidget);
+    expect(pageTitle('Library'), findsOneWidget);
   });
 
   testWidgets('each rail item opens its own page', (tester) async {
@@ -96,7 +106,7 @@ void main() {
       await tester.tap(railItem(destination.label));
       await tester.pumpAndSettle();
       // the page title, not the rail's spoken label
-      expect(find.text(destination.label), findsOneWidget);
+      expect(pageTitle(destination.label), findsOneWidget);
     }
   });
 
@@ -148,10 +158,10 @@ void main() {
     await tester.pumpAndSettle();
     await altLeft();
     expect(find.text('Sousou no Frieren'), findsNothing);
-    expect(find.text('Library'), findsOneWidget);
+    expect(pageTitle('Library'), findsOneWidget);
 
     await altLeft();
-    expect(find.text('Library'), findsOneWidget);
+    expect(pageTitle('Library'), findsOneWidget);
   });
 
   testWidgets('the mouse back button goes back', (tester) async {
@@ -167,7 +177,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sousou no Frieren'), findsNothing);
-    expect(find.text('Library'), findsOneWidget);
+    expect(pageTitle('Library'), findsOneWidget);
   });
 
   test('the services provider must be overridden', () {

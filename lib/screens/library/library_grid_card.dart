@@ -86,13 +86,12 @@ class LibraryGridCard extends StatelessWidget {
   Widget _foot() {
     final linked = !row.isNotLinked && !row.isLoadingDetails;
     final episodes = display.shows(TitleProperty.episodes);
-    final total = row.episodes;
     return CardFoot(
       stretch: true,
       countSize: Tokens.text1,
       count: episodes ? countLibraryRow(row) : null,
       season: episodes ? row.seasonNumber : null,
-      progress: total != null && total > 0 ? row.episodesWatched / total : null,
+      progress: watchedShare(row),
       facts: [
         if (display.shows(TitleProperty.year) && linked)
           OneLineText(

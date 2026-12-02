@@ -4,27 +4,29 @@ import 'package:flutter/widgets.dart';
 
 import '../../components/app_button.dart';
 import '../../components/app_menu.dart';
+import '../../components/app_popover.dart';
 import '../../components/floating_panel.dart';
 import '../../components/panel_column.dart';
 import '../../components/hairline.dart';
 import '../../components/one_line_text.dart';
 import '../../components/page_frame.dart';
-import '../../components/text_action.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
+import '../../icons/app_icons.dart';
 import '../../library/filter_presets.dart';
 import '../../library/library_filter.dart';
 import '../../library/library_row.dart';
 import 'filter_dropdown.dart';
 import 'filter_field_control.dart';
 import 'preset_name_editor.dart';
+import 'library_presets_key.dart';
+import 'presets_strip.dart';
 
 /// The bar the Filter key opens over the top of the Library's rows: every
 /// field as a labelled dropdown, in both layouts and at every width (a list
-/// caption's funnel opens the same filter), the dropdowns sharing the width
-/// and wrapping to more lines in a narrow window, and Clear all once anything
-/// is set. Under them, Save preset keeps the filters that are on under a
-/// name.
+/// caption's funnel opens the same filter), under a line of presets with
+/// Save preset at its end. At most [mostAcross] go across; a narrow window
+/// wraps to more. Clear all is on the line of filters under the heading.
 class LibraryFilterBar extends StatelessWidget {
   const LibraryFilterBar({
     super.key,
@@ -33,9 +35,20 @@ class LibraryFilterBar extends StatelessWidget {
     required this.onToggle,
     required this.onRange,
     required this.onClear,
-    required this.onClearAll,
     required this.onSavePreset,
+    required this.presets,
+    required this.litPreset,
+    required this.onApplyPreset,
+    required this.onRenamePreset,
+    required this.onRemovePreset,
   });
+
+  /// The saved presets, and the one whose filters are the ones on, if any.
+  final List<FilterPreset> presets;
+  final FilterPreset? litPreset;
+  final ValueChanged<FilterPreset> onApplyPreset;
+  final void Function(String id, String name) onRenamePreset;
+  final ValueChanged<String> onRemovePreset;
 
   /// The filters that are on, saved as a preset under the name given.
   final ValueChanged<String> onSavePreset;
@@ -46,7 +59,10 @@ class LibraryFilterBar extends StatelessWidget {
   final void Function(FilterField field, String value) onToggle;
   final void Function(FilterField field, FilterRange range) onRange;
   final ValueChanged<FilterField> onClear;
-  final VoidCallback onClearAll;
+
+  /// The most cells across: 6, so the 11 fields make a line of 6 and one of 5
+  /// (owner, 2026-12-02).
+  static const mostAcross = 6;
 
   static const _across = Tokens.space2;
   static const _down = Tokens.space3;
@@ -88,25 +104,7 @@ class LibraryFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cells = [
-      for (final field in FilterField.values) _dropdown(field),
-      // its column has no label, but keeps the dropdowns' line
-      if (!filter.isEmpty)
-        _column(
-          '',
-          SizedBox(
-            height: Tokens.controlHeight,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextAction(
-                label: 'Clear all',
-                quiet: true,
-                onPressed: onClearAll,
-              ),
-            ),
-          ),
-        ),
-    ];
+    final cells = [for (final field in FilterField.values) _dropdown(field)];
     return DecoratedBox(
       // it lies over the rows, so it stands off them as a panel does
       decoration: const BoxDecoration(
@@ -125,15 +123,32 @@ class LibraryFilterBar extends StatelessWidget {
           builder: (context, constraints) {
             // as many across as fit at the narrowest, sharing what is left
             final width = constraints.maxWidth;
-            final across = max(
-              1,
-              ((width + _across) / (FilterDropdown.minWidth + _across)).floor(),
+            final across = min(
+              mostAcross,
+              max(
+                1,
+                ((width + _across) / (FilterDropdown.minWidth + _across))
+                    .floor(),
+              ),
             );
             final cell = (width - _across * (across - 1)) / across;
             return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                PresetsStrip(
+                  presets: presets,
+                  lit: litPreset,
+                  onApply: onApplyPreset,
+                  manage: LibraryPresetsKey(
+                    presets: presets,
+                    lit: litPreset,
+                    onApply: onApplyPreset,
+                    onRename: onRenamePreset,
+                    onRemove: onRemovePreset,
+                  ),
+                  save: _SavePreset(filter: filter, onSave: onSavePreset),
+                ),
+                const SizedBox(height: _down),
                 Wrap(
                   spacing: _across,
                   runSpacing: _down,
@@ -142,10 +157,6 @@ class LibraryFilterBar extends StatelessWidget {
                       SizedBox(width: cell, child: child),
                   ],
                 ),
-                const SizedBox(height: Tokens.space3),
-                const Hairline(),
-                const SizedBox(height: Tokens.space3),
-                _SavePreset(filter: filter, onSave: onSavePreset),
               ],
             );
           },
@@ -188,64 +199,46 @@ class FilterFieldPanel extends StatelessWidget {
   }
 }
 
-/// Save preset, under the bar's dropdowns: a key that works while a filter
-/// is on, then the name, which starts as what the filters say.
-class _SavePreset extends StatefulWidget {
+/// Save preset, at the end of the presets line: a key that works while a filter is
+/// on and opens the name, which starts as what the filters say, in a panel
+/// under it.
+class _SavePreset extends StatelessWidget {
   const _SavePreset({required this.filter, required this.onSave});
 
   final LibraryFilter filter;
   final ValueChanged<String> onSave;
 
   @override
-  State<_SavePreset> createState() => _SavePresetState();
-}
-
-class _SavePresetState extends State<_SavePreset> {
-  var _naming = false;
-
-  @override
-  void didUpdateWidget(_SavePreset old) {
-    super.didUpdateWidget(old);
-    // with every filter off there is nothing left to save
-    if (widget.filter.isEmpty) _naming = false;
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final filter = widget.filter;
-    if (_naming) {
-      return Align(
+    return AppPopover(
+      gap: Tokens.space1,
+      builder: (context, handle) => Align(
         alignment: Alignment.centerLeft,
-        child: PresetNameEditor(
-          initial: suggestPresetName(filter),
-          action: 'Save',
-          onDone: (name) {
-            widget.onSave(name.isEmpty ? suggestPresetName(filter) : name);
-            setState(() => _naming = false);
-          },
-          onCancel: () => setState(() => _naming = false),
-        ),
-      );
-    }
-    return Row(
-      children: [
-        AppButton(
+        // a narrow cell and large text shrink its label, never spill it
+        child: AppButton(
+          icon: AppIcons.preset,
           label: 'Save preset',
           kind: ButtonKind.secondary,
-          onPressed: filter.isEmpty
-              ? null
-              : () => setState(() => _naming = true),
+          onPressed: filter.isEmpty ? null : handle.open,
         ),
-        if (filter.isEmpty) ...[
-          const SizedBox(width: Tokens.space3),
-          Flexible(
-            child: OneLineText(
-              'Set a filter to save it',
-              style: AppText.label(Tokens.inkSoft, size: Tokens.text1),
+      ),
+      popoverBuilder: (context, handle) => SizedBox(
+        width: Tokens.popoverWidth,
+        child: PanelColumn(
+          padding: const EdgeInsets.all(Tokens.space3),
+          children: [
+            PresetNameEditor(
+              initial: suggestPresetName(filter),
+              action: 'Save',
+              onDone: (name) {
+                onSave(name.isEmpty ? suggestPresetName(filter) : name);
+                handle.close();
+              },
+              onCancel: handle.close,
             ),
-          ),
-        ],
-      ],
+          ],
+        ),
+      ),
     );
   }
 }

@@ -260,8 +260,9 @@ class _Titles extends StatelessWidget {
   }
 }
 
-/// The count with its slashes in the column's one place, and a franchise's
-/// season cap hung in the slot in front of it.
+/// The count with its slashes in the column's one place, filled by how much
+/// is watched as a grid card's is, and a franchise's season cap hung in the
+/// slot in front of it.
 class _EpisodeCell extends StatelessWidget {
   const _EpisodeCell(this.row);
 
@@ -296,6 +297,7 @@ class _EpisodeCell extends StatelessWidget {
               child: CountDisplay.of(
                 countLibraryRow(row),
                 digits: ListColumns.countDigits,
+                progress: watchedShare(row),
               ),
             ),
           ),

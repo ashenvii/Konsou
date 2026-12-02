@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/design/tokens.dart';
@@ -85,27 +84,32 @@ void main() {
     expect(picked, [watchingPath, settingsPath]);
   });
 
-  testWidgets('hover says the name beside the icon and never eats a click', (
+  testWidgets('each place shows its name under its icon, lit when current', (
     tester,
   ) async {
-    final picked = await pumpRail(tester, libraryPath);
-    final item = find.bySemanticsLabel('Watching');
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
-    await mouse.moveTo(tester.getCenter(item));
-    await tester.pump(const Duration(milliseconds: 400)); // the tip delay
-    await tester.pump();
-    final tip = find.text('Watching');
-    expect(tip, findsOneWidget);
-    expect(
-      tester.getTopLeft(tip).dx,
-      greaterThanOrEqualTo(tester.getRect(item).right),
+    await pumpRail(tester, watchingPath);
+    for (final label in ['Library', 'Watching', 'Settings']) {
+      final name = find.descendant(
+        of: find.bySemanticsLabel(label),
+        matching: find.text(label),
+      );
+      expect(name, findsOneWidget);
+      final icon = tester.getBottomLeft(
+        find
+            .descendant(
+              of: find.bySemanticsLabel(label),
+              matching: find.byType(AppIcon),
+            )
+            .last,
+      );
+      expect(tester.getTopLeft(name).dy, greaterThan(icon.dy));
+    }
+    final lit = tester.widget<Text>(
+      find.descendant(
+        of: find.bySemanticsLabel('Watching'),
+        matching: find.text('Watching'),
+      ),
     );
-    await mouse.down(tester.getCenter(item));
-    await mouse.up();
-    await tester.pump();
-    expect(picked, [watchingPath]);
-    expect(find.text('Watching'), findsNothing);
+    expect(lit.style!.color, Tokens.pop);
   });
 }

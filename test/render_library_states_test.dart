@@ -19,7 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/render_png.dart';
 
 /// Renders the Library in the states the owner asked to see: loading, the
-/// status menu, a row's menu with the hold button, and the letter strip. Does
+/// status menu, a row's menu, and the letter strip. Does
 /// nothing in `check`. Set KONSOU_SHOTS to an output folder and run this file.
 void main() {
   final folder = Platform.environment['KONSOU_SHOTS'];
@@ -86,9 +86,7 @@ void main() {
 
   testWidgets('render the status menu and a row menu', (tester) async {
     final key = await pump(tester, rows: sampleRows, layout: 'list');
-    await tester.tap(find.text('Library'));
-    final heading = find.text('All');
-    await tester.tap(heading);
+    await tester.tap(find.text('All').first);
     await tester.pump();
     await capturePng(tester, key, '$folder/status_menu.png');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -99,14 +97,6 @@ void main() {
     );
     await tester.pump();
     await capturePng(tester, key, '$folder/row_menu.png');
-    final hold = await tester.startGesture(
-      tester.getCenter(find.text('Hold to remove').first),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 550));
-    await capturePng(tester, key, '$folder/row_menu_holding.png');
-    await hold.cancel();
-    await tester.pump();
   }, skip: folder == null);
 
   testWidgets('render the grid Display panel', (tester) async {
@@ -159,10 +149,6 @@ void main() {
     }
     await tester.pump(const Duration(milliseconds: 600));
     await capturePng(tester, key, '$folder/display_list.png');
-    await tester.tap(find.text('Show column names'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
-    await capturePng(tester, key, '$folder/display_list_no_names.png');
   }, skip: folder == null);
 
   testWidgets('render the filter bar and its panels', (tester) async {
@@ -208,9 +194,9 @@ void main() {
 
   testWidgets('render the letter strip', (tester) async {
     final key = await pump(tester, rows: sampleRows, layout: 'grid');
-    await tester.tap(find.text('Display'));
+    await tester.tap(find.bySemanticsLabel(RegExp('^Sort, ')));
     await tester.pump();
-    await tester.tap(find.text('Name'));
+    await tester.tap(find.text('Name').last);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();

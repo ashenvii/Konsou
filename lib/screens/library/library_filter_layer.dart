@@ -4,20 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/library_providers.dart';
 import '../../components/presence.dart';
 import '../../components/scroll_through_popovers.dart';
+import '../../library/filter_presets.dart';
 import '../../library/library_filter.dart';
 import '../../library/library_row.dart';
 import '../../library/library_view.dart';
 import 'library_filter_bar.dart';
 import 'library_top.dart';
 
-/// The filter bar, laid over the rows under the heading, so they never move
-/// and still scroll under it. A click on them closes it and goes no further.
+/// The filter bar, laid over the rows under the heading and the line of
+/// filters that are on, so the rows never move and still scroll under it,
+/// and the line's chips and Clear all stay in reach. A click on them closes it and goes no further.
 class LibraryFilterLayer extends ConsumerWidget {
   const LibraryFilterLayer({
     super.key,
     required this.found,
     required this.tab,
     required this.filter,
+    required this.lineHeight,
     required this.menusOpen,
     required this.onMenuOpen,
   });
@@ -27,6 +30,9 @@ class LibraryFilterLayer extends ConsumerWidget {
   final List<LibraryRow>? found;
   final LibraryTab tab;
   final LibraryFilter filter;
+
+  /// How tall the line of filters that are on is now, as it slides.
+  final double lineHeight;
   final ValueGetter<int> menusOpen;
   final ValueChanged<bool> onMenuOpen;
 
@@ -36,8 +42,11 @@ class LibraryFilterLayer extends ConsumerWidget {
     final show = ref.watch(libraryFilterBarOpenProvider) && rows != null;
     final close = ref.read(libraryFilterBarOpenProvider.notifier).close;
     final choice = ref.read(libraryFilterChoiceProvider.notifier);
+    final presetChoice = ref.read(libraryPresetsProvider.notifier);
+    final presets = ref.watch(libraryPresetsProvider).value ?? const [];
+    final lit = findLitPreset(presets, filter);
     return Positioned(
-      top: LibraryTop.headingHeight,
+      top: LibraryTop.headingHeight + lineHeight,
       left: 0,
       right: 0,
       // its tap region is off as soon as it closes, so a click while it fades
@@ -62,10 +71,16 @@ class LibraryFilterLayer extends ConsumerWidget {
                     onToggle: choice.toggle,
                     onRange: choice.setRange,
                     onClear: choice.clear,
-                    onClearAll: choice.clearAll,
-                    onSavePreset: (name) => ref
-                        .read(libraryPresetsProvider.notifier)
-                        .add(name, filter),
+                    onSavePreset: (name) => presetChoice.add(name, filter),
+                    presets: presets,
+                    litPreset: lit,
+                    // the one on comes off; any other takes the place of
+                    // the filters that are on
+                    onApplyPreset: (preset) => preset.id == lit?.id
+                        ? choice.clearAll()
+                        : choice.apply(preset.filter),
+                    onRenamePreset: presetChoice.rename,
+                    onRemovePreset: presetChoice.remove,
                   ),
                 )
               : null,

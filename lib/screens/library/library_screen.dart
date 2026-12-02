@@ -233,12 +233,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 ),
                 title: title,
                 lineHeight: line,
+                // in the filter bar's tap group: the bar opens under the line,
+                // and its chips and Clear all work without closing the bar
                 line: line == 0
                     ? null
-                    : FiltersOnLine(
-                        filter: filter,
-                        onClear: filterChoice.clear,
-                        onClearAll: filterChoice.clearAll,
+                    : TapRegion(
+                        groupId: LibraryFilterBar,
+                        child: FiltersOnLine(
+                          filter: filter,
+                          onClear: filterChoice.clear,
+                          onClearAll: filterChoice.clearAll,
+                        ),
                       ),
                 captions: bar
                     ? (lead) => LibraryCaptions(
@@ -257,6 +262,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             found: found,
             tab: tab,
             filter: filter,
+            lineHeight: line,
             menusOpen: () => _menusOpen,
             onMenuOpen: _menuOpen,
           ),

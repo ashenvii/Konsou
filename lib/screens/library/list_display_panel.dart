@@ -15,15 +15,21 @@ class ListDisplayPanel extends StatelessWidget {
     required this.display,
     required this.onToggle,
     required this.onRowHeight,
+    required this.onReset,
   });
 
   final ListDisplay display;
   final ValueChanged<TitleProperty> onToggle;
+
+  /// Puts this layout's Display back as it starts; Reset shows only while
+  /// something is changed.
+  final VoidCallback onReset;
   final ValueChanged<RowHeight> onRowHeight;
 
   @override
   Widget build(BuildContext context) {
     return DisplayPanel(
+      onReset: display.isDefault ? null : onReset,
       groups: [
         PropertiesGroup(
           order: listProperties,

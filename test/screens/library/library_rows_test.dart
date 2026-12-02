@@ -204,6 +204,23 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('the count fills by how much is watched, as on a card, and '
+        'keeps one width whatever the numbers', (tester) async {
+      await pump(tester, listRow(row(malId: 1, watched: 3, episodes: 12)));
+      expect(
+        tester.widget<CountDisplay>(find.byType(CountDisplay).first).progress,
+        0.25,
+      );
+      final width = tester.getSize(find.byType(CountDisplay).first).width;
+      await pump(tester, listRow(row(malId: 1, watched: 1071, episodes: 1100)));
+      expect(tester.getSize(find.byType(CountDisplay).first).width, width);
+      await pump(tester, listRow(row(malId: 1, episodes: null)));
+      expect(
+        tester.widget<CountDisplay>(find.byType(CountDisplay).first).progress,
+        isNull,
+      );
+    });
+
     testWidgets('a franchise counts the episodes of its season, the cap '
         'hung in front without moving the count', (tester) async {
       await pump(tester, listRow(row(malId: 1)));

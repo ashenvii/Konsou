@@ -928,7 +928,7 @@ final class LibraryListDisplayChoiceProvider
 }
 
 String _$libraryListDisplayChoiceHash() =>
-    r'2d3989b186a3a0a24d80a3f28edfac5fc3c71f5b';
+    r'1b8317579b50b73186b9277a69c1f7abb8f59b2b';
 
 /// The list's Display: its columns and row height, saved between runs.
 
@@ -982,7 +982,7 @@ final class LibraryGridDisplayChoiceProvider
 }
 
 String _$libraryGridDisplayChoiceHash() =>
-    r'5afb33b8d06286df53db9173394bf3ff4882ed18';
+    r'b6181e6957b245261cdd79f8e6b3934c725d9748';
 
 /// The grid's Display: what a card shows and how many cards go across,
 /// saved between runs.

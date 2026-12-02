@@ -115,6 +115,13 @@ CardCount countCard({
 CardCount countLibraryRow(LibraryRow row) =>
     countCard(onList: true, watched: row.episodesWatched, total: row.episodes);
 
+/// How much of the season a Library row stands for is watched, 0 to 1, as
+/// its count fills; null when MAL gives no total.
+double? watchedShare(LibraryRow row) {
+  final total = row.episodes;
+  return total != null && total > 0 ? row.episodesWatched / total : null;
+}
+
 /// MAL's score as MAL writes it, "?" when too few users have scored it.
 String formatMalScore(double? score) => score?.toStringAsFixed(2) ?? '?';
 

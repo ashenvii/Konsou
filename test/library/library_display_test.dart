@@ -54,4 +54,13 @@ void main() {
     expect(listProperties, hasLength(TitleProperty.values.length));
     expect(cardProperties, hasLength(TitleProperty.values.length));
   });
+
+  test('a new layout is at its defaults; a change or Auto off is not', () {
+    expect(const ListDisplay().isDefault, isTrue);
+    expect(const ListDisplay(rowHeight: RowHeight.tall).isDefault, isFalse);
+    expect(const GridDisplay().isDefault, isTrue);
+    expect(const GridDisplay(count: 5).isDefault, isTrue);
+    expect(const GridDisplay(count: 5, auto: false).isDefault, isFalse);
+    expect(const GridDisplay(shown: {TitleProperty.status}).isDefault, isFalse);
+  });
 }

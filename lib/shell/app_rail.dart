@@ -3,8 +3,8 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/widgets.dart';
 
 import '../components/hover_mark.dart';
-import '../components/hover_tip.dart';
 import '../components/pressable.dart';
+import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
@@ -54,7 +54,7 @@ const settingsDestination = RailDestination(
   AppIcons.settings,
 );
 
-/// The left rail of page icons.
+/// The left rail of pages: an icon with its name under it.
 class AppRail extends StatelessWidget {
   const AppRail({super.key, required this.location, required this.onSelect});
 
@@ -103,14 +103,16 @@ class _RailItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: Tokens.space2),
-      child: HoverTip(
+      child: Semantics(
         label: destination.label,
-        child: Semantics(
-          label: destination.label,
-          child: Pressable(
-            onPressed: () => onSelect(destination.path),
-            selected: active,
-            builder: (context, state) => SizedBox(
+        child: Pressable(
+          onPressed: () => onSelect(destination.path),
+          selected: active,
+          builder: (context, state) {
+            final color = active
+                ? Tokens.pop
+                : (state.hovered ? Tokens.ink : Tokens.inkMuted);
+            return SizedBox(
               width: Tokens.railWidth,
               height: Tokens.railItemSize,
               child: Stack(
@@ -118,18 +120,42 @@ class _RailItem extends StatelessWidget {
                   Center(
                     child: HoverMark(
                       on: state.hovered,
-                      child: SizedBox.square(
-                        dimension: Tokens.railItemSize,
-                        child: Center(
-                          child: active
-                              ? _LitIcon(destination.icon)
-                              : AppIcon(
-                                  destination.icon,
-                                  size: Tokens.iconSize,
-                                  color: state.hovered
-                                      ? Tokens.ink
-                                      : Tokens.inkMuted,
+                      child: SizedBox(
+                        width: Tokens.railWidth,
+                        height: Tokens.railItemSize,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            active
+                                ? _LitIcon(destination.icon)
+                                : AppIcon(
+                                    destination.icon,
+                                    size: Tokens.iconSize,
+                                    color: color,
+                                  ),
+                            const SizedBox(height: Tokens.space1),
+                            // a long name or large text shrinks, never spills
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Tokens.space1,
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                // the Semantics above already names it
+                                child: ExcludeSemantics(
+                                  child: Text(
+                                    destination.label,
+                                    maxLines: 1,
+                                    style: AppText.label(
+                                      color,
+                                      bold: true,
+                                      size: Tokens.text1,
+                                    ),
+                                  ),
                                 ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -156,8 +182,8 @@ class _RailItem extends StatelessWidget {
                     ),
                 ],
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );

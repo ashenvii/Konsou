@@ -15,7 +15,7 @@ import 'window_buttons.dart';
 import 'window_config.dart';
 
 /// The window's title bar: the mascot and wordmark, Quick search in the
-/// middle, then the bell, Support and the window buttons.
+/// middle, then Support and the window buttons.
 class TitleBar extends StatelessWidget {
   const TitleBar({
     super.key,
@@ -73,13 +73,6 @@ class TitleBar extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-              // the bell does nothing until it is built
-              _BarIcon(
-                icon: AppIcons.bell,
-                label: 'Notifications',
-                color: Tokens.inkMuted,
-                hoverColor: Tokens.ink,
               ),
               _BarIcon(
                 icon: AppIcons.heart,

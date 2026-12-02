@@ -31,10 +31,15 @@ class GridDisplayPanel extends StatelessWidget {
     required this.onCount,
     required this.onAuto,
     required this.perRow,
+    required this.onReset,
   });
 
   final GridDisplay display;
   final ValueChanged<TitleProperty> onToggle;
+
+  /// Puts this layout's Display back as it starts; Reset shows only while
+  /// something is changed.
+  final VoidCallback onReset;
   final ValueChanged<int> onCount;
   final ValueChanged<bool> onAuto;
 
@@ -48,6 +53,7 @@ class GridDisplayPanel extends StatelessWidget {
       GridDisplay.mostPerRow,
     );
     return DisplayPanel(
+      onReset: display.isDefault ? null : onReset,
       groups: [
         PropertiesGroup(
           order: cardProperties,

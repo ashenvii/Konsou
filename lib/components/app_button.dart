@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
+import '../icons/app_icon.dart';
+import '../icons/icon_def.dart';
 import 'cap_centered_text.dart';
 import 'count_badge.dart';
 import 'menu_chevron.dart';
@@ -11,7 +13,8 @@ import 'raised_key.dart';
 /// Primary or secondary button look.
 enum ButtonKind { primary, secondary }
 
-/// The text button, primary or secondary; can open a menu or show a count.
+/// The text button, primary or secondary, with an optional leading [icon];
+/// can open a menu or show a count.
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
@@ -21,6 +24,7 @@ class AppButton extends StatelessWidget {
     this.opensMenu = false,
     this.menuOpen = false,
     this.count,
+    this.icon,
   });
 
   final String label;
@@ -33,6 +37,9 @@ class AppButton extends StatelessWidget {
   final bool menuOpen;
 
   final int? count;
+
+  /// Drawn before the label in the label's ink.
+  final IconDef? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +63,10 @@ class AppButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (icon case final icon?) ...[
+                  AppIcon(icon, size: Tokens.iconSize, color: ink),
+                  const SizedBox(width: Tokens.space2),
+                ],
                 Flexible(
                   child: CapCenteredText(
                     label,
