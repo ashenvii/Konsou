@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import '../../components/app_button.dart';
 import '../../components/app_popover.dart';
-import '../../components/count_badge.dart';
 import '../../components/group_heading.dart';
 import '../../components/labelled_key.dart';
 import '../../components/one_line_text.dart';
@@ -18,10 +17,12 @@ import '../../icons/icon_def.dart';
 import '../../library/filter_presets.dart';
 import 'preset_name_editor.dart';
 
-/// The Presets key at the start of the filter bar's presets line: lit while a preset is on, it
-/// opens the saved presets. A row applies its preset in place of the filters
-/// that are on, or takes them off when it is the one on; each row's pencil
-/// renames it and its X deletes it, after asking.
+/// The Presets key at the start of the filter bar's presets line, with
+/// [chips] after it. It opens the saved presets: a row applies its preset in
+/// place of the filters that are on, or takes them off when it is the one
+/// on; each row's pencil renames it and its X deletes it, after asking. The
+/// preset that is on shows as its lit chip, not on the key (owner,
+/// 2026-12-03).
 class LibraryPresetsKey extends StatelessWidget {
   const LibraryPresetsKey({
     super.key,
@@ -30,9 +31,14 @@ class LibraryPresetsKey extends StatelessWidget {
     required this.onApply,
     required this.onRename,
     required this.onRemove,
+    required this.chips,
   });
 
   final List<FilterPreset> presets;
+
+  /// The chips after the key on the same line, given what opens the list, so
+  /// their "+N more" can open it too. They take the rest of the line.
+  final Widget Function(VoidCallback openList) chips;
 
   /// The preset whose filters are the ones on, or null.
   final FilterPreset? lit;
@@ -42,30 +48,37 @@ class LibraryPresetsKey extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final on = lit != null;
     return AppPopover(
       gap: Tokens.space1,
-      builder: (context, handle) => Pressable(
-        label: on ? 'Presets, ${lit!.name} on' : 'Presets',
-        expanded: handle.isOpen,
-        onPressed: handle.open,
-        builder: (context, state) => LabelledKey(
-          icon: AppIcons.preset,
-          label: 'Presets',
-          lit: on || handle.isOpen || state.hovered || state.focused,
-          sunk: state.pressed,
-          trailing: on ? const CountBadge(1) : null,
-        ),
+      builder: (context, handle) => Row(
+        children: [
+          Pressable(
+            label: 'Presets',
+            expanded: handle.isOpen,
+            onPressed: handle.open,
+            builder: (context, state) => LabelledKey(
+              icon: AppIcons.preset,
+              label: 'Presets',
+              lit: handle.isOpen || state.hovered || state.focused,
+              sunk: state.pressed,
+            ),
+          ),
+          const SizedBox(width: Tokens.space2),
+          Expanded(child: chips(handle.open)),
+        ],
       ),
       // focus moves into the panel, so Escape and Tab reach it
       popoverBuilder: (context, handle) => Focus(
         autofocus: true,
         child: _PresetsPanel(
-          owner: this,
+          presets: presets,
+          lit: lit,
           onApply: (preset) {
             handle.close();
             onApply(preset);
           },
+          onRename: onRename,
+          onRemove: onRemove,
         ),
       ),
     );
@@ -93,13 +106,21 @@ class _Deleting extends _Mode {
 }
 
 class _PresetsPanel extends StatefulWidget {
-  const _PresetsPanel({required this.owner, required this.onApply});
+  const _PresetsPanel({
+    required this.presets,
+    required this.lit,
+    required this.onApply,
+    required this.onRename,
+    required this.onRemove,
+  });
 
-  /// The key it opens from, with the presets and what to do with them.
-  final LibraryPresetsKey owner;
+  final List<FilterPreset> presets;
+  final FilterPreset? lit;
 
-  /// The owner's apply, closing the panel first.
+  /// The key's apply, closing the panel first.
   final ValueChanged<FilterPreset> onApply;
+  final void Function(String id, String name) onRename;
+  final ValueChanged<String> onRemove;
 
   @override
   State<_PresetsPanel> createState() => _PresetsPanelState();
@@ -124,8 +145,12 @@ class _PresetsPanelState extends State<_PresetsPanel> {
               child: PresetNameEditor(
                 initial: preset.name,
                 action: 'Rename',
+                taken: {
+                  for (final other in widget.presets)
+                    if (other.id != preset.id) other.name,
+                },
                 onDone: (name) {
-                  if (name.isNotEmpty) widget.owner.onRename(preset.id, name);
+                  if (name.isNotEmpty) widget.onRename(preset.id, name);
                   _list();
                 },
                 onCancel: _list,
@@ -139,7 +164,7 @@ class _PresetsPanelState extends State<_PresetsPanel> {
   }
 
   Widget _listing() {
-    final presets = widget.owner.presets;
+    final presets = widget.presets;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -166,7 +191,7 @@ class _PresetsPanelState extends State<_PresetsPanel> {
           for (final preset in presets)
             _PresetRow(
               preset: preset,
-              on: preset.id == widget.owner.lit?.id,
+              on: preset == widget.lit,
               onApply: () => widget.onApply(preset),
               onRename: () => setState(() => _mode = _Renaming(preset)),
               onRemove: () => setState(() => _mode = _Deleting(preset)),
@@ -205,7 +230,7 @@ class _PresetsPanelState extends State<_PresetsPanel> {
                 label: 'Delete',
                 kind: ButtonKind.secondary,
                 onPressed: () {
-                  widget.owner.onRemove(preset.id);
+                  widget.onRemove(preset.id);
                   _list();
                 },
               ),
@@ -236,23 +261,24 @@ class _PresetRow extends StatelessWidget {
 
   // a small square key: muted ink, ink with a mark under the pointer; the
   // row's own padding takes it to the row's height
-  Widget _key(IconDef icon, String label, VoidCallback onPressed) => LinkRow(
-    label: label,
-    onPressed: onPressed,
-    children: (lit) => [
-      SizedBox(
-        width: Tokens.controlHeight,
-        height: Tokens.iconSize,
-        child: Center(
-          child: AppIcon(
-            icon,
-            size: Tokens.text2,
-            color: lit ? Tokens.ink : Tokens.inkMuted,
+  Widget _iconKey(IconDef icon, String label, VoidCallback onPressed) =>
+      LinkRow(
+        label: label,
+        onPressed: onPressed,
+        children: (lit) => [
+          SizedBox(
+            width: Tokens.controlHeight,
+            height: Tokens.iconSize,
+            child: Center(
+              child: AppIcon(
+                icon,
+                size: Tokens.text2,
+                color: lit ? Tokens.ink : Tokens.inkMuted,
+              ),
+            ),
           ),
-        ),
-      ),
-    ],
-  );
+        ],
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -287,8 +313,8 @@ class _PresetRow extends StatelessWidget {
             ],
           ),
         ),
-        _key(AppIcons.pencil, 'Rename ${preset.name}', onRename),
-        _key(AppIcons.close, 'Delete ${preset.name}', onRemove),
+        _iconKey(AppIcons.pencil, 'Rename ${preset.name}', onRename),
+        _iconKey(AppIcons.close, 'Delete ${preset.name}', onRemove),
       ],
     );
   }

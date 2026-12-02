@@ -692,7 +692,7 @@ final class LibraryPresetsProvider
   LibraryPresets create() => LibraryPresets();
 }
 
-String _$libraryPresetsHash() => r'9c1d665b8ba031b65a6c2be08aefd9ac993fd889';
+String _$libraryPresetsHash() => r'74b02286f7d258584a0b6bda9414acf69836ddb3';
 
 /// The Library's saved filter presets, kept between runs, in the order they
 /// were saved.

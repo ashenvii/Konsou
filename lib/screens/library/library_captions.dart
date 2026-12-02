@@ -7,7 +7,7 @@ import '../../library/library_row.dart';
 import '../../library/library_view.dart';
 import 'caption_funnel.dart';
 import 'filter_field_control.dart';
-import 'library_filter_bar.dart';
+import 'filter_field_panel.dart';
 import 'lettered_rows.dart';
 import 'library_list_header.dart';
 import 'list_columns.dart';

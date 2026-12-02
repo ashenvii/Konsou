@@ -194,6 +194,12 @@ void main() {
     );
   });
 
+  test('a value that is on is offered though no row has it', () {
+    final filter = const LibraryFilter().toggle(FilterField.studio, 'Nowhere');
+    final studios = countFilterValues(rows, filter, FilterField.studio);
+    expect(studios, contains((value: 'Nowhere', count: 0)));
+  });
+
   test('values go A to Z whatever their counts, case left out', () {
     final many = [
       row('a', genres: ['Sports']),

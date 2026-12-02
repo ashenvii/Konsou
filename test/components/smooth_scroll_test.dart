@@ -173,7 +173,7 @@ void main() {
     }
   });
 
-  testWidgets("a notch glides over Chrome's 0.2 s, then lands", (tester) async {
+  testWidgets('a notch glides over 0.2 s, then lands', (tester) async {
     await pumpList(tester);
     await wheel(tester, 100);
     await tester.pump();

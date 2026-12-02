@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import 'cap_centered_text.dart';
+import 'measure_text.dart';
 import 'pressable.dart';
 
 /// The well an on or off choice sits in: a hairline, ringed brighter when
@@ -42,6 +43,19 @@ class ToggleChip extends StatelessWidget {
   /// Drawn after the label, given the label's colour.
   final Widget Function(Color color)? trailing;
 
+  static const _padding = EdgeInsets.symmetric(horizontal: Tokens.space2);
+
+  /// How wide a chip with [label] and no [trailing] is drawn: its padding,
+  /// its hairline and the label, both sides.
+  static double widthOf(String label, TextScaler textScaler) =>
+      _padding.horizontal +
+      choiceDecoration(on: false, lit: false).padding.horizontal +
+      measureText(
+        label,
+        AppText.caption(Tokens.ink),
+        textScaler: textScaler,
+      ).width.ceilToDouble();
+
   @override
   Widget build(BuildContext context) {
     return Pressable(
@@ -53,12 +67,15 @@ class ToggleChip extends StatelessWidget {
         final color = choiceInk(on: on, lit: lit);
         return Container(
           height: Tokens.chipHeight,
-          padding: const EdgeInsets.symmetric(horizontal: Tokens.space2),
+          padding: _padding,
           decoration: choiceDecoration(on: on, lit: lit),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CapCenteredText(label, style: AppText.caption(color)),
+              // a long label ends in an ellipsis where the chip runs out of room
+              Flexible(
+                child: CapCenteredText(label, style: AppText.caption(color)),
+              ),
               if (trailing != null) ...[
                 const SizedBox(width: Tokens.space1),
                 trailing!(color),

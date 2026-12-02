@@ -34,6 +34,8 @@ FilterPreset? findLitPreset(List<FilterPreset> presets, LibraryFilter filter) {
 
 /// The name a new preset starts with: what its filters say, in the bar's
 /// order, such as "Airing, Behind on episodes" or "2020 or more, 8 or more".
+/// Past [presetNameMax] it keeps only the values that fit whole (owner,
+/// 2026-12-03); a first value too long by itself is cut at the most.
 String suggestPresetName(LibraryFilter filter) {
   final parts = <String>[
     for (final field in FilterField.values)
@@ -43,10 +45,16 @@ String suggestPresetName(LibraryFilter filter) {
         else
           ...filter.pickedIn(field),
   ];
-  final name = parts.join(', ');
-  return name.length <= presetNameMax
-      ? name
-      : name.substring(0, presetNameMax).trimRight();
+  var name = '';
+  for (final part in parts) {
+    final longer = name.isEmpty ? part : '$name, $part';
+    if (longer.length > presetNameMax) break;
+    name = longer;
+  }
+  if (name.isEmpty && parts.isNotEmpty) {
+    return parts.first.substring(0, presetNameMax).trimRight();
+  }
+  return name;
 }
 
 /// [presets] as saved between runs.
@@ -91,7 +99,9 @@ List<FilterPreset> decodePresets(String source) {
             filter: LibraryFilter(
               picked: {
                 for (final MapEntry(:key, :value) in picked.entries)
-                  ?fields[key]: {for (final v in value as List) v as String},
+                  ?fields[key]: {
+                    for (final one in value as List) one as String,
+                  },
               },
               ranges: {
                 for (final MapEntry(:key, :value) in ranges.entries)

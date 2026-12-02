@@ -1,50 +1,40 @@
 import 'package:flutter/widgets.dart';
 
-import '../../components/toggle_chip.dart';
 import '../../design/tokens.dart';
-import '../../library/filter_presets.dart';
 
-/// The line at the top of the filter bar: the Presets key, which renames and
-/// deletes, a chip for each saved preset that applies it or takes it off, then
-/// [save], all on one wrapping line.
+/// The line at the top of the filter bar: [line], the Presets key with its
+/// chips, then [save]. In a narrow bar Save preset goes under the line.
 class PresetsStrip extends StatelessWidget {
-  const PresetsStrip({
-    super.key,
-    required this.presets,
-    required this.lit,
-    required this.onApply,
-    required this.manage,
-    required this.save,
-  });
+  const PresetsStrip({super.key, required this.line, required this.save});
 
-  final List<FilterPreset> presets;
+  /// The Presets key with the chips beside it.
+  final Widget line;
 
-  /// The preset whose filters are the ones on, or null.
-  final FilterPreset? lit;
-  final ValueChanged<FilterPreset> onApply;
-
-  /// The Presets key, which renames and deletes.
-  final Widget manage;
-
-  /// The Save preset key, drawn at the end of the line.
+  /// The Save preset key.
   final Widget save;
+
+  /// Narrower than this, Save preset goes under the line.
+  static const _sideBySide = Tokens.popoverWidth * 2;
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: Tokens.space2,
-      runSpacing: Tokens.space2,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        manage,
-        for (final preset in presets)
-          ToggleChip(
-            label: preset.name,
-            on: preset.id == lit?.id,
-            onPressed: () => onApply(preset),
-          ),
-        save,
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth < _sideBySide
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                line,
+                const SizedBox(height: Tokens.space2),
+                save,
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(child: line),
+                const SizedBox(width: Tokens.space2),
+                save,
+              ],
+            ),
     );
   }
 }

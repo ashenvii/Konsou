@@ -39,6 +39,19 @@ void main() {
     expect(curve.valueAt(curve.end), 0);
   });
 
+  test('a fast run that needs only a little more never passes it', () {
+    final curve = WheelCurve(from: 0, to: 100);
+    curve.retarget(0.15, 101);
+    var last = curve.valueAt(0.15);
+    for (var t = 0.15; t <= curve.end; t += 0.001) {
+      final place = curve.valueAt(t);
+      expect(place, greaterThanOrEqualTo(last - 1e-9));
+      expect(place, lessThanOrEqualTo(101 + 1e-9));
+      last = place;
+    }
+    expect(curve.end - 0.15, lessThan(wheelSegmentSeconds(16)));
+  });
+
   test('the same target again changes nothing', () {
     final curve = WheelCurve(from: 0, to: 100);
     final end = curve.end;

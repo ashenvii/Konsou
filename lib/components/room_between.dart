@@ -92,7 +92,10 @@ class _RenderRoomBetween extends RenderBox
       (child, box) => child.getDryLayout(box),
     );
     return constraints.constrain(
-      Size(constraints.maxWidth, sizes.map((s) => s.height).reduce(max)),
+      Size(
+        constraints.maxWidth,
+        sizes.map((childSize) => childSize.height).reduce(max),
+      ),
     );
   }
 
@@ -105,7 +108,7 @@ class _RenderRoomBetween extends RenderBox
       child.layout(box, parentUsesSize: true);
       return child.size;
     });
-    final height = sizes.map((s) => s.height).reduce(max);
+    final height = sizes.map((childSize) => childSize.height).reduce(max);
     size = constraints.constrain(Size(constraints.maxWidth, height));
     final [start, middle, end] = _children;
     final [startSize, middleSize, endSize] = sizes;
@@ -126,16 +129,19 @@ class _RenderRoomBetween extends RenderBox
 
   @override
   double computeMaxIntrinsicWidth(double height) =>
-      _children.fold(0.0, (sum, c) => sum + c.getMaxIntrinsicWidth(height)) +
+      _children.fold(
+        0.0,
+        (sum, child) => sum + child.getMaxIntrinsicWidth(height),
+      ) +
       _gap * 2;
 
   @override
   double computeMinIntrinsicHeight(double width) =>
-      _children.map((c) => c.getMinIntrinsicHeight(width)).reduce(max);
+      _children.map((child) => child.getMinIntrinsicHeight(width)).reduce(max);
 
   @override
   double computeMaxIntrinsicHeight(double width) =>
-      _children.map((c) => c.getMaxIntrinsicHeight(width)).reduce(max);
+      _children.map((child) => child.getMaxIntrinsicHeight(width)).reduce(max);
 
   @override
   void paint(PaintingContext context, Offset offset) =>

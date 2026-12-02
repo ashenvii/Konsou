@@ -242,18 +242,20 @@ List<LibraryRow> filterRows(List<LibraryRow> rows, LibraryFilter filter) =>
 const _naturalOrder = {FilterField.airing, FilterField.season};
 
 /// Every value a field offers, with how many of [rows] would show if it were
-/// picked as well as the other filters. Airing and Season keep their natural
-/// order; every other field reads A to Z, so a name is found where the
-/// alphabet puts it.
+/// picked as well as the other filters. A value that is on is offered even
+/// when none of [rows] has it, as one a preset brought from another tab, so
+/// it can be taken off (owner, 2026-12-03). Airing and Season keep their
+/// natural order; every other field reads A to Z, so a name is found where
+/// the alphabet puts it.
 List<({String value, int count})> countFilterValues(
   List<LibraryRow> rows,
   LibraryFilter filter,
   FilterField field,
 ) {
-  final counts = <String, int>{};
-  for (final value in _fixedValues[field] ?? const <String>[]) {
-    counts[value] = 0;
-  }
+  final counts = <String, int>{
+    for (final value in _fixedValues[field] ?? const <String>[]) value: 0,
+    for (final value in filter.pickedIn(field)) value: 0,
+  };
   for (final row in rows) {
     final passes = _matchesFilter(row, filter, skip: field);
     for (final value in _readFilterValues(row, field)) {

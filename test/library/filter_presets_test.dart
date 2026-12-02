@@ -27,12 +27,19 @@ void main() {
     expect(suggestPresetName(best), '2020 or more, 8 or more, 8.5 to 9.1');
   });
 
-  test('a long name is held to the most a name may be', () {
+  test('a long name keeps only the values that fit whole', () {
     var many = const LibraryFilter();
     for (final genre in ['Action', 'Adventure', 'Comedy', 'Drama', 'Mystery']) {
       many = many.toggle(FilterField.genre, genre);
     }
-    expect(suggestPresetName(many).length, lessThanOrEqualTo(presetNameMax));
+    // all five would be 41 characters
+    expect(suggestPresetName(many), 'Action, Adventure, Comedy, Drama');
+  });
+
+  test('one value longer than a name may be is cut at the most', () {
+    final studio = 'S' * (presetNameMax + 5);
+    final one = const LibraryFilter().toggle(FilterField.studio, studio);
+    expect(suggestPresetName(one), 'S' * presetNameMax);
   });
 
   test('presets come back as they were saved', () {

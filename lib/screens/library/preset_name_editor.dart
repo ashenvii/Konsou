@@ -11,8 +11,10 @@ import '../../design/tokens.dart';
 import '../../library/filter_presets.dart';
 
 /// A preset's name being typed, as Save preset and Rename ask for it: the
-/// field, Cancel and the [action]. Enter does the action, Escape cancels. In
-/// a narrow place the keys go under the field.
+/// field with how many characters are left under it, Cancel and the
+/// [action]. Enter does the action, Escape cancels. A name another preset
+/// has is refused with a line saying so. In a narrow place the keys go under
+/// the field.
 class PresetNameEditor extends StatefulWidget {
   const PresetNameEditor({
     super.key,
@@ -20,14 +22,22 @@ class PresetNameEditor extends StatefulWidget {
     required this.action,
     required this.onDone,
     required this.onCancel,
+    this.fallback,
+    this.taken = const {},
   });
 
   final String initial;
 
+  /// The name used when the field is left empty, or null to pass it on empty.
+  final String? fallback;
+
+  /// The names other presets have, any case; one of these is refused.
+  final Set<String> taken;
+
   /// The key's label, "Save" or "Rename".
   final String action;
 
-  /// The name as typed, trimmed; it may be empty.
+  /// The name as typed, trimmed, or [fallback] when empty; it may be empty.
   final ValueChanged<String> onDone;
   final VoidCallback onCancel;
 
@@ -45,24 +55,39 @@ class _PresetNameEditorState extends State<PresetNameEditor> {
       extentOffset: widget.initial.length,
     );
   final _focus = FocusNode();
+  bool _taken = false;
 
   @override
   void initState() {
     super.initState();
-    _focus.addListener(_ring);
+    _focus.addListener(_redraw);
+    _controller.addListener(_typed);
   }
 
-  void _ring() => setState(() {});
+  void _redraw() => setState(() {});
+
+  // a new letter takes the refusal away
+  void _typed() => setState(() => _taken = false);
 
   @override
   void dispose() {
-    _focus.removeListener(_ring);
+    _focus.removeListener(_redraw);
+    _controller.removeListener(_typed);
     _focus.dispose();
     _controller.dispose();
     super.dispose();
   }
 
-  void _done() => widget.onDone(_controller.text.trim());
+  void _done() {
+    final typed = _controller.text.trim();
+    final name = typed.isEmpty ? (widget.fallback ?? '') : typed;
+    final lower = {for (final taken in widget.taken) taken.toLowerCase()};
+    if (name.isNotEmpty && lower.contains(name.toLowerCase())) {
+      setState(() => _taken = true);
+      return;
+    }
+    widget.onDone(name);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +105,23 @@ class _PresetNameEditorState extends State<PresetNameEditor> {
         onSubmitted: (_) => _done(),
         inputFormatters: [LengthLimitingTextInputFormatter(presetNameMax)],
       ),
+    );
+    // under the field: what is left of the name, or why it was refused
+    final left = presetNameMax - _controller.text.characters.length;
+    Widget withNote(Widget field) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        field,
+        const SizedBox(height: Tokens.space1),
+        Text(
+          _taken
+              ? 'Another preset has this name.'
+              : '$left ${left == 1 ? 'character' : 'characters'} left',
+          style: AppText.caption(_taken ? Tokens.red : Tokens.inkMuted),
+          textAlign: _taken ? TextAlign.start : TextAlign.end,
+        ),
+      ],
     );
     final keys = Row(
       mainAxisSize: MainAxisSize.min,
@@ -102,15 +144,19 @@ class _PresetNameEditorState extends State<PresetNameEditor> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  field(),
+                  withNote(field()),
                   const SizedBox(height: Tokens.space2),
                   Align(alignment: Alignment.centerRight, child: keys),
                 ],
               )
             : Row(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  field(width: Tokens.findFieldWidth),
+                  SizedBox(
+                    width: Tokens.findFieldWidth,
+                    child: withNote(field(width: Tokens.findFieldWidth)),
+                  ),
                   const SizedBox(width: Tokens.space3),
                   keys,
                 ],

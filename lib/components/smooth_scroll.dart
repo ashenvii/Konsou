@@ -31,9 +31,9 @@ abstract final class WheelGlides {
   }
 }
 
-/// A scroll controller whose wheel notches glide as Chrome's do: each notch
-/// is the platform's own step, on Chrome's ease-in-out curve ([WheelCurve]),
-/// and a notch mid-glide moves the target while keeping the speed.
+/// A scroll controller whose wheel notches glide: each notch is the
+/// platform's own step, eased in and out ([WheelCurve]), and a notch
+/// mid-glide moves the target while keeping the speed.
 class SmoothScrollController extends ScrollController {
   @override
   ScrollPosition createScrollPosition(

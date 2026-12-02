@@ -11,6 +11,7 @@ import 'package:konsou/app/services.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/record_database.dart';
 import 'package:konsou/library/entry_status.dart';
+import 'package:konsou/library/filter_presets.dart';
 import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/library/library_display.dart';
 import 'package:konsou/library/library_view.dart';
@@ -168,6 +169,25 @@ void main() {
       expect(saved.single.filter, movies);
     },
   );
+
+  test('a preset saved while the saved ones load keeps them', () async {
+    final movies = const LibraryFilter().toggle(FilterField.type, 'Movie');
+    SharedPreferences.setMockInitialValues({
+      'library.presets': encodePresets([
+        FilterPreset(id: 'a', name: 'Movies', filter: movies),
+      ]),
+    });
+    final fresh = ProviderContainer(
+      overrides: [servicesProvider.overrideWithValue(services)],
+    );
+    addTearDown(fresh.dispose);
+    // asked for before it has read them
+    await fresh
+        .read(libraryPresetsProvider.notifier)
+        .add('TV', const LibraryFilter().toggle(FilterField.type, 'TV'));
+    final saved = fresh.read(libraryPresetsProvider).requireValue;
+    expect([for (final preset in saved) preset.name], ['Movies', 'TV']);
+  });
 
   test('applying a preset puts its filters in place of the ones on', () {
     final filters = container.read(libraryFilterChoiceProvider.notifier);

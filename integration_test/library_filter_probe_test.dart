@@ -21,6 +21,7 @@ import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/main.dart';
 import 'package:konsou/screens/library/caption_funnel.dart';
 import 'package:konsou/screens/library/filter_dropdown.dart';
+import 'package:konsou/screens/library/filter_field_panel.dart';
 import 'package:konsou/screens/library/library_filter_bar.dart';
 import 'package:konsou/screens/library/library_grid_card.dart';
 import 'package:konsou/screens/library/library_list_row.dart';

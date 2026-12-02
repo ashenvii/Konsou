@@ -41,6 +41,10 @@ import 'package:konsou/screens/library/library_top.dart';
 import 'package:konsou/screens/library/caption_funnel.dart';
 import 'package:konsou/screens/library/grid_display_panel.dart';
 import 'package:konsou/screens/library/list_display_panel.dart';
+import 'package:konsou/components/toggle_chip.dart';
+import 'package:konsou/library/filter_presets.dart';
+import 'package:konsou/screens/library/filter_field_panel.dart';
+import 'package:konsou/screens/library/preset_chips.dart';
 import 'package:konsou/screens/library/library_filter_bar.dart';
 import 'package:konsou/screens/library/filter_dropdown.dart';
 import 'package:konsou/screens/library/filters_on_line.dart';
@@ -1059,7 +1063,12 @@ void main() {
         await pumpScreen(tester, mixed);
         await saveMovies(tester);
         expect(
-          find.bySemanticsLabel(RegExp('^Presets, Movie on')),
+          find.descendant(
+            of: find.byType(PresetChips),
+            matching: find.byWidgetPredicate(
+              (widget) => widget is ToggleChip && widget.on,
+            ),
+          ),
           findsOneWidget,
         );
         await openPresets(tester);
@@ -1087,6 +1096,126 @@ void main() {
         await tester.pump();
         await tester.pump();
         expect(order(tester), hasLength(3));
+      });
+
+      testWidgets('the name shows what is left of its 40 characters as it is '
+          'typed', (tester) async {
+        await pumpScreen(tester, mixed);
+        await openBar(tester);
+        await tester.tap(dropdown('Type'));
+        await tester.pump();
+        await tester.tap(find.text('Movie'));
+        await tester.pump();
+        await closePanel(tester);
+        await tester.tap(find.text('Save preset'));
+        await tester.pump();
+        expect(find.text('35 characters left'), findsOneWidget);
+        await tester.enterText(find.byType(EditableText).last, 'A');
+        await tester.pump();
+        expect(find.text('39 characters left'), findsOneWidget);
+        await tester.enterText(find.byType(EditableText).last, 'A' * 41);
+        await tester.pump();
+        expect(find.text('0 characters left'), findsOneWidget);
+      });
+
+      testWidgets('a name another preset has is refused, and the same filters '
+          'cannot be saved twice', (tester) async {
+        await pumpScreen(tester, mixed);
+        await saveMovies(tester, name: 'Films');
+        // these filters are a preset now
+        await tester.tap(find.text('Save preset'));
+        await tester.pump();
+        expect(find.text('Save'), findsNothing);
+        ProviderScope.containerOf(tester.element(find.byType(LibraryScreen)))
+            .read(libraryFilterChoiceProvider.notifier)
+            .toggle(FilterField.genre, 'Drama');
+        await tester.pump();
+        await tester.tap(find.text('Save preset'));
+        await tester.pump();
+        await tester.enterText(find.byType(EditableText).last, 'films');
+        await tester.tap(find.text('Save'));
+        await tester.pump();
+        expect(find.text('Another preset has this name.'), findsOneWidget);
+        await tester.enterText(find.byType(EditableText).last, 'Dramas');
+        await tester.pump();
+        expect(find.text('Another preset has this name.'), findsNothing);
+      });
+
+      testWidgets('presets that do not fit on the line fold into a more chip '
+          'that opens the list', (tester) async {
+        await pumpScreen(tester, mixed, size: const Size(700, 800));
+        for (final name in ['First preset', 'Second preset', 'Third one']) {
+          ProviderScope.containerOf(tester.element(find.byType(LibraryScreen)))
+              .read(libraryPresetsProvider.notifier)
+              .add(name, const LibraryFilter().toggle(FilterField.type, name));
+        }
+        await tester.pump();
+        await openBar(tester);
+        final more = find.textContaining(RegExp(r'^\+\d more$'));
+        expect(more, findsOneWidget);
+        await tester.tap(more);
+        await tester.pump();
+        await tester.pump();
+        expect(find.bySemanticsLabel('Rename Third one'), findsOneWidget);
+      });
+
+      Finder chip(String name) => find.descendant(
+        of: find.byType(PresetChips),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is ToggleChip && widget.label == name,
+        ),
+      );
+
+      testWidgets('the preset that is on shows on the line though it would '
+          'fold away', (tester) async {
+        await pumpScreen(tester, mixed, size: const Size(700, 800));
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(LibraryScreen)),
+        );
+        final third = const LibraryFilter().toggle(FilterField.type, 'Movie');
+        for (final (name, filter) in [
+          (
+            'First preset',
+            const LibraryFilter().toggle(FilterField.type, 'TV'),
+          ),
+          (
+            'Second preset',
+            const LibraryFilter().toggle(FilterField.type, 'OVA'),
+          ),
+          ('Third one', third),
+        ]) {
+          await container
+              .read(libraryPresetsProvider.notifier)
+              .add(name, filter);
+        }
+        await openBar(tester);
+        expect(chip('Third one'), findsNothing);
+        container.read(libraryFilterChoiceProvider.notifier).apply(third);
+        await tester.pump();
+        expect(tester.widget<ToggleChip>(chip('Third one')).on, isTrue);
+        expect(find.textContaining(RegExp(r'^\+\d more$')), findsOneWidget);
+      });
+
+      testWidgets('a name too long for a narrow line still shows, cut short', (
+        tester,
+      ) async {
+        await pumpScreen(tester, mixed, size: const Size(360, 800));
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(LibraryScreen)),
+        );
+        final longest = 'L' * presetNameMax;
+        for (final type in ['TV', 'Movie']) {
+          await container
+              .read(libraryPresetsProvider.notifier)
+              .add(
+                '$type ${longest.substring(type.length + 1)}',
+                const LibraryFilter().toggle(FilterField.type, type),
+              );
+        }
+        await openBar(tester);
+        expect(chip('TV ${longest.substring(3)}'), findsOneWidget);
+        expect(find.text('+1 more'), findsOneWidget);
+        expect(tester.takeException(), isNull);
       });
 
       testWidgets('the pencil renames a preset; the X asks, then deletes it '

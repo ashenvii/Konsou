@@ -13,7 +13,8 @@ import 'library_top.dart';
 
 /// The filter bar, laid over the rows under the heading and the line of
 /// filters that are on, so the rows never move and still scroll under it,
-/// and the line's chips and Clear all stay in reach. A click on them closes it and goes no further.
+/// and the line's chips and Clear all stay in reach. A click on that line
+/// leaves it open; a click anywhere else closes it and goes no further.
 class LibraryFilterLayer extends ConsumerWidget {
   const LibraryFilterLayer({
     super.key,
@@ -76,7 +77,7 @@ class LibraryFilterLayer extends ConsumerWidget {
                     litPreset: lit,
                     // the one on comes off; any other takes the place of
                     // the filters that are on
-                    onApplyPreset: (preset) => preset.id == lit?.id
+                    onApplyPreset: (preset) => preset == lit
                         ? choice.clearAll()
                         : choice.apply(preset.filter),
                     onRenamePreset: presetChoice.rename,

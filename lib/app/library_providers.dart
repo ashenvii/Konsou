@@ -203,8 +203,8 @@ class LibraryPresets extends _$LibraryPresets {
   }
 
   /// [filter] saved as a new preset under [name].
-  Future<void> add(String name, LibraryFilter filter) => _save([
-    ...?state.value,
+  Future<void> add(String name, LibraryFilter filter) async => _save([
+    ...await _now(),
     FilterPreset(
       id: '${DateTime.now().microsecondsSinceEpoch}',
       name: name,
@@ -212,15 +212,23 @@ class LibraryPresets extends _$LibraryPresets {
     ),
   ]);
 
-  Future<void> rename(String id, String name) => _save([
-    for (final preset in state.value ?? const <FilterPreset>[])
+  Future<void> rename(String id, String name) async => _save([
+    for (final preset in await _now())
       preset.id == id ? preset.withName(name) : preset,
   ]);
 
-  Future<void> remove(String id) => _save([
-    for (final preset in state.value ?? const <FilterPreset>[])
+  Future<void> remove(String id) async => _save([
+    for (final preset in await _now())
       if (preset.id != id) preset,
   ]);
+
+  // the presets as they are once the saved ones have loaded, so a change
+  // made while they load does not write over them. Read after the wait, so
+  // changes made together each see the one before
+  Future<List<FilterPreset>> _now() async {
+    await future;
+    return state.requireValue;
+  }
 
   Future<void> _save(List<FilterPreset> presets) async {
     state = AsyncData(presets);
