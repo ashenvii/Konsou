@@ -93,16 +93,16 @@ abstract final class Tokens {
   static const double labelTracking = 0.02;
 
   // shell sizes from the comp (2026-11-08); the window key size is not measured
-  static const double barHeight = 36;
+  static const double barHeight = 44;
   // the rail shows each page's name under its icon (owner, 2026-12-02, option C)
   static const double railWidth = 68;
   static const double railItemSize = 52;
   // one size for every icon (owner, 2026-11-12)
   static const double iconSize = 20;
-  static const double windowButtonWidth = 40;
+  static const double windowButtonWidth = 44;
   // the raised key drawn inside each window button's slot
-  static const double windowKeyWidth = 32;
-  static const double windowKeyHeight = 26;
+  static const double windowKeyWidth = 36;
+  static const double windowKeyHeight = 36;
 
   // component sizes from the comp (2026-11-08); focusRing is not in it
   static const double controlHeight = 36;
@@ -179,7 +179,7 @@ abstract final class Tokens {
   // the quick search button in the top bar
   static const Color wellEdge = Color(0xFF151517);
   static const double quickSearchWidth = 280;
-  static const double quickSearchHeight = 28;
+  static const double quickSearchHeight = 36;
 
   // the quick search popover, from the wireframe the owner approved 2026-11-13
   static const double quickPanelWidth = 720;

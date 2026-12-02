@@ -3,6 +3,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../components/cap_centered_text.dart';
 import '../components/key_cap.dart';
+import '../components/raised_key.dart';
 import '../components/sunk_well.dart';
 import '../components/pressable.dart';
 import '../design/text_styles.dart';
@@ -99,7 +100,7 @@ class TitleBar extends StatelessWidget {
   }
 }
 
-/// A square icon button in the bar, as tall as the bar.
+/// A square icon key in the bar, the same size as the window buttons.
 class _BarIcon extends StatelessWidget {
   const _BarIcon({
     required this.icon,
@@ -121,13 +122,23 @@ class _BarIcon extends StatelessWidget {
       label: label,
       onPressed: onPressed ?? () {},
       builder: (context, state) => SizedBox(
-        width: Tokens.barHeight,
+        width: Tokens.windowButtonWidth,
         height: Tokens.barHeight,
         child: Center(
-          child: AppIcon(
-            icon,
-            size: Tokens.iconSize,
-            color: state.hovered ? hoverColor : color,
+          child: SizedBox(
+            width: Tokens.windowKeyWidth,
+            height: Tokens.windowKeyHeight,
+            child: RaisedKey(
+              lit: state.hovered,
+              sunk: state.pressed,
+              child: Center(
+                child: AppIcon(
+                  icon,
+                  size: Tokens.iconSize,
+                  color: state.hovered ? hoverColor : color,
+                ),
+              ),
+            ),
           ),
         ),
       ),
