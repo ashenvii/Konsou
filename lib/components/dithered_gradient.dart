@@ -118,7 +118,7 @@ class _DitheredGradientState extends State<DitheredGradient> {
             : MediaQuery.sizeOf(context).height;
         // at least the display's height, so dragging the window taller
         // within it makes no new noise
-        final display = View.maybeOf(context)?.display.size.height ?? 0;
+        final display = _displayHeight(context);
         final rows = max((height * scale).round(), display.round());
         // one frame later, so nothing is started from inside a layout
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -191,4 +191,14 @@ class _GradientPainter extends CustomPainter {
       old.top != top ||
       old.bottom != bottom ||
       old.scale != scale;
+}
+
+/// The display's height in pixels, or 0 when the window has no display to ask
+/// (a locked or disconnected session, a monitor just unplugged).
+double _displayHeight(BuildContext context) {
+  try {
+    return View.maybeOf(context)?.display.size.height ?? 0;
+  } catch (_) {
+    return 0;
+  }
 }
