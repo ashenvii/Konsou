@@ -42,8 +42,9 @@ class LibrarySortKey extends StatelessWidget {
         builder: (context, state) => LabelledKey(
           icon: AppIcons.sort,
           label: name,
-          lit: handle.isOpen || state.hovered || state.focused,
+          lit: state.hovered || state.focused,
           sunk: state.pressed,
+          on: handle.isOpen,
           trailing: SortArrow(sort: sort),
         ),
       ),

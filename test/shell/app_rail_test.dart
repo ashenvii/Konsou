@@ -1,5 +1,7 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/components/flat_key.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/icons/app_icon.dart';
 import 'package:konsou/shell/app_rail.dart';
@@ -67,13 +69,13 @@ void main() {
     );
     expect(tester.getSize(mark).width, Tokens.litEdge);
     for (final label in ['Library', 'Settings']) {
-      expect(iconOf(tester, label), Tokens.inkMuted);
+      expect(iconOf(tester, label), Tokens.inkSoft);
     }
   });
 
   testWidgets('Library is active only on its own path', (tester) async {
     await pumpRail(tester, watchingPath);
-    expect(iconOf(tester, 'Library'), Tokens.inkMuted);
+    expect(iconOf(tester, 'Library'), Tokens.inkSoft);
     expect(iconOf(tester, 'Watching'), Tokens.pop);
   });
 
@@ -84,32 +86,28 @@ void main() {
     expect(picked, [watchingPath, settingsPath]);
   });
 
-  testWidgets('each place shows its name under its icon, lit when current', (
+  testWidgets('a place names itself in a tip after a short hover', (
     tester,
   ) async {
-    await pumpRail(tester, watchingPath);
+    await pumpRail(tester, libraryPath);
+    expect(find.text('Watching'), findsNothing);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.bySemanticsLabel('Watching')));
+    await tester.pump(Tokens.tipDelay);
+    await tester.pumpAndSettle();
+    expect(find.text('Watching'), findsOneWidget);
+  });
+
+  testWidgets('each place is one flat key a control tall', (tester) async {
+    await pumpRail(tester, libraryPath);
     for (final label in ['Library', 'Watching', 'Settings']) {
-      final name = find.descendant(
+      final key = find.descendant(
         of: find.bySemanticsLabel(label),
-        matching: find.text(label),
+        matching: find.byType(FlatKey),
       );
-      expect(name, findsOneWidget);
-      final icon = tester.getBottomLeft(
-        find
-            .descendant(
-              of: find.bySemanticsLabel(label),
-              matching: find.byType(AppIcon),
-            )
-            .last,
-      );
-      expect(tester.getTopLeft(name).dy, greaterThan(icon.dy));
+      expect(tester.getSize(key), const Size.square(Tokens.controlHeight));
     }
-    final lit = tester.widget<Text>(
-      find.descendant(
-        of: find.bySemanticsLabel('Watching'),
-        matching: find.text('Watching'),
-      ),
-    );
-    expect(lit.style!.color, Tokens.pop);
   });
 }

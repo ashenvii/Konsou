@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/hover_mark.dart';
-import 'package:konsou/components/raised_key.dart';
+import 'package:konsou/components/flat_key.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/shell/app_shell.dart';
 import 'package:konsou/shell/maximize_button_link.dart';
@@ -120,13 +120,13 @@ void main() {
       ),
     );
     await tester.pump();
-    RaisedKey key() => tester.widget<RaisedKey>(
+    FlatKey key() => tester.widget<FlatKey>(
       find.descendant(
         of: find.byWidgetPredicate(
           (widget) =>
               widget is WindowButton && widget.glyph == WindowGlyph.maximize,
         ),
-        matching: find.byType(RaisedKey),
+        matching: find.byType(FlatKey),
       ),
     );
     Future<void> say(MaximizeButtonState state) async {

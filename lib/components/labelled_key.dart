@@ -5,10 +5,10 @@ import '../design/tokens.dart';
 import '../icons/app_icon.dart';
 import '../icons/icon_def.dart';
 import 'cap_centered_text.dart';
-import 'raised_key.dart';
+import 'flat_key.dart';
 
-/// A raised key with an icon and a word, and what follows the word (a count,
-/// an arrow): the Library heading's Sort and Filter keys.
+/// A flat tool with an icon and a word, and what follows the word (a count,
+/// an arrow): the Library heading's Sort, Filter and Presets keys.
 class LabelledKey extends StatelessWidget {
   const LabelledKey({
     super.key,
@@ -16,6 +16,7 @@ class LabelledKey extends StatelessWidget {
     required this.label,
     required this.lit,
     required this.sunk,
+    this.on = false,
     this.trailing,
     this.corners = Tokens.keyCorners,
   });
@@ -24,13 +25,17 @@ class LabelledKey extends StatelessWidget {
   final String label;
   final bool lit;
   final bool sunk;
+
+  /// Its setting is in use (the filter bar shows, a menu is open): garnet.
+  final bool on;
   final Widget? trailing;
   final BorderRadius corners;
 
   @override
   Widget build(BuildContext context) {
     final trailing = this.trailing;
-    return RaisedKey(
+    final ink = on ? Tokens.pop : (lit || sunk ? Tokens.ink : Tokens.inkSoft);
+    return FlatKey(
       lit: lit,
       sunk: sunk,
       corners: corners,
@@ -40,9 +45,9 @@ class LabelledKey extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AppIcon(icon, size: Tokens.iconSize, color: Tokens.ink),
+            AppIcon(icon, size: Tokens.iconSize, color: ink),
             const SizedBox(width: Tokens.space2),
-            CapCenteredText(label, style: AppText.label(Tokens.ink)),
+            CapCenteredText(label, style: AppText.label(ink)),
             if (trailing != null) ...[
               const SizedBox(width: Tokens.space2),
               trailing,

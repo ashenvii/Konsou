@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../design/tokens.dart';
 import '../icons/app_icon.dart';
 import '../icons/icon_def.dart';
+import 'flat_key.dart';
 import 'pressable.dart';
 import 'raised_key.dart';
 
@@ -14,12 +15,16 @@ class IconSquareButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.selected = false,
+    this.flat = false,
   });
 
   final IconDef icon;
   final String label;
   final VoidCallback? onPressed;
   final bool selected;
+
+  /// A flat tool, drawn only under the pointer, instead of a raised key.
+  final bool flat;
 
   @override
   Widget build(BuildContext context) {
@@ -28,10 +33,8 @@ class IconSquareButton extends StatelessWidget {
       onPressed: onPressed,
       selected: selected,
       // a raised key; the selected one (the view showing) stays pressed in
-      builder: (context, state) => RaisedKey(
-        lit: state.hovered && !selected,
-        sunk: selected || state.pressed,
-        child: SizedBox.square(
+      builder: (context, state) {
+        final face = SizedBox.square(
           dimension: Tokens.controlHeight,
           child: Center(
             child: AppIcon(
@@ -39,11 +42,25 @@ class IconSquareButton extends StatelessWidget {
               size: Tokens.iconSize,
               color: selected
                   ? Tokens.pop
-                  : (state.hovered ? Tokens.ink : Tokens.inkMuted),
+                  : (state.hovered
+                        ? Tokens.ink
+                        : (flat ? Tokens.inkSoft : Tokens.inkMuted)),
             ),
           ),
-        ),
-      ),
+        );
+        if (flat) {
+          return FlatKey(
+            lit: state.hovered || state.focused,
+            sunk: state.pressed,
+            child: face,
+          );
+        }
+        return RaisedKey(
+          lit: state.hovered && !selected,
+          sunk: selected || state.pressed,
+          child: face,
+        );
+      },
     );
   }
 }

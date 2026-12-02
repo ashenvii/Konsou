@@ -3,7 +3,6 @@ import 'package:window_manager/window_manager.dart';
 
 import '../components/cap_centered_text.dart';
 import '../components/key_cap.dart';
-import '../components/raised_key.dart';
 import '../components/sunk_well.dart';
 import '../components/pressable.dart';
 import '../design/text_styles.dart';
@@ -11,6 +10,7 @@ import '../design/tokens.dart';
 import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
 import '../icons/icon_def.dart';
+import 'bar_key.dart';
 import 'maximize_button_link.dart';
 import 'window_buttons.dart';
 import 'window_config.dart';
@@ -121,26 +121,14 @@ class _BarIcon extends StatelessWidget {
     return Pressable(
       label: label,
       onPressed: onPressed ?? () {},
-      builder: (context, state) => SizedBox(
-        width: Tokens.windowButtonWidth,
-        height: Tokens.barHeight,
-        child: Center(
-          child: SizedBox(
-            width: Tokens.windowKeyWidth,
-            height: Tokens.windowKeyHeight,
-            child: RaisedKey(
-              lit: state.hovered,
-              sunk: state.pressed,
-              child: Center(
-                child: AppIcon(
-                  icon,
-                  size: Tokens.iconSize,
-                  color: state.hovered ? hoverColor : color,
-                ),
-              ),
-            ),
-          ),
-        ),
+      builder: (context, state) => BarKey(
+        icon: icon,
+        color: color,
+        lit: state.hovered,
+        sunk: state.pressed,
+        tint: hoverColor,
+        litAlpha: 0.14,
+        sunkAlpha: 0.22,
       ),
     );
   }

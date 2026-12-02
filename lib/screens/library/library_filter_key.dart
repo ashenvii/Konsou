@@ -35,8 +35,9 @@ class LibraryFilterKey extends StatelessWidget {
         builder: (context, state) => LabelledKey(
           icon: AppIcons.sliders,
           label: 'Filter',
-          lit: open || state.hovered || state.focused,
+          lit: state.hovered || state.focused,
           sunk: state.pressed,
+          on: open,
           trailing: count > 0 ? CountBadge(count) : null,
         ),
       ),

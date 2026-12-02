@@ -1,18 +1,17 @@
 import 'package:flutter/widgets.dart';
 
 import '../components/pressable.dart';
-import '../components/raised_key.dart';
 import '../design/tokens.dart';
-import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
 import '../icons/icon_def.dart';
+import 'bar_key.dart';
 
 /// The window buttons' glyphs.
 enum WindowGlyph { minimize, maximize, restore, close }
 
 /// One of the three window buttons, drawn like every other app button: a
-/// raised key with an icon from the library. The slot keeps the size Windows
-/// is told about, so snap layouts still line up. Close turns red on hover.
+/// flat key with an icon from the library. The slot keeps the size Windows
+/// is told about, so snap layouts still line up. Close fills red on hover.
 /// Built on [Pressable], so the keyboard reaches it and it has a spoken name.
 class WindowButton extends StatelessWidget {
   const WindowButton({
@@ -54,25 +53,16 @@ class WindowButton extends StatelessWidget {
         builder: (context, state) {
           final held = state.pressed || pressed;
           final over = state.hovered || hovered;
-          final color = !over && !held
-              ? Tokens.inkMuted
-              : (glyph == WindowGlyph.close ? Tokens.red : Tokens.ink);
-          return SizedBox(
-            width: Tokens.windowButtonWidth,
-            height: Tokens.barHeight,
-            child: Center(
-              child: SizedBox(
-                width: Tokens.windowKeyWidth,
-                height: Tokens.windowKeyHeight,
-                child: RaisedKey(
-                  lit: over && !held,
-                  sunk: held,
-                  child: Center(
-                    child: AppIcon(_icon, size: Tokens.iconSize, color: color),
-                  ),
-                ),
-              ),
-            ),
+          final close = glyph == WindowGlyph.close;
+          final color = !over && !held ? Tokens.inkMuted : Tokens.ink;
+          return BarKey(
+            icon: _icon,
+            color: color,
+            lit: over && !held,
+            sunk: held,
+            tint: close ? Tokens.red : Tokens.ink,
+            litAlpha: close ? 1 : Tokens.flatHoverAlpha,
+            sunkAlpha: close ? 0.8 : Tokens.flatPressAlpha,
           );
         },
       ),

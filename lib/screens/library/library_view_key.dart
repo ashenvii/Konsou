@@ -5,11 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/library_providers.dart';
 import '../../components/app_popover.dart';
 import '../../components/cap_centered_text.dart';
+import '../../components/flat_key.dart';
 import '../../components/hover_tip.dart';
 import '../../components/popover_placement.dart';
 import '../../components/menu_chevron.dart';
 import '../../components/pressable.dart';
-import '../../components/raised_key.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icon.dart';
@@ -79,7 +79,7 @@ class LibraryViewKey extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               _layoutKey(),
-              const SizedBox(width: 1),
+              const SizedBox(width: Tokens.space1),
               _DisplayKey(
                 open: handle.isOpen,
                 onPressed: display == null ? null : open,
@@ -108,20 +108,16 @@ class _LayoutKey extends StatelessWidget {
     return Pressable(
       label: '${_layoutName(layout)} view, tap to switch',
       onPressed: onPressed,
-      builder: (context, state) => RaisedKey(
-        lit: state.hovered,
+      builder: (context, state) => FlatKey(
+        lit: state.hovered || state.focused,
         sunk: state.pressed,
-        corners: Tokens.keyCorners.copyWith(
-          topRight: Radius.zero,
-          bottomRight: Radius.zero,
-        ),
         child: SizedBox.square(
           dimension: Tokens.controlHeight,
           child: Center(
             child: AppIcon(
               layout == LibraryLayout.grid ? AppIcons.grid : AppIcons.list,
               size: Tokens.iconSize,
-              color: Tokens.ink,
+              color: state.hovered ? Tokens.ink : Tokens.inkSoft,
             ),
           ),
         ),
@@ -147,13 +143,9 @@ class _DisplayKey extends StatelessWidget {
         label: 'Display',
         expanded: off ? null : open,
         onPressed: onPressed,
-        builder: (context, state) => RaisedKey(
-          lit: !off && (state.hovered || state.focused || open),
+        builder: (context, state) => FlatKey(
+          lit: !off && (state.hovered || state.focused),
           sunk: state.pressed,
-          corners: Tokens.keyCorners.copyWith(
-            topLeft: Radius.zero,
-            bottomLeft: Radius.zero,
-          ),
           child: Container(
             height: Tokens.controlHeight,
             padding: const EdgeInsets.symmetric(horizontal: Tokens.space2),
@@ -162,7 +154,11 @@ class _DisplayKey extends StatelessWidget {
               children: [
                 CapCenteredText(
                   'Display',
-                  style: AppText.label(off ? Tokens.inkMuted : Tokens.ink),
+                  style: AppText.label(
+                    off
+                        ? Tokens.inkMuted
+                        : (state.hovered || open ? Tokens.ink : Tokens.inkSoft),
+                  ),
                 ),
 
                 MenuChevron(

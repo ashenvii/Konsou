@@ -59,8 +59,9 @@ class LibraryPresetsKey extends StatelessWidget {
             builder: (context, state) => LabelledKey(
               icon: AppIcons.preset,
               label: 'Presets',
-              lit: handle.isOpen || state.hovered || state.focused,
+              lit: state.hovered || state.focused,
               sunk: state.pressed,
+              on: handle.isOpen,
             ),
           ),
           const SizedBox(width: Tokens.space2),

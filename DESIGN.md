@@ -138,7 +138,7 @@ A neutral near-black ground with warm-white inks and one garnet pop. Black and g
 
 ## Layout
 
-A 4-point rhythm (4, 8, 12, 16, 24). The top bar is 36, the Windows rail 48 with 36 square items. Controls are 36 tall; on touch every pressable is hit over at least 48 by 48 while keeping its drawn size. The Library grid is auto-fill with a 168 minimum card on Auto (150 in a window under 400), or Card size's count across at any width; list rows are 72 (56 short, 96 tall) with an 8 gap under each. The Library header's grid and list switch and the top search sit on the window's centre line, not the page's. Responsive changes are structural (rail on desktop, bottom bar on phones), never fluid type.
+A 4-point rhythm (4, 8, 12, 16, 24). The top bar is 44, with 36 keys; the Windows rail 48 with 36 square flat keys. Controls are 36 tall; on touch every pressable is hit over at least 48 by 48 while keeping its drawn size. The Library grid is auto-fill with a 168 minimum card on Auto (150 in a window under 400), or Card size's count across at any width; list rows are 72 (56 short, 96 tall) with an 8 gap under each. The Library header's grid and list switch and the top search sit on the window's centre line, not the page's. Responsive changes are structural (rail on desktop, bottom bar on phones), never fluid type.
 
 **Android target (parked until the desktop app is complete, owner 2026-11-13; desktop components and icons are built to be reused on it):** a bottom navigation bar with labels on compact width, a rail on expanded width, edge-to-edge with window insets, system Back always honored, snackbars for transient feedback. Desktop is never weakened by this.
 

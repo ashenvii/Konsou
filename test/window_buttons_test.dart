@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:konsou/components/raised_key.dart';
+import 'package:konsou/components/flat_key.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/icons/app_icon.dart';
 import 'package:konsou/icons/app_icons.dart';
@@ -26,14 +26,14 @@ void main() {
     expect(taps, 1);
   });
 
-  testWidgets('it is a raised key holding a library icon at the app size', (
+  testWidgets('it is a flat key holding a library icon at the app size', (
     tester,
   ) async {
     await pumpWidget(
       tester,
       WindowButton(glyph: WindowGlyph.maximize, onPressed: () {}),
     );
-    expect(find.byType(RaisedKey), findsOneWidget);
+    expect(find.byType(FlatKey), findsOneWidget);
     final icon = tester.widget<AppIcon>(find.byType(AppIcon));
     expect(icon.def, AppIcons.maximize);
     expect(icon.size, Tokens.iconSize);
@@ -51,7 +51,7 @@ void main() {
     return mouse;
   }
 
-  testWidgets('close turns red under the pointer and sinks while held', (
+  testWidgets('close fills red under the pointer and sinks while held', (
     tester,
   ) async {
     await pumpWidget(
@@ -60,11 +60,12 @@ void main() {
     );
     expect(iconColor(tester), Tokens.inkMuted);
     final mouse = await hover(tester);
-    expect(iconColor(tester), Tokens.red);
-    expect(tester.widget<RaisedKey>(find.byType(RaisedKey)).sunk, isFalse);
+    expect(iconColor(tester), Tokens.ink);
+    expect(tester.widget<FlatKey>(find.byType(FlatKey)).tint, Tokens.red);
+    expect(tester.widget<FlatKey>(find.byType(FlatKey)).sunk, isFalse);
     await mouse.down(tester.getCenter(find.byType(WindowButton)));
     await tester.pump();
-    expect(tester.widget<RaisedKey>(find.byType(RaisedKey)).sunk, isTrue);
+    expect(tester.widget<FlatKey>(find.byType(FlatKey)).sunk, isTrue);
     await mouse.up();
   });
 

@@ -82,6 +82,7 @@ class _LibraryFindState extends ConsumerState<LibraryFind>
               : IconSquareButton(
                   icon: AppIcons.search,
                   label: 'Find',
+                  flat: true,
                   onPressed: _choice.open,
                 ),
         ),

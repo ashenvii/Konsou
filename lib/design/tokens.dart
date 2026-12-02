@@ -94,9 +94,9 @@ abstract final class Tokens {
 
   // shell sizes from the comp (2026-11-08); the window key size is not measured
   static const double barHeight = 44;
-  // the rail shows each page's name under its icon (owner, 2026-12-02, option C)
-  static const double railWidth = 68;
-  static const double railItemSize = 52;
+  // the rail is flat icon keys, each name in a hover tip (owner, 2026-12-03)
+  static const double railWidth = 48;
+  static const double railItemSize = 36;
   // one size for every icon (owner, 2026-11-12)
   static const double iconSize = 20;
   static const double windowButtonWidth = 44;
@@ -173,6 +173,11 @@ abstract final class Tokens {
   static const Color keyFace = Color(0xFF3A383D);
   static const Color keySlab = Color(0xFF050506);
   static const double keyDepth = 4;
+  // flat tools (owner, 2026-12-03, option B): a shape only under the pointer,
+  // a white wash at hover and a deeper one pressed, the key shrinking a little
+  static const double flatHoverAlpha = 0.08;
+  static const double flatPressAlpha = 0.13;
+  static const double pressScale = 0.96;
   static const double keyPadX = 6;
   static const double keyPadY = 2;
 

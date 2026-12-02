@@ -33,10 +33,7 @@ class HeadingSwitcher extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           // capitals centred like the menu word, so both share one line
-          CapCenteredText(
-            title,
-            style: AppText.heading.copyWith(color: Tokens.inkMuted),
-          ),
+          CapCenteredText(title, style: AppText.heading),
           const SizedBox(width: Tokens.space2),
           MenuSwitcher(
             current: current,
