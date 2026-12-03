@@ -40,7 +40,10 @@ class IconSquareButton extends StatelessWidget {
             child: AppIcon(
               icon,
               size: Tokens.iconSize,
-              color: selected
+              // off in muted ink, as a disabled button's label is
+              color: onPressed == null
+                  ? Tokens.inkMuted
+                  : selected
                   ? Tokens.pop
                   : (state.hovered
                         ? Tokens.ink

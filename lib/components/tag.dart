@@ -1,30 +1,72 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
+import '../icons/app_icon.dart';
+import '../icons/icon_def.dart';
+import 'cap_centered_text.dart';
+import 'measure_text.dart';
 
 /// A small label on a surface block: a type over a cover, a season, a
-/// studio or a genre at the top of the Detail page.
+/// studio or a genre at the top of the Detail page, a status beside a name.
+/// An [icon] goes before the text in [iconColor], and the text is centred on
+/// it. A [tinted] tag sits on the pop wash a count fills with ([Tokens.popWash]), to mark the
+/// state of the thing it names; its text stays in [color], as pop on the wash
+/// is only 3.7:1.
 class Tag extends StatelessWidget {
-  const Tag(this.text, {super.key, this.color = Tokens.inkSoft});
+  const Tag(
+    this.text, {
+    super.key,
+    this.color = Tokens.inkSoft,
+    this.icon,
+    this.iconColor = Tokens.pop,
+    this.tinted = false,
+  });
 
   final String text;
   final Color color;
+  final IconDef? icon;
+  final Color iconColor;
+  final bool tinted;
+
+  /// A tag's height with an icon: the icon or its words, whichever is taller
+  /// at [textScaler], and a step above and below.
+  static double heightWithIcon(TextScaler textScaler) =>
+      max(Tokens.iconSize, textScaler.scale(Tokens.text1)) + 2 * Tokens.space1;
+
+  /// How wide a tag of [text] with an icon is at [textScaler].
+  static double widthWithIcon(String text, TextScaler textScaler) =>
+      2 * Tokens.space2 +
+      Tokens.iconSize +
+      Tokens.space1 +
+      measureText(
+        text,
+        AppText.caption(Tokens.ink, bold: true),
+        textScaler: textScaler,
+      ).width;
 
   @override
   Widget build(BuildContext context) {
+    final style = AppText.caption(color, bold: true);
+    final icon = this.icon;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: Tokens.space2,
         vertical: Tokens.space1,
       ),
-      color: Tokens.surface,
-      child: Text(
-        text,
-        maxLines: 1,
-        softWrap: false,
-        style: AppText.caption(color, bold: true),
-      ),
+      color: tinted ? Tokens.popWash : Tokens.surface,
+      child: icon == null
+          ? Text(text, maxLines: 1, softWrap: false, style: style)
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppIcon(icon, size: Tokens.iconSize, color: iconColor),
+                const SizedBox(width: Tokens.space1),
+                CapCenteredText(text, style: style),
+              ],
+            ),
     );
   }
 }

@@ -2,28 +2,27 @@ import 'package:flutter/widgets.dart';
 
 import '../../app/cover_view.dart';
 import '../../app/providers.dart';
+import '../../components/cover_hero.dart';
 import '../../components/cover_well.dart';
 import '../../components/fading_portal.dart';
 import '../../components/page_frame.dart';
 import '../../components/pressable.dart';
 import '../../design/tokens.dart';
-import '../../detail/title_details.dart';
 import 'cover_viewer.dart';
 import 'hero_ground.dart';
 
 /// The top of the Detail page: the cover as a poster in a well at the left,
-/// and beside it the [header], then the [meta] line, the [scores] and the
-/// user's [controls], each a step down from the title. Behind it all, a
-/// picture of the title under a veil. A click on the poster opens the cover
-/// full size. The back button floats above.
+/// and beside it, standing on the poster's foot, the [header], then the
+/// [meta] line and the user's [controls]. Behind it all, the
+/// page lit by the cover ([HeroGround]). A click on the poster opens the
+/// cover full size. The back button floats above.
 class DetailTop extends StatelessWidget {
   const DetailTop({
     super.key,
     required this.malId,
     required this.header,
-    this.details,
+    this.entryId,
     this.meta,
-    this.scores,
     this.controls,
     this.hidden = false,
     this.loading = false,
@@ -32,10 +31,11 @@ class DetailTop extends StatelessWidget {
   final int? malId;
   final Widget header;
 
-  /// The title's details, for the picture behind; null while they load.
-  final TitleDetails? details;
+  /// The Library entry the page was opened from: its cover flies into the
+  /// poster.
+  final String? entryId;
+
   final Widget? meta;
-  final Widget? scores;
   final Widget? controls;
 
   /// Streamer mode on an adult title: no pictures.
@@ -50,10 +50,9 @@ class DetailTop extends StatelessWidget {
       Tokens.controlHeight + 2 * PageFrame.edge + Tokens.space5;
 
   // the gaps between the parts, from the one scale
-  static const _metaGap = Tokens.space4;
-  static const _scoresGap = Tokens.space5 + Tokens.space4;
-  static const _controlsGap = Tokens.space5;
-  static const _posterGap = Tokens.space5 + Tokens.space4;
+  static const _metaGap = Tokens.space3;
+  static const _controlsGap = Tokens.space4 + Tokens.space1;
+  static const _posterGap = Tokens.space5 + Tokens.space2;
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +65,6 @@ class DetailTop extends StatelessWidget {
         children: [
           header,
           if (meta != null) ...[const SizedBox(height: _metaGap), meta!],
-          if (scores != null) ...[const SizedBox(height: _scoresGap), scores!],
           if (controls != null) ...[
             const SizedBox(height: _controlsGap),
             controls!,
@@ -76,22 +74,19 @@ class DetailTop extends StatelessWidget {
     );
     return Stack(
       children: [
-        if (pictures)
-          Positioned.fill(
-            child: HeroGround(malId: malId, details: details),
-          ),
+        if (pictures) Positioned.fill(child: HeroGround(malId: malId)),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             PageFrame.edge,
             titleTop,
             PageFrame.edge,
-            Tokens.space5 + Tokens.space4,
+            Tokens.space5 + Tokens.space1,
           ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               if (pictures) ...[
-                _Poster(malId: malId, loading: loading),
+                _Poster(malId: malId, entryId: entryId, loading: loading),
                 const SizedBox(width: _posterGap),
               ],
               Flexible(child: text),
@@ -106,9 +101,14 @@ class DetailTop extends StatelessWidget {
 /// The cover in a sunk well, lifted off the picture behind by a shadow. A
 /// click opens it full size in a [CoverViewer].
 class _Poster extends StatefulWidget {
-  const _Poster({required this.malId, required this.loading});
+  const _Poster({
+    required this.malId,
+    required this.entryId,
+    required this.loading,
+  });
 
   final int malId;
+  final String? entryId;
   final bool loading;
 
   @override
@@ -141,11 +141,14 @@ class _PosterState extends State<_Poster> with FadingPortalOwner<_Poster> {
             ],
           ),
           child: CoverWell(
-            child: CoverView(
-              lane: Lane.page,
-              malId: widget.malId,
-              width: _coverWidth,
-              loading: widget.loading,
+            child: CoverHero(
+              entryId: widget.entryId,
+              child: CoverView(
+                lane: Lane.page,
+                malId: widget.malId,
+                width: _coverWidth,
+                loading: widget.loading,
+              ),
             ),
           ),
         ),

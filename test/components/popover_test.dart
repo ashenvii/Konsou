@@ -38,6 +38,18 @@ void main() {
       );
     });
 
+    test('a submenu sits beside its row, its first row level with it', () {
+      expect(
+        placeSubmenu(
+          anchor: const Rect.fromLTWH(0, 100, 290, 36),
+          child: const Size(200, 80),
+          area: area,
+          gap: Tokens.space1,
+        ),
+        const Offset(290 + Tokens.space1, 100 - Tokens.space1),
+      );
+    });
+
     test('under the anchor, lined up on the left', () {
       expect(
         placePopover(
@@ -264,26 +276,60 @@ void main() {
       expect(menu, Offset(anchor.left, anchor.bottom));
     });
 
-    testWidgets('slides 4 px down out of its anchor', (tester) async {
+    testWidgets('grows down out of its anchor, its top edge held', (
+      tester,
+    ) async {
       await pumpPopover(tester);
       await tester.tap(find.text('Sort'));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 32));
       final anchor = tester.getRect(find.byType(AppButton));
-      expect(tester.getTopLeft(find.byType(AppMenu)).dy, anchor.bottom - 4);
+      final growing = tester.getRect(find.byType(AppMenu));
+      expect(growing.top, moreOrLessEquals(anchor.bottom));
+      // scaled about the point under the anchor's centre, so the left edge
+      // starts in from the anchor's
+      expect(growing.left, greaterThan(anchor.left));
       await tester.pumpAndSettle();
-      expect(tester.getTopLeft(find.byType(AppMenu)).dy, anchor.bottom);
+      final settled = tester.getRect(find.byType(AppMenu));
+      expect(growing.width, lessThan(settled.width));
+      expect(settled.topLeft, Offset(anchor.left, anchor.bottom));
     });
 
-    testWidgets('rises 4 px out of its anchor when it opens above it', (
+    testWidgets('grows up out of its anchor when it opens above it', (
       tester,
     ) async {
       await pumpPopover(tester, anchorTop: 560);
       await tester.tap(find.text('Sort'));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 32));
       final anchor = tester.getRect(find.byType(AppButton));
-      expect(tester.getBottomLeft(find.byType(AppMenu)).dy, anchor.top + 4);
+      final growing = tester.getRect(find.byType(AppMenu));
+      expect(growing.bottom, moreOrLessEquals(anchor.top));
       await tester.pumpAndSettle();
-      expect(tester.getBottomLeft(find.byType(AppMenu)).dy, anchor.top);
+      expect(
+        growing.width,
+        lessThan(tester.getSize(find.byType(AppMenu)).width),
+      );
+    });
+
+    testWidgets('closed halfway in, it turns back from where it is', (
+      tester,
+    ) async {
+      await pumpPopover(tester);
+      await tester.tap(find.text('Sort'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      final before = tester.getRect(find.byType(AppMenu)).width;
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      // no jump: one frame later it is within a few pixels of where it was
+      expect(
+        tester.getRect(find.byType(AppMenu)).width,
+        moreOrLessEquals(before, epsilon: 4),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AppMenu), findsNothing);
     });
 
     testWidgets('opens under its anchor when the overlay is moved in', (

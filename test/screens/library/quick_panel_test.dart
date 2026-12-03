@@ -1,12 +1,9 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:konsou/components/app_button.dart';
-import 'package:konsou/components/hold_row.dart';
 import 'package:konsou/components/pressable.dart';
 import 'package:konsou/components/raised_key.dart';
-import 'package:konsou/components/remove_key.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
@@ -14,12 +11,16 @@ import 'package:konsou/screens/library/quick_panel.dart';
 
 import '../../support/render_png.dart';
 
-LibraryRow row({String status = 'watching', int seasons = 1}) => LibraryRow(
+LibraryRow row({
+  String status = 'watching',
+  int seasons = 1,
+  int watched = 3,
+}) => LibraryRow(
   current: LibraryEntry(
     entryId: 'a',
     name: 'Frieren',
     status: EntryStatus.parse(status),
-    episodesWatched: 3,
+    episodesWatched: watched,
     episodes: 28,
     addedAt: 0,
     changedAt: 0,
@@ -42,32 +43,38 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(size: Size(800, 900)),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          // a new overlay each time, as its entries are only read once
-          child: Overlay(
-            key: UniqueKey(),
-            initialEntries: [
-              OverlayEntry(
-                builder: (context) => Align(
-                  alignment: Alignment.topLeft,
-                  child: QuickPanel(
-                    row: row,
-                    // as tall as real details, so the corner key sits inside them
-                    details: const SizedBox(
-                      height: 200,
-                      child: Text('Details'),
+      ProviderScope(
+        child: MediaQuery(
+          data: const MediaQueryData(size: Size(800, 900)),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            // a new overlay each time, as its entries are only read once
+            child: Overlay(
+              key: UniqueKey(),
+              initialEntries: [
+                OverlayEntry(
+                  builder: (context) => Align(
+                    alignment: Alignment.topLeft,
+                    child: QuickPanel(
+                      row: row,
+                      // as tall as real details, so the corner key sits inside them
+                      details: const SizedBox(
+                        height: 200,
+                        child: Text('Details'),
+                      ),
+                      onStatus: (status) => taken.add('status ${status.name}'),
+                      onMinus: row.episodesWatched == 0
+                          ? null
+                          : () => taken.add('minus'),
+                      onPlus: () => taken.add('plus'),
+                      onOpen: () => taken.add('open'),
+                      onRemove: () => taken.add('remove'),
+                      onClose: () => taken.add('close'),
                     ),
-                    onStatus: (status) => taken.add('status ${status.name}'),
-                    onOpen: () => taken.add('open'),
-                    onRemove: () => taken.add('remove'),
-                    onClose: () => taken.add('close'),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -83,37 +90,55 @@ void main() {
       )
       .primary;
 
-  testWidgets('the details on top, four status keys, the other two as words', (
+  testWidgets('details, Open details, the quick edits, then Remove last', (
     tester,
   ) async {
     await pumpPanel(tester, row(status: 'plan_to_watch'));
-    expect(find.text('Details'), findsOneWidget);
     expect(tester.getSize(find.byType(QuickPanel)).width, Tokens.popoverWidth);
     for (final status in ['Watching', 'Planned', 'Completed', 'On hold']) {
       expect(statusKey(status), findsOneWidget);
     }
-    expect(find.text('Dropped'), findsOneWidget);
-    expect(find.text('Not interested'), findsOneWidget);
-    expect(find.text('+1'), findsNothing);
-    expect(find.text('Rewatch'), findsNothing);
+    final order = [
+      'Details',
+      'Open details',
+      'Episode',
+      'Your score',
+      'More statuses',
+      'Remove from list',
+    ].map((text) => tester.getTopLeft(find.text(text)).dy).toList();
+    expect(order, [...order]..sort());
+    expect(find.text('Dropped'), findsNothing);
+    expect(find.bySemanticsLabel('3 of 28 episodes'), findsOneWidget);
   });
 
-  testWidgets('the current status is the lit key, its word under the keys', (
-    tester,
-  ) async {
+  testWidgets('words in the rows start where the details do', (tester) async {
+    await pumpPanel(tester, row());
+    final left = tester.getTopLeft(find.text('Details')).dx;
+    for (final text in [
+      'Open details',
+      'Episode',
+      'Your score',
+      'More statuses',
+      'Remove from list',
+    ]) {
+      expect(tester.getTopLeft(find.text(text)).dx, left, reason: text);
+    }
+  });
+
+  testWidgets('the current status is the lit key', (tester) async {
     await pumpPanel(tester, row(status: 'on_hold'));
     expect(lit(tester, 'On hold'), isTrue);
     expect(lit(tester, 'Watching'), isFalse);
-    expect(find.text('On hold'), findsOneWidget);
   });
 
-  testWidgets('a worded status lights no key and names itself', (tester) async {
+  testWidgets('a rarer status lights no key and shows on More statuses', (
+    tester,
+  ) async {
     await pumpPanel(tester, row(status: 'dropped'));
     for (final status in ['Watching', 'Planned', 'Completed', 'On hold']) {
       expect(lit(tester, status), isFalse);
     }
-    // the word under the keys and the word to pick it
-    expect(find.text('Dropped'), findsNWidgets(2));
+    expect(find.text('Dropped'), findsOneWidget);
   });
 
   testWidgets('one height for every status', (tester) async {
@@ -133,64 +158,96 @@ void main() {
     expect(heights, hasLength(1));
   });
 
-  testWidgets('a status key or word sets it and the panel stays open', (
+  testWidgets('a status key sets it and the panel stays open', (tester) async {
+    await pumpPanel(tester, row());
+    await tester.tap(statusKey('Completed'));
+    expect(taken, ['status completed']);
+  });
+
+  testWidgets('More statuses opens beside, and a pick sets it', (tester) async {
+    await pumpPanel(tester, row());
+    await tester.tap(find.text('More statuses'));
+    await tester.pumpAndSettle();
+    final menu = tester.getTopLeft(find.text('Not interested'));
+    expect(
+      menu.dx,
+      greaterThan(tester.getTopRight(find.byType(QuickPanel)).dx),
+    );
+    await tester.tap(find.text('Not interested'));
+    await tester.pumpAndSettle();
+    expect(taken, ['status notInterested']);
+    expect(find.text('Not interested'), findsNothing);
+  });
+
+  testWidgets('Open details runs and closes, and shows its key', (
     tester,
   ) async {
     await pumpPanel(tester, row());
-    await tester.tap(statusKey('Completed'));
-    await tester.tap(find.text('Not interested'));
-    expect(taken, ['status completed', 'status notInterested']);
-  });
-
-  testWidgets('Open details is a key, and runs and closes', (tester) async {
-    await pumpPanel(tester, row());
-    expect(find.widgetWithText(AppButton, 'Open details'), findsOneWidget);
+    expect(find.text(QuickPanel.openKeys), findsOneWidget);
     await tester.tap(find.text('Open details'));
     expect(taken, ['open', 'close']);
   });
 
-  testWidgets('the trash key removes only after a second\'s hold', (
+  testWidgets('Remove from list runs and closes, and shows its key', (
     tester,
   ) async {
     await pumpPanel(tester, row());
-    final trash = find.byType(RemoveKey);
-    final held = await tester.startGesture(tester.getCenter(trash));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(taken, isEmpty);
-    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text(QuickPanel.removeKeys), findsOneWidget);
+    await tester.tap(find.text('Remove from list'));
     expect(taken, ['remove', 'close']);
-    await held.up();
   });
 
-  testWidgets('a tap on the trash key says to hold, and removes nothing', (
+  testWidgets('Enter opens, Delete removes', (tester) async {
+    await pumpPanel(tester, row());
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(taken, ['open', 'close']);
+    await pumpPanel(tester, row());
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    expect(taken, ['remove', 'close']);
+  });
+
+  testWidgets('minus and plus step the episode, the panel stays', (
     tester,
   ) async {
     await pumpPanel(tester, row());
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: tester.getCenter(find.byType(RemoveKey)));
-    await tester.pump();
-    await tester.tap(find.byType(RemoveKey));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(taken, isEmpty);
-    expect(find.text(holdToRemoveLabel), findsOneWidget);
-    await mouse.removePointer();
+    await tester.tap(find.bySemanticsLabel('One episode more'));
+    await tester.tap(find.bySemanticsLabel('One episode less'));
+    expect(taken, ['plus', 'minus']);
   });
 
-  testWidgets('the trash key says what holding removes', (tester) async {
-    final semantics = tester.ensureSemantics();
+  testWidgets('minus does nothing at none', (tester) async {
+    await pumpPanel(tester, row(watched: 0));
+    await tester.tap(find.bySemanticsLabel('One episode less'));
+    expect(taken, isEmpty);
+  });
+
+  testWidgets('Delete or a number inside a submenu stays there', (
+    tester,
+  ) async {
     await pumpPanel(tester, row());
-    expect(
-      find.bySemanticsLabel('Hold to remove from your list'),
-      findsOneWidget,
-    );
-    await pumpPanel(tester, row(seasons: 3));
-    expect(
-      tester.widget<RemoveKey>(find.byType(RemoveKey)).words,
-      'Hold to remove all 3 seasons',
-    );
-    semantics.dispose();
+    await tester.tap(find.text('More statuses'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+    expect(taken, isEmpty);
+  });
+
+  testWidgets('Enter on a focused row presses it, not Open details', (
+    tester,
+  ) async {
+    await pumpPanel(tester, row());
+    Focus.of(
+      tester.element(
+        find.descendant(
+          of: statusKey('Planned'),
+          matching: find.byType(RaisedKey),
+        ),
+      ),
+    ).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(taken, isNot(contains('open')));
   });
 
   testWidgets('keys 1 to 4 set a status, the panel stays', (tester) async {
@@ -200,22 +257,9 @@ void main() {
     expect(taken, ['status planned', 'status onHold']);
   });
 
-  testWidgets('plus no longer adds an episode', (tester) async {
+  testWidgets('plus on the keyboard adds no episode', (tester) async {
     await pumpPanel(tester, row());
     await tester.sendKeyEvent(LogicalKeyboardKey.numpadAdd);
     expect(taken, isEmpty);
-  });
-
-  testWidgets('a right click on the trash key starts no hold', (tester) async {
-    await pumpPanel(tester, row());
-    final held = await tester.startGesture(
-      tester.getCenter(find.byType(RemoveKey)),
-      kind: PointerDeviceKind.mouse,
-      buttons: kSecondaryMouseButton,
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 1200));
-    expect(taken, isEmpty);
-    await held.up();
   });
 }

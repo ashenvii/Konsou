@@ -103,11 +103,7 @@ class CountDisplay extends StatelessWidget {
                   child: FractionallySizedBox(
                     alignment: Alignment.centerLeft,
                     widthFactor: progress.clamp(0.0, 1.0),
-                    child: ColoredBox(
-                      color: Tokens.pop.withValues(
-                        alpha: Tokens.progressFillAlpha,
-                      ),
-                    ),
+                    child: ColoredBox(color: Tokens.popWash),
                   ),
                 ),
               numbers,

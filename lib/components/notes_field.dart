@@ -1,36 +1,32 @@
 import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
-import '../design/timings.dart';
 import '../design/tokens.dart';
-import 'countdown.dart';
-import 'field_text.dart';
 import 'field_box.dart';
+import 'field_text.dart';
 
-/// A box for free text that saves itself: a moment after typing stops, when
-/// it loses focus, and when it leaves the screen. There is no Save button.
+/// A box for free text, three lines tall at least, that grows as it is
+/// typed in. What is typed stays in [controller] until its owner saves it.
 class NotesField extends StatefulWidget {
   const NotesField({
     super.key,
-    required this.initial,
+    required this.controller,
     required this.placeholder,
-    required this.onSave,
+    this.fill = Tokens.fieldFill,
   });
 
-  final String initial;
+  final TextEditingController controller;
   final String placeholder;
-  final ValueChanged<String> onSave;
+
+  /// See [FieldBox.fill].
+  final Color fill;
 
   @override
-  State<NotesField> createState() => NotesFieldState();
+  State<NotesField> createState() => _NotesFieldState();
 }
 
-/// The notes field's state; [flush] saves what is typed now.
-class NotesFieldState extends State<NotesField> {
-  late final _controller = TextEditingController(text: widget.initial);
-  late final Countdown _wait = Countdown(onDone: flush);
+class _NotesFieldState extends State<NotesField> {
   final _focus = FocusNode();
-  late String _saved = widget.initial;
 
   @override
   void initState() {
@@ -38,29 +34,12 @@ class NotesFieldState extends State<NotesField> {
     _focus.addListener(_focusChanged);
   }
 
-  void _focusChanged() {
-    if (!_focus.hasFocus) flush();
-    setState(() {});
-  }
-
-  void _changed(String text) => _wait.start(Timings.notesSaveAfter);
-
-  /// Saves what is typed now, if it is not saved yet.
-  void flush() {
-    _wait.cancel();
-    final text = _controller.text;
-    if (text == _saved) return;
-    _saved = text;
-    widget.onSave(text);
-  }
+  void _focusChanged() => setState(() {});
 
   @override
   void dispose() {
-    flush();
-    _wait.dispose();
     _focus.removeListener(_focusChanged);
     _focus.dispose();
-    _controller.dispose();
     super.dispose();
   }
 
@@ -75,13 +54,13 @@ class NotesFieldState extends State<NotesField> {
           minHeight: Tokens.controlHeight * 3,
           padding: const EdgeInsets.all(Tokens.space3),
           focused: _focus.hasFocus,
+          fill: widget.fill,
           child: FieldText(
-            controller: _controller,
+            controller: widget.controller,
             focusNode: _focus,
             placeholder: widget.placeholder,
             style: AppText.paragraph(Tokens.ink),
             multiline: true,
-            onChanged: _changed,
           ),
         ),
       ),

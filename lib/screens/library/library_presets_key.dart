@@ -10,6 +10,7 @@ import '../../components/link_row.dart';
 import '../../components/pressable.dart';
 import '../../components/text_action.dart';
 import '../../design/text_styles.dart';
+import '../../components/floating_panel.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icon.dart';
 import '../../icons/app_icons.dart';
@@ -135,7 +136,7 @@ class _PresetsPanelState extends State<_PresetsPanel> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: Tokens.popoverWidth,
+      width: FloatingPanel.widthFor(MediaQuery.textScalerOf(context)),
       child: PanelColumn(
         padding: const EdgeInsets.all(Tokens.space1),
         children: [

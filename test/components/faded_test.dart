@@ -33,11 +33,11 @@ void main() {
     expect(filtered(tester), isFalse);
     final before = tester.element(find.byType(ColoredBox));
     await pumpWidget(tester, const Faded(on: true, child: cover));
-    await tester.pump(Tokens.motionQuick);
+    await tester.pumpAndSettle();
     expect(filtered(tester), isTrue);
     expect(identical(tester.element(find.byType(ColoredBox)), before), isTrue);
     await pumpWidget(tester, const Faded(on: false, child: cover));
-    await tester.pump(Tokens.motionQuick);
+    await tester.pumpAndSettle();
     expect(filtered(tester), isFalse);
   });
 }

@@ -16,6 +16,23 @@ SpringDescription appSpring({
   damping: 4 * pi * damping / response,
 );
 
+/// Springs a controller to [target] from where it is and how fast it is
+/// going, then lands on [target] exactly, as the spring stops within a hair
+/// of it. A new call takes over, and a disposed controller never lands.
+extension SpringFrom on AnimationController {
+  TickerFuture springTo(
+    double target,
+    SpringDescription spring, {
+    Tolerance tolerance = Tolerance.defaultTolerance,
+  }) {
+    final run = animateWith(
+      SpringSimulation(spring, value, target, velocity, tolerance: tolerance),
+    );
+    run.then((_) => value = target);
+    return run;
+  }
+}
+
 /// Moves a number to [value] on a spring. A new value takes over from where
 /// the number is and how fast it is going, so a press let go halfway, or a
 /// hover that ends mid lift, turns back without a jump. Under reduced motion
@@ -55,13 +72,9 @@ class _SpringToState extends State<SpringTo>
       _controller.value = widget.value;
       return;
     }
-    _controller.animateWith(
-      SpringSimulation(
-        appSpring(response: widget.response, damping: widget.damping),
-        _controller.value,
-        widget.value,
-        _controller.velocity,
-      ),
+    _controller.springTo(
+      widget.value,
+      appSpring(response: widget.response, damping: widget.damping),
     );
   }
 

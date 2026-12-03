@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../components/back_guard.dart';
 import '../library/library_view.dart';
 import '../screens/library/library_keys.dart';
 import '../shell/app_rail.dart' show libraryPath;
@@ -76,7 +77,7 @@ class AppShortcuts extends ConsumerWidget {
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): () =>
-            goBack(context),
+            _back(context),
         const SingleActivator(LogicalKeyboardKey.keyZ, control: true): () =>
             ref.read(toastHostProvider.notifier).undoNewest(),
         const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
@@ -100,13 +101,18 @@ class AppShortcuts extends ConsumerWidget {
             : null,
         child: Listener(
           onPointerDown: (event) {
-            if (event.buttons & kBackMouseButton != 0) goBack(context);
+            if (event.buttons & kBackMouseButton != 0) _back(context);
           },
           child: child,
         ),
       ),
     );
   }
+}
+
+// Back from a key or the mouse: what is open over the page closes first
+void _back(BuildContext context) {
+  if (!BackGuard.takeBack()) goBack(context);
 }
 
 /// Back by the router; with nothing behind, the Library.

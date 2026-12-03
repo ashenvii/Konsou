@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'anchored_grow.dart';
 import 'close_on_escape.dart';
 import 'popover_placement.dart';
 import 'fading_portal.dart';
@@ -51,7 +52,8 @@ class AppPopover extends StatefulWidget {
 
   /// Drawn between the page and the popover, given the lift rect (the anchor
   /// when none was given) in the popover layer's coordinates. It takes the
-  /// clicks that would otherwise close the popover.
+  /// clicks that would otherwise close the popover, and draws its own coming
+  /// and going from the popover's spring ([Presence.shownOf]).
   final Widget Function(BuildContext context, PopoverHandle handle, Rect lift)?
   backdrop;
 
@@ -139,6 +141,7 @@ class _AppPopoverState extends State<AppPopover>
     return FadingPortal(
       controller: portal,
       visible: portalOpen,
+      spring: true,
       overlay: (context) => _PopoverLayer(
         anchor: _anchor,
         gap: widget.gap,
@@ -146,7 +149,12 @@ class _AppPopoverState extends State<AppPopover>
         scope: scope,
         open: portalOpen,
         tapGroup: widget.tapGroup ?? this,
-        backdrop: widget.backdrop?.call(context, this, _lift),
+        // built inside the popover's Presence, so it reads the popover's
+        // own spring
+        backdrop: switch (widget.backdrop) {
+          final backdrop? => (context) => backdrop(context, this, _lift),
+          null => null,
+        },
         onAnchorHover: widget.onAnchorHover,
         onClose: close,
         child: widget.popoverBuilder(context, this),
@@ -178,7 +186,7 @@ class _PopoverLayer extends StatelessWidget {
   /// Off while it fades out, so a click then goes to the page.
   final bool open;
   final Object tapGroup;
-  final Widget? backdrop;
+  final WidgetBuilder? backdrop;
   final ValueChanged<bool>? onAnchorHover;
   final VoidCallback onClose;
   final Widget child;
@@ -191,7 +199,7 @@ class _PopoverLayer extends StatelessWidget {
         if (scope == null)
           Positioned.fill(
             child:
-                backdrop ??
+                backdrop?.call(context) ??
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: onClose,
@@ -209,14 +217,12 @@ class _PopoverLayer extends StatelessWidget {
             ),
           ),
         Positioned.fill(
-          child: CustomSingleChildLayout(
-            delegate: AnchoredLayout(
-              anchor,
-              gap,
-              place,
-              shown: Presence.shownOf(context),
-            ),
-            // moved each frame of the slide, never redrawn
+          child: AnchoredGrow(
+            anchor: anchor,
+            gap: gap,
+            place: place,
+            shown: Presence.shownOf(context)!,
+            // scaled and faded each frame of the grow, never redrawn
             child: RepaintBoundary(child: child),
           ),
         ),

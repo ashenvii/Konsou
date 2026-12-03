@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/app/routes.dart';
+import 'package:konsou/components/picture_crop.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/watch_order.dart';
 import 'package:konsou/gallery/detail_parts_section.dart';
@@ -72,12 +73,20 @@ void main() {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
+    // KONSOU_COVER, a large cover file, lights the top as the app does
+    final coverPath = Platform.environment['KONSOU_COVER'];
+    final cover = coverPath == null ? null : File(coverPath);
+    final coverLook = cover == null
+        ? null
+        : await tester.runAsync(() => PictureLook.read(cover));
+
     Future<void> shot(
       String name,
       String path, {
       DetailPageData? page,
       WatchOrder order = const WatchOrder([]),
       double scroll = 0,
+      Future<void> Function()? then,
     }) async {
       final router = buildRouter();
       addTearDown(router.dispose);
@@ -85,18 +94,34 @@ void main() {
       await tester.pumpWidget(
         RepaintBoundary(
           key: key,
-          child: detailApp(router, page: page, order: order),
+          child: detailApp(
+            router,
+            page: page,
+            order: order,
+            cover: cover,
+            coverLook: coverLook,
+          ),
         ),
       );
       await tester.pump(Timings.windowRestoreSettle);
       router.push(path);
       // a loading skeleton sweeps for as long as it shows, so nothing settles
       await tester.pump(const Duration(seconds: 1));
+      // the cover is read and decoded off the test clock, then fades in
+      if (cover != null) {
+        for (var i = 0; i < 20 && find.byType(Image).evaluate().isEmpty; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 250)),
+          );
+          await tester.pump(const Duration(milliseconds: 250));
+        }
+      }
       await tester.pump(const Duration(seconds: 1));
       if (scroll > 0) {
         await tester.drag(find.byType(Scrollable).first, Offset(0, -scroll));
         await tester.pump(const Duration(seconds: 1));
       }
+      if (then != null) await then();
       await capturePng(tester, key, '$folder/detail_$name.png');
       await tester.pumpWidget(const SizedBox.shrink());
     }
@@ -114,6 +139,39 @@ void main() {
       order: sampleWatchOrder,
       scroll: 600,
     );
+    // a spring takes frames, not one long step
+    Future<void> settle() async {
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    Future<void> editEntry() async {
+      await tester.tap(find.bySemanticsLabel('More'));
+      await settle();
+      await tester.tap(find.text('Edit entry'));
+      await settle();
+    }
+
+    await shot('sheet', title, page: onList, then: editEntry);
+    Future<void> discard() async {
+      await editEntry();
+      await tester.enterText(find.byType(EditableText).last, 'Sub this time.');
+      await tester.tap(find.text('Cancel'));
+      await settle();
+    }
+
+    await shot('sheet_discard', title, page: onList, then: discard);
+    // a phone's width: the top under the sheet is not laid out for it until
+    // the phone slice, so its overflow is let pass for this picture
+    tester.view.physicalSize = const Size(520, 800);
+    final report = FlutterError.onError;
+    FlutterError.onError = (details) {
+      if (!details.toString().contains('overflowed')) report?.call(details);
+    };
+    await shot('sheet_phone', title, page: onList, then: editEntry);
+    FlutterError.onError = report;
+    tester.view.physicalSize = size;
     await shot('not_on_list', title);
     await shot(
       'offline_nothing',

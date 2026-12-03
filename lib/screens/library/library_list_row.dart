@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../app/cover_view.dart';
+import '../../components/cover_hero.dart';
 import '../../components/app_checkbox.dart';
 import '../../components/count_display.dart';
 import '../../components/faded.dart';
@@ -103,12 +104,15 @@ class _LibraryListRowState extends State<LibraryListRow> {
                     onHover: (over) => setState(() => _overBox = over),
                     zone: Size(Tokens.touchTarget, columns.rowHeight),
                   ),
-                  Faded(
-                    on: widget.faded,
-                    child: CoverView(
-                      malId: row.malId,
-                      width: columns.coverWidth,
-                      loading: row.isLoadingDetails,
+                  CoverHero(
+                    entryId: row.entryId,
+                    child: Faded(
+                      on: widget.faded,
+                      child: CoverView(
+                        malId: row.malId,
+                        width: columns.coverWidth,
+                        loading: row.isLoadingDetails,
+                      ),
                     ),
                   ),
                   const SizedBox(width: Tokens.space3),

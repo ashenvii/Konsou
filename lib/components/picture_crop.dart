@@ -109,34 +109,3 @@ Alignment cropAlignment(List<double> rows, Size picture, Size box) {
   if (room <= 0) return Alignment.center;
   return Alignment(0, best / room * 2 - 1);
 }
-
-/// The picture to show behind a title instead of its cover: the widest of
-/// MAL's extra pictures that is at least [minWidth] pixels wide and is not the
-/// cover itself, which MAL lists among them. Null when there is none.
-PictureLook? chooseAlternate(
-  Iterable<PictureLook> looks, {
-  int minWidth = 400,
-}) {
-  PictureLook? best;
-  for (final look in looks) {
-    if (look.width < minWidth) continue;
-    if (best == null || look.width / look.height > best.width / best.height) {
-      best = look;
-    }
-  }
-  return best;
-}
-
-/// Whether two of MAL's picture addresses are the same picture, whatever
-/// size: ".../138006l.jpg" and ".../138006.jpg" are.
-bool sameMalPicture(String a, String b) => _stem(a) == _stem(b);
-
-String _stem(String url) {
-  final path = Uri.tryParse(url)?.path ?? url;
-  final dot = path.lastIndexOf('.');
-  var stem = dot < 0 ? path : path.substring(0, dot);
-  if (stem.endsWith('l') || stem.endsWith('t')) {
-    stem = stem.substring(0, stem.length - 1);
-  }
-  return stem;
-}

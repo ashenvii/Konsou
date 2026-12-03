@@ -10,6 +10,7 @@ import '../screens/detail/detail_screen.dart';
 import '../screens/library/library_screen.dart';
 import '../shell/app_rail.dart';
 import '../shell/app_shell.dart';
+import 'library_providers.dart';
 import 'quick_search_layer.dart';
 import 'quiet_page.dart';
 import 'quick_search_providers.dart';
@@ -78,7 +79,19 @@ GoRouter buildRouter({
         builder: (context, state, child) => AppShortcuts(
           libraryOpen: state.matchedLocation == libraryPath,
           child: AppShell(
-            beforeClose: beforeClose,
+            // a removal still waiting on its toast is finished before the
+            // last sync
+            beforeClose: () async {
+              try {
+                await ProviderScope.containerOf(
+                  context,
+                  listen: false,
+                ).read(entryActionsProvider).finishRemovals();
+              } finally {
+                // the last sync runs whatever happened above
+                await beforeClose?.call();
+              }
+            },
             onFocus: onFocus,
             openSupport: openSupport,
             wordmark: wordmark,
@@ -130,6 +143,7 @@ GoRouter buildRouter({
               pageBuilder: (context, state) => QuietPage(
                 // a page pushed over another of its kind is a new page
                 key: state.pageKey,
+                fades: true,
                 child: _detailScreen(context, state),
               ),
             ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers.dart';
 import '../components/app_menu.dart';
+import '../components/app_sheet.dart';
 import '../components/date_field.dart';
 import '../components/star_rating.dart';
 import '../components/status_menu_entries.dart';
@@ -16,7 +17,7 @@ import '../detail/watch_order.dart';
 import '../library/entry_status.dart';
 import '../components/peek_row.dart';
 import '../screens/detail/detail_header.dart';
-import '../screens/detail/detail_scores.dart';
+import '../screens/detail/detail_band.dart';
 import '../screens/detail/detail_top.dart';
 import '../screens/detail/entry_controls.dart';
 import '../screens/detail/jump_bar.dart';
@@ -24,7 +25,6 @@ import '../detail/theme_song.dart';
 import '../screens/detail/detail_meta.dart';
 import '../screens/detail/music_part.dart';
 import '../screens/detail/overview_part.dart';
-import '../screens/detail/score_figure.dart';
 import '../screens/detail/stats_part.dart';
 import '../screens/detail/page_picker.dart';
 import '../screens/detail/recommendations_part.dart';
@@ -259,7 +259,6 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
     total: total,
     onMinus: () => setState(() => _watched = (_watched - 1).clamp(0, 28)),
     onPlus: () => setState(() => _watched = (_watched + 1).clamp(0, 28)),
-    onStep: (n) => setState(() => _watched = n),
   );
 
   Widget _page() {
@@ -296,26 +295,18 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
             ),
             const SizedBox(height: Tokens.space3),
           ],
-          _label('Top: poster, title, meta, scores and controls'),
+          _label('Top: poster, title, meta and controls'),
           DetailTop(
             malId: sampleDetails.malId,
-            details: sampleDetails,
             header: DetailHeader(
               name: sampleDetails.name,
               otherName: sampleDetails.otherName,
             ),
             meta: const DetailMeta(sampleDetails),
-            scores: DetailScores(
-              details: sampleDetails,
-              mine: ScoreFigure(
-                value: _score?.toString(),
-                empty: 'Rate',
-                label: 'Your score',
-                settable: true,
-              ),
-            ),
             controls: _controls(_watched, 28),
           ),
+          _label('Band: MAL score, rank, popularity, finish rate'),
+          const DetailBand(details: sampleDetails),
           _label('Star rating and date field'),
           Row(
             children: [
@@ -370,6 +361,19 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
             details: sampleDetails,
             hidden: false,
             fetching: false,
+          ),
+          _label('Sheet, as Your entry opens in'),
+          SizedBox(
+            width: Tokens.sheetWidth,
+            child: SheetPanel(
+              title: 'Your entry',
+              onCancel: () {},
+              onDone: () {},
+              child: Text(
+                'Started, the note, finished watches and the ways out',
+                style: AppText.paragraph(Tokens.inkSoft),
+              ),
+            ),
           ),
           _label('Stats'),
           const StatsPart(details: sampleDetails),

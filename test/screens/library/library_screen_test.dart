@@ -27,7 +27,6 @@ import 'package:konsou/components/page_dim.dart';
 import 'package:konsou/components/popover_placement.dart';
 import 'package:konsou/components/page_frame.dart';
 import 'package:konsou/components/pressable.dart';
-import 'package:konsou/components/remove_key.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/entry_edits.dart';
 import 'package:konsou/library/entry_status.dart';
@@ -126,6 +125,17 @@ class FakeEdits implements EntryActions {
   @override
   Future<void> remove(List<String> entryIds) async {
     _did('remove ${entryIds.join(',')}');
+  }
+
+  @override
+  void removeWithUndo(List<String> entryIds) {
+    _did('remove later ${entryIds.join(',')}');
+  }
+
+  @override
+  Future<EditResult> removeEpisode(String entryId) async {
+    _did('episode less $entryId');
+    return EditResult.done;
   }
 
   @override
@@ -2089,6 +2099,37 @@ void main() {
     expect(find.byType(PageDim), findsNothing);
   });
 
+  testWidgets('the dim comes in on the panel spring, the card risen above '
+      'it', (tester) async {
+    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
+    await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 48));
+    double dim() => tester
+        .widget<FadeTransition>(
+          find
+              .ancestor(
+                of: find.byType(PageDim),
+                matching: find.byType(FadeTransition),
+              )
+              .first,
+        )
+        .opacity
+        .value;
+    expect(dim(), inExclusiveRange(0, 1));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(dim(), 1);
+    final risen = tester.widget<ScaleTransition>(
+      find
+          .ancestor(
+            of: find.text('Alpha').at(1),
+            matching: find.byType(ScaleTransition),
+          )
+          .first,
+    );
+    expect(risen.scale.value, greaterThan(1));
+  });
+
   testWidgets('a click on the dim or a turn of the wheel closes the panel', (
     tester,
   ) async {
@@ -2187,7 +2228,8 @@ void main() {
     final rowRect = tester.getRect(find.byType(LibraryListRow));
     await tester.tap(find.bySemanticsLabel('More'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    // the panel grows out of the dots on a spring
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Open details'), findsOneWidget);
     final panel = tester.getRect(find.byType(QuickPanel));
     expect(panel.left, rowRect.left + const ListColumns().lead);
@@ -2197,21 +2239,50 @@ void main() {
     expect(edits.calls, ['status a completed']);
   });
 
-  testWidgets('removing asks first, then removes every season', (tester) async {
+  testWidgets('Remove from list removes every season with undo and closes', (
+    tester,
+  ) async {
     await pumpScreen(tester, [row('a', 'watching', name: 'Alpha', seasons: 2)]);
     await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Remove from list'));
     await tester.pump();
-    final hold = await tester.startGesture(
-      tester.getCenter(find.byType(RemoveKey)),
-    );
-    await tester.pump(); // the fill starts timing on this frame
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(edits.calls, isEmpty);
-    await tester.pump(const Duration(milliseconds: 600));
-    await hold.up();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(edits.calls, ['remove later a-0,a-1']);
+    expect(find.byType(QuickPanel), findsNothing);
+  });
+
+  testWidgets('Delete removes and Enter opens from the panel', (tester) async {
+    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
+    await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
     await tester.pump();
-    expect(edits.calls, ['remove a-0,a-1']);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(opened, ['Alpha']);
+    await tester.tap(find.text('Alpha').first, buttons: kSecondaryButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(edits.calls, ['remove later a']);
+  });
+
+  testWidgets('the episode keys step the count back and on', (tester) async {
+    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
+    await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.bySemanticsLabel('One episode more'));
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('One episode less'));
+    await tester.pump();
+    expect(edits.calls.first, 'episode a');
+    expect(edits.calls.last, 'episode less a');
+    expect(find.byType(QuickPanel), findsOneWidget);
   });
 
   testWidgets('focus stays inside the open panel, never on the card copy', (

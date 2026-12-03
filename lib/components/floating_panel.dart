@@ -19,6 +19,11 @@ class FloatingPanel extends StatelessWidget {
 
   final Widget child;
 
+  /// A popover's width at [textScaler]: it grows with the text, as a menu
+  /// sized to its content does, so a larger text size never cuts a label.
+  static double widthFor(TextScaler textScaler) =>
+      textScaler.scale(Tokens.popoverWidth);
+
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(

@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import '../design/tokens.dart';
 import 'floating_panel.dart';
 
 /// A floating panel as wide as a popover, its [children] one under another,
@@ -20,7 +19,7 @@ class PanelColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     return FloatingPanel(
       child: SizedBox(
-        width: Tokens.popoverWidth,
+        width: FloatingPanel.widthFor(MediaQuery.textScalerOf(context)),
         child: SingleChildScrollView(
           padding: padding,
           child: Column(

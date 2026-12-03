@@ -10,9 +10,6 @@ abstract final class Timings {
   // and not once per letter
   static const Duration searchDebounce = Duration(milliseconds: 350);
 
-  // the notes field saves this long after the last key
-  static const Duration notesSaveAfter = Duration(seconds: 1);
-
   // the window: the pause after the last resize before its size is logged,
   // before its place is saved, and before a restored place is trusted
   static const Duration windowLogSettle = Duration(milliseconds: 400);

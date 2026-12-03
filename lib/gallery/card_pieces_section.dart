@@ -196,16 +196,10 @@ Widget _popovers() => _samples(Tokens.space4, [
         );
         return QuickPanel(
           row: row,
-          details: CardDetails(
-            name: row.name,
-            details: details,
-            fetch: fetch,
-            malScore: row.malScore,
-            notLinked: row.isNotLinked,
-            progress: formatPanelProgress(row),
-            trailingRoom: QuickPanel.cornerRoom,
-          ),
+          details: CardDetails.forRow(row, details: details, fetch: fetch),
           onStatus: (_) {},
+          onMinus: () {},
+          onPlus: () {},
           onOpen: () {},
           onRemove: () {},
           onClose: () {},

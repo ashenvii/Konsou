@@ -7,6 +7,7 @@ import '../library/earlier_titles.dart';
 import '../library/entry_edits.dart';
 import '../library/entry_status.dart';
 import '../library/load_library.dart';
+import '../net/log.dart';
 import 'find_earlier_titles.dart';
 import 'toast_host.dart';
 import 'toast_words.dart';
@@ -19,6 +20,7 @@ class EntryActions {
     required this.show,
     required this.answerReview,
     this.onEdited,
+    this.hide,
   });
 
   final Databases databases;
@@ -29,11 +31,22 @@ class EntryActions {
 
   final VoidCallback? onEdited;
 
+  /// Hides entries from the Library, or shows them again, while their
+  /// removal waits on its toast.
+  final void Function(List<String> entryIds, {required bool hidden})? hide;
+
+  // removals waiting on their toast, each with its entries, finished at once
+  // if the app closes
+  final _waiting = <Future<void> Function(), List<String>>{};
+
   Future<EditResult> setStatus(String entryId, EntryStatus target) =>
       _run(entryId, () => edits.setStatus(entryId, target));
 
   Future<EditResult> addEpisode(String entryId) =>
       _run(entryId, () => edits.addEpisode(entryId));
+
+  Future<EditResult> removeEpisode(String entryId) =>
+      _run(entryId, () => edits.removeEpisode(entryId));
 
   Future<EditResult> setEpisodes(String entryId, int count) =>
       _run(entryId, () => edits.setEpisodes(entryId, count));
@@ -101,6 +114,59 @@ class EntryActions {
     show(ToastMessage(removed(entryIds.length)));
   });
 
+  /// Takes [entryIds] out of the Library at once, with Undo on the toast.
+  /// They are removed for good only when the toast goes without Undo, or the
+  /// app closes ([finishRemovals]), so sync never hears of a removal that is
+  /// taken back.
+  void removeWithUndo(List<String> entryIds) {
+    // a removal leaves the waiting set once, by Undo, an edit or finishing
+    Future<void> finish() async {
+      if (_waiting.remove(finish) == null) return;
+      await _inTurn(() async {
+        try {
+          await edits.remove(entryIds);
+        } catch (error, stack) {
+          // not removed after all: the titles come back
+          logError('entries', 'remove failed', error, stack);
+          hide?.call(entryIds, hidden: false);
+        }
+        onEdited?.call();
+      });
+    }
+
+    hide?.call(entryIds, hidden: true);
+    _waiting[finish] = entryIds;
+    show(
+      ToastMessage(
+        removed(entryIds.length),
+        undo: () async {
+          if (_waiting.remove(finish) == null) return;
+          hide?.call(entryIds, hidden: false);
+        },
+        onMissed: finish,
+      ),
+    );
+  }
+
+  /// Finishes every removal still waiting on its toast.
+  Future<void> finishRemovals() async {
+    for (final finish in [..._waiting.keys]) {
+      await finish();
+    }
+  }
+
+  // an edit to an entry whose removal waits on its toast, from Quick search
+  // or its page, keeps the entry: the removal is dropped and it shows again
+  void _keep(String entryId) {
+    for (final MapEntry(key: finish, value: entryIds) in [
+      ..._waiting.entries,
+    ]) {
+      if (!entryIds.contains(entryId)) continue;
+      _waiting.remove(finish);
+      hide?.call(entryIds, hidden: false);
+    }
+  }
+
   Future<void> acceptReview(
     ReviewOffer offer,
     List<EarlierTitle> chosen, {
@@ -155,10 +221,13 @@ class EntryActions {
     databases.record.entry,
   )..where((row) => row.entryId.equals(entryId))).getSingleOrNull();
 
-  Future<void> rate(String entryId, int? score) => _inTurn(() async {
-    await edits.setScore(entryId, score);
-    onEdited?.call();
-  });
+  Future<void> rate(String entryId, int? score) {
+    _keep(entryId);
+    return _inTurn(() async {
+      await edits.setScore(entryId, score);
+      onEdited?.call();
+    });
+  }
 
   // one edit at a time, so two quick presses never read the same old count
   var _turn = Future<void>.value();
@@ -169,8 +238,10 @@ class EntryActions {
     return result;
   }
 
-  Future<EditResult> _run(String entryId, Future<EditResult> Function() edit) =>
-      _inTurn(() => _runNow(entryId, edit));
+  Future<EditResult> _run(String entryId, Future<EditResult> Function() edit) {
+    _keep(entryId);
+    return _inTurn(() => _runNow(entryId, edit));
+  }
 
   Future<EditResult> _runNow(
     String entryId,

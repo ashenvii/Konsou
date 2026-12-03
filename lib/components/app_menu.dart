@@ -10,6 +10,7 @@ import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
 import 'hold_row.dart';
 import 'hover_tip.dart';
+import 'key_cap.dart';
 import 'motion.dart';
 import 'pressable.dart';
 
@@ -22,12 +23,21 @@ class MenuEntry {
     this.selected = false,
     this.destructive = false,
     this.count,
+    this.value,
     this.dividerAbove = false,
     this.hold = false,
     this.holdHint,
+    this.showKeys = false,
+    this.opensMenu = false,
   });
 
   final String label;
+
+  /// Shows [shortcut] as key caps at the row's end, not only in its tip.
+  final bool showKeys;
+
+  /// Opens a menu of its own beside it: a chevron at the row's end.
+  final bool opensMenu;
   final VoidCallback? onPressed;
 
   final String? shortcut;
@@ -36,7 +46,12 @@ class MenuEntry {
 
   final bool destructive;
 
+  /// A number at the row's end, in tally type.
   final String? count;
+
+  /// A word at the row's end, in the row's own type: the value a row that
+  /// opens a menu sets.
+  final String? value;
 
   final bool dividerAbove;
 
@@ -60,9 +75,12 @@ class MenuEntry {
       selected: selected,
       destructive: destructive,
       count: count,
+      value: value,
       dividerAbove: dividerAbove,
       hold: hold,
       holdHint: holdHint,
+      showKeys: showKeys,
+      opensMenu: opensMenu,
     );
   }
 }
@@ -147,8 +165,9 @@ class _MenuRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final keys = entry.shortcut;
-    // a row's key is named in a tip beside it after a short hover
-    if (keys == null) return _row(context);
+    // a row's key is named in a tip beside it after a short hover, unless
+    // the row shows it already
+    if (keys == null || entry.showKeys) return _row(context);
     return HoverTip(label: entry.label, keys: keys, child: _row(context));
   }
 
@@ -200,13 +219,37 @@ class _MenuRow extends StatelessWidget {
                     style: AppText.label(ink, bold: entry.selected),
                   ),
                 ),
-                if (entry.count != null) ...[
+                if (entry.showKeys)
+                  if (entry.shortcut case final keys?) ...[
+                    const SizedBox(width: Tokens.space4),
+                    // the face, not face and side together, sits on the
+                    // row's centre line, level with the label
+                    Transform.translate(
+                      offset: const Offset(0, Tokens.keyDepth / 2),
+                      child: KeyCaps(keys),
+                    ),
+                  ],
+                if (entry.count ?? entry.value case final end?) ...[
                   const SizedBox(width: Tokens.space4),
                   CapCenteredText(
-                    entry.count!,
-                    style: AppText.tally(
-                      entry.selected ? Tokens.ink : Tokens.inkSoft,
-                    ),
+                    end,
+                    style:
+                        (entry.count == null ? AppText.label : AppText.tally)(
+                          entry.selected ? Tokens.ink : Tokens.inkSoft,
+                        ),
+                  ),
+                ],
+                // last, so the chevrons of rows that open a menu line up
+                if (entry.opensMenu) ...[
+                  SizedBox(
+                    width: (entry.count ?? entry.value) == null
+                        ? Tokens.space4
+                        : Tokens.space2,
+                  ),
+                  const AppIcon(
+                    AppIcons.chevronRight,
+                    size: Tokens.iconSize,
+                    color: Tokens.inkMuted,
                   ),
                 ],
               ],

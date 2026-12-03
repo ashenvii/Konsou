@@ -138,12 +138,17 @@ abstract final class Tokens {
   static const double cardPressScale = 0.98;
   static const double popoverWidth = 290;
 
+  // a sheet over the page, as Detail's Your entry (DECISIONS "Detail, round
+  // 4", owner, 2026-12-03): its width on a window with room for it
+  static const double sheetWidth = 480;
+
   // the grid card's cover badges and footer (DECISIONS "Grid card, cover
   // badges", owner, 2026-12-02): one width for each cap in the cover's top
-  // right stack, the count's progress tint, and Auto's narrowest card in a
-  // window narrower than narrowWindowWidth
+  // right stack, the pop wash (pop at 18%) that fills a count by how much is
+  // watched and marks a status tag, and Auto's narrowest card in a window
+  // narrower than narrowWindowWidth
   static const double coverCapWidth = 28;
-  static const double progressFillAlpha = 0.18;
+  static const Color popWash = Color(0x2EE0526A);
   static const double gridCardNarrowMinWidth = 150;
   static const double narrowWindowWidth = 400;
 
@@ -206,10 +211,15 @@ abstract final class Tokens {
   static const double quickCoverWidth = 32;
 
   // the Detail page, layout A of the redo (owner, 2026-11-18)
-  // the poster at the left of the Detail top, and the veil over the picture
-  // behind it (B1, owner, 2026-11-22)
+  // the poster at the left of the Detail top (B1, owner, 2026-11-22), and
+  // the top lit by its own cover: blurred this much, darkened to this share
+  // and saturated by this, then fading into the bar from this share of its
+  // height (Light B, owner, 2026-12-03)
   static const double detailPosterWidth = 200;
-  static const double heroVeil = 0.8;
+  static const double heroBlur = 60;
+  static const double heroBrightness = 0.42;
+  static const double heroSaturate = 1.25;
+  static const double heroFadeFrom = 0.35;
   // the widest a column of running text gets, about 90 characters
   static const double detailTextWidth = 720;
   // a row of covers that peeks: no cover narrower than this, and the next
@@ -227,17 +237,15 @@ abstract final class Tokens {
   // single-line labels stay at 1 inside their fixed controls.
   static const double lineHeightWrapped = 1.4;
 
-  // motion: a chevron turning, and things that slide or glide (owner, 2026-11-12)
+  // motion: things that slide or glide (owner, 2026-11-12)
   static const Duration motionQuick = Duration(milliseconds: 160);
   static const Duration motionSlide = Duration(milliseconds: 220);
 
-  // things appearing and going (owner, 2026-11-17): menus and popovers fade in
-  // with a small slide out of their anchor, the toast and tips only fade;
-  // ease-out opening, ease-in closing
+  // things appearing and going (owner, 2026-11-17): the toast, tips and other
+  // fades, ease-out opening, ease-in closing (popovers grow on a spring, below)
   static const Duration motionOpen = Duration(milliseconds: 120);
   static const Duration motionClose = Duration(milliseconds: 80);
   static const Duration motionTip = Duration(milliseconds: 100);
-  static const double openSlide = 4;
   // springs, by Apple's two numbers (owner wants the Apple feel, 2026-12-03):
   // response is about the seconds to arrive, damping 1 settles with no
   // bounce. Apple's own default for moving things is 1 and 0.3 to 0.4; a
@@ -245,6 +253,24 @@ abstract final class Tokens {
   static const double springResponse = 0.35;
   static const double springDamping = 1;
   static const double springPressResponse = 0.15;
+  // popovers grow out of their key on a spring and shrink back into it
+  // (owner picked B on the scratch page, 2026-12-03): from 0.88 of their size,
+  // faded in over the first 0.6 of the way, a little quicker going away
+  static const double popoverOpenResponse = 0.3;
+  static const double popoverCloseResponse = 0.2;
+  static const double popoverGrowScale = 0.88;
+  static const double popoverFadeShare = 0.6;
+  // the card under a quick panel rises toward you on the panel's spring and
+  // settles back (owner picked C on the scratch page, 2026-12-03): 4% larger,
+  // never more than 12 px wider, about a point in the cover
+  static const double panelRiseScale = 0.04;
+  static const double panelRiseMax = 12;
+  static const Alignment panelRiseAbout = Alignment(0, -0.2);
+  // a title's page fades in over the Library while the cover flies into its
+  // poster, and out while it flies home (owner picked C on the scratch page,
+  // 2026-12-03); the times match that page's springs as they look
+  static const Duration pageFadeIn = Duration(milliseconds: 420);
+  static const Duration pageFadeOut = Duration(milliseconds: 360);
   static const Duration tipDelay = Duration(milliseconds: 400);
 
   // feedback on the Detail top (owner, 2026-11-22): a progress segment lights

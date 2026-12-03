@@ -14,6 +14,7 @@ import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/filter_presets.dart';
 import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/library/library_display.dart';
+import 'package:konsou/library/library_row.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -297,5 +298,53 @@ void main() {
       await fresh.read(libraryLayoutChoiceProvider.future),
       LibraryLayout.list,
     );
+  });
+
+  test(
+    'a panel leaving takes the grey away at once and the hold once gone',
+    () {
+      final panels = container.read(libraryPanelOpenProvider.notifier);
+      PanelCount count() => container.read(libraryPanelOpenProvider);
+      panels.opened();
+      expect(count(), (up: 1, leaving: 0));
+      panels.leave();
+      expect(count(), (up: 1, leaving: 1));
+      // turned back before it was gone
+      panels.leave(leaving: false);
+      expect(count(), (up: 1, leaving: 0));
+      panels.leave();
+      panels.closed(wasLeaving: true);
+      expect(count(), (up: 0, leaving: 0));
+    },
+  );
+
+  test('a removal waiting on its toast hides its rows until they are gone', () {
+    LibraryRow row(String id) => LibraryRow(
+      current: LibraryEntry(
+        entryId: id,
+        name: id,
+        status: EntryStatus.watching,
+        episodesWatched: 0,
+        addedAt: 0,
+        changedAt: 0,
+      ),
+      entryIds: [id],
+      addedAt: 0,
+      changedAt: 0,
+    );
+    final removing = container.read(libraryRemovingProvider.notifier);
+    Set<String> hidden() => container.read(libraryRemovingProvider);
+    final rows = [row('a'), row('b')];
+    removing.hide(['a']);
+    expect(withoutRemoving(rows, hidden()).map((row) => row.entryId), ['b']);
+    // still on the list: still hidden
+    removing.settle(rows);
+    expect(hidden(), {'a'});
+    // gone from the list: let go
+    removing.settle([row('b')]);
+    expect(hidden(), isEmpty);
+    removing.hide(['b']);
+    removing.show(['b']);
+    expect(withoutRemoving(rows, hidden()), rows);
   });
 }

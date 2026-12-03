@@ -207,7 +207,7 @@ class _SavePreset extends StatelessWidget {
       popoverBuilder: (context, handle) {
         final suggested = suggestPresetName(filter);
         return SizedBox(
-          width: Tokens.popoverWidth,
+          width: FloatingPanel.widthFor(MediaQuery.textScalerOf(context)),
           child: PanelColumn(
             padding: const EdgeInsets.all(Tokens.space3),
             children: [

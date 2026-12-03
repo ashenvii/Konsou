@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:konsou/app/detail_providers.dart';
+import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/components/pressable.dart';
 import 'package:konsou/components/toast_view.dart';
+import 'package:konsou/components/tag.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/watch_order.dart';
 import 'package:konsou/detail/watch_order_words.dart';
@@ -16,7 +18,7 @@ import 'package:konsou/screens/detail/cover_viewer.dart';
 import 'package:konsou/screens/detail/detail_back_button.dart';
 import 'package:konsou/screens/detail/detail_frame.dart';
 import 'package:konsou/screens/detail/detail_meta.dart';
-import 'package:konsou/screens/detail/detail_scores.dart';
+import 'package:konsou/screens/detail/detail_band.dart';
 import 'package:konsou/screens/detail/detail_top.dart';
 import 'package:konsou/screens/detail/entry_controls.dart';
 import 'package:konsou/screens/detail/jump_bar.dart';
@@ -24,6 +26,7 @@ import 'package:konsou/screens/detail/overview_part.dart';
 import 'package:konsou/screens/detail/page_picker.dart';
 import 'package:konsou/screens/detail/picture_viewer.dart';
 import 'package:konsou/screens/detail/watch_order_card.dart';
+import 'package:konsou/screens/detail/your_entry_sheet.dart';
 import 'package:konsou/shell/app_shell.dart';
 import 'package:konsou/shell/window_config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,6 +34,26 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../support/detail_app.dart';
 
 import 'package:konsou/design/timings.dart';
+
+/// Entry edits as the sheet makes them, recorded.
+class SheetActions implements EntryActions {
+  final calls = <String>[];
+
+  @override
+  Future<void> setNotes(String entryId, String text) async =>
+      calls.add('notes $entryId $text');
+
+  @override
+  Future<void> setStartedDate(String entryId, DateTime? date) async =>
+      calls.add('started $entryId $date');
+
+  @override
+  void removeWithUndo(List<String> entryIds) =>
+      calls.add('remove later ${entryIds.join(',')}');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 JumpBar bar(WidgetTester tester) =>
     tester.widget<JumpBar>(find.byType(JumpBar));
@@ -45,6 +68,7 @@ void main() {
     WatchOrder order = const WatchOrder([]),
     Size size = const Size(1200, 800),
     double textScale = 1,
+    EntryActions? actions,
   }) async {
     tester.view
       ..physicalSize = size
@@ -59,7 +83,9 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final router = buildRouter();
     addTearDown(router.dispose);
-    await tester.pumpWidget(detailApp(router, page: page, order: order));
+    await tester.pumpWidget(
+      detailApp(router, page: page, order: order, actions: actions),
+    );
     await tester.pump(Timings.windowRestoreSettle);
     router.push(path);
     await tester.pumpAndSettle();
@@ -96,9 +122,8 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Your score'), findsNothing);
-    expect(find.text('Notes'), findsNothing);
-    expect(bar(tester).labels, isNot(contains('Your entry')));
+    expect(find.bySemanticsLabel(RegExp('^Your score')), findsNothing);
+    expect(find.bySemanticsLabel('More'), findsNothing);
     expect(find.text('Data from MyAnimeList'), findsOneWidget);
   });
 
@@ -107,21 +132,112 @@ void main() {
   ) async {
     await open(tester, title, page: onList, order: sampleWatchOrder);
 
-    expect(
-      bar(tester).labels,
-      containsAllInOrder(['Overview', 'Watch order', 'Your entry']),
-    );
-    expect(find.text(' / 28'), findsOneWidget);
-    expect(find.text('Your score'), findsOneWidget);
+    expect(bar(tester).labels, containsAllInOrder(['Overview', 'Watch order']));
+    expect(bar(tester).labels, isNot(contains('Your entry')));
+    expect(find.bySemanticsLabel(RegExp(r' of 28 episodes$')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Your score')), findsOneWidget);
     expect(find.text(watchOrderSummary(sampleWatchOrder)), findsOneWidget);
     expect(find.byType(WatchOrderCard), findsWidgets);
+    // the note reads under the synopsis
+    expect(
+      find.descendant(
+        of: find.byType(OverviewPart),
+        matching: find.text('Watch with the dub next time.'),
+      ),
+      findsOneWidget,
+    );
+  });
 
-    await tester.scrollUntilVisible(find.text('Notes'), 300, scrollable: page);
-    expect(find.text('Watch with the dub next time.'), findsOneWidget);
-    expect(find.text('6 Oct 2023'), findsOneWidget);
-    // Rewatch is only for a finished title
+  Future<void> openSheet(WidgetTester tester) async {
+    await tester.tap(find.bySemanticsLabel('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit entry'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('⋯ Edit entry opens the rest of the entry in a sheet', (
+    tester,
+  ) async {
+    await open(tester, title, page: onList);
+    await openSheet(tester);
+
+    final sheet = find.byType(YourEntrySheet);
+    expect(sheet, findsOneWidget);
+    for (final said in [
+      'Started',
+      '6 Oct 2023',
+      'Note',
+      'Watch with the dub next time.',
+      'Finished watches',
+      'None yet',
+      'Remove from list',
+    ]) {
+      expect(find.descendant(of: sheet, matching: find.text(said)), findsOne);
+    }
+    // Rewatch is only for a finished title, Wrong title only with matching
     expect(find.text('Rewatch'), findsNothing);
-    expect(find.text('Hold to remove'), findsWidgets);
+    expect(find.text('Wrong title'), findsNothing);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+  });
+
+  testWidgets('the sheet saves the note on Done, not before', (tester) async {
+    final actions = SheetActions();
+    await open(tester, title, page: onList, actions: actions);
+    await openSheet(tester);
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(YourEntrySheet),
+        matching: find.byType(EditableText),
+      ),
+      'Sub this time.',
+    );
+    await tester.pump();
+    expect(actions.calls, isEmpty);
+
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(actions.calls, ['notes a Sub this time.']);
+    expect(find.byType(YourEntrySheet), findsNothing);
+  });
+
+  testWidgets('Back with a change asks before the sheet goes', (tester) async {
+    final actions = SheetActions();
+    final router = await open(tester, title, page: onList, actions: actions);
+    await openSheet(tester);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(YourEntrySheet),
+        matching: find.byType(EditableText),
+      ),
+      'Sub this time.',
+    );
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+    expect(router.state.uri.toString(), title);
+
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(find.byType(YourEntrySheet), findsNothing);
+    expect(actions.calls, isEmpty);
+  });
+
+  testWidgets('Remove from list goes at once, with Undo on the toast', (
+    tester,
+  ) async {
+    final actions = SheetActions();
+    await open(tester, title, page: onList, actions: actions);
+    await tester.tap(find.bySemanticsLabel('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove from list'));
+    await tester.pumpAndSettle();
+    expect(actions.calls, ['remove later a']);
   });
 
   testWidgets('offline with saved details says so and offers Retry', (
@@ -179,7 +295,7 @@ void main() {
 
     expect(find.text('Scott Pilgrim Takes Off'), findsOneWidget);
     expect(find.byType(PagePicker), findsOneWidget);
-    expect(find.text(' / ?'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r' of \? episodes$')), findsOneWidget);
   });
 
   testWidgets('the jump bar sticks at the top and takes the back button', (
@@ -232,10 +348,12 @@ void main() {
     final name = text(find.text('Sousou no Frieren'));
     expect(name.style?.fontSize, Tokens.text5);
     expect(name.style?.color, Tokens.ink);
-    // the genres are small and muted
-    final genres = text(find.textContaining('Adventure'));
-    expect(genres.style?.color, Tokens.inkMuted);
-    // the order down the top: names, meta, scores, then the controls
+    // the genres are tags
+    expect(
+      find.descendant(of: find.byType(Tag), matching: find.text('Adventure')),
+      findsOneWidget,
+    );
+    // the order down the top: names, meta, then the controls
     Rect at(Finder finder) =>
         tester.getRect(find.descendant(of: top, matching: finder).first);
     expect(
@@ -243,34 +361,46 @@ void main() {
       greaterThan(at(find.text('Sousou no Frieren')).bottom),
     );
     expect(
-      at(find.byType(DetailScores)).top,
-      greaterThan(at(find.byType(DetailMeta)).bottom),
-    );
-    expect(
       at(find.byType(EntryControls)).top,
-      greaterThan(at(find.byType(DetailScores)).bottom),
+      greaterThan(at(find.byType(DetailMeta)).bottom),
     );
   });
 
-  testWidgets('the facts are one quiet line, the episode count cyan', (
+  testWidgets('the band is four numbers in a row under the top', (
     tester,
   ) async {
     await open(tester, title, page: onList, size: const Size(1800, 900));
-    final scores = find.byType(DetailScores);
+    final band = find.byType(DetailBand);
     Rect at(String text) => tester.getRect(
-      find.descendant(of: scores, matching: find.textContaining(text)).first,
+      find.descendant(of: band, matching: find.text(text)).first,
     );
-    expect(at('rank').top, closeTo(at('episodes').top, 1));
-    final episodes = tester.widget<Text>(
-      find.descendant(of: scores, matching: find.textContaining('episodes')),
+    expect(at('Rank').top, closeTo(at('Popularity').top, 1));
+    expect(at('Popularity').top, closeTo(at('Finish it').top, 1));
+    expect(at('MAL score').top, closeTo(at('Rank').top, 1));
+    expect(at('Rank').left, greaterThan(at('MAL score').right));
+    // under the top and its controls, full width
+    expect(
+      tester.getRect(band).top,
+      greaterThanOrEqualTo(tester.getRect(find.byType(DetailTop)).bottom - 1),
     );
-    final number = (episodes.textSpan! as TextSpan).children!.first as TextSpan;
-    expect(number.style?.color, Tokens.pop);
-    final rank = tester.widget<Text>(
-      find.descendant(of: scores, matching: find.textContaining('rank')),
+    expect(
+      tester.getRect(band).width,
+      tester.getRect(find.byType(DetailTop)).width,
     );
-    final rankNumber = (rank.textSpan! as TextSpan).children!.first as TextSpan;
-    expect(rankNumber.style?.color, Tokens.inkSoft);
+    expect(
+      find.descendant(
+        of: find.byType(DetailTop),
+        matching: find.byType(DetailBand),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(DetailMeta),
+        matching: find.textContaining('28 episodes'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the cover is a poster at the left, the title beside it', (
@@ -292,7 +422,9 @@ void main() {
     expect(poster.left, lessThan(top.left + Tokens.space5));
     expect(poster.width, closeTo(Tokens.detailPosterWidth, 1));
     expect(name.left, greaterThan(poster.right));
-    expect(name.top, closeTo(poster.top, Tokens.space5));
+    // the text stands on the poster's foot
+    final controls = tester.getRect(find.byType(EntryControls).first);
+    expect(controls.bottom, closeTo(poster.bottom, 1));
   });
 
   testWidgets('nothing at the top is said twice below', (tester) async {
@@ -316,14 +448,10 @@ void main() {
       size: const Size(1800, 900),
     );
     await tester.tap(
-      find.descendant(
-        of: find.byType(JumpBar),
-        matching: find.text('Your entry'),
-      ),
+      find.descendant(of: find.byType(JumpBar), matching: find.text('Stats')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Notes'), findsOneWidget);
-    expect(bar(tester).active, bar(tester).labels.indexOf('Your entry'));
+    expect(bar(tester).active, bar(tester).labels.indexOf('Stats'));
   });
 
   testWidgets('the toast sits at the foot of the page', (tester) async {

@@ -30,7 +30,7 @@ class DetailHeader extends StatelessWidget {
           ).wrapped,
         ),
         if (otherName != null) ...[
-          const SizedBox(height: Tokens.space1),
+          const SizedBox(height: Tokens.space2),
           OneLineText(otherName!, style: AppText.label(Tokens.inkSoft)),
         ],
       ],

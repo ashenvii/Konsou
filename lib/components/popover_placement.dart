@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/animation.dart';
 import 'package:flutter/rendering.dart';
 
 import '../design/tokens.dart';
@@ -55,6 +54,13 @@ final Placer placeBeside = _beside(
   (anchor, child, area) => anchor.center.dy - child.height / 2,
 );
 
+/// A submenu beside the row that opens it: on its right, its first row level
+/// with that row, on its left when there is no room on the right. Kept
+/// inside the area up and down.
+final Placer placeSubmenu = _beside(
+  (anchor, child, area) => anchor.top - Tokens.space1,
+);
+
 /// How far down a cover the quick panel starts, and how far up from its foot
 /// it ends at the second spot.
 const coverDrop = 0.2;
@@ -81,35 +87,25 @@ typedef Placer = Offset Function({
 });
 
 /// Lays a floating child out next to an anchor, by one of the placers above.
-/// With [shown] it slides [Tokens.openSlide] out of the anchor as it arrives:
-/// down when it sits below the anchor, up when it sits above. It leaves with
-/// no slide.
+/// A popover that grows out of its anchor uses `AnchoredGrow` instead.
 class AnchoredLayout extends SingleChildLayoutDelegate {
-  AnchoredLayout(this.anchor, this.gap, this.place, {this.shown})
-    : super(relayout: shown);
+  AnchoredLayout(this.anchor, this.gap, this.place);
 
   final Rect anchor;
   final double gap;
   final Placer place;
-  final Animation<double>? shown;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
       constraints.loosen();
 
   @override
-  Offset getPositionForChild(Size size, Size childSize) {
-    final at = place(anchor: anchor, child: childSize, area: size, gap: gap);
-    final shown = this.shown;
-    if (shown == null || shown.status == AnimationStatus.reverse) return at;
-    final towardAnchor = at.dy < anchor.top ? 1.0 : -1.0;
-    return at.translate(0, towardAnchor * Tokens.openSlide * (1 - shown.value));
-  }
+  Offset getPositionForChild(Size size, Size childSize) =>
+      place(anchor: anchor, child: childSize, area: size, gap: gap);
 
   @override
   bool shouldRelayout(AnchoredLayout oldDelegate) =>
       oldDelegate.anchor != anchor ||
       oldDelegate.gap != gap ||
-      oldDelegate.place != place ||
-      oldDelegate.shown != shown;
+      oldDelegate.place != place;
 }

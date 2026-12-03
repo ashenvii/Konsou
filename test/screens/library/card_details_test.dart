@@ -1,10 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/detail_providers.dart';
-import 'package:konsou/components/app_button.dart';
 import 'package:konsou/components/skeleton.dart';
 import 'package:konsou/detail/title_details.dart';
+import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/screens/library/card_details.dart';
+
+import '../../support/render_png.dart' show loadAppFonts;
 
 const _short = TitleDetails(
   malId: 1,
@@ -13,6 +15,7 @@ const _short = TitleDetails(
   isFull: false,
   fetchedAt: 0,
   airingStatus: 'finished_airing',
+  mediaType: 'tv',
   episodes: 28,
   startDate: '2023-09-29',
   endDate: '2024-03-22',
@@ -26,6 +29,7 @@ const _full = TitleDetails(
   isFull: true,
   fetchedAt: 0,
   airingStatus: 'finished_airing',
+  mediaType: 'tv',
   episodes: 28,
   startDate: '2023-09-29',
   endDate: '2024-03-22',
@@ -42,43 +46,75 @@ void main() {
     double? malScore = 9.29,
     bool scorePending = false,
     bool notLinked = false,
-  }) => tester.pumpWidget(
-    MediaQuery(
-      data: const MediaQueryData(),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: 312,
-            child: CardDetails(
-              name: 'Card name',
-              details: details,
-              fetch: fetch,
-              malScore: malScore,
-              scorePending: scorePending,
-              notLinked: notLinked,
-              progress: 'Episode 4 of 28',
+    String? season,
+    String name = 'Card name',
+  }) async {
+    // the real fonts: whether the tag fits beside the name depends on them
+    await loadAppFonts();
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 258,
+              child: CardDetails(
+                name: name,
+                status: EntryStatus.watching,
+                details: details,
+                fetch: fetch,
+                malScore: malScore,
+                scorePending: scorePending,
+                notLinked: notLinked,
+                season: season,
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
-  testWidgets('full details: names, synopsis, MAL, Aired, Length, Genres, '
-      'Progress', (tester) async {
+  testWidgets('name, status tag, one line of facts and MAL, two lines of '
+      'synopsis', (tester) async {
     await pump(tester, _full, DetailFetch.idle);
     expect(find.text('Sousou no Frieren'), findsOneWidget);
-    expect(find.text('Frieren: Beyond Journey\'s End'), findsOneWidget);
-    expect(find.text(_full.synopsis!), findsOneWidget);
-    expect(tester.widget<Text>(find.text(_full.synopsis!)).maxLines, 3);
+    expect(find.text('Watching'), findsOneWidget);
+    expect(find.text('TV · 2023 · 28 episodes'), findsOneWidget);
     expect(find.text('9.29'), findsOneWidget);
-    expect(find.text('Sep 2023 to Mar 2024'), findsOneWidget);
-    expect(find.text('24 min per episode'), findsOneWidget);
-    expect(find.text('Adventure, Drama, Fantasy'), findsOneWidget);
-    expect(find.text('Episode 4 of 28'), findsOneWidget);
-    expect(find.byType(AppButton), findsNothing);
+    expect(find.text(_full.synopsis!), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text(_full.synopsis!)).maxLines,
+      CardDetails.synopsisLines,
+    );
+  });
+
+  testWidgets('a franchise says where it is in place of the episodes', (
+    tester,
+  ) async {
+    await pump(tester, _full, DetailFetch.idle, season: 'Season 2 of 3');
+    expect(find.text('Season 2 of 3 · TV · 2023'), findsOneWidget);
+  });
+
+  testWidgets('the tag sits on the name\'s first line', (tester) async {
+    await pump(tester, null, DetailFetch.idle, name: 'Sousou no Frieren');
+    final tag = tester.getCenter(find.text('Watching')).dy;
+    final name = tester.getRect(find.text('Sousou no Frieren'));
+    expect(tag, lessThan(name.center.dy));
+    expect(tag, greaterThan(name.top));
+  });
+
+  testWidgets('a name cut beside the tag keeps the width, the tag goes under', (
+    tester,
+  ) async {
+    const long = 'A name long enough that it is cut beside the tag';
+    await pump(tester, null, DetailFetch.idle, name: long);
+    final tag = tester.getRect(find.text('Watching'));
+    final name = tester.getRect(find.text(long));
+    expect(tag.top, greaterThan(name.bottom));
+    expect(name.width, 258);
   });
 
   testWidgets('one height whatever it holds', (tester) async {
@@ -104,31 +140,28 @@ void main() {
     expect(find.text('?'), findsOneWidget);
   });
 
-  testWidgets('not linked: says so in the score and the synopsis', (
-    tester,
-  ) async {
+  testWidgets('not linked: no score, and the synopsis says so', (tester) async {
     await pump(tester, null, DetailFetch.idle, notLinked: true);
-    expect(find.text('Not linked'), findsOneWidget);
+    expect(find.text('9.29'), findsNothing);
     expect(find.text(CardDetails.notLinkedNote), findsOneWidget);
     expect(find.byType(Skeleton), findsNothing);
   });
 
-  testWidgets('while the full fetch runs, the short facts show and the '
-      'synopsis and genres are skeletons', (tester) async {
+  testWidgets('while the full fetch runs, the synopsis is skeletons', (
+    tester,
+  ) async {
     await pump(tester, _short, DetailFetch.running);
     expect(find.text('Sousou no Frieren'), findsOneWidget);
-    expect(find.text('Sep 2023 to Mar 2024'), findsOneWidget);
-    expect(find.text('24 min per episode'), findsOneWidget);
-    expect(find.text('Genres'), findsOneWidget);
-    expect(find.byType(Skeleton), findsNWidgets(4));
+    expect(find.text('TV · 2023 · 28 episodes'), findsOneWidget);
+    expect(find.byType(Skeleton), findsNWidgets(CardDetails.synopsisLines));
     expect(find.text(CardDetails.offlineNote), findsNothing);
   });
 
-  testWidgets('offline with no full fetch stored: one muted line, genres '
-      'left empty', (tester) async {
+  testWidgets('offline with no full fetch stored: one muted line', (
+    tester,
+  ) async {
     await pump(tester, _short, DetailFetch.offline);
     expect(find.text(CardDetails.offlineNote), findsOneWidget);
-    expect(find.text('Genres'), findsOneWidget);
     expect(find.byType(Skeleton), findsNothing);
   });
 

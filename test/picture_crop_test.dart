@@ -42,21 +42,4 @@ void main() {
     ]);
     expect(rowDetail(striped, 4, 3).first, greaterThan(0));
   });
-
-  test('the alternate is the widest picture that is wide enough', () {
-    final small = look(320, 180);
-    final tall = look(424, 600);
-    final square = look(600, 600);
-    expect(chooseAlternate([small, tall, square]), square);
-    expect(chooseAlternate([small]), isNull);
-    expect(chooseAlternate([]), isNull);
-  });
-
-  test("MAL's sizes of one picture are the same picture", () {
-    const large = 'https://cdn.myanimelist.net/images/anime/1015/138006l.jpg';
-    const medium = 'https://cdn.myanimelist.net/images/anime/1015/138006.jpg';
-    const other = 'https://cdn.myanimelist.net/images/anime/1015/138007l.jpg';
-    expect(sameMalPicture(large, medium), isTrue);
-    expect(sameMalPicture(large, other), isFalse);
-  });
 }

@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,11 +9,12 @@ import '../../app/entry_actions.dart';
 import '../../app/library_providers.dart';
 import '../../components/app_popover.dart';
 import '../../components/cover_image.dart';
+import '../../components/floating_panel.dart';
 import '../../components/page_dim.dart';
 import '../../components/popover_placement.dart';
+import '../../components/presence.dart';
 import '../../design/tokens.dart';
 import '../../library/library_row.dart';
-import '../../library/row_labels.dart';
 import 'card_details.dart';
 import 'edit_entry.dart';
 import 'list_columns.dart';
@@ -49,8 +52,9 @@ void openQuickPanel(
 
 /// A Library card or row with its quick panel. While the panel is open the
 /// page under it is dimmed, as under Quick search, and the card or row is
-/// drawn again above the dim in full colour, so only it and the panel stand
-/// out.
+/// drawn again above the dim in full colour, risen a little toward you, so
+/// only it and the panel stand out. The dim, the rise and the panel come and
+/// go on the panel's one spring.
 class LibraryRowMenu extends StatelessWidget {
   const LibraryRowMenu({
     super.key,
@@ -77,18 +81,34 @@ class LibraryRowMenu extends StatelessWidget {
       key: ValueKey(row.entryId),
       gap: grid ? Tokens.besideGap : Tokens.space1,
       place: grid ? placeBesideCover : placePopover,
-      backdrop: (context, handle, lift) => Stack(
-        children: [
-          Positioned.fill(
-            child: PageDim(onClose: handle.close, closeOnWheel: true),
-          ),
-          // the same card or row, above the dim; a click on it closes too
-          Positioned.fromRect(
-            rect: lift,
-            child: IgnorePointer(child: builder(context, handle)),
-          ),
-        ],
-      ),
+      backdrop: (context, handle, lift) {
+        final shown = Presence.heldOf(context)!;
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: FadeTransition(
+                opacity: shown,
+                child: PageDim(onClose: handle.close, closeOnWheel: true),
+              ),
+            ),
+            // the same card or row, above the dim; a click on it closes too
+            Positioned.fromRect(
+              rect: lift,
+              child: IgnorePointer(
+                child: _Risen(
+                  shown: shown,
+                  grid: grid,
+                  // a copy: the cover's flight to Detail starts from the card
+                  child: HeroMode(
+                    enabled: false,
+                    child: builder(context, handle),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
       builder: (context, handle) => RowMarker(
         entryId: row.entryId,
         openMenu: () =>
@@ -96,6 +116,7 @@ class LibraryRowMenu extends StatelessWidget {
         child: builder(context, handle),
       ),
       popoverBuilder: (context, handle) => _OpenMark(
+        open: handle.isOpen,
         child: QuickPanel(
           row: row,
           details: _Details(row),
@@ -105,32 +126,36 @@ class LibraryRowMenu extends StatelessWidget {
             row,
             (actions) => actions.setStatus(row.entryId, status),
           ),
-          onOpen: () => onOpen(row),
-          onRemove: () => editLibraryRow(
+          onMinus: row.episodesWatched > 0
+              ? () => editLibraryRow(
+                  context,
+                  row,
+                  (actions) => actions.removeEpisode(row.entryId),
+                )
+              : null,
+          onPlus: () => editLibraryRow(
             context,
             row,
-            (actions) => actions.remove(row.entryIds),
-            keepInView: false,
+            (actions) => actions.addEpisode(row.entryId),
           ),
+          onOpen: () => onOpen(row),
+          // gone from the Library at once, with Undo on the toast
+          onRemove: () => ProviderScope.containerOf(
+            context,
+            listen: false,
+          ).read(entryActionsProvider).removeWithUndo(row.entryIds),
         ),
       ),
     );
   }
 }
 
-/// Runs an edit on a row from the list, keeping the row in view unless told
-/// not to.
+/// Runs an edit on a row from the list, keeping the row in view.
 Future<void> editLibraryRow(
   BuildContext context,
   LibraryRow row,
-  Future<Object?> Function(EntryActions actions) action, {
-  bool keepInView = true,
-}) => editEntry(
-  ProviderScope.containerOf(context).read,
-  row.entryId,
-  action,
-  keepInView: keepInView,
-);
+  Future<Object?> Function(EntryActions actions) action,
+) => editEntry(ProviderScope.containerOf(context).read, row.entryId, action);
 
 /// The quick panel's top: the title's details, fetched in the page lane while
 /// the panel is open; a title with no MAL page has its saved name and says it
@@ -146,25 +171,72 @@ class _Details extends ConsumerWidget {
     final page = malId == null
         ? null
         : ref.watch(detailPageProvider(malId, entryId: row.entryId)).value;
-    return CardDetails(
-      name: row.name,
+    return CardDetails.forRow(
+      row,
       details: page?.details,
       fetch: malId == null
           ? DetailFetch.idle
           : page?.fetch ?? DetailFetch.running,
-      malScore: row.malScore,
-      scorePending: row.isScorePending,
-      notLinked: row.isNotLinked,
-      progress: formatPanelProgress(row),
-      trailingRoom: QuickPanel.cornerRoom,
     );
   }
 }
 
-/// Tells the Library a quick panel is open, for as long as this is shown.
-class _OpenMark extends ConsumerStatefulWidget {
-  const _OpenMark({required this.child});
+/// The card or row above the dim, risen toward you as the panel arrives and
+/// settled back as it leaves: a little larger, its cover casting a shadow.
+/// Only layers move; the copy is not drawn again per frame.
+class _Risen extends StatelessWidget {
+  const _Risen({required this.shown, required this.grid, required this.child});
 
+  final Animation<double> shown;
+  final bool grid;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        // a wide row grows by a few pixels, not by a share of its width
+        final grow = min(
+          Tokens.panelRiseScale,
+          Tokens.panelRiseMax / box.maxWidth,
+        );
+        return ScaleTransition(
+          scale: shown.drive(Tween(begin: 1, end: 1 + grow)),
+          alignment: Tokens.panelRiseAbout,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // the shadow falls from the cover, not from the name under it
+              Positioned(
+                left: 0,
+                top: 0,
+                right: 0,
+                height: grid
+                    ? CoverImage.heightFor(box.maxWidth)
+                    : box.maxHeight,
+                child: FadeTransition(
+                  opacity: shown,
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(boxShadow: dropShadow),
+                  ),
+                ),
+              ),
+              child,
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Tells the Library a quick panel is up, for as long as this is shown, and
+/// when it starts to leave, so the grey goes with the dim.
+class _OpenMark extends ConsumerStatefulWidget {
+  const _OpenMark({required this.open, required this.child});
+
+  /// False from the moment the panel starts to close.
+  final bool open;
   final Widget child;
 
   @override
@@ -183,8 +255,21 @@ class _OpenMarkState extends ConsumerState<_OpenMark> {
   }
 
   @override
+  void didUpdateWidget(_OpenMark old) {
+    super.didUpdateWidget(old);
+    if (old.open == widget.open) return;
+    final leaving = !widget.open;
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => _open.leave(leaving: leaving),
+    );
+  }
+
+  @override
   void dispose() {
-    SchedulerBinding.instance.addPostFrameCallback((_) => _open.closed());
+    final wasLeaving = !widget.open;
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => _open.closed(wasLeaving: wasLeaving),
+    );
     super.dispose();
   }
 

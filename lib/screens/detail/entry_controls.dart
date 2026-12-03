@@ -3,20 +3,21 @@ import 'package:flutter/widgets.dart';
 import '../../components/app_button.dart';
 import '../../components/app_menu.dart';
 import '../../components/app_popover.dart';
-import '../../components/entry_progress.dart';
-import '../../components/icon_square_button.dart';
-import '../../components/menu_switcher.dart';
+import '../../components/cap_centered_text.dart';
+import '../../components/count_display.dart';
+import '../../components/episode_steppers.dart';
+import '../../components/status_mark.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
-import '../../icons/app_icons.dart';
+import '../../icons/icon_def.dart';
 import '../../library/entry_status.dart';
-import 'episode_count.dart';
+import '../../library/row_labels.dart';
 
-/// The user's own controls for a title, under its name on the Detail page.
-/// On the list: the status menu button, the progress with minus and plus
-/// side by side at its right, and centred under the progress the count and
-/// its pencil. Off the list: a pop "Add to list" that opens the same
-/// menu. [statusOnly] keeps just the status button, for the jump bar.
+/// The user's own controls for a title, one row under its name on the
+/// Detail page, in the quick panel's order: the status as the one main key
+/// (it opens the status menu), [more], the episode count with minus and
+/// plus, and [score]. Off the list: Add to list alone, opening the same
+/// menu. [statusOnly] keeps just the status key, for the jump bar.
 class EntryControls extends StatelessWidget {
   const EntryControls({
     super.key,
@@ -26,8 +27,8 @@ class EntryControls extends StatelessWidget {
     this.total,
     this.onMinus,
     this.onPlus,
-    this.onStep,
-    this.episodeLimit,
+    this.more,
+    this.score,
     this.statusOnly = false,
   });
 
@@ -42,90 +43,70 @@ class EntryControls extends StatelessWidget {
   final int? total;
   final VoidCallback? onMinus;
   final VoidCallback? onPlus;
-  final ValueChanged<int>? onStep;
 
-  /// The episodes that have aired, asked when a number is typed.
-  final ValueGetter<int?>? episodeLimit;
+  /// ⋯ and its menu, for a title on the list.
+  final Widget? more;
+
+  /// The user's score, a key that opens the ten stars.
+  final Widget? score;
   final bool statusOnly;
 
   @override
   Widget build(BuildContext context) {
     final status = this.status;
-    if (status == null) return _add();
-    final switcher = MenuSwitcher(
-      current: status.label,
-      entries: statusEntries,
-      style: AppText.label(Tokens.ink, bold: true),
-      gap: Tokens.space1,
-      raised: true,
+    final key = _menuKey(
+      label: status?.label ?? 'Add to list',
+      icon: status == null ? null : StatusMark.iconFor(status),
     );
-    if (statusOnly) return switcher;
-    final total = this.total;
-    final known = total != null && total > 0;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    if (status == null || statusOnly) {
+      return Align(alignment: Alignment.centerLeft, widthFactor: 1, child: key);
+    }
+    final more = this.more;
+    final score = this.score;
+    return Wrap(
+      spacing: Tokens.space2,
+      runSpacing: Tokens.space2,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        switcher,
-        const SizedBox(width: Tokens.space4),
-        Expanded(
-          child: Column(
+        key,
+        ?more,
+        // the count stands a step apart from the keys before it
+        Padding(
+          padding: const EdgeInsets.only(left: Tokens.space2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                height: Tokens.controlHeight,
-                child: Center(
-                  child: known
-                      ? EntryProgress(
-                          watched: watched,
-                          total: total,
-                          onStep: onStep,
-                        )
-                      : const SizedBox.shrink(),
-                ),
+              CapCenteredText('Episode', style: AppText.label(Tokens.ink)),
+              const SizedBox(width: Tokens.space3),
+              CountDisplay.of(
+                countCard(onList: true, watched: watched, total: total),
+                progress: shareWatched(watched, total),
               ),
-              // the count reads with the bar it counts, so it sits right under
-              // its middle, with the pencil beside it
-              const SizedBox(height: Tokens.space2),
-              EpisodeCount(
-                watched: watched,
-                total: total,
-                onSet: onStep,
-                limit: episodeLimit,
-              ),
+              const SizedBox(width: Tokens.space1),
+              EpisodeSteppers(onMinus: onMinus, onPlus: onPlus, flat: true),
             ],
           ),
         ),
-        const SizedBox(width: Tokens.space3),
-        IconSquareButton(
-          icon: AppIcons.minus,
-          label: 'One episode less',
-          onPressed: onMinus,
-        ),
-        const SizedBox(width: Tokens.space1),
-        IconSquareButton(
-          icon: AppIcons.plus,
-          label: 'One episode more',
-          onPressed: onPlus,
-        ),
+        ?score,
       ],
     );
   }
 
-  Widget _add() => Align(
-    alignment: Alignment.centerLeft,
-    widthFactor: 1,
-    child: AppPopover(
-      gap: Tokens.space1,
-      builder: (context, handle) => AppButton(
-        label: 'Add to list',
-        opensMenu: true,
-        menuOpen: handle.isOpen,
-        onPressed: handle.open,
-      ),
-      popoverBuilder: (context, handle) => AppMenu(
-        entries: [
-          for (final entry in statusEntries) entry.thenRun(handle.close),
-        ],
-      ),
-    ),
-  );
+  // the main key: the status with its mark, or Add to list, opening the menu
+  Widget _menuKey({required String label, required IconDef? icon}) =>
+      AppPopover(
+        gap: Tokens.space1,
+        builder: (context, handle) => AppButton(
+          label: label,
+          icon: icon,
+          opensMenu: true,
+          menuOpen: handle.isOpen,
+          onPressed: handle.open,
+        ),
+        popoverBuilder: (context, handle) => AppMenu(
+          entries: [
+            for (final entry in statusEntries) entry.thenRun(handle.close),
+          ],
+        ),
+      );
 }

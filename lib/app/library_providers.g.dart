@@ -142,7 +142,127 @@ final class EntryActionsProvider
   }
 }
 
-String _$entryActionsHash() => r'c9c74ba5954903ae3c1928f81bc38e0af79fdd37';
+String _$entryActionsHash() => r'd0a5e15ab592a98bbc281a0a67f90ff8698f4802';
+
+/// Entries removed from the Library whose toast is still up: hidden at once,
+/// and gone from the rows once the removal is finished.
+
+@ProviderFor(LibraryRemoving)
+final libraryRemovingProvider = LibraryRemovingProvider._();
+
+/// Entries removed from the Library whose toast is still up: hidden at once,
+/// and gone from the rows once the removal is finished.
+final class LibraryRemovingProvider
+    extends $NotifierProvider<LibraryRemoving, Set<String>> {
+  /// Entries removed from the Library whose toast is still up: hidden at once,
+  /// and gone from the rows once the removal is finished.
+  LibraryRemovingProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'libraryRemovingProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$libraryRemovingHash();
+
+  @$internal
+  @override
+  LibraryRemoving create() => LibraryRemoving();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Set<String> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Set<String>>(value),
+    );
+  }
+}
+
+String _$libraryRemovingHash() => r'2cc7502892d7426e5841ee542e8514d7f2087873';
+
+/// Entries removed from the Library whose toast is still up: hidden at once,
+/// and gone from the rows once the removal is finished.
+
+abstract class _$LibraryRemoving extends $Notifier<Set<String>> {
+  Set<String> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<Set<String>, Set<String>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<Set<String>, Set<String>>,
+              Set<String>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// The rows the Library shows: the saved ones less those whose removal waits
+/// on its toast, worked out again only when either changes. A reload that
+/// found nothing new is not a change.
+
+@ProviderFor(libraryShownRows)
+final libraryShownRowsProvider = LibraryShownRowsProvider._();
+
+/// The rows the Library shows: the saved ones less those whose removal waits
+/// on its toast, worked out again only when either changes. A reload that
+/// found nothing new is not a change.
+
+final class LibraryShownRowsProvider
+    extends
+        $FunctionalProvider<
+          List<LibraryRow>?,
+          List<LibraryRow>?,
+          List<LibraryRow>?
+        >
+    with $Provider<List<LibraryRow>?> {
+  /// The rows the Library shows: the saved ones less those whose removal waits
+  /// on its toast, worked out again only when either changes. A reload that
+  /// found nothing new is not a change.
+  LibraryShownRowsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'libraryShownRowsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$libraryShownRowsHash();
+
+  @$internal
+  @override
+  $ProviderElement<List<LibraryRow>?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  List<LibraryRow>? create(Ref ref) {
+    return libraryShownRows(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(List<LibraryRow>? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<List<LibraryRow>?>(value),
+    );
+  }
+}
+
+String _$libraryShownRowsHash() => r'8eeba3491aadc5edb2b74cf5a05f98089b8daba6';
 
 /// The status tab the Library shows.
 
@@ -833,21 +953,21 @@ abstract class _$LibrarySortChoice extends $AsyncNotifier<LibrarySort> {
   }
 }
 
-/// How many quick panels are open. While one is, the Library keeps its rows
-/// in the order they had, so an edit made in the panel does not move the row
-/// out from under it.
+/// How many quick panels are up. While one is, the Library keeps its rows in
+/// the order they had, so an edit made in the panel does not move the row out
+/// from under it; while one is up and not leaving, the other covers are grey.
 
 @ProviderFor(LibraryPanelOpen)
 final libraryPanelOpenProvider = LibraryPanelOpenProvider._();
 
-/// How many quick panels are open. While one is, the Library keeps its rows
-/// in the order they had, so an edit made in the panel does not move the row
-/// out from under it.
+/// How many quick panels are up. While one is, the Library keeps its rows in
+/// the order they had, so an edit made in the panel does not move the row out
+/// from under it; while one is up and not leaving, the other covers are grey.
 final class LibraryPanelOpenProvider
-    extends $NotifierProvider<LibraryPanelOpen, int> {
-  /// How many quick panels are open. While one is, the Library keeps its rows
-  /// in the order they had, so an edit made in the panel does not move the row
-  /// out from under it.
+    extends $NotifierProvider<LibraryPanelOpen, PanelCount> {
+  /// How many quick panels are up. While one is, the Library keeps its rows in
+  /// the order they had, so an edit made in the panel does not move the row out
+  /// from under it; while one is up and not leaving, the other covers are grey.
   LibraryPanelOpenProvider._()
     : super(
         from: null,
@@ -867,31 +987,31 @@ final class LibraryPanelOpenProvider
   LibraryPanelOpen create() => LibraryPanelOpen();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(int value) {
+  Override overrideWithValue(PanelCount value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<int>(value),
+      providerOverride: $SyncValueProvider<PanelCount>(value),
     );
   }
 }
 
-String _$libraryPanelOpenHash() => r'dc9b6060ec5db7ad43b24070035564be660e8695';
+String _$libraryPanelOpenHash() => r'14cf671b441f7b33a4e24dc1d295244e18fd9027';
 
-/// How many quick panels are open. While one is, the Library keeps its rows
-/// in the order they had, so an edit made in the panel does not move the row
-/// out from under it.
+/// How many quick panels are up. While one is, the Library keeps its rows in
+/// the order they had, so an edit made in the panel does not move the row out
+/// from under it; while one is up and not leaving, the other covers are grey.
 
-abstract class _$LibraryPanelOpen extends $Notifier<int> {
-  int build();
+abstract class _$LibraryPanelOpen extends $Notifier<PanelCount> {
+  PanelCount build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<int, int>;
+    final ref = this.ref as $Ref<PanelCount, PanelCount>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<int, int>,
-              int,
+              AnyNotifier<PanelCount, PanelCount>,
+              PanelCount,
               Object?,
               Object?
             >;

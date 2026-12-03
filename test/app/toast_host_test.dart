@@ -176,6 +176,23 @@ void main() {
     expect(missed, 3);
   });
 
+  toastTest('any toast that goes without its Undo is told it was missed', (
+    tester,
+  ) async {
+    var missed = 0;
+    ToastMessage removed() =>
+        ToastMessage('Removed', undo: () async {}, onMissed: () => missed++);
+    host.show(removed());
+    await tester.pump(Tokens.toastActionTime);
+    expect(missed, 1);
+    host.show(removed());
+    host.show(ToastMessage('Replaced it'));
+    expect(missed, 2);
+    host.show(removed());
+    await host.undoNewest();
+    expect(missed, 2);
+  });
+
   toastTest('undoNewest runs the toast undo and closes it', (tester) async {
     var undone = 0;
     host.show(ToastMessage('Completed', undo: () async => undone++));

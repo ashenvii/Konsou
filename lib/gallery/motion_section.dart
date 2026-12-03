@@ -85,11 +85,12 @@ class _MotionSectionState extends State<MotionSection> {
           ),
         ),
         Text(
-          'Menus and popovers fade in over 120 ms with a 4 px slide out of '
-          'what opened them, down or up; '
-          'they fade out over 80 ms. The toast and tips only fade. Ease-out '
-          'on the way in, ease-in on the way out. A tip waits 400 ms, a menu '
-          '60 ms. With reduced motion on, all of it is instant.',
+          'Menus and popovers grow out of what opened them on a spring, '
+          'from 88% of their size as they fade in, and shrink back into it '
+          'the same way; a click while one moves turns it straight round. '
+          'The toast and tips only fade, ease-out in over 120 ms and ease-in '
+          'out over 80 ms. A tip waits 400 ms. With reduced motion on, all of '
+          'it is instant.',
           style: AppText.paragraph(Tokens.inkSoft),
         ),
       ],

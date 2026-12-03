@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../app/cover_view.dart';
+import '../../components/cover_hero.dart';
 import '../../components/skeleton_swap.dart';
 import '../../components/spring_to.dart';
 import '../../components/card_foot.dart';
@@ -145,27 +146,31 @@ class LibraryGridCard extends StatelessWidget {
                     ),
                     child: ClipRRect(
                       borderRadius: Tokens.coverCorners,
-                      child: Stack(
-                        children: [
-                          Faded(
-                            on: faded,
-                            child: CoverView(
-                              malId: row.malId,
-                              width: constraints.maxWidth,
-                              loading: loading,
-                            ),
-                          ),
-                          if (display.shows(TitleProperty.type))
-                            if (row.mediaType case final type?
-                                when type.isNotEmpty)
-                              Positioned(
-                                left: 0,
-                                top: 0,
-                                child: KeyCaps(formatType(type)),
+                      // the cover and its caps fly to the title's page
+                      child: CoverHero(
+                        entryId: row.entryId,
+                        child: Stack(
+                          children: [
+                            Faded(
+                              on: faded,
+                              child: CoverView(
+                                malId: row.malId,
+                                width: constraints.maxWidth,
+                                loading: loading,
                               ),
-                          if (_corner(row) case final corner?)
-                            Positioned(right: 0, top: 0, child: corner),
-                        ],
+                            ),
+                            if (display.shows(TitleProperty.type))
+                              if (row.mediaType case final type?
+                                  when type.isNotEmpty)
+                                Positioned(
+                                  left: 0,
+                                  top: 0,
+                                  child: KeyCaps(formatType(type)),
+                                ),
+                            if (_corner(row) case final corner?)
+                              Positioned(right: 0, top: 0, child: corner),
+                          ],
+                        ),
                       ),
                     ),
                   ),

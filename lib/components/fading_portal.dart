@@ -15,7 +15,11 @@ class FadingPortal extends StatefulWidget {
     required this.overlay,
     required this.child,
     this.openTime = Tokens.motionOpen,
+    this.spring = false,
   });
+
+  /// Arrives and leaves on a spring ([Presence.spring]) instead of a fade.
+  final bool spring;
 
   final OverlayPortalController controller;
   final bool visible;
@@ -44,6 +48,7 @@ class _FadingPortalState extends State<FadingPortal> {
       overlayChildBuilder: (context) => Presence(
         visible: widget.visible,
         openTime: widget.openTime,
+        spring: widget.spring,
         onGone: _gone,
         child: widget.overlay(context),
       ),

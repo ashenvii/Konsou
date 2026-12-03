@@ -168,6 +168,21 @@ void main() {
     expect((await readEntry('e5')).episodesWatched, 0);
   });
 
+  test('two quick presses of minus take two episodes off', () async {
+    await addTitle(
+      5,
+      '2020-01-01',
+      entryId: 'e5',
+      status: 'watching',
+      watched: 5,
+    );
+    await Future.wait([
+      actions.removeEpisode('e5'),
+      actions.removeEpisode('e5'),
+    ]);
+    expect((await readEntry('e5')).episodesWatched, 3);
+  });
+
   test('two quick presses add two episodes and finish once', () async {
     await addTitle(
       5,
@@ -382,6 +397,86 @@ void main() {
     expect(shown.single.undo, isNull);
     final record = databases.record;
     expect(await record.select(record.entry).get(), isEmpty);
+  });
+
+  group('remove with undo', () {
+    late List<String> hides;
+    late EntryActions undoable;
+
+    setUp(() {
+      hides = [];
+      undoable = EntryActions(
+        databases: databases,
+        edits: edits,
+        show: shown.add,
+        answerReview: answered.add,
+        onEdited: () => edited++,
+        hide: (ids, {required hidden}) =>
+            hides.add('${hidden ? 'hide' : 'show'} ${ids.join(',')}'),
+      );
+    });
+
+    Future<List<Entry>> entries() =>
+        databases.record.select(databases.record.entry).get();
+
+    test('hides at once and keeps the entry while the toast is up', () async {
+      await addTitle(5, '2020-01-01', entryId: 'e5');
+      undoable.removeWithUndo(['e5']);
+      expect(hides, ['hide e5']);
+      expect(shown.single.text, 'Removed');
+      expect(shown.single.undo, isNotNull);
+      expect(await entries(), hasLength(1));
+    });
+
+    test('Undo shows it again and removes nothing', () async {
+      await addTitle(5, '2020-01-01', entryId: 'e5');
+      undoable.removeWithUndo(['e5']);
+      await shown.single.undo!();
+      shown.single.onMissed!();
+      await undoable.finishRemovals();
+      expect(hides, ['hide e5', 'show e5']);
+      expect(await entries(), hasLength(1));
+    });
+
+    test('a missed toast removes it for good, once', () async {
+      await addTitle(5, '2020-01-01', entryId: 'e5');
+      undoable.removeWithUndo(['e5']);
+      shown.single.onMissed!();
+      await undoable.finishRemovals();
+      await pumpEventQueue();
+      expect(await entries(), isEmpty);
+      expect(edited, 1);
+      await shown.single.undo!();
+      expect(hides, ['hide e5']);
+    });
+
+    test('an edit to a title waiting on removal keeps it', () async {
+      await addTitle(5, '2020-01-01', entryId: 'e5', status: 'watching');
+      undoable.removeWithUndo(['e5']);
+      await undoable.addEpisode('e5');
+      shown.first.onMissed!();
+      await undoable.finishRemovals();
+      expect(hides, ['hide e5', 'show e5']);
+      expect(await entries(), hasLength(1));
+    });
+
+    test('a removal that fails shows the titles again', () async {
+      await addTitle(5, '2020-01-01', entryId: 'e5');
+      await databases.close();
+      undoable.removeWithUndo(['e5']);
+      await undoable.finishRemovals();
+      expect(hides, ['hide e5', 'show e5']);
+      databases = await openDatabases(folder);
+    });
+
+    test('closing the app finishes every removal still waiting', () async {
+      await addTitle(5, '2020-01-01', entryId: 'e5');
+      await addTitle(6, '2020-01-01', entryId: 'e6');
+      undoable.removeWithUndo(['e5']);
+      undoable.removeWithUndo(['e6']);
+      await undoable.finishRemovals();
+      expect(await entries(), isEmpty);
+    });
   });
 
   group('from the Detail page', () {

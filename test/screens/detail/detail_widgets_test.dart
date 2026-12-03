@@ -1,8 +1,7 @@
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/date_field.dart';
-import 'package:konsou/components/entry_progress.dart';
+import 'package:konsou/design/text_styles.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/info_labels.dart';
 import 'package:konsou/detail/title_details.dart';
@@ -10,25 +9,12 @@ import 'package:konsou/gallery/detail_parts_section.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/row_labels.dart';
 import 'package:konsou/screens/detail/entry_controls.dart';
-import 'package:konsou/screens/detail/episode_count.dart';
 import 'package:konsou/screens/detail/jump_bar.dart';
 import 'package:konsou/screens/detail/overview_part.dart';
 
 import '../../support/pump_widget.dart';
 
 void main() {
-  test('progress draws steps by episode count, fewer on a narrow window', () {
-    // a wide window: up to 24 steps, never one per episode of a long show
-    expect(EntryProgress.drawsSteps(1200, 24), isTrue);
-    expect(EntryProgress.drawsSteps(1200, 25), isFalse);
-    expect(EntryProgress.drawsSteps(1200, 170), isFalse);
-    // a narrow one: up to 12
-    expect(EntryProgress.drawsSteps(479, 12), isTrue);
-    expect(EntryProgress.drawsSteps(479, 13), isFalse);
-    expect(EntryProgress.drawsSteps(480, 24), isTrue);
-    expect(EntryProgress.drawsSteps(1200, 0), isFalse);
-  });
-
   test('info rows leave out what MAL did not give', () {
     final rows = listInfoRows(sampleDetails);
     // what the top already shows is not said again
@@ -45,49 +31,13 @@ void main() {
     expect(formatMalDate(null), isNull);
   });
 
-  testWidgets('a step click sets the count', (tester) async {
-    int? set;
-    await pumpWidget(
-      tester,
-      Center(
-        child: SizedBox(
-          width: 300,
-          child: EntryProgress(watched: 1, total: 10, onStep: (n) => set = n),
-        ),
-      ),
-    );
-    final box = tester.getTopLeft(find.byType(EntryProgress));
-    await tester.tapAt(box + const Offset(75, 4));
-    expect(set, 3);
-  });
-
-  testWidgets('a new segment lights over a moment, not at once', (
-    tester,
-  ) async {
-    Widget progress(int watched) => Center(
-      child: SizedBox(
-        width: 300,
-        child: EntryProgress(watched: watched, total: 10, onStep: (_) {}),
-      ),
-    );
-    await pumpWidget(tester, progress(1));
-    expect(tester.hasRunningAnimations, isFalse);
-    await pumpWidget(tester, progress(2));
-    expect(tester.hasRunningAnimations, isTrue);
-    await tester.pump();
-    await tester.pump(Tokens.motionSegment ~/ 2);
-    expect(tester.hasRunningAnimations, isTrue);
-    await tester.pump(Tokens.motionSegment * 2);
-    expect(tester.hasRunningAnimations, isFalse);
-  });
-
   testWidgets(
-    'minus and plus sit together right of the bar, the count under it',
+    'the action row runs status, more, the count with minus and plus, score',
     (tester) async {
       await pumpWidget(
         tester,
         SizedBox(
-          width: 700,
+          width: 900,
           child: EntryControls(
             statusEntries: const [],
             status: EntryStatus.watching,
@@ -95,23 +45,24 @@ void main() {
             total: 12,
             onMinus: () {},
             onPlus: () {},
-            onStep: (_) {},
+            more: const SizedBox(key: Key('more'), width: 36, height: 36),
+            score: const SizedBox(key: Key('score'), width: 60, height: 36),
           ),
         ),
       );
-      final bar = tester.getRect(find.byType(EntryProgress));
+      final status = tester.getRect(find.text('Watching'));
+      final more = tester.getRect(find.byKey(const Key('more')));
+      final count = tester.getRect(find.text('Episode'));
       final minus = tester.getRect(find.bySemanticsLabel('One episode less'));
       final plus = tester.getRect(find.bySemanticsLabel('One episode more'));
-      final count = tester.getRect(find.byKey(const Key('episode-display')));
-      expect(minus.left, greaterThan(bar.right));
+      final score = tester.getRect(find.byKey(const Key('score')));
+      expect(more.left, greaterThan(status.right));
+      expect(count.left, greaterThan(more.right));
+      expect(minus.left, greaterThan(count.right));
       expect(plus.left - minus.right, closeTo(Tokens.space1, 1));
-      expect(count.top, greaterThan(bar.bottom));
-      expect(count.top - minus.bottom, closeTo(Tokens.space2, 1));
-      // the count and its pencil together sit under the middle of the bar
-      final pencil = tester.getRect(
-        find.bySemanticsLabel('Edit the episode count'),
-      );
-      expect((count.left + pencil.right) / 2, closeTo(bar.center.dx, 1));
+      expect(score.left, greaterThan(plus.right));
+      // one row, centred on one line
+      expect(score.center.dy, closeTo(minus.center.dy, 1));
     },
   );
 
@@ -124,9 +75,7 @@ void main() {
         watched: 4,
       ),
     );
-    expect(find.text('4'), findsOneWidget);
-    expect(find.text(' / ?'), findsOneWidget);
-    expect(find.byType(EntryProgress), findsNothing);
+    expect(find.bySemanticsLabel('4 of ? episodes'), findsOneWidget);
   });
 
   testWidgets('the entry controls off the list offer Add to list', (
@@ -174,66 +123,84 @@ void main() {
     expect(value, isNull);
   });
 
-  group('the synopsis beside the information', () {
-    TitleDetails withSynopsis(String synopsis) => TitleDetails(
-      malId: sampleDetails.malId,
-      name: sampleDetails.name,
-      isFull: true,
-      fetchedAt: 0,
-      mediaType: sampleDetails.mediaType,
-      airingStatus: sampleDetails.airingStatus,
-      episodes: sampleDetails.episodes,
-      startDate: sampleDetails.startDate,
-      endDate: sampleDetails.endDate,
-      season: sampleDetails.season,
-      seasonYear: sampleDetails.seasonYear,
-      broadcastDay: sampleDetails.broadcastDay,
-      broadcastTime: sampleDetails.broadcastTime,
-      secondsPerEpisode: sampleDetails.secondsPerEpisode,
-      source: sampleDetails.source,
-      rating: sampleDetails.rating,
-      studios: sampleDetails.studios,
-      genres: sampleDetails.genres,
-      synopsis: synopsis,
-    );
+  group('the overview', () {
+    TitleDetails withText(String synopsis, {String? background}) =>
+        TitleDetails(
+          malId: sampleDetails.malId,
+          name: sampleDetails.name,
+          isFull: true,
+          fetchedAt: 0,
+          mediaType: sampleDetails.mediaType,
+          genres: sampleDetails.genres,
+          synopsis: synopsis,
+          background: background,
+        );
 
-    Future<void> pumpOverview(WidgetTester tester, String synopsis) async {
-      await pumpWidget(
-        tester,
-        SizedBox(
-          width: 1200,
-          child: OverviewPart(
-            details: withSynopsis(synopsis),
-            hidden: false,
-            fetching: false,
-          ),
+    Future<void> pumpOverview(
+      WidgetTester tester,
+      String synopsis, {
+      String? background,
+      String? note,
+    }) => pumpWidget(
+      tester,
+      SingleChildScrollView(
+        child: OverviewPart(
+          details: withText(synopsis, background: background),
+          hidden: false,
+          fetching: false,
+          note: note,
         ),
-      );
-      // the information block is measured after the first frame
-      await tester.pump();
-    }
+      ),
+    );
 
     String words(int count) => List.filled(count, 'word').join(' ');
 
-    testWidgets('shows whole while it ends beside the block', (tester) async {
-      // about five lines in the test font: past the old four, inside the block
-      await pumpOverview(tester, words(45));
+    testWidgets('a synopsis that fits shows whole, with no More', (
+      tester,
+    ) async {
+      await pumpOverview(tester, words(5));
       expect(find.text('More'), findsNothing);
     });
 
-    testWidgets('is cut with More once it runs past the block', (tester) async {
-      await pumpOverview(tester, words(1500));
+    testWidgets('a long synopsis is cut to three lines with More', (
+      tester,
+    ) async {
+      await pumpOverview(tester, words(120));
       expect(find.text('More'), findsOneWidget);
-      final text = find.text(words(1500));
-      final block = find
-          .ancestor(of: find.text('Airing'), matching: find.byType(ColoredBox))
-          .first;
-      // the cut text and its More end level with the block, give or take a line
+      final style = AppText.paragraph(Tokens.inkSoft);
       expect(
-        tester.getRect(find.text('More')).bottom,
-        lessThanOrEqualTo(tester.getRect(block).bottom + Tokens.text2 * 2),
+        tester.getSize(find.text(words(120))).height,
+        lessThan(style.fontSize! * style.height! * 3.5),
       );
-      expect(tester.getRect(text).height, greaterThan(Tokens.text2 * 8));
+      await tester.tap(find.text('More'));
+      await tester.pump();
+      expect(find.text('Less'), findsOneWidget);
+      expect(
+        tester.getSize(find.text(words(120))).height,
+        greaterThan(style.fontSize! * style.height! * 4),
+      );
+    });
+
+    testWidgets('the background waits behind More', (tester) async {
+      await pumpOverview(tester, words(5), background: 'Made in 2023.');
+      expect(find.text('Made in 2023.'), findsNothing);
+      await tester.tap(find.text('More'));
+      await tester.pump();
+      expect(find.text('Made in 2023.'), findsOneWidget);
+    });
+
+    testWidgets("the user's note shows under the synopsis", (tester) async {
+      await pumpOverview(tester, words(5), note: 'Dub next time.');
+      expect(find.text('Your note'), findsOneWidget);
+      expect(
+        tester.getRect(find.text('Dub next time.')).top,
+        greaterThan(tester.getRect(find.text(words(5))).bottom),
+      );
+    });
+
+    testWidgets('no note, no box', (tester) async {
+      await pumpOverview(tester, words(5), note: '');
+      expect(find.text('Your note'), findsNothing);
     });
   });
 
@@ -286,150 +253,5 @@ void main() {
     final shown = tester.getRect(find.text('Recommendations'));
     expect(find.text('More'), findsNothing);
     expect(shown.right, lessThanOrEqualTo(barBox.right));
-  });
-
-  group('the episode count', () {
-    Future<List<int>> pumpCount(
-      WidgetTester tester, {
-      int? total = 500,
-      int watched = 4,
-    }) async {
-      final set = <int>[];
-      await pumpWidget(
-        tester,
-        // the app's WidgetsApp supplies the surface that reports a click
-        // outside a field
-        TapRegionSurface(
-          child: Center(
-            child: Column(
-              children: [
-                EpisodeCount(watched: watched, total: total, onSet: set.add),
-                const SizedBox(height: 40, child: Text('elsewhere')),
-              ],
-            ),
-          ),
-        ),
-      );
-      return set;
-    }
-
-    Future<void> startEdit(WidgetTester tester) async {
-      await tester.tap(find.bySemanticsLabel('Edit the episode count'));
-      await tester.pump();
-    }
-
-    testWidgets('the pencil opens a field, Enter sets the number', (
-      tester,
-    ) async {
-      final set = await pumpCount(tester);
-      expect(find.byType(EditableText), findsNothing);
-      await startEdit(tester);
-      await tester.enterText(find.byType(EditableText), '256');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pump();
-      expect(set, [256]);
-      expect(find.byType(EditableText), findsNothing);
-      expect(find.text(' / 500'), findsOneWidget);
-    });
-
-    testWidgets('a click anywhere else sets it too', (tester) async {
-      final set = await pumpCount(tester);
-      await startEdit(tester);
-      await tester.enterText(find.byType(EditableText), '77');
-      await tester.tapAt(tester.getCenter(find.text('elsewhere')));
-      await tester.pump();
-      expect(set, [77]);
-    });
-
-    testWidgets('Escape leaves it as it was', (tester) async {
-      final set = await pumpCount(tester);
-      await startEdit(tester);
-      await tester.enterText(find.byType(EditableText), '99');
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pump();
-      expect(set, isEmpty);
-      expect(find.byType(EditableText), findsNothing);
-    });
-
-    testWidgets('a number past the total is kept at the total', (tester) async {
-      final set = await pumpCount(tester);
-      await startEdit(tester);
-      await tester.enterText(find.byType(EditableText), '900');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pump();
-      expect(set, [500]);
-    });
-
-    testWidgets('letters are not typed, and an empty field changes nothing', (
-      tester,
-    ) async {
-      final set = await pumpCount(tester, total: null);
-      await startEdit(tester);
-      await tester.enterText(find.byType(EditableText), '1a2');
-      expect(
-        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
-        '12',
-      );
-      await tester.enterText(find.byType(EditableText), '');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pump();
-      expect(set, isEmpty);
-      expect(find.text(' / ?'), findsOneWidget);
-    });
-
-    testWidgets('an airing show stops at the episodes that have aired', (
-      tester,
-    ) async {
-      var aired = 870;
-      final set = <int>[];
-      await pumpWidget(
-        tester,
-        TapRegionSurface(
-          child: EpisodeCount(
-            watched: 4,
-            total: null,
-            onSet: set.add,
-            limit: () => aired,
-          ),
-        ),
-      );
-      Future<void> typeIn(String text) async {
-        await tester.tap(find.bySemanticsLabel('Edit the episode count'));
-        await tester.pump();
-        await tester.enterText(find.byType(EditableText), text);
-        await tester.testTextInput.receiveAction(TextInputAction.done);
-        await tester.pump();
-      }
-
-      await typeIn('900');
-      expect(set, [870]);
-      // a new episode airs
-      aired = 871;
-      await typeIn('900');
-      expect(set, [870, 871]);
-    });
-
-    testWidgets('a count already past the limit is not pulled down', (
-      tester,
-    ) async {
-      final set = <int>[];
-      await pumpWidget(
-        tester,
-        TapRegionSurface(
-          child: EpisodeCount(
-            watched: 9,
-            total: null,
-            onSet: set.add,
-            limit: () => 8,
-          ),
-        ),
-      );
-      await tester.tap(find.bySemanticsLabel('Edit the episode count'));
-      await tester.pump();
-      await tester.enterText(find.byType(EditableText), '12');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pump();
-      expect(set, isEmpty);
-    });
   });
 }

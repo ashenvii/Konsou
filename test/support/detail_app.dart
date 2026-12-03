@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
+import 'package:konsou/components/picture_crop.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:konsou/app/detail_providers.dart';
+import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/detail/title_details.dart';
@@ -80,13 +84,23 @@ const notLinkedEntry = TitleEntry(
 );
 
 /// The app with the Detail page's providers answered from memory: the title
-/// page of [frierenId] shows [page], and the entry `n` is not linked.
+/// page of [frierenId] shows [page], and the entry `n` is not linked. Entry
+/// edits go to [actions] when given; [cover], a large cover file read as
+/// [coverLook], lights the top.
 Widget detailApp(
   GoRouter router, {
   DetailPageData? page,
   WatchOrder order = const WatchOrder([]),
+  EntryActions? actions,
+  File? cover,
+  PictureLook? coverLook,
 }) => ProviderScope(
   overrides: [
+    if (cover != null) ...[
+      largeCoverProvider(frierenId).overrideWith((ref) async => cover),
+      pictureLookProvider(cover.path).overrideWith((ref) async => coverLook),
+    ],
+    if (actions != null) entryActionsProvider.overrideWithValue(actions),
     libraryRowsProvider.overrideWith((ref) async => <LibraryRow>[]),
     coverStoreProvider.overrideWithValue(null),
     pageLinkingProvider.overrideWithValue(null),

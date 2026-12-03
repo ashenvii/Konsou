@@ -1,5 +1,4 @@
 import 'count_format.dart';
-import 'entry_status.dart';
 import 'library_row.dart';
 
 /// The word for a MAL media type: "TV", "Movie", "TV Special".
@@ -117,10 +116,12 @@ CardCount countLibraryRow(LibraryRow row) =>
 
 /// How much of the season a Library row stands for is watched, 0 to 1, as
 /// its count fills; null when MAL gives no total.
-double? watchedShare(LibraryRow row) {
-  final total = row.episodes;
-  return total != null && total > 0 ? row.episodesWatched / total : null;
-}
+double? watchedShare(LibraryRow row) =>
+    shareWatched(row.episodesWatched, row.episodes);
+
+/// [watched] of [total], 0 to 1, as a count fills; null with no total.
+double? shareWatched(int watched, int? total) =>
+    total != null && total > 0 ? watched / total : null;
 
 /// MAL's score as MAL writes it, "?" when too few users have scored it.
 String formatMalScore(double? score) => score?.toStringAsFixed(2) ?? '?';
@@ -138,25 +139,14 @@ const loadingDetails = 'Loading details';
 /// The title to draw. An entry whose name has not come in yet says so.
 String formatTitle(String name) => name.isEmpty ? loadingDetails : name;
 
-/// Your progress on a Library row in words, for its quick panel: "Episode 4
-/// of 28", "All 12 episodes", "28 episodes" before you start; a franchise
-/// names the season the row stands for among those on your list, "Season 2
-/// of 3", or "All 3 seasons" once all are done.
-String formatPanelProgress(LibraryRow row) {
+/// Where a franchise row stands, for its quick panel: the season the row
+/// stands for among those on your list, "Season 2 of 3", or "All 3 seasons"
+/// once all are done. Null for a row that is one title.
+String? formatPanelSeason(LibraryRow row) {
   final season = row.seasonNumber;
   final seasons = row.seasonsTotal;
-  if (season != null && seasons != null) {
-    return row.allSeasonsDone
-        ? 'All $seasons seasons'
-        : 'Season $season of $seasons';
-  }
-  final total = row.episodes;
-  final known = total != null && total > 0;
-  if (row.status == EntryStatus.completed) {
-    return known ? 'All $total episodes' : EntryStatus.completed.label;
-  }
-  if (row.episodesWatched == 0 && row.status == EntryStatus.planned) {
-    return known ? '$total episodes' : '? episodes';
-  }
-  return 'Episode ${row.episodesWatched} of ${known ? total : '?'}';
+  if (season == null || seasons == null) return null;
+  return row.allSeasonsDone
+      ? 'All $seasons seasons'
+      : 'Season $season of $seasons';
 }

@@ -9,21 +9,22 @@ import '../../components/hairline.dart';
 import '../../design/tokens.dart';
 import '../../detail/info_labels.dart';
 import '../../detail/title_details.dart';
-import 'detail_block.dart';
 import 'detail_heading.dart';
 import 'detail_section.dart';
 import 'readable_width.dart';
 
-/// What MAL says about the title: the synopsis and the background in a
-/// column of readable width, and beside it when the window is wide a box of
-/// facts in named groups with the title's other names. The synopsis shows
-/// whole while it ends beside the facts; past them, it is cut with More.
-class OverviewPart extends StatefulWidget {
+/// What MAL says about the title: the synopsis cut to three lines, with
+/// More to open the rest and the background, in a column of readable width,
+/// then the user's note when there is one. Beside it when the window is
+/// wide, else under it, a box of facts in named groups with the title's
+/// other names.
+class OverviewPart extends StatelessWidget {
   const OverviewPart({
     super.key,
     required this.details,
     required this.hidden,
     required this.fetching,
+    this.note,
   });
 
   final TitleDetails details;
@@ -34,6 +35,9 @@ class OverviewPart extends StatefulWidget {
   /// The full details are on their way, so a missing part may still come.
   final bool fetching;
 
+  /// The user's note on the title, when it is on the list and has one.
+  final String? note;
+
   static const _factsWidth = Tokens.space5 * 14;
 
   // The text may shrink to this before the facts drop below it.
@@ -42,88 +46,48 @@ class OverviewPart extends StatefulWidget {
   static const _gap = Tokens.space5 + Tokens.space4;
 
   @override
-  State<OverviewPart> createState() => _OverviewPartState();
-}
-
-class _OverviewPartState extends State<OverviewPart> {
-  final _factsKey = GlobalKey();
-
-  // the facts box's height once laid out; null until then, and when the
-  // window is narrow and it sits under the text instead
-  double? _factsHeight;
-
-  // the More line and the gap over it take room beside the facts too
-  double _around(TextScaler scaler) =>
-      scaler.scale(Tokens.text2) + Tokens.space2;
-
-  void _measure() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final height = _factsKey.currentContext?.size?.height;
-      if (height != _factsHeight) setState(() => _factsHeight = height);
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final details = widget.details;
     final synopsis = details.synopsis;
     final background = details.background;
-    final scaler = MediaQuery.textScalerOf(context);
-    final lineHeight = scaler.scale(Tokens.text2) * Tokens.lineHeightWrapped;
-    final factsHeight = _factsHeight;
-    // as many lines as end beside the facts, never under four
-    final lines = factsHeight == null
-        ? _Clamped.fewest
-        : ((factsHeight - _around(scaler)) / lineHeight).floor().clamp(
-            _Clamped.fewest,
-            1 << 20,
-          );
+    final note = this.note;
+    final backgroundText = background == null
+        ? null
+        : Text(background, style: AppText.paragraph(Tokens.inkMuted));
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (widget.hidden)
+        if (hidden)
           Text(
             'Synopsis hidden in Streamer mode',
             style: AppText.paragraph(Tokens.inkMuted),
           )
         else if (synopsis != null)
-          _Clamped(synopsis, lines: lines)
-        else if (widget.fetching)
+          _Clamped(synopsis, rest: backgroundText)
+        else if (fetching)
           HeldLines(
             '',
             style: AppText.paragraph(Tokens.inkSoft),
-            lines: lines,
+            lines: _Clamped.lines,
             loading: true,
           ),
-        if (background != null) ...[
-          const SizedBox(height: Tokens.space5 + Tokens.space2),
-          DetailBlock(
-            title: 'Background',
-            last: true,
-            child: Text(background, style: AppText.paragraph(Tokens.inkMuted)),
-          ),
+        // with no synopsis to open, the background shows as it is
+        if (backgroundText != null && (hidden || synopsis == null)) ...[
+          const SizedBox(height: Tokens.space3),
+          backgroundText,
+        ],
+        if (note != null && note.isNotEmpty) ...[
+          const SizedBox(height: Tokens.space4),
+          _YourNote(note),
         ],
       ],
     );
-    final facts = KeyedSubtree(key: _factsKey, child: _Facts(details));
+    final facts = _Facts(details);
     return DetailSection(
       title: 'Overview',
       child: LayoutBuilder(
         builder: (context, constraints) {
           final wide =
-              constraints.maxWidth >=
-              OverviewPart._minTextWidth +
-                  OverviewPart._gap +
-                  OverviewPart._factsWidth;
-          if (wide) {
-            _measure();
-          } else if (_factsHeight != null) {
-            // under the text the box is no measure for it
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) setState(() => _factsHeight = null);
-            });
-          }
+              constraints.maxWidth >= _minTextWidth + _gap + _factsWidth;
           if (!wide) {
             return ReadableWidth(
               child: Column(
@@ -140,11 +104,48 @@ class _OverviewPartState extends State<OverviewPart> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(child: ReadableWidth(child: text)),
-              const SizedBox(width: OverviewPart._gap),
-              SizedBox(width: OverviewPart._factsWidth, child: facts),
+              const SizedBox(width: _gap),
+              SizedBox(width: _factsWidth, child: facts),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// The user's note, set apart from MAL's text by a panel and a pop rule.
+class _YourNote extends StatelessWidget {
+  const _YourNote(this.note);
+
+  final String note;
+
+  static const _rule = 2.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Tokens.panelFill,
+        border: Border(
+          left: BorderSide(color: Tokens.pop, width: _rule),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Tokens.space4 - _rule,
+          Tokens.space3,
+          Tokens.space4,
+          Tokens.space3,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const DetailHeading('Your note'),
+            const SizedBox(height: Tokens.space2),
+            Text(note, style: AppText.paragraph(Tokens.inkSoft)),
+          ],
+        ),
       ),
     );
   }
@@ -205,15 +206,18 @@ class _Facts extends StatelessWidget {
   }
 }
 
-/// Running text cut to [lines], with More to open the rest and Less to cut
-/// it again. Text that fits shows whole, with neither.
+/// Running text cut to three lines, with More to open the rest and [rest]
+/// under it, and Less to cut it again. Text that fits with nothing under it
+/// shows whole, with neither.
 class _Clamped extends StatefulWidget {
-  const _Clamped(this.text, {required this.lines});
+  const _Clamped(this.text, {this.rest});
 
   final String text;
-  final int lines;
 
-  static const fewest = 4;
+  /// Shown only once opened.
+  final Widget? rest;
+
+  static const lines = 3;
 
   @override
   State<_Clamped> createState() => _ClampedState();
@@ -225,25 +229,32 @@ class _ClampedState extends State<_Clamped> {
   @override
   Widget build(BuildContext context) {
     final style = AppText.paragraph(Tokens.inkSoft);
+    final rest = widget.rest;
     return LayoutBuilder(
       builder: (context, constraints) {
         final cut = measureText(
           widget.text,
           style,
           textScaler: MediaQuery.textScalerOf(context),
-          maxLines: widget.lines,
+          maxLines: _Clamped.lines,
           maxWidth: constraints.maxWidth,
         ).cut;
+        final hides = cut || rest != null;
+        final shut = hides && !_open;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               widget.text,
               style: style,
-              maxLines: cut && !_open ? widget.lines : null,
-              overflow: cut && !_open ? TextOverflow.ellipsis : null,
+              maxLines: shut ? _Clamped.lines : null,
+              overflow: shut ? TextOverflow.ellipsis : null,
             ),
-            if (cut) ...[
+            if (_open && rest != null) ...[
+              const SizedBox(height: Tokens.space3),
+              rest,
+            ],
+            if (hides) ...[
               const SizedBox(height: Tokens.space2),
               Pressable(
                 label: _open ? 'Show less' : 'Show the whole synopsis',

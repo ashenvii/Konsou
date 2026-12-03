@@ -96,6 +96,13 @@ class EntryEdits {
     return setEpisodes(entryId, facts.episodesWatched + 1);
   }
 
+  /// One episode less, read from the saved count, so quick presses each take
+  /// one off; none is the least.
+  Future<EditResult> removeEpisode(String entryId) async {
+    final facts = await _readFacts(entryId);
+    return setEpisodes(entryId, facts.episodesWatched - 1);
+  }
+
   /// Sets the episode count of a title being watched. Reaching the total
   /// completes it; a count past what has aired is refused.
   Future<EditResult> setEpisodes(String entryId, int count) async {

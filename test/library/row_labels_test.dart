@@ -175,37 +175,15 @@ void main() {
   });
 
   group('panel progress', () {
-    test('your episodes, in words', () {
-      expect(
-        formatPanelProgress(row(watched: 4, episodes: 12)),
-        'Episode 4 of 12',
-      );
-      expect(
-        formatPanelProgress(row(watched: 4, episodes: null)),
-        'Episode 4 of ?',
-      );
-    });
-
-    test('before you start, the total; once done, all of it', () {
-      expect(
-        formatPanelProgress(row(watched: 0, status: EntryStatus.planned)),
-        '12 episodes',
-      );
-      expect(
-        formatPanelProgress(row(watched: 12, status: EntryStatus.completed)),
-        'All 12 episodes',
-      );
-    });
-
     test('a franchise names its season among those on your list', () {
       expect(
-        formatPanelProgress(
+        formatPanelSeason(
           row(seasonsDone: 1, seasonsTotal: 3, seasonNumber: 2),
         ),
         'Season 2 of 3',
       );
       expect(
-        formatPanelProgress(
+        formatPanelSeason(
           row(
             status: EntryStatus.completed,
             seasonsDone: 3,
@@ -215,6 +193,7 @@ void main() {
         ),
         'All 3 seasons',
       );
+      expect(formatPanelSeason(row()), isNull);
     });
   });
 

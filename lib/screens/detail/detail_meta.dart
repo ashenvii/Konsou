@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../components/tag.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../detail/info_labels.dart';
@@ -7,8 +8,8 @@ import '../../detail/title_details.dart';
 import '../../library/row_labels.dart';
 
 /// What kind of title it is, under its names: one muted line of type,
-/// season and studios, the type and studios a step brighter, then the genres
-/// smaller still, parted by slashes.
+/// season, studios and episodes, the type and studios a step brighter, then
+/// the genres as tags.
 class DetailMeta extends StatelessWidget {
   const DetailMeta(this.details, {super.key});
 
@@ -18,12 +19,14 @@ class DetailMeta extends StatelessWidget {
       details.mediaType != null ||
       formatSeason(details) != null ||
       details.studios.isNotEmpty ||
+      (details.episodes ?? 0) > 0 ||
       details.genres.isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
     final type = details.mediaType;
     final season = formatSeason(details);
+    final episodes = details.episodes;
     final soft = AppText.label(Tokens.inkSoft);
     final muted = AppText.label(Tokens.inkMuted);
     final parts = <TextSpan>[
@@ -32,6 +35,11 @@ class DetailMeta extends StatelessWidget {
       if (season != null) TextSpan(text: season, style: muted),
       if (details.studios.isNotEmpty)
         TextSpan(text: details.studios.join(', '), style: soft),
+      if (episodes != null && episodes > 0)
+        TextSpan(
+          text: episodes == 1 ? '1 episode' : '$episodes episodes',
+          style: muted,
+        ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,10 +56,11 @@ class DetailMeta extends StatelessWidget {
             ),
           ),
         if (details.genres.isNotEmpty) ...[
-          const SizedBox(height: Tokens.space2),
-          Text(
-            details.genres.join('  /  '),
-            style: AppText.caption(Tokens.inkMuted),
+          const SizedBox(height: Tokens.space3),
+          Wrap(
+            spacing: Tokens.space2,
+            runSpacing: Tokens.space2,
+            children: [for (final genre in details.genres) Tag(genre)],
           ),
         ],
       ],

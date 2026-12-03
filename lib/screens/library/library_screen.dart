@@ -109,10 +109,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     required double line,
   }) {
     _line = line;
-    // a reload that found nothing new, or only flipped to loading, is not a rebuild
-    final loadedRows = ref
-        .watch(libraryRowsProvider.select((rows) => RowsSnapshot(rows.value)))
-        .rows;
+    final loadedRows = ref.watch(libraryShownRowsProvider);
     final failed = ref.watch(
       libraryRowsProvider.select((rows) => rows.hasError),
     );
@@ -122,7 +119,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final layout =
         ref.watch(libraryLayoutChoiceProvider).value ?? LibraryLayout.grid;
     final find = ref.watch(libraryFindChoiceProvider);
-    final panelOpen = ref.watch(libraryPanelOpenProvider) > 0;
+    final panelOpen = ref.watch(
+      libraryPanelOpenProvider.select((panels) => panels.up > 0),
+    );
     final list = layout == LibraryLayout.list;
     final listDisplay =
         ref.watch(libraryListDisplayChoiceProvider).value ??
@@ -189,23 +188,31 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 data: MediaQuery.of(context).copyWith(
                   padding: MediaQuery.paddingOf(context).copyWith(top: pinned),
                 ),
-                child: LibraryContent(
-                  all: all,
-                  loadedRows: loadedRows,
-                  failed: failed,
-                  tab: tab,
-                  sort: sort,
-                  layout: layout,
-                  kept: kept,
-                  panelOpen: panelOpen,
-                  finding: matches != null,
-                  filter: filter,
-                  viewKey: key,
-                  columns: columns,
-                  gridDisplay: gridDisplay,
-                  rest: rest,
-                  pinned: pinned,
-                  onOpen: widget.onOpen,
+                // the grey alone follows a panel leaving, not the whole page
+                child: Consumer(
+                  builder: (context, ref, _) => LibraryContent(
+                    dimmed: ref.watch(
+                      libraryPanelOpenProvider.select(
+                        (panels) => panels.up > panels.leaving,
+                      ),
+                    ),
+                    all: all,
+                    loadedRows: loadedRows,
+                    failed: failed,
+                    tab: tab,
+                    sort: sort,
+                    layout: layout,
+                    kept: kept,
+                    panelOpen: panelOpen,
+                    finding: matches != null,
+                    filter: filter,
+                    viewKey: key,
+                    columns: columns,
+                    gridDisplay: gridDisplay,
+                    rest: rest,
+                    pinned: pinned,
+                    onOpen: widget.onOpen,
+                  ),
                 ),
               ),
             ),

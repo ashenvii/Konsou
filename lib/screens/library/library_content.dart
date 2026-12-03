@@ -28,6 +28,7 @@ class LibraryContent extends ConsumerStatefulWidget {
     required this.layout,
     required this.kept,
     required this.panelOpen,
+    required this.dimmed,
     required this.finding,
     required this.filter,
     required this.viewKey,
@@ -49,6 +50,9 @@ class LibraryContent extends ConsumerStatefulWidget {
   final LibraryLayout layout;
   final Set<String> kept;
   final bool panelOpen;
+
+  /// A quick panel is up and not leaving: the other covers are grey.
+  final bool dimmed;
   final bool finding;
   final LibraryFilter filter;
 
@@ -162,7 +166,7 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
               keptIds: held.kept,
               topInset: message ? 0 : widget.rest,
               pinned: widget.pinned,
-              dimmed: widget.panelOpen,
+              dimmed: widget.dimmed,
               onOpen: widget.onOpen,
             ),
           );

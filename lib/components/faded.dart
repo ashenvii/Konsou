@@ -2,10 +2,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
-import 'motion.dart';
+import 'spring_to.dart';
 
-/// A picture with its colour taken out and dimmed to half while [on], easing
-/// back to full colour when it turns off.
+/// A picture with its colour taken out and dimmed to half while [on], back to
+/// full colour when it turns off, on the same spring as the quick panel and
+/// its dim, so they come and go together.
 class Faded extends StatelessWidget {
   const Faded({super.key, required this.on, required this.child});
 
@@ -36,14 +37,14 @@ class Faded extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(end: on ? 1 : 0),
-      duration: chooseMotionDuration(context, Tokens.motionQuick),
-      curve: Curves.easeOut,
+    return SpringTo(
+      value: on ? 1 : 0,
+      response: on ? Tokens.popoverOpenResponse : Tokens.popoverCloseResponse,
       child: child,
       // one widget at every fade, so the cover is not remounted on every
       // hover; at no fade it draws with no layer of its own
-      builder: (context, fade, child) => _FadeFilter(fade: fade, child: child),
+      builder: (context, fade, child) =>
+          _FadeFilter(fade: fade.clamp(0.0, 1.0), child: child),
     );
   }
 }

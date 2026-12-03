@@ -9,6 +9,7 @@ import '../../components/text_action.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../detail/watch_order.dart';
+import 'detail_band.dart';
 import 'detail_frame.dart';
 import 'detail_header.dart';
 import 'detail_meta.dart';
@@ -21,15 +22,13 @@ import 'manga_part.dart';
 import 'overview_part.dart';
 import 'stats_part.dart';
 import 'music_part.dart';
-import 'detail_scores.dart';
 import 'watch_order_section.dart';
-import 'your_entry_section.dart';
 import 'your_score.dart';
 
 /// The Detail page of a MAL title, on the list or not, as one scroll: the
 /// top with the user's record first and a line for anything to note, then
-/// every part MAL gives, the watch order and the rest of the user's entry,
-/// each reachable from the jump bar.
+/// every part MAL gives and the watch order, each reachable from the jump
+/// bar. The rest of the user's entry is edited in a sheet from ⋯.
 class LinkedDetail extends ConsumerWidget {
   const LinkedDetail({
     super.key,
@@ -68,6 +67,7 @@ class LinkedDetail extends ConsumerWidget {
               header: page.hasError
                   ? const SizedBox.shrink()
                   : const SkeletonLines(),
+              entryId: entryId,
             ),
             if (page.hasError) const _Notice('This title could not be read.'),
           ],
@@ -102,7 +102,7 @@ class LinkedDetail extends ConsumerWidget {
         children: [
           DetailTop(
             malId: malId,
-            details: details,
+            entryId: entryId,
             hidden: data.isHidden,
             loading: details == null && fetching,
             header: name.isEmpty
@@ -111,16 +111,19 @@ class LinkedDetail extends ConsumerWidget {
             meta: details != null && DetailMeta.hasAny(details)
                 ? DetailMeta(details)
                 : null,
-            scores: details == null
-                ? null
-                : DetailScores(
-                    details: details,
-                    mine: entry == null ? null : YourScore(entry: entry),
-                  ),
             controls: hasControls
-                ? LiveEntryControls(entry: entry, details: details)
+                ? LiveEntryControls(
+                    entry: entry,
+                    details: details,
+                    score: entry == null ? null : YourScore(entry: entry),
+                    onUnlinked: entry == null
+                        ? null
+                        : () => onShowPicker(entry.entryId),
+                  )
                 : null,
           ),
+          if (details != null && DetailBand.hasAny(details))
+            DetailBand(details: details),
           // the one place under the top for a line to note; the earlier
           // seasons banner goes here too
           if (details != null && note != null)
@@ -145,6 +148,7 @@ class LinkedDetail extends ConsumerWidget {
               details: details,
               hidden: data.isHidden,
               fetching: fetching,
+              note: entry?.notes,
             ),
           ),
         if (order != null && order.rows.isNotEmpty)
@@ -152,10 +156,6 @@ class LinkedDetail extends ConsumerWidget {
             'Watch order',
             WatchOrderSection(order: order, onOpen: openRow),
           ),
-        if (details != null && StatsPart.hasAny(details))
-          DetailPart('Stats', StatsPart(details: details)),
-        if (details != null && MusicPart.hasAny(details))
-          DetailPart('Music', MusicPart(details: details)),
         if (details != null && details.videos.isNotEmpty)
           DetailPart(
             'Trailers',
@@ -166,6 +166,10 @@ class LinkedDetail extends ConsumerWidget {
             'Pictures',
             PicturesPart(malId: malId, pictures: details.pictures),
           ),
+        if (details != null && MusicPart.hasAny(details))
+          DetailPart('Music', MusicPart(details: details)),
+        if (details != null && StatsPart.hasAny(details))
+          DetailPart('Stats', StatsPart(details: details)),
         if (recommended != null && recommended.isNotEmpty)
           DetailPart(
             'Recommendations',
@@ -176,15 +180,6 @@ class LinkedDetail extends ConsumerWidget {
           ),
         if (details != null && details.manga.isNotEmpty)
           DetailPart('Manga', MangaPart(titles: details.manga)),
-        if (entry != null)
-          DetailPart(
-            'Your entry',
-            YourEntrySection(
-              key: ValueKey(entry.entryId),
-              entry: entry,
-              onUnlinked: () => onShowPicker(entry.entryId),
-            ),
-          ),
       ],
       footer: details == null
           ? null

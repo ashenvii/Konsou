@@ -6,9 +6,9 @@ import '../../app/library_providers.dart';
 import '../../components/status_menu_entries.dart';
 import '../../detail/title_details.dart';
 import '../../detail/title_entry.dart';
-import '../../library/aired_episodes.dart';
 import '../../library/earlier_titles.dart';
 import 'entry_controls.dart';
+import 'entry_more_key.dart';
 
 /// The entry controls wired to the list: they edit [entry], or add the title
 /// of [details] when there is no entry.
@@ -18,11 +18,19 @@ class LiveEntryControls extends ConsumerWidget {
     this.entry,
     this.details,
     this.statusOnly = false,
+    this.score,
+    this.onUnlinked,
   }) : assert(entry != null || details != null);
 
   final TitleEntry? entry;
   final TitleDetails? details;
   final bool statusOnly;
+
+  /// The user's score key, at the end of the row.
+  final Widget? score;
+
+  /// "Wrong title" took the entry off this page: show its page picker.
+  final VoidCallback? onUnlinked;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,8 +59,13 @@ class LiveEntryControls extends ConsumerWidget {
     }
     final id = entry.entryId;
     final watched = entry.episodesWatched;
+    final onUnlinked = this.onUnlinked;
     return EntryControls(
       statusOnly: statusOnly,
+      more: onUnlinked == null
+          ? null
+          : EntryMoreKey(entry: entry, onUnlinked: onUnlinked),
+      score: score,
       status: entry.status,
       watched: watched,
       total: details?.episodes,
@@ -60,22 +73,8 @@ class LiveEntryControls extends ConsumerWidget {
         current: entry.status,
         onPick: (status) => actions().setStatus(id, status),
       ),
-      onMinus: watched > 0
-          ? () => actions().setEpisodes(id, watched - 1)
-          : null,
+      onMinus: watched > 0 ? () => actions().removeEpisode(id) : null,
       onPlus: () => actions().addEpisode(id),
-      onStep: (count) => actions().setEpisodes(id, count),
-      // the same count the plus button is held to, taken when a number is set
-      episodeLimit: details == null
-          ? null
-          : () => countAiredEpisodes(
-              airingStatus: details.airingStatus,
-              mediaType: details.mediaType,
-              startDate: details.startDate,
-              broadcastTime: details.broadcastTime,
-              total: details.episodes,
-              now: DateTime.now(),
-            ),
     );
   }
 }

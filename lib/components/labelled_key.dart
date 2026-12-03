@@ -8,20 +8,24 @@ import 'cap_centered_text.dart';
 import 'flat_key.dart';
 
 /// A flat tool with an icon and a word, and what follows the word (a count,
-/// an arrow): the Library heading's Sort, Filter and Presets keys.
+/// an arrow): the Library heading's Sort, Filter and Presets keys, and your
+/// score on the Detail page, where a [mark] in its own colour stands in for
+/// the icon.
 class LabelledKey extends StatelessWidget {
   const LabelledKey({
     super.key,
-    required this.icon,
+    this.icon,
+    this.mark,
     required this.label,
     required this.lit,
     required this.sunk,
     this.on = false,
     this.trailing,
     this.corners = Tokens.keyCorners,
-  });
+  }) : assert((icon == null) != (mark == null));
 
-  final IconDef icon;
+  final IconDef? icon;
+  final Widget? mark;
   final String label;
   final bool lit;
   final bool sunk;
@@ -34,6 +38,7 @@ class LabelledKey extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final trailing = this.trailing;
+    final icon = this.icon;
     final ink = on ? Tokens.pop : (lit || sunk ? Tokens.ink : Tokens.inkSoft);
     return FlatKey(
       lit: lit,
@@ -45,7 +50,10 @@ class LabelledKey extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AppIcon(icon, size: Tokens.iconSize, color: ink),
+            if (icon != null)
+              AppIcon(icon, size: Tokens.iconSize, color: ink)
+            else
+              ?mark,
             const SizedBox(width: Tokens.space2),
             CapCenteredText(label, style: AppText.label(ink)),
             if (trailing != null) ...[

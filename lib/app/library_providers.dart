@@ -1,3 +1,5 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show ProviderListenableSelect;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -63,8 +65,61 @@ EntryActions entryActions(Ref ref) {
     show: host.show,
     answerReview: host.answerReview,
     onEdited: () => ref.invalidate(libraryRowsProvider),
+    hide: (entryIds, {required hidden}) {
+      final removing = ref.read(libraryRemovingProvider.notifier);
+      hidden ? removing.hide(entryIds) : removing.show(entryIds);
+    },
   );
 }
+
+/// Entries removed from the Library whose toast is still up: hidden at once,
+/// and gone from the rows once the removal is finished.
+@Riverpod(keepAlive: true)
+class LibraryRemoving extends _$LibraryRemoving {
+  @override
+  Set<String> build() {
+    // a removal is finished once the reloaded rows no longer hold it, seen
+    // here so it is let go even while the Library is not on screen
+    ref.listen(libraryRowsProvider, (_, rows) {
+      if (rows.value case final rows?) settle(rows);
+    });
+    return {};
+  }
+
+  void hide(List<String> entryIds) => state = {...state, ...entryIds};
+
+  void show(List<String> entryIds) =>
+      state = state.difference(entryIds.toSet());
+
+  /// Lets go of ids no longer in [rows]: their removal is finished.
+  void settle(List<LibraryRow> rows) {
+    if (state.isEmpty) return;
+    final present = {for (final row in rows) ...row.entryIds};
+    final kept = state.intersection(present);
+    if (kept.length != state.length) state = kept;
+  }
+}
+
+/// The rows the Library shows: the saved ones less those whose removal waits
+/// on its toast, worked out again only when either changes. A reload that
+/// found nothing new is not a change.
+@riverpod
+List<LibraryRow>? libraryShownRows(Ref ref) {
+  final saved = ref
+      .watch(libraryRowsProvider.select((rows) => RowsSnapshot(rows.value)))
+      .rows;
+  if (saved == null) return null;
+  return withoutRemoving(saved, ref.watch(libraryRemovingProvider));
+}
+
+/// [rows] without the entries whose removal waits on its toast.
+List<LibraryRow> withoutRemoving(List<LibraryRow> rows, Set<String> removing) =>
+    removing.isEmpty
+    ? rows
+    : [
+        for (final row in rows)
+          if (!row.entryIds.any(removing.contains)) row,
+      ];
 
 /// The status tab the Library shows.
 @Riverpod(keepAlive: true)
@@ -305,21 +360,34 @@ class LibrarySortChoice extends _$LibrarySortChoice {
   }
 }
 
-/// How many quick panels are open. While one is, the Library keeps its rows
-/// in the order they had, so an edit made in the panel does not move the row
-/// out from under it.
+/// The Library's quick panels: how many are up, and how many of those are
+/// on their way out.
+typedef PanelCount = ({int up, int leaving});
+
+/// How many quick panels are up. While one is, the Library keeps its rows in
+/// the order they had, so an edit made in the panel does not move the row out
+/// from under it; while one is up and not leaving, the other covers are grey.
 @Riverpod(keepAlive: true)
 class LibraryPanelOpen extends _$LibraryPanelOpen {
   @override
-  int build() => 0;
+  PanelCount build() => (up: 0, leaving: 0);
 
   // a panel's mark reports after its frame, when the Library may be gone
   void opened() {
-    if (ref.mounted) state++;
+    if (ref.mounted) state = (up: state.up + 1, leaving: state.leaving);
   }
 
-  void closed() {
-    if (ref.mounted && state > 0) state--;
+  /// A panel started to close, or turned back from closing ([leaving] false).
+  void leave({bool leaving = true}) {
+    if (!ref.mounted) return;
+    final change = leaving ? 1 : -1;
+    state = (up: state.up, leaving: state.leaving + change);
+  }
+
+  /// A panel is gone, [wasLeaving] if it had said so.
+  void closed({required bool wasLeaving}) {
+    if (!ref.mounted || state.up == 0) return;
+    state = (up: state.up - 1, leaving: state.leaving - (wasLeaving ? 1 : 0));
   }
 }
 

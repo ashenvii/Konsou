@@ -44,6 +44,9 @@ class ToastMessage {
   final String? rateEntryId;
 
   final int? rating;
+
+  /// Runs when the toast goes unanswered: it times out, is closed, or another
+  /// toast takes its place. Not on Undo, and not when its review is answered.
   final VoidCallback? onMissed;
 
   bool get hasAction => undo != null || review != null;
@@ -93,7 +96,7 @@ class ToastHost extends _$ToastHost {
   }
 
   void show(ToastMessage message) {
-    _saveMissedReview();
+    _settleMissed();
     _replaceWith(message, message.rating);
   }
 
@@ -110,7 +113,7 @@ class ToastHost extends _$ToastHost {
   }
 
   void dismiss({bool missed = true}) {
-    if (missed) _saveMissedReview();
+    if (missed) _settleMissed();
     time.cancel();
     state = const ToastState();
   }
@@ -144,10 +147,7 @@ class ToastHost extends _$ToastHost {
     return true;
   }
 
-  void _saveMissedReview() {
-    final shown = state.shown;
-    if (shown?.review != null) shown!.onMissed?.call();
-  }
+  void _settleMissed() => state.shown?.onMissed?.call();
 
   void _restart(ToastMessage message) {
     time.start(message.lifetime);
