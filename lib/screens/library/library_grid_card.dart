@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../app/cover_view.dart';
 import '../../components/skeleton_swap.dart';
+import '../../components/spring_to.dart';
 import '../../components/card_foot.dart';
 import '../../components/status_mark.dart';
 import '../../library/entry_status.dart';
@@ -11,7 +12,6 @@ import '../../components/faded.dart';
 import '../../components/key_cap.dart';
 import '../../components/mal_score_line.dart';
 import '../../components/one_line_text.dart';
-import '../../components/motion.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../library/library_display.dart';
@@ -118,56 +118,62 @@ class LibraryGridCard extends StatelessWidget {
       onContextMenu: onContextMenu,
       builder: (context, state) {
         final lit = held || state.hovered || state.focused;
-        return TweenAnimationBuilder<double>(
-          tween: Tween(end: lit && !still ? -Tokens.cardLift : 0),
-          duration: chooseMotionDuration(context, Tokens.motionQuick),
-          curve: Curves.easeOut,
+        // the lift and the press are springs: a pointer that leaves mid lift,
+        // or a press let go halfway, turns back from where the card is
+        return SpringTo(
+          value: lit && !still ? -Tokens.cardLift : 0,
           builder: (context, dy, child) =>
               Transform.translate(offset: Offset(0, dy), child: child),
-          child: LayoutBuilder(
-            builder: (context, constraints) => Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                DecoratedBox(
-                  position: DecorationPosition.foreground,
-                  decoration: BoxDecoration(
-                    borderRadius: Tokens.coverCorners,
-                    border: Border.all(
-                      color: Tokens.pop.withValues(alpha: lit ? 1 : 0),
-                      width: Tokens.hoverEdge,
+          child: SpringTo(
+            value: state.pressed ? Tokens.cardPressScale : 1,
+            response: Tokens.springPressResponse,
+            builder: (context, scale, child) =>
+                Transform.scale(scale: scale, child: child),
+            child: LayoutBuilder(
+              builder: (context, constraints) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      borderRadius: Tokens.coverCorners,
+                      border: Border.all(
+                        color: Tokens.pop.withValues(alpha: lit ? 1 : 0),
+                        width: Tokens.hoverEdge,
+                      ),
                     ),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: Tokens.coverCorners,
-                    child: Stack(
-                      children: [
-                        Faded(
-                          on: faded,
-                          child: CoverView(
-                            malId: row.malId,
-                            width: constraints.maxWidth,
-                            loading: loading,
-                          ),
-                        ),
-                        if (display.shows(TitleProperty.type))
-                          if (row.mediaType case final type?
-                              when type.isNotEmpty)
-                            Positioned(
-                              left: 0,
-                              top: 0,
-                              child: KeyCaps(formatType(type)),
+                    child: ClipRRect(
+                      borderRadius: Tokens.coverCorners,
+                      child: Stack(
+                        children: [
+                          Faded(
+                            on: faded,
+                            child: CoverView(
+                              malId: row.malId,
+                              width: constraints.maxWidth,
+                              loading: loading,
                             ),
-                        if (_corner(row) case final corner?)
-                          Positioned(right: 0, top: 0, child: corner),
-                      ],
+                          ),
+                          if (display.shows(TitleProperty.type))
+                            if (row.mediaType case final type?
+                                when type.isNotEmpty)
+                              Positioned(
+                                left: 0,
+                                top: 0,
+                                child: KeyCaps(formatType(type)),
+                              ),
+                          if (_corner(row) case final corner?)
+                            Positioned(right: 0, top: 0, child: corner),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                if (display.showsFoot) _foot(),
-                const SizedBox(height: Tokens.space1),
-                CardName(row.name, loading: loading),
-              ],
+                  if (display.showsFoot) _foot(),
+                  const SizedBox(height: Tokens.space1),
+                  CardName(row.name, loading: loading),
+                ],
+              ),
             ),
           ),
         );

@@ -133,6 +133,9 @@ abstract final class Tokens {
   // panel's width
   static const double cardFootHeight = 28;
   static const double cardLift = 2;
+  // a pressed card shrinks less than a key: a big surface moves more for the
+  // same share (Claude's pick, 2026-12-03)
+  static const double cardPressScale = 0.98;
   static const double popoverWidth = 290;
 
   // the grid card's cover badges and footer (DECISIONS "Grid card, cover
@@ -235,6 +238,13 @@ abstract final class Tokens {
   static const Duration motionClose = Duration(milliseconds: 80);
   static const Duration motionTip = Duration(milliseconds: 100);
   static const double openSlide = 4;
+  // springs, by Apple's two numbers (owner wants the Apple feel, 2026-12-03):
+  // response is about the seconds to arrive, damping 1 settles with no
+  // bounce. Apple's own default for moving things is 1 and 0.3 to 0.4; a
+  // press goes down faster so it answers the click at once (Claude's pick)
+  static const double springResponse = 0.35;
+  static const double springDamping = 1;
+  static const double springPressResponse = 0.15;
   static const Duration tipDelay = Duration(milliseconds: 400);
 
   // feedback on the Detail top (owner, 2026-11-22): a progress segment lights

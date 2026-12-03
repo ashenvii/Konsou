@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kPrimaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -130,18 +131,28 @@ class _PressableState extends State<Pressable> {
         child: MouseRegion(
           onEnter: (_) => _setInside(true),
           onExit: (_) => _setInside(false),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: widget.onPressed,
-            // none when disabled, or it would read as something to tap
-            onTapDown: enabled ? (_) => _setPressed(true) : null,
-            onTapUp: enabled ? (_) => _setPressed(false) : null,
-            onTapCancel: enabled ? () => _setPressed(false) : null,
-            child: TouchTarget(
-              child: FocusRing(
-                on: _focused,
-                color: widget.focusColor,
-                child: child,
+          // the press shows the moment the button goes down, not when the
+          // tap is decided (a tap's down waits up to 100 ms, so a quick click
+          // never showed it); the action still runs on the tap
+          child: Listener(
+            onPointerDown: enabled
+                ? (event) {
+                    if (event.buttons == kPrimaryButton) _setPressed(true);
+                  }
+                : null,
+            onPointerUp: enabled ? (_) => _setPressed(false) : null,
+            onPointerCancel: enabled ? (_) => _setPressed(false) : null,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.onPressed,
+              // a drag away from it lets go of the press
+              onTapCancel: enabled ? () => _setPressed(false) : null,
+              child: TouchTarget(
+                child: FocusRing(
+                  on: _focused,
+                  color: widget.focusColor,
+                  child: child,
+                ),
               ),
             ),
           ),

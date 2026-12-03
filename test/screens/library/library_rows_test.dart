@@ -616,9 +616,36 @@ void main() {
       expect(ring, findsNothing);
       await hover(tester);
       expect(ring, findsOneWidget);
+      // the lift is a spring; once it settles the card sits a lift higher
+      await tester.pumpAndSettle();
       expect(
-        tester.getTopLeft(find.byType(CoverImage)),
-        rest - const Offset(0, Tokens.cardLift),
+        tester.getTopLeft(find.byType(CoverImage)).dy,
+        closeTo(rest.dy - Tokens.cardLift, 0.01),
+      );
+    });
+
+    testWidgets('a press shrinks the card the moment the button goes down', (
+      tester,
+    ) async {
+      await pumpCard(tester, card(row(malId: 1)));
+      final rest = tester.getRect(find.byType(CoverImage)).width;
+      final mouse = await tester.startGesture(
+        tester.getCenter(find.byType(CoverImage)),
+        kind: PointerDeviceKind.mouse,
+      );
+      // the spring starts on this frame and has settled well under the
+      // long press time, which asks for the menu instead
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        tester.getRect(find.byType(CoverImage)).width,
+        closeTo(rest * Tokens.cardPressScale, 0.5),
+      );
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.byType(CoverImage)).width,
+        closeTo(rest, 0.01),
       );
     });
 

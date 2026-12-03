@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
 import 'motion.dart';
+import 'spring_to.dart';
 
 /// A flat tool: nothing drawn at rest, a soft wash under the pointer, a
 /// deeper one while pressed, and the whole key shrinking a little so the press
@@ -36,10 +37,12 @@ class FlatKey extends StatelessWidget {
   Widget build(BuildContext context) {
     final alpha = sunk ? sunkAlpha : (lit ? litAlpha : 0.0);
     final duration = chooseMotionDuration(context, Tokens.motionOpen);
-    return AnimatedScale(
-      scale: sunk && shrink ? Tokens.pressScale : 1,
-      duration: duration,
-      curve: Curves.easeOut,
+    // the shrink is a spring, so a press let go halfway turns straight back
+    return SpringTo(
+      value: sunk && shrink ? Tokens.pressScale : 1,
+      response: Tokens.springPressResponse,
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
       child: AnimatedContainer(
         duration: duration,
         curve: Curves.easeOut,
