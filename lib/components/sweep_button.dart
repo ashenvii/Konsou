@@ -9,7 +9,7 @@ import 'pressable.dart';
 
 /// A button that is only its text at rest. Every so often one live-color
 /// sweep crosses it to say it can be clicked, and on hover its shape shows
-/// with the app's live edge. Under reduced motion the sweep does not run.
+/// with the hover wash. Under reduced motion the sweep does not run.
 class SweepButton extends StatefulWidget {
   const SweepButton({super.key, required this.label, required this.onPressed});
 
@@ -59,6 +59,7 @@ class _SweepButtonState extends State<SweepButton>
       onPressed: widget.onPressed,
       builder: (context, state) => HoverMark(
         on: state.hovered,
+        corners: Tokens.keyCorners,
         child: SizedBox(
           height: Tokens.controlHeight,
           child: Stack(

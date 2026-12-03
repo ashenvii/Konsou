@@ -98,7 +98,7 @@ One flat dark ground, square edges, and almost no color, so that the few marks t
 A neutral near-black ground with warm-white inks and one garnet pop. Black and garnet, picked by the owner on 2026-11-22 from a live rig; pop is lightened a notch from the pasted D83B55 to pass 4.5:1. There is no glow and no glass.
 
 ### Primary
-- **Pop Garnet** (#E0526A): the chosen state, the primary button, the hover edge, your score and the rail badge. A garnet icon with no fill marks the selected item; in the rail a garnet mark sits on its edge. Text on a pop fill is **On Pop** (#1A0509).
+- **Pop Garnet** (#E0526A): the chosen state, the primary button, your score and the rail badge. A garnet icon with no fill marks the selected item; in the rail a garnet mark sits on its edge. Text on a pop fill is **On Pop** (#1A0509).
 
 ### Secondary
 - None. Done and live things are shown by shape in Ink (a filled check, a filled square), not by a second hue.

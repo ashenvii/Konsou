@@ -69,6 +69,7 @@ class StripCard extends StatelessWidget {
     final loading = title.isLoadingDetails;
     return HoverMark(
       on: lit,
+      corners: Tokens.wellCorners,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

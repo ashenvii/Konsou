@@ -36,6 +36,7 @@ class TextAction extends StatelessWidget {
       onPressed: onPressed,
       builder: (context, state) => HoverMark(
         on: state.hovered,
+        corners: Tokens.keyCorners,
         child: Container(
           height: Tokens.controlHeight,
           padding: const EdgeInsets.symmetric(horizontal: Tokens.space3),

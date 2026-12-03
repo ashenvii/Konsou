@@ -28,6 +28,7 @@ class LinkRow extends StatelessWidget {
         final lit = state.hovered || state.focused;
         return HoverMark(
           on: lit,
+          corners: Tokens.coverCorners,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: Tokens.space2),
             child: Row(children: children(lit)),

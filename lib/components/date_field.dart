@@ -45,6 +45,7 @@ class DateField extends StatelessWidget {
         expanded: handle.isOpen,
         builder: (context, state) => HoverMark(
           on: state.hovered || state.focused || handle.isOpen,
+          corners: Tokens.wellCorners,
           child: Container(
             width: Tokens.findFieldWidth,
             height: Tokens.controlHeight,

@@ -11,7 +11,7 @@ const Offset keyLift = Offset(0, -Tokens.buttonDepth / 2);
 /// A raised console key: a face over a slab, a soft shadow under it and small
 /// corners. Every button and the Library's view key are drawn on one.
 /// [sunk] pushes it down most of the way (pressed, or the selected view).
-/// [lit] is the app's live edge on hover.
+/// [lit] is the hover wash.
 class RaisedKey extends StatelessWidget {
   const RaisedKey({
     super.key,

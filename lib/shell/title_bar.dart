@@ -148,8 +148,7 @@ class _QuickSearchButton extends StatelessWidget {
       onPressed: onPressed ?? () {},
       builder: (context, state) {
         final ink = state.hovered ? Tokens.ink : Tokens.inkMuted;
-        // a well sunk into the bar: near black, shaded at its top where the
-        // bar overhangs it, a faint lit lip below. The hover is the live edge.
+        // the field box every text field has, lighter under the pointer
         return FieldBox(
           hovered: state.hovered,
           width: Tokens.quickSearchWidth,
