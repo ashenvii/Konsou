@@ -5,7 +5,7 @@ import '../design/timings.dart';
 import '../design/tokens.dart';
 import 'countdown.dart';
 import 'field_text.dart';
-import 'sunk_well.dart';
+import 'field_box.dart';
 
 /// A box for free text that saves itself: a moment after typing stops, when
 /// it loses focus, and when it leaves the screen. There is no Save button.
@@ -71,7 +71,7 @@ class NotesFieldState extends State<NotesField> {
       onTap: _focus.requestFocus,
       child: MouseRegion(
         cursor: SystemMouseCursors.text,
-        child: SunkWell(
+        child: FieldBox(
           minHeight: Tokens.controlHeight * 3,
           padding: const EdgeInsets.all(Tokens.space3),
           focused: _focus.hasFocus,

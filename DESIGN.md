@@ -110,7 +110,7 @@ A neutral near-black ground with warm-white inks and one garnet pop. Black and g
 ### Neutral
 - **Night Ground** (#09090B): the page, rail and top bar.
 - **Panel Slate** (#131315): fields, secondary buttons, panels, skeletons.
-- **Raised Slate** (#0E0E10): menus and popovers.
+- **Panel Fill** (#1B1A1E) with a **Panel Edge** (#2A282D): menus and popovers, lifted a step above the bar. **Field Fill** (#1C1B1F), **Field Hover** (#242328): every text field and the top search.
 - **Divider Slate** (#3A383B): the hairline inside menus. Decoration only.
 - **Ink** (#F6F4F5), **Soft Ink** (#CFC9CC), **Muted Ink** (#9A9296): main, secondary and meta text. Soft and Muted are Ink stepped toward the ground.
 - **Key Face** (#2C2B2E) and **Key Slab** (#222124, so the key's side shows against the ground): the two steps of a key cap. **Well Edge** (#151517): the top cut of a sunk well.
@@ -144,7 +144,7 @@ A 4-point rhythm (4, 8, 12, 16, 24). The top bar is 44, with 36 keys; the Window
 
 ## Elevation & Depth
 
-Flat by default. Depth comes from tone steps (ground, panel, raised), not shadow. The only shadow is under popovers and the toast (blur 24, drop 8, 55% black). The sunk well is the one inset effect: a darker top edge and a faint lip. The top search and every text field are wells, ringed in Ink on focus.
+Flat by default. Depth comes from tone steps (ground, panel, raised), not shadow. The only shadow is under popovers and the toast (blur 24, drop 8, 55% black). Text fields and the top search are filled boxes a step lighter than the page, lighter under the pointer, ringed in garnet while typing; a search field has a clear key once it holds text. Tools are flat keys: nothing at rest, a white wash on hover, a deeper one pressed with a slight shrink. Menus and Find open on a click, never on a hover.
 
 ### Named Rules
 **The Flat At Rest Rule.** Nothing has a box, border or shadow at rest. State appears on hover, focus or selection only.
@@ -162,7 +162,7 @@ Radius is 0 everywhere. No pills, no circles except the mascot's own geometry. I
 - **Hover / Focus:** hover is the live edge (faint pop wash and a 2px pop line underneath) and brighter text; focus is a 2px Ink ring on every pressable.
 
 ### Menus and popovers
-- **Style:** Raised Slate, status names left, counts or shortcut keys right, a divider between groups, an optional footnote. One `AppMenu` serves every dropdown, including the sort and the status switcher.
+- **Style:** Panel Fill with its edge, rows inset 4 and washed like the flat keys, status names left, counts or shortcut keys right, a divider between groups, an optional footnote. One `AppMenu` serves every dropdown, including the sort and the status switcher.
 - **Quick panel:** 290 wide on Raised Slate with the soft shadow, opened by right click, the three dots or the Menu key, never by hover. The title's details on top, a hairline, the statuses as keys (the current one primary), progress with a +1 key while watching, a hairline, Open details and Hold to remove.
 
 - **Grid card:** the cover, one 28 row under it, then the name at 16 on two held lines. Type is a key cap at the cover's top left; status over your score (pop LED, 12) in one stack at its top right, each cap 28 wide. The row holds the year and MAL's score at the left, a franchise's season cap ("s2", ringed in the checkbox edge) and the count at the right; the count is 12, fills in pop at 0.18 by episodes watched on a key-cap-slab base, and spans the row when the facts are off. A crowded row drops the year, then MAL's score, never the count.

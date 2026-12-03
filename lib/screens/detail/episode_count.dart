@@ -5,7 +5,7 @@ import '../../components/close_on_escape.dart';
 import '../../components/field_text.dart';
 import '../../components/icon_square_button.dart';
 import '../../components/sunk_decoration.dart';
-import '../../components/sunk_well.dart';
+import '../../components/field_box.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
@@ -112,10 +112,10 @@ class _EpisodeCountState extends State<EpisodeCount> {
         if (_editing)
           CloseOnEscape(
             onClose: _cancel,
-            child: SunkWell(
+            child: FieldBox(
               width: EpisodeCount.fieldWidth,
               // the lip below makes up the slot
-              height: Tokens.controlHeight - SunkWell.lip,
+              height: Tokens.controlHeight,
               padding: const EdgeInsets.symmetric(horizontal: Tokens.space3),
               focused: true,
               child: Align(

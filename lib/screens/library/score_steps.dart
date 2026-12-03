@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../components/check_row.dart';
 import '../../components/icon_square_button.dart';
 import '../../components/one_line_text.dart';
-import '../../components/sunk_well.dart';
+import '../../components/field_box.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
@@ -38,8 +38,8 @@ class ScoreSteps extends StatelessWidget {
           ),
           const SizedBox(width: Tokens.space1),
           Expanded(
-            child: SunkWell(
-              height: Tokens.controlHeight - SunkWell.lip,
+            child: FieldBox(
+              height: Tokens.controlHeight,
               child: Center(
                 child: OneLineText(
                   // Unrated has no numbers

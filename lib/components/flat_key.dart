@@ -18,6 +18,7 @@ class FlatKey extends StatelessWidget {
     this.litAlpha = Tokens.flatHoverAlpha,
     this.sunkAlpha = Tokens.flatPressAlpha,
     this.corners = Tokens.keyCorners,
+    this.shrink = true,
   });
 
   final Widget child;
@@ -28,12 +29,15 @@ class FlatKey extends StatelessWidget {
   final double sunkAlpha;
   final BorderRadius corners;
 
+  /// Shrinks while pressed. Off for a menu row, which only deepens.
+  final bool shrink;
+
   @override
   Widget build(BuildContext context) {
     final alpha = sunk ? sunkAlpha : (lit ? litAlpha : 0.0);
     final duration = chooseMotionDuration(context, Tokens.motionOpen);
     return AnimatedScale(
-      scale: sunk ? Tokens.pressScale : 1,
+      scale: sunk && shrink ? Tokens.pressScale : 1,
       duration: duration,
       curve: Curves.easeOut,
       child: AnimatedContainer(

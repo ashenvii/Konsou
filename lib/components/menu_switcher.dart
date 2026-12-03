@@ -3,14 +3,14 @@ import 'package:flutter/widgets.dart';
 import '../design/tokens.dart';
 import 'app_menu.dart';
 import 'cap_centered_text.dart';
-import 'hover_mark.dart';
-import 'hover_popover.dart';
+import 'app_popover.dart';
+import 'flat_key.dart';
 import 'menu_chevron.dart';
 import 'pressable.dart';
 import 'raised_key.dart';
 
 /// A word (and an optional count) with a pop chevron that opens an
-/// [AppMenu] on hover or click. The Library's status heading and its sort
+/// [AppMenu] on a click, never on hover: a menu opens when it is asked for. The Library's status heading and its sort
 /// button are both this, so they open, close and light up the same way.
 class MenuSwitcher extends StatelessWidget {
   const MenuSwitcher({
@@ -39,7 +39,7 @@ class MenuSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return HoverPopover(
+    return AppPopover(
       gap: gap,
       builder: (context, handle) => Pressable(
         onPressed: handle.open,
@@ -71,7 +71,8 @@ class MenuSwitcher extends StatelessWidget {
           if (raised) {
             return RaisedKey(lit: lit, sunk: state.pressed, child: content);
           }
-          return HoverMark(on: lit, child: content);
+          // the key stays washed while its menu is open
+          return FlatKey(lit: lit, sunk: state.pressed, child: content);
         },
       ),
       popoverBuilder: (context, handle) => AppMenu(

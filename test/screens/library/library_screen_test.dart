@@ -1551,7 +1551,7 @@ void main() {
     expect(find.text('Alt + 1 to 7 switches without opening'), findsOneWidget);
   });
 
-  testWidgets('resting the pointer on the heading opens the menu', (
+  testWidgets('the heading menu opens on a click, never on a hover', (
     tester,
   ) async {
     await pumpScreen(tester, sample);
@@ -1559,22 +1559,11 @@ void main() {
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
     await mouse.moveTo(tester.getCenter(switcherButton));
-    await tester.pump(const Duration(milliseconds: 30));
-    expect(menu, findsNothing);
-    await tester.pump(const Duration(milliseconds: 60));
-    expect(menu, findsOneWidget);
-    // crossing onto the menu keeps it open
-    await mouse.moveTo(tester.getCenter(menu));
     await tester.pump(const Duration(milliseconds: 500));
-    expect(menu, findsOneWidget);
-    // leaving both closes it after a moment
-    await mouse.moveTo(const Offset(700, 500));
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(menu, findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.pump(const Duration(milliseconds: 100)); // the fade out
-    await tester.pump();
     expect(menu, findsNothing);
+    await tester.tap(switcherButton);
+    await tester.pump();
+    expect(menu, findsOneWidget);
   });
 
   testWidgets('in the smallest window Find opens into the room left and the '
@@ -1658,23 +1647,17 @@ void main() {
     expect(edits.calls, isEmpty);
   });
 
-  testWidgets('resting the pointer on the magnifier opens Find', (
-    tester,
-  ) async {
+  testWidgets('Find opens on a click, never on a hover', (tester) async {
     await pumpScreen(tester, sample);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
     await mouse.moveTo(tester.getCenter(find.bySemanticsLabel('Find')));
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(FindField), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Find'));
     await tester.pump();
     expect(find.byType(FindField), findsOneWidget);
-    // leaving it empty slides it shut again
-    await mouse.moveTo(const Offset(5, 400));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump();
-    expect(find.byType(FindField), findsNothing);
   });
 
   testWidgets(

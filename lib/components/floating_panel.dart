@@ -12,7 +12,8 @@ const dropShadow = [
   ),
 ];
 
-/// The raised panel look of menus and popovers.
+/// The look of menus and popovers: a panel lifted above the page, a step
+/// lighter than the bar, with a faint edge (owner, 2026-12-03, menu B).
 class FloatingPanel extends StatelessWidget {
   const FloatingPanel({super.key, required this.child});
 
@@ -22,19 +23,19 @@ class FloatingPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: const BoxDecoration(
-        borderRadius: Tokens.keyCorners,
+        borderRadius: Tokens.wellCorners,
         boxShadow: dropShadow,
       ),
-      // the fill and the lit top edge are inside the corners, so a row's
-      // hover mark stops at them
+      // the edge is drawn over the fill, inside the corners
       child: ClipRRect(
-        borderRadius: Tokens.keyCorners,
+        borderRadius: Tokens.wellCorners,
         child: DecoratedBox(
           position: DecorationPosition.foreground,
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: Tokens.edgeLight)),
+          decoration: BoxDecoration(
+            borderRadius: Tokens.wellCorners,
+            border: Border.all(color: Tokens.panelEdge),
           ),
-          child: ColoredBox(color: Tokens.raised, child: child),
+          child: ColoredBox(color: Tokens.panelFill, child: child),
         ),
       ),
     );

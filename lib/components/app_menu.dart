@@ -3,12 +3,12 @@ import 'package:flutter/widgets.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import 'cap_centered_text.dart';
+import 'flat_key.dart';
 import 'floating_panel.dart';
 import 'hairline.dart';
 import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
 import 'hold_row.dart';
-import 'hover_mark.dart';
 import 'hover_tip.dart';
 import 'motion.dart';
 import 'pressable.dart';
@@ -124,8 +124,16 @@ class AppMenu extends StatelessWidget {
     if (!panel) return rows;
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: minWidth),
-      // it floats over the page, so it has the raised fill and a hairline
-      child: IntrinsicWidth(child: FloatingPanel(child: rows)),
+      // it floats over the page; its rows sit a step in from the edge, so
+      // a row's wash has room around it
+      child: IntrinsicWidth(
+        child: FloatingPanel(
+          child: Padding(
+            padding: const EdgeInsets.all(Tokens.space1),
+            child: rows,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -149,8 +157,12 @@ class _MenuRow extends StatelessWidget {
       onPressed: entry.onPressed,
       builder: (context, state) {
         final ink = entry.destructive ? Tokens.red : Tokens.ink;
-        return HoverMark(
-          on: state.hovered || state.focused,
+        // washed like the flat keys, without their shrink
+        return FlatKey(
+          lit: state.hovered || state.focused,
+          sunk: state.pressed,
+          shrink: false,
+          corners: Tokens.coverCorners,
           child: Container(
             height: Tokens.controlHeight,
             padding: const EdgeInsets.symmetric(horizontal: Tokens.space3),

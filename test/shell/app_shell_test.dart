@@ -2,7 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:konsou/components/hover_mark.dart';
+import 'package:konsou/components/field_box.dart';
 import 'package:konsou/components/flat_key.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/shell/app_shell.dart';
@@ -13,17 +13,14 @@ import 'package:window_manager/window_manager.dart';
 
 import '../support/render_png.dart' show loadAppFonts;
 
-// the search well is the one live edge whose child is a Container; the window
-// buttons' raised keys carry one too
-final searchMark = find.byWidgetPredicate(
-  (widget) => widget is HoverMark && widget.child is Container,
-);
+// the title bar's search is the one field box in the shell
+final searchMark = find.byType(FieldBox);
 
 void main() {
   // An aligned Container once filled the whole bar, so its fill hid the
   // wordmark, the bell, the heart and the window buttons.
   for (final width in [900.0, 1100.0, 1600.0]) {
-    testWidgets('the search well keeps its own size at a window $width wide', (
+    testWidgets('the search box keeps its own size at a window $width wide', (
       tester,
     ) async {
       await loadAppFonts();
@@ -40,9 +37,7 @@ void main() {
         ),
       );
       await tester.pump();
-      final well = find
-          .descendant(of: searchMark, matching: find.byType(Container))
-          .first;
+      final well = searchMark;
       final size = tester.getSize(well);
       expect(size.width, Tokens.quickSearchWidth);
       expect(size.height, Tokens.quickSearchHeight);
@@ -150,7 +145,7 @@ void main() {
     expect(key().sunk, isFalse);
   });
 
-  testWidgets('hovering the search well lights the live edge', (tester) async {
+  testWidgets('hovering the search box lights it', (tester) async {
     await loadAppFonts();
     tester.view.physicalSize = const Size(1100, 300);
     tester.view.devicePixelRatio = 1;
@@ -166,15 +161,15 @@ void main() {
     );
     await tester.pump();
     final mark = searchMark;
-    expect(tester.widget<HoverMark>(mark).on, isFalse);
+    expect(tester.widget<FieldBox>(mark).hovered, isFalse);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: const Offset(5, 250));
     addTearDown(mouse.removePointer);
     await mouse.moveTo(tester.getCenter(mark));
     await tester.pump();
-    expect(tester.widget<HoverMark>(mark).on, isTrue);
+    expect(tester.widget<FieldBox>(mark).hovered, isTrue);
     await mouse.moveTo(const Offset(5, 250));
     await tester.pump();
-    expect(tester.widget<HoverMark>(mark).on, isFalse);
+    expect(tester.widget<FieldBox>(mark).hovered, isFalse);
   });
 }

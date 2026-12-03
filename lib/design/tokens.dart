@@ -178,6 +178,15 @@ abstract final class Tokens {
   static const double flatHoverAlpha = 0.08;
   static const double flatPressAlpha = 0.13;
   static const double pressScale = 0.96;
+  // fields and floating panels (owner, 2026-12-03, field B and menu B): a
+  // filled field a step over the page, lighter under the pointer, a garnet
+  // ring at fieldFocusAlpha while typing in it; panels lifted above the bar
+  // with a faint edge
+  static const Color fieldFill = Color(0xFF1C1B1F);
+  static const Color fieldHover = Color(0xFF242328);
+  static const double fieldFocusAlpha = 0.55;
+  static const Color panelFill = Color(0xFF1B1A1E);
+  static const Color panelEdge = Color(0xFF2A282D);
   static const double keyPadX = 6;
   static const double keyPadY = 2;
 

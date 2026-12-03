@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import 'field_text.dart';
-import 'sunk_well.dart';
+import 'field_box.dart';
 
 /// A small well for a number, such as a filter's From and To. Empty means no
 /// number. While it is not being typed in, it follows [value] from outside,
@@ -74,8 +74,8 @@ class _NumberFieldState extends State<NumberField> {
     // the ring follows focus
     return ListenableBuilder(
       listenable: _focus,
-      builder: (context, field) => SunkWell(
-        height: Tokens.controlHeight - SunkWell.lip,
+      builder: (context, field) => FieldBox(
+        height: Tokens.controlHeight,
         focused: _focus.hasFocus,
         child: field!,
       ),

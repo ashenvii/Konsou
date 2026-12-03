@@ -42,7 +42,7 @@ final _rules = <String, (RegExp, Set<String>)>{
     ),
     {'lib/components/group_heading.dart'},
   ),
-  'a text field outside a well, put FieldText in a SunkWell': (
+  'a text field outside a well, put FieldText in a FieldBox': (
     RegExp(r'\bFieldText\('),
     {
       'lib/components/field_text.dart',

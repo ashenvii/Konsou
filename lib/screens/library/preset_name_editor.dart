@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import '../../components/app_button.dart';
 import '../../components/close_on_escape.dart';
 import '../../components/field_text.dart';
-import '../../components/sunk_well.dart';
+import '../../components/field_box.dart';
 import '../../components/text_action.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
@@ -92,9 +92,9 @@ class _PresetNameEditorState extends State<PresetNameEditor> {
   @override
   Widget build(BuildContext context) {
     // as wide as Find beside its keys, the full width over them
-    Widget field({double? width}) => SunkWell(
+    Widget field({double? width}) => FieldBox(
       width: width,
-      height: Tokens.controlHeight - SunkWell.lip,
+      height: Tokens.controlHeight,
       focused: _focus.hasFocus,
       child: FieldText(
         controller: _controller,

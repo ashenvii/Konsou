@@ -5,8 +5,10 @@ import '../design/tokens.dart';
 import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
 import 'close_on_escape.dart';
+import 'field_box.dart';
 import 'field_text.dart';
-import 'sunk_well.dart';
+import 'flat_key.dart';
+import 'pressable.dart';
 
 /// The small Find text field with its close key.
 class FindField extends StatefulWidget {
@@ -28,6 +30,9 @@ class FindField extends StatefulWidget {
 
   final double width;
 
+  /// The clear key's side, inside the field's height.
+  static const clearSize = Tokens.controlHeight - Tokens.space2;
+
   /// Leaving it empty closes it. Off for a box that stays on the page.
   final bool closeWhenEmpty;
   final bool autofocus;
@@ -39,6 +44,7 @@ class FindField extends StatefulWidget {
 class _FindFieldState extends State<FindField> {
   late final _controller = TextEditingController(text: widget.initial);
   final _focus = FocusNode();
+  var _hovered = false;
 
   @override
   void initState() {
@@ -48,6 +54,13 @@ class _FindFieldState extends State<FindField> {
   }
 
   void _ring() => setState(() {});
+
+  // empties the field and keeps the keyboard in it
+  void _clear() {
+    setState(_controller.clear);
+    widget.onChanged('');
+    _focus.requestFocus();
+  }
 
   void _leftEmpty() {
     if (widget.closeWhenEmpty && !_focus.hasFocus && _controller.text.isEmpty) {
@@ -68,30 +81,59 @@ class _FindFieldState extends State<FindField> {
   Widget build(BuildContext context) {
     return CloseOnEscape(
       onClose: widget.onClose,
-      // a well; its lip hangs below, so the well is a lip short of the slot
-      child: SunkWell(
-        width: widget.width,
-        height: Tokens.controlHeight - SunkWell.lip,
-        focused: _focus.hasFocus,
-        child: Row(
-          children: [
-            const AppIcon(
-              AppIcons.search,
-              size: Tokens.iconSize,
-              color: Tokens.inkSoft,
-            ),
-            const SizedBox(width: Tokens.space2),
-            Expanded(
-              child: FieldText(
-                controller: _controller,
-                focusNode: _focus,
-                placeholder: widget.placeholder,
-                style: AppText.label(Tokens.ink),
-                autofocus: widget.autofocus,
-                onChanged: widget.onChanged,
+      // lighter under the pointer, as Quick search's box is
+      child: MouseRegion(
+        cursor: SystemMouseCursors.text,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: FieldBox(
+          width: widget.width,
+          height: Tokens.controlHeight,
+          hovered: _hovered && !_focus.hasFocus,
+          focused: _focus.hasFocus,
+          child: Row(
+            children: [
+              const AppIcon(
+                AppIcons.search,
+                size: Tokens.iconSize,
+                color: Tokens.inkSoft,
               ),
-            ),
-          ],
+              const SizedBox(width: Tokens.space2),
+              Expanded(
+                child: FieldText(
+                  controller: _controller,
+                  focusNode: _focus,
+                  placeholder: widget.placeholder,
+                  style: AppText.label(Tokens.ink),
+                  autofocus: widget.autofocus,
+                  onChanged: (text) {
+                    setState(() {});
+                    widget.onChanged(text);
+                  },
+                ),
+              ),
+              // the clear key, as a search field has, once there is text
+              if (_controller.text.isNotEmpty)
+                Pressable(
+                  label: 'Clear',
+                  onPressed: _clear,
+                  builder: (context, state) => FlatKey(
+                    lit: state.hovered || state.focused,
+                    sunk: state.pressed,
+                    child: SizedBox.square(
+                      dimension: FindField.clearSize,
+                      child: Center(
+                        child: AppIcon(
+                          AppIcons.close,
+                          size: Tokens.iconSize,
+                          color: state.hovered ? Tokens.ink : Tokens.inkMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
