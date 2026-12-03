@@ -142,6 +142,19 @@ abstract final class Tokens {
   // 4", owner, 2026-12-03): its width on a window with room for it
   static const double sheetWidth = 480;
 
+  // the Detail page's section bar once stuck (DECISIONS "Detail, round 2",
+  // Its ground B, owner, 2026-12-03): the rail fill at barGlassAlpha over the
+  // page blurred by barBlur and saturated by barSaturate, and a fade
+  // barFadeHeight tall under it from barFadeAlpha to nothing. Below
+  // phoneWidth (owner, 2026-12-03, Material's compact window class) a page
+  // takes its phone layout
+  static const double barGlassAlpha = 0.72;
+  static const double barBlur = 24;
+  static const double barSaturate = 1.4;
+  static const double barFadeHeight = 18;
+  static const double barFadeAlpha = 0.55;
+  static const double phoneWidth = 600;
+
   // the grid card's cover badges and footer (DECISIONS "Grid card, cover
   // badges", owner, 2026-12-02): one width for each cap in the cover's top
   // right stack, the pop wash (pop at 18%) that fills a count by how much is

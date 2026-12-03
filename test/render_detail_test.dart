@@ -26,7 +26,7 @@ void main() {
     await loadAppFonts();
     await renderPng(
       tester,
-      size: const Size(1000, 3500),
+      size: const Size(1000, 3700),
       path: '$folder/detail_widgets.png',
       child: Directionality(
         textDirection: TextDirection.ltr,
@@ -120,6 +120,9 @@ void main() {
       if (scroll > 0) {
         await tester.drag(find.byType(Scrollable).first, Offset(0, -scroll));
         await tester.pump(const Duration(seconds: 1));
+        // the page's bar follows the scroll a frame later, then slides in
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
       }
       if (then != null) await then();
       await capturePng(tester, key, '$folder/detail_$name.png');
@@ -138,6 +141,14 @@ void main() {
       page: onList,
       order: sampleWatchOrder,
       scroll: 600,
+    );
+    // the bar at the top, see-through over the parts scrolling under it
+    await shot(
+      'stuck',
+      title,
+      page: onList,
+      order: sampleWatchOrder,
+      scroll: 1100,
     );
     // a spring takes frames, not one long step
     Future<void> settle() async {
@@ -170,6 +181,14 @@ void main() {
       if (!details.toString().contains('overflowed')) report?.call(details);
     };
     await shot('sheet_phone', title, page: onList, then: editEntry);
+    tester.view.physicalSize = const Size(390, 800);
+    await shot(
+      'stuck_phone',
+      title,
+      page: onList,
+      order: sampleWatchOrder,
+      scroll: 1500,
+    );
     FlutterError.onError = report;
     tester.view.physicalSize = size;
     await shot('not_on_list', title);

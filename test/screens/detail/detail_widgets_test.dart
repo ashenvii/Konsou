@@ -254,4 +254,40 @@ void main() {
     expect(find.text('More'), findsNothing);
     expect(shown.right, lessThanOrEqualTo(barBox.right));
   });
+
+  testWidgets('on a phone width the stuck bar is two rows, the title over the '
+      'names', (tester) async {
+    Widget bar({required bool stuck}) => Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(
+        width: 390,
+        child: JumpBar(
+          title: 'Sousou no Frieren',
+          labels: const ['Overview', 'Watch order', 'Stats'],
+          active: 0,
+          stuck: stuck,
+          twoRows: true,
+          onJump: (_) {},
+          onBack: () {},
+          onTop: () {},
+          status: const SizedBox(
+            width: 120,
+            height: 36,
+            child: Text('Watching'),
+          ),
+        ),
+      ),
+    );
+    await pumpWidget(tester, bar(stuck: false));
+    expect(tester.getSize(find.byType(JumpBar)).height, JumpBar.height);
+    expect(find.text('Sousou no Frieren'), findsNothing);
+
+    await pumpWidget(tester, bar(stuck: true));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(JumpBar)).height, 2 * JumpBar.height);
+    Rect at(String text) => tester.getRect(find.text(text));
+    expect(at('Sousou no Frieren').bottom, lessThan(at('Overview').top));
+    expect(at('Watching').bottom, lessThan(at('Overview').top));
+    expect(tester.takeException(), isNull);
+  });
 }

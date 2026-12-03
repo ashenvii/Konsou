@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../components/dithered_gradient.dart';
@@ -60,9 +61,11 @@ class _DetailFrameState extends State<DetailFrame> {
   var _keys = <String, GlobalKey>{};
   var _stuck = false;
   var _active = 0;
+  var _twoRows = false;
 
-  // a part counts as the one in view once its top is this far under the bar
-  static const _reach = JumpBar.height + Tokens.space5;
+  // the bar's height at the top, which is where it is when a part is in
+  // view or a jump lands
+  double get _stuckHeight => JumpBar.extentFor(stuck: true, twoRows: _twoRows);
 
   @override
   void initState() {
@@ -91,7 +94,20 @@ class _DetailFrameState extends State<DetailFrame> {
     return box.localToGlobal(Offset.zero, ancestor: viewport).dy;
   }
 
+  var _readPending = false;
+
+  // the parts are read once the frame that scrolled them is laid out, so a
+  // long jump in one step does not read where they were before it
   void _onScroll() {
+    if (_readPending) return;
+    _readPending = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _readPending = false;
+      if (mounted && _controller.hasClients) _readScroll();
+    });
+  }
+
+  void _readScroll() {
     final topHeight = _topKey.currentContext?.size?.height ?? 0;
     final stuck = _controller.hasClients && _controller.offset >= topHeight;
     var active = 0;
@@ -102,7 +118,9 @@ class _DetailFrameState extends State<DetailFrame> {
     } else {
       for (final (i, key) in _keys.values.indexed) {
         final top = _topOf(key);
-        if (top != null && top <= _reach) active = i;
+        // a part counts as the one in view once its top is this far under
+        // the bar
+        if (top != null && top <= _stuckHeight + Tokens.space5) active = i;
       }
     }
     if (stuck != _stuck || active != _active) {
@@ -125,13 +143,22 @@ class _DetailFrameState extends State<DetailFrame> {
     final top = _topOf(_keys.values.elementAt(index));
     if (top == null) return;
     setState(() => _active = index);
-    _scrollTo(_controller.offset + top - JumpBar.height);
+    _scrollTo(_controller.offset + top - _stuckHeight);
   }
 
   @override
   Widget build(BuildContext context) {
     final parts = widget.parts;
     final keys = _keysFor(parts);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _twoRows = constraints.maxWidth < Tokens.phoneWidth;
+        return _page(parts, keys);
+      },
+    );
+  }
+
+  Widget _page(List<DetailPart> parts, List<GlobalKey> keys) {
     return Stack(
       children: [
         // the console's chassis, fixed behind the page as it scrolls
@@ -164,6 +191,7 @@ class _DetailFrameState extends State<DetailFrame> {
                       malId: widget.malId,
                       hideCover: widget.hideCover,
                       status: widget.status,
+                      twoRows: _twoRows,
                     ),
                   ),
                 ),
@@ -204,10 +232,11 @@ class _BarDelegate extends SliverPersistentHeaderDelegate {
   final JumpBar bar;
 
   @override
-  double get minExtent => JumpBar.height;
+  double get minExtent =>
+      JumpBar.extentFor(stuck: bar.stuck, twoRows: bar.twoRows);
 
   @override
-  double get maxExtent => JumpBar.height;
+  double get maxExtent => minExtent;
 
   @override
   Widget build(

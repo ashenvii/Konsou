@@ -337,6 +337,44 @@ void main() {
     expect(bar(tester).stuck, isFalse);
   });
 
+  testWidgets('the stuck bar is see-through and blurred, with no line', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      title,
+      page: onList,
+      order: sampleWatchOrder,
+      size: const Size(1200, 600),
+    );
+    BackdropFilter glass() => tester.widget<BackdropFilter>(
+      find.descendant(
+        of: find.byType(JumpBar),
+        matching: find.byType(BackdropFilter),
+      ),
+    );
+    expect(glass().enabled, isFalse);
+
+    await tester.drag(find.byType(DetailTop), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(bar(tester).stuck, isTrue);
+    expect(glass().enabled, isTrue);
+    final fill = tester.widget<AnimatedContainer>(
+      find
+          .descendant(
+            of: find.byType(JumpBar),
+            matching: find.byType(AnimatedContainer),
+          )
+          .first,
+    );
+    final ground = fill.decoration! as BoxDecoration;
+    final line = fill.foregroundDecoration! as BoxDecoration;
+    expect(ground.color!.a, closeTo(Tokens.barGlassAlpha, 0.01));
+    expect((line.border! as Border).bottom.color.a, 0);
+    // one row on a PC: the bar is as tall as before
+    expect(tester.getSize(find.byType(JumpBar)).height, JumpBar.height);
+  });
+
   testWidgets('the title leads; the rest steps down and stays soft', (
     tester,
   ) async {

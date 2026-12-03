@@ -1,6 +1,7 @@
 import '../../components/measure_text.dart';
 
 import 'dart:math';
+import 'dart:ui' show ImageFilter, TileMode;
 
 import 'package:flutter/widgets.dart';
 
@@ -10,22 +11,24 @@ import '../../components/app_menu.dart';
 import '../../components/app_popover.dart';
 import '../../components/cap_centered.dart';
 import '../../components/cover_image.dart';
+import '../../components/flat_key.dart';
 import '../../components/menu_chevron.dart';
 import '../../components/motion.dart';
 import '../../components/one_line_text.dart';
 import '../../components/page_frame.dart';
 import '../../components/pressable.dart';
-import '../../components/raised_key.dart';
-import '../../components/solid_icon_button.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import 'detail_back_button.dart';
 
 /// The Detail page's section names in a row under its top, each jumping to
 /// its part of the page, the one in view underlined in pop. It sticks to
-/// the top as the page scrolls, and once [stuck] the back button, a small
-/// cover and the title slide in at its left and [status] at its right, so it
-/// becomes the page's bar. Names that do not fit go under More.
+/// the top as the page scrolls, and once [stuck] it becomes the page's bar:
+/// the back button, a small cover and the title come in at its left and
+/// [status] at its right, over a see-through ground that blurs the page
+/// under it, with a soft fade below in place of a line. On a page narrower
+/// than [Tokens.phoneWidth] ([twoRows]) they take a row of their own above
+/// the names. Names that do not fit go under More.
 class JumpBar extends StatelessWidget {
   const JumpBar({
     super.key,
@@ -39,6 +42,7 @@ class JumpBar extends StatelessWidget {
     this.malId,
     this.hideCover = false,
     this.status,
+    this.twoRows = false,
   });
 
   final String title;
@@ -56,31 +60,95 @@ class JumpBar extends StatelessWidget {
   final bool hideCover;
   final Widget? status;
 
+  /// A phone width: once stuck, the back button, title and [status] sit in a
+  /// row over the names.
+  final bool twoRows;
+
+  /// One row of the bar.
   static const height = Tokens.controlHeight + 2 * Tokens.space2;
 
-  // the bar's fill runs this far up under the top above it, so a pixel of
-  // rounding between the two while scrolling shows chassis, not the page
+  /// How tall the bar is: two rows once stuck on a phone width, else one.
+  static double extentFor({required bool stuck, required bool twoRows}) =>
+      stuck && twoRows ? 2 * height : height;
+
+  // the bar's fill runs this far up under the band above it, so a pixel of
+  // rounding between the two while scrolling shows the band, not the page
   // behind
   static const _underlap = Tokens.space2;
 
   static const _miniCover = Tokens.space5;
   static const _titleWidth = Tokens.space5 * 10;
 
+  // what shows through the stuck bar: blurred, then a little more saturated,
+  // as CSS's saturate() does it
+  static final _glass = () {
+    const s = Tokens.barSaturate;
+    return ImageFilter.compose(
+      outer: const ColorFilter.matrix([
+        0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s, 0, 0, //
+        0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s, 0, 0, //
+        0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s, 0, 0, //
+        0, 0, 0, 1, 0,
+      ]),
+      inner: ImageFilter.blur(
+        sigmaX: Tokens.barBlur,
+        sigmaY: Tokens.barBlur,
+        tileMode: TileMode.clamp,
+      ),
+    );
+  }();
+
   @override
   Widget build(BuildContext context) {
     final duration = chooseMotionDuration(context, Tokens.motionQuick);
-    final bar = Container(
-      height: height,
-      padding: const EdgeInsets.symmetric(horizontal: PageFrame.edge),
-      decoration: BoxDecoration(
-        // under the art on the page's ground; at the top, a line between it
-        // and the page scrolling under it
-        color: Tokens.chassisTop,
-        border: Border(
-          bottom: BorderSide(color: stuck ? Tokens.line : Tokens.edgeLight),
+    final names = _Sections(labels: labels, active: active, onJump: onJump);
+    final extent = extentFor(stuck: stuck, twoRows: twoRows);
+
+    Widget lead({required bool cover}) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        DetailBackButton(onBack: onBack),
+        const SizedBox(width: Tokens.space2),
+        Flexible(
+          child: _TitleKey(
+            title: title,
+            malId: cover && !hideCover ? malId : null,
+            showCover: cover,
+            coverWidth: _miniCover,
+            onPressed: onTop,
+          ),
         ),
-      ),
-      child: Row(
+      ],
+    );
+
+    final Widget content;
+    if (twoRows) {
+      content = Column(
+        children: [
+          if (stuck)
+            SizedBox(
+              height: height,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: lead(cover: false),
+                    ),
+                  ),
+                  if (status != null)
+                    Padding(
+                      padding: const EdgeInsets.only(left: Tokens.space4),
+                      child: status,
+                    ),
+                ],
+              ),
+            ),
+          SizedBox(height: height, child: names),
+        ],
+      );
+    } else {
+      content = Row(
         children: [
           // the page's own bar slides in from the left once it is at the top
           TweenAnimationBuilder<double>(
@@ -91,33 +159,23 @@ class JumpBar extends StatelessWidget {
               child: Align(
                 alignment: Alignment.centerLeft,
                 widthFactor: share,
-                child: Opacity(
-                  opacity: share,
-                  child: ExcludeFocus(
-                    excluding: !stuck,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        DetailBackButton(onBack: onBack),
-                        const SizedBox(width: Tokens.space2),
-                        _TitleButton(
-                          title: title,
-                          malId: hideCover ? null : malId,
-                          width: _titleWidth,
-                          coverWidth: _miniCover,
-                          onPressed: onTop,
-                        ),
-                        const SizedBox(width: Tokens.space4),
-                      ],
-                    ),
+                child: Opacity(opacity: share, child: child),
+              ),
+            ),
+            child: ExcludeFocus(
+              excluding: !stuck,
+              child: Padding(
+                padding: const EdgeInsets.only(right: Tokens.space4),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: _titleWidth + Tokens.controlHeight,
                   ),
+                  child: lead(cover: true),
                 ),
               ),
             ),
           ),
-          Expanded(
-            child: _Sections(labels: labels, active: active, onJump: onJump),
-          ),
+          Expanded(child: names),
           if (status != null)
             AnimatedOpacity(
               opacity: stuck ? 1 : 0,
@@ -135,6 +193,35 @@ class JumpBar extends StatelessWidget {
               ),
             ),
         ],
+      );
+    }
+
+    // the height changes at once, not over time, as the page's header does
+    final bar = SizedBox(
+      height: extent,
+      child: ClipRect(
+        child: BackdropFilter(
+          enabled: stuck,
+          filter: _glass,
+          child: AnimatedContainer(
+            duration: duration,
+            padding: const EdgeInsets.symmetric(horizontal: PageFrame.edge),
+            // on the band's fill under the top; at the top, see-through over
+            // the page scrolling under it, with no line
+            color: stuck
+                ? Tokens.railFill.withValues(alpha: Tokens.barGlassAlpha)
+                : Tokens.railFill,
+            // the line is drawn over the bar, so it takes none of its height
+            foregroundDecoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: stuck ? Tokens.line.withValues(alpha: 0) : Tokens.line,
+                ),
+              ),
+            ),
+            child: content,
+          ),
+        ),
       ),
     );
     return Stack(
@@ -145,74 +232,96 @@ class JumpBar extends StatelessWidget {
           right: 0,
           top: -_underlap,
           height: _underlap,
-          child: ColoredBox(color: Tokens.chassisTop),
+          child: ColoredBox(color: Tokens.railFill),
         ),
         bar,
+        // a soft edge between the bar and the page under it
+        if (stuck)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: extent,
+            height: Tokens.barFadeHeight,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Tokens.railFill.withValues(alpha: Tokens.barFadeAlpha),
+                      Tokens.railFill.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
 }
 
-class _TitleButton extends StatelessWidget {
-  const _TitleButton({
+/// The title as a flat key, the small cover at its left: a click goes back
+/// to the top of the page.
+class _TitleKey extends StatelessWidget {
+  const _TitleKey({
     required this.title,
     required this.malId,
-    required this.width,
+    required this.showCover,
     required this.coverWidth,
     required this.onPressed,
   });
 
   final String title;
   final int? malId;
-  final double width;
+  final bool showCover;
   final double coverWidth;
   final VoidCallback onPressed;
 
-  /// The title as a key: the back button's white key, wider, with the small
-  /// cover at its left edge.
   @override
   Widget build(BuildContext context) {
+    final style = AppText.label(Tokens.ink, bold: true);
     return Pressable(
       label: title,
       onPressed: onPressed,
-      focusColor: Tokens.ground,
-      builder: (context, state) => Transform.translate(
-        offset: keyLift,
-        child: Container(
-          width: width,
+      builder: (context, state) => FlatKey(
+        lit: state.hovered,
+        sunk: state.pressed,
+        child: SizedBox(
           height: Tokens.controlHeight,
-          decoration: solidKeyDecoration(hovered: state.hovered),
-          child: ClipRRect(
-            borderRadius: Tokens.keyCorners,
-            child: Row(
-              children: [
-                SizedBox(
-                  width: coverWidth,
-                  height: Tokens.controlHeight,
-                  child: OverflowBox(
-                    maxHeight: CoverImage.heightFor(coverWidth),
-                    child: CoverView(
-                      malId: malId,
-                      width: coverWidth,
-                      lane: Lane.page,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Tokens.space2),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: Tokens.space3),
-                    child: CapCentered(
-                      style: AppText.label(Tokens.ground, bold: true),
-                      child: OneLineText(
-                        title,
-                        style: AppText.label(Tokens.ground, bold: true),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (showCover)
+                ClipRRect(
+                  borderRadius: Tokens.coverCorners,
+                  child: SizedBox(
+                    width: coverWidth,
+                    height: Tokens.controlHeight,
+                    child: OverflowBox(
+                      maxHeight: CoverImage.heightFor(coverWidth),
+                      child: CoverView(
+                        malId: malId,
+                        width: coverWidth,
+                        lane: Lane.page,
                       ),
                     ),
                   ),
                 ),
-              ],
-            ),
+              Flexible(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    left: showCover ? Tokens.space3 : Tokens.space2,
+                    right: Tokens.space2,
+                  ),
+                  child: CapCentered(
+                    style: style,
+                    child: OneLineText(title, style: style),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
