@@ -6,10 +6,12 @@ import '../../design/tokens.dart';
 import '../../detail/title_details.dart';
 import '../../icons/score_star.dart';
 import '../../library/row_labels.dart';
+import 'detail_frame.dart';
 
 /// MyAnimeList's numbers as one band under the top, full width: the score,
 /// rank, popularity and the share who finish it, side by side with a line
 /// between. A number it has none of is left out. With none it draws nothing.
+/// On a phone width they go two by two.
 class DetailBand extends StatelessWidget {
   const DetailBand({super.key, required this.details});
 
@@ -34,28 +36,45 @@ class DetailBand extends StatelessWidget {
       if (share != null && share > 0)
         _Cell('${(share * 100).round()}%', 'Finish it'),
     ];
+    final across = DetailFrame.isPhone(context) ? 2 : cells.length;
+    final rows = [
+      for (var i = 0; i < cells.length; i += across)
+        cells.sublist(i, (i + across).clamp(0, cells.length)),
+    ];
+    const line = BorderSide(color: Tokens.line);
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: Tokens.railFill,
-        border: Border(bottom: BorderSide(color: Tokens.line)),
+        border: Border(bottom: line),
       ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, cell) in cells.indexed)
-              Expanded(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: i == 0
-                        ? null
-                        : const Border(left: BorderSide(color: Tokens.line)),
-                  ),
-                  child: cell,
+      child: Column(
+        children: [
+          for (final (r, row) in rows.indexed)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: r == 0 ? null : const Border(top: line),
+              ),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < across; i++)
+                      Expanded(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: i == 0 ? null : const Border(left: line),
+                          ),
+                          // a lone last cell keeps its column's width
+                          child: i < row.length
+                              ? row[i]
+                              : const SizedBox.shrink(),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

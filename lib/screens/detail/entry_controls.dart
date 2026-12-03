@@ -12,12 +12,15 @@ import '../../design/tokens.dart';
 import '../../icons/icon_def.dart';
 import '../../library/entry_status.dart';
 import '../../library/row_labels.dart';
+import 'detail_frame.dart';
 
 /// The user's own controls for a title, one row under its name on the
 /// Detail page, in the quick panel's order: the status as the one main key
 /// (it opens the status menu), [more], the episode count with minus and
 /// plus, and [score]. Off the list: Add to list alone, opening the same
-/// menu. [statusOnly] keeps just the status key, for the jump bar.
+/// menu. [statusOnly] keeps just the status key, for the jump bar. On a
+/// phone width the status key stands alone and centred, the count and score
+/// centred under it, and ⋯ is in the page's top bar instead.
 class EntryControls extends StatelessWidget {
   const EntryControls({
     super.key,
@@ -58,11 +61,53 @@ class EntryControls extends StatelessWidget {
       label: status?.label ?? 'Add to list',
       icon: status == null ? null : StatusMark.iconFor(status),
     );
+    final phone = !statusOnly && DetailFrame.isPhone(context);
     if (status == null || statusOnly) {
-      return Align(alignment: Alignment.centerLeft, widthFactor: 1, child: key);
+      return Align(
+        alignment: phone ? Alignment.center : Alignment.centerLeft,
+        widthFactor: 1,
+        child: key,
+      );
     }
     final more = this.more;
     final score = this.score;
+    final word = CapCenteredText('Episode', style: AppText.label(Tokens.ink));
+    final counter = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CountDisplay.of(
+          countCard(onList: true, watched: watched, total: total),
+          progress: shareWatched(watched, total),
+        ),
+        const SizedBox(width: Tokens.space1),
+        EpisodeSteppers(onMinus: onMinus, onPlus: onPlus, flat: true),
+      ],
+    );
+    if (phone) {
+      // the word goes over the count when the row has no room for both, as
+      // with large text
+      final phoneCount = Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: Tokens.space3,
+        runSpacing: Tokens.space2,
+        children: [word, counter],
+      );
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          key,
+          const SizedBox(height: Tokens.space2),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: Tokens.space2,
+            runSpacing: Tokens.space2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [phoneCount, ?score],
+          ),
+        ],
+      );
+    }
     return Wrap(
       spacing: Tokens.space2,
       runSpacing: Tokens.space2,
@@ -76,14 +121,9 @@ class EntryControls extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CapCenteredText('Episode', style: AppText.label(Tokens.ink)),
+              word,
               const SizedBox(width: Tokens.space3),
-              CountDisplay.of(
-                countCard(onList: true, watched: watched, total: total),
-                progress: shareWatched(watched, total),
-              ),
-              const SizedBox(width: Tokens.space1),
-              EpisodeSteppers(onMinus: onMinus, onPlus: onPlus, flat: true),
+              counter,
             ],
           ),
         ),

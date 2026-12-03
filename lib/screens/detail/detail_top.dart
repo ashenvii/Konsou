@@ -9,13 +9,15 @@ import '../../components/page_frame.dart';
 import '../../components/pressable.dart';
 import '../../design/tokens.dart';
 import 'cover_viewer.dart';
+import 'detail_frame.dart';
 import 'hero_ground.dart';
 
 /// The top of the Detail page: the cover as a poster in a well at the left,
 /// and beside it, standing on the poster's foot, the [header], then the
 /// [meta] line and the user's [controls]. Behind it all, the
 /// page lit by the cover ([HeroGround]). A click on the poster opens the
-/// cover full size. The back button floats above.
+/// cover full size. The back button floats above. On a phone width the
+/// poster sits on top, centred, and the rest centred under it.
 class DetailTop extends StatelessWidget {
   const DetailTop({
     super.key,
@@ -58,10 +60,13 @@ class DetailTop extends StatelessWidget {
   Widget build(BuildContext context) {
     final malId = this.malId;
     final pictures = !hidden && malId != null;
+    final phone = DetailFrame.isPhone(context);
     final text = ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: Tokens.detailTextWidth),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: phone
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.start,
         children: [
           header,
           if (meta != null) ...[const SizedBox(height: _metaGap), meta!],
@@ -82,16 +87,26 @@ class DetailTop extends StatelessWidget {
             PageFrame.edge,
             Tokens.space5 + Tokens.space1,
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              if (pictures) ...[
-                _Poster(malId: malId, entryId: entryId, loading: loading),
-                const SizedBox(width: _posterGap),
-              ],
-              Flexible(child: text),
-            ],
-          ),
+          child: phone
+              ? Column(
+                  children: [
+                    if (pictures) ...[
+                      _Poster(malId: malId, entryId: entryId, loading: loading),
+                      const SizedBox(height: _posterGap),
+                    ],
+                    text,
+                  ],
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (pictures) ...[
+                      _Poster(malId: malId, entryId: entryId, loading: loading),
+                      const SizedBox(width: _posterGap),
+                    ],
+                    Flexible(child: text),
+                  ],
+                ),
         ),
       ],
     );

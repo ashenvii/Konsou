@@ -14,6 +14,7 @@ import 'detail_frame.dart';
 import 'detail_header.dart';
 import 'detail_meta.dart';
 import 'detail_top.dart';
+import 'entry_more_key.dart';
 import 'live_entry_controls.dart';
 import 'trailers_part.dart';
 import 'pictures_part.dart';
@@ -97,6 +98,12 @@ class LinkedDetail extends ConsumerWidget {
       status: hasControls
           ? LiveEntryControls(entry: entry, details: details, statusOnly: true)
           : null,
+      more: entry == null
+          ? null
+          : EntryMoreKey(
+              entry: entry,
+              onUnlinked: () => onShowPicker(entry.entryId),
+            ),
       top: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

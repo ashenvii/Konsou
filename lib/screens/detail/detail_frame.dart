@@ -32,6 +32,7 @@ class DetailFrame extends StatefulWidget {
     this.malId,
     this.hideCover = false,
     this.status,
+    this.more,
     this.footer,
   });
 
@@ -47,8 +48,18 @@ class DetailFrame extends StatefulWidget {
   /// The user's status button, in the bar once it is at the top.
   final Widget? status;
 
+  /// ⋯ for a title on the list. On a phone width it sits in the bar at the
+  /// top, opposite Back, so the status key stands alone and centred under
+  /// the title.
+  final Widget? more;
+
   /// A last line after the parts, such as where the data came from.
   final Widget? footer;
+
+  /// Whether the page is narrower than [Tokens.phoneWidth], for the parts of
+  /// it that take a phone layout. False outside a Detail page.
+  static bool isPhone(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_PhoneScope>()?.phone ?? false;
 
   @override
   State<DetailFrame> createState() => _DetailFrameState();
@@ -61,11 +72,11 @@ class _DetailFrameState extends State<DetailFrame> {
   var _keys = <String, GlobalKey>{};
   var _stuck = false;
   var _active = 0;
-  var _twoRows = false;
+  var _phone = false;
 
   // the bar's height at the top, which is where it is when a part is in
   // view or a jump lands
-  double get _stuckHeight => JumpBar.extentFor(stuck: true, twoRows: _twoRows);
+  double get _stuckHeight => JumpBar.extentFor(stuck: true, twoRows: _phone);
 
   @override
   void initState() {
@@ -152,8 +163,8 @@ class _DetailFrameState extends State<DetailFrame> {
     final keys = _keysFor(parts);
     return LayoutBuilder(
       builder: (context, constraints) {
-        _twoRows = constraints.maxWidth < Tokens.phoneWidth;
-        return _page(parts, keys);
+        _phone = constraints.maxWidth < Tokens.phoneWidth;
+        return _PhoneScope(phone: _phone, child: _page(parts, keys));
       },
     );
   }
@@ -191,7 +202,8 @@ class _DetailFrameState extends State<DetailFrame> {
                       malId: widget.malId,
                       hideCover: widget.hideCover,
                       status: widget.status,
-                      twoRows: _twoRows,
+                      twoRows: _phone,
+                      more: widget.more,
                     ),
                   ),
                 ),
@@ -221,9 +233,24 @@ class _DetailFrameState extends State<DetailFrame> {
             top: PageFrame.edge,
             child: DetailBackButton(onBack: widget.onBack),
           ),
+        if (!_stuck && _phone && widget.more != null)
+          Positioned(
+            right: PageFrame.edge,
+            top: PageFrame.edge,
+            child: widget.more!,
+          ),
       ],
     );
   }
+}
+
+class _PhoneScope extends InheritedWidget {
+  const _PhoneScope({required this.phone, required super.child});
+
+  final bool phone;
+
+  @override
+  bool updateShouldNotify(_PhoneScope old) => phone != old.phone;
 }
 
 class _BarDelegate extends SliverPersistentHeaderDelegate {

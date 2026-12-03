@@ -6,10 +6,11 @@ import '../../design/tokens.dart';
 import '../../detail/info_labels.dart';
 import '../../detail/title_details.dart';
 import '../../library/row_labels.dart';
+import 'detail_frame.dart';
 
 /// What kind of title it is, under its names: one muted line of type,
 /// season, studios and episodes, the type and studios a step brighter, then
-/// the genres as tags.
+/// the genres as tags. Centred on a phone width.
 class DetailMeta extends StatelessWidget {
   const DetailMeta(this.details, {super.key});
 
@@ -41,11 +42,15 @@ class DetailMeta extends StatelessWidget {
           style: muted,
         ),
     ];
+    final phone = DetailFrame.isPhone(context);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: phone
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       children: [
         if (parts.isNotEmpty)
           Text.rich(
+            textAlign: phone ? TextAlign.center : null,
             TextSpan(
               children: [
                 for (final (i, part) in parts.indexed) ...[
@@ -58,6 +63,7 @@ class DetailMeta extends StatelessWidget {
         if (details.genres.isNotEmpty) ...[
           const SizedBox(height: Tokens.space3),
           Wrap(
+            alignment: phone ? WrapAlignment.center : WrapAlignment.start,
             spacing: Tokens.space2,
             runSpacing: Tokens.space2,
             children: [for (final genre in details.genres) Tag(genre)],

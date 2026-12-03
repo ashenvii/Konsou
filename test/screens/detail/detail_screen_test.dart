@@ -18,6 +18,7 @@ import 'package:konsou/screens/detail/cover_viewer.dart';
 import 'package:konsou/screens/detail/detail_back_button.dart';
 import 'package:konsou/screens/detail/detail_frame.dart';
 import 'package:konsou/screens/detail/detail_meta.dart';
+import 'package:konsou/components/page_frame.dart';
 import 'package:konsou/screens/detail/detail_band.dart';
 import 'package:konsou/screens/detail/detail_top.dart';
 import 'package:konsou/screens/detail/entry_controls.dart';
@@ -375,6 +376,52 @@ void main() {
     expect(tester.getSize(find.byType(JumpBar)).height, JumpBar.height);
   });
 
+  testWidgets('on a phone width the top is centred under the cover', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      title,
+      page: onList,
+      order: sampleWatchOrder,
+      size: const Size(390, 800),
+    );
+    final page = tester.getRect(find.byType(DetailTop));
+    final poster = tester.getRect(
+      find.byWidgetPredicate(
+        (w) => w is Pressable && w.label == 'Open the cover full size',
+      ),
+    );
+    final name = tester.getRect(
+      find.descendant(
+        of: find.byType(DetailTop),
+        matching: find.text('Sousou no Frieren'),
+      ),
+    );
+    final status = tester.getRect(
+      find.descendant(
+        of: find.byType(DetailTop),
+        matching: find.text('Watching'),
+      ),
+    );
+    expect(poster.center.dx, closeTo(page.center.dx, 1));
+    expect(name.top, greaterThan(poster.bottom));
+    expect(name.center.dx, closeTo(page.center.dx, 1));
+    // the status key alone in its row, centred, ⋯ in the bar at the top
+    expect(status.center.dx, closeTo(page.center.dx, 12));
+    final more = tester.getRect(find.bySemanticsLabel('More').first);
+    expect(more.top, lessThan(poster.top));
+    expect(more.right, closeTo(page.right - PageFrame.edge, 1));
+    // the band two by two
+    final band = find.byType(DetailBand);
+    Rect at(String text) =>
+        tester.getRect(find.descendant(of: band, matching: find.text(text)));
+    expect(at('Rank').top, closeTo(at('MAL score').top, 1));
+    expect(at('Popularity').top, greaterThan(at('Rank').bottom));
+    expect(at('Popularity').center.dx, closeTo(at('MAL score').center.dx, 1));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the title leads; the rest steps down and stays soft', (
     tester,
   ) async {
@@ -567,13 +614,28 @@ void main() {
   });
 
   group('every window size', () {
-    // the smallest window Konsou allows and a 4K screen, with the text at
-    // normal size and at 150%; nothing may spill over
-    for (final size in [WindowConfig.minSize, const Size(3840, 2160)]) {
+    // a phone, the smallest window Konsou allows and a 4K screen, with the
+    // text at normal size and at 150%; nothing may spill over
+    for (final size in [
+      // a 390 phone's page, beside the desktop rail the test shell keeps
+      const Size(390 + Tokens.railWidth, 844),
+      WindowConfig.minSize,
+      const Size(3840, 2160),
+    ]) {
       for (final textScale in [1.0, 1.5]) {
         testWidgets('${size.width.round()} wide, text at $textScale', (
           tester,
         ) async {
+          // the desktop title bar is not a phone's frame, which comes with
+          // the Android work; only the page is held to the phone width
+          if (size.width < Tokens.phoneWidth) {
+            final report = FlutterError.onError;
+            FlutterError.onError = (details) {
+              final shell = details.toString().contains('lib/shell/');
+              if (!shell) report?.call(details);
+            };
+            addTearDown(() => FlutterError.onError = report);
+          }
           await open(
             tester,
             title,

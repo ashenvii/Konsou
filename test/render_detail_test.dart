@@ -173,15 +173,17 @@ void main() {
     }
 
     await shot('sheet_discard', title, page: onList, then: discard);
-    // a phone's width: the top under the sheet is not laid out for it until
-    // the phone slice, so its overflow is let pass for this picture
-    tester.view.physicalSize = const Size(520, 800);
-    final report = FlutterError.onError;
-    FlutterError.onError = (details) {
-      if (!details.toString().contains('overflowed')) report?.call(details);
-    };
+    // a 390 phone's page, beside the desktop rail the test shell keeps
+    tester.view.physicalSize = const Size(390 + Tokens.railWidth, 844);
+    await shot('phone', title, page: onList, order: sampleWatchOrder);
+    await shot(
+      'phone_band',
+      title,
+      page: onList,
+      order: sampleWatchOrder,
+      scroll: 500,
+    );
     await shot('sheet_phone', title, page: onList, then: editEntry);
-    tester.view.physicalSize = const Size(390, 800);
     await shot(
       'stuck_phone',
       title,
@@ -189,7 +191,6 @@ void main() {
       order: sampleWatchOrder,
       scroll: 1500,
     );
-    FlutterError.onError = report;
     tester.view.physicalSize = size;
     await shot('not_on_list', title);
     await shot(

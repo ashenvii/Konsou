@@ -43,6 +43,7 @@ class JumpBar extends StatelessWidget {
     this.hideCover = false,
     this.status,
     this.twoRows = false,
+    this.more,
   });
 
   final String title;
@@ -63,6 +64,9 @@ class JumpBar extends StatelessWidget {
   /// A phone width: once stuck, the back button, title and [status] sit in a
   /// row over the names.
   final bool twoRows;
+
+  /// ⋯, after [status] in the top row of the two.
+  final Widget? more;
 
   /// One row of the bar.
   static const height = Tokens.controlHeight + 2 * Tokens.space2;
@@ -128,20 +132,45 @@ class JumpBar extends StatelessWidget {
           if (stuck)
             SizedBox(
               height: height,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: lead(cover: false),
-                    ),
-                  ),
-                  if (status != null)
-                    Padding(
-                      padding: const EdgeInsets.only(left: Tokens.space4),
-                      child: status,
-                    ),
-                ],
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  const backWidth = Tokens.controlHeight + Tokens.space2;
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: lead(cover: false),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(left: Tokens.space4),
+                        // with very large text the keys shrink to fit beside
+                        // Back rather than spill off the page
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth:
+                                constraints.maxWidth -
+                                backWidth -
+                                Tokens.space4,
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ?status,
+                                if (status != null && more != null)
+                                  const SizedBox(width: Tokens.space2),
+                                ?more,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           SizedBox(height: height, child: names),
@@ -282,6 +311,17 @@ class _TitleKey extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = AppText.label(Tokens.ink, bold: true);
+    // in a phone's top row with no room left for it, the title steps aside
+    // for the keys
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          constraints.maxWidth < Tokens.controlHeight + coverWidth
+          ? const SizedBox.shrink()
+          : _key(style),
+    );
+  }
+
+  Widget _key(TextStyle style) {
     return Pressable(
       label: title,
       onPressed: onPressed,

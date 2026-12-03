@@ -93,13 +93,16 @@ class _Figure extends StatelessWidget {
       children: [
         icon,
         const SizedBox(width: Tokens.space3),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(value, style: AppText.tally(Tokens.ink, size: Tokens.text3)),
-            const SizedBox(height: Tokens.space1),
-            Text(label, style: AppText.caption(Tokens.inkMuted)),
-          ],
+        // the words wrap under large text on a narrow page
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(value, style: AppText.tally(Tokens.ink, size: Tokens.text3)),
+              const SizedBox(height: Tokens.space1),
+              Text(label, style: AppText.caption(Tokens.inkMuted).wrapped),
+            ],
+          ),
         ),
       ],
     );
