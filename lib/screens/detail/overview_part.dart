@@ -82,8 +82,8 @@ class OverviewPart extends StatelessWidget {
       ],
     );
     final facts = _Facts(details);
+    // right under the section bar, whose Overview names it: no heading
     return DetailSection(
-      title: 'Overview',
       child: LayoutBuilder(
         builder: (context, constraints) {
           final wide =
@@ -259,11 +259,15 @@ class _ClampedState extends State<_Clamped> {
               Pressable(
                 label: _open ? 'Show less' : 'Show the whole synopsis',
                 onPressed: () => setState(() => _open = !_open),
+                // bold ink over a faint underline, the line inked under the
+                // pointer
                 builder: (context, state) => Text(
                   _open ? 'Less' : 'More',
-                  style: AppText.label(
-                    state.hovered || state.focused ? Tokens.ink : Tokens.pop,
-                    bold: true,
+                  style: AppText.label(Tokens.ink, bold: true).copyWith(
+                    decoration: TextDecoration.underline,
+                    decorationColor: state.hovered || state.focused
+                        ? Tokens.ink
+                        : Tokens.line,
                   ),
                 ),
               ),

@@ -443,6 +443,7 @@ class _Sections extends StatelessWidget {
                       label: rest.contains(active) ? labels[active] : _more,
                       selected: rest.contains(active),
                       opensMenu: true,
+                      open: handle.isOpen,
                       onPressed: handle.open,
                     ),
                     popoverBuilder: (context, handle) => AppMenu(
@@ -468,14 +469,16 @@ class _Sections extends StatelessWidget {
   }
 }
 
-/// One name in the jump bar: muted, brighter under the pointer, and the one
-/// in view in full ink over a pop line.
+/// One name in the jump bar, a flat key as the Library's tools are: soft ink,
+/// the wash under the pointer, and the one in view in full ink over a pop
+/// line. The More tab stays washed while its menu is open.
 class _JumpTab extends StatelessWidget {
   const _JumpTab({
     required this.label,
     required this.selected,
     required this.onPressed,
     this.opensMenu = false,
+    this.open = false,
   });
 
   final String label;
@@ -483,35 +486,42 @@ class _JumpTab extends StatelessWidget {
   final VoidCallback onPressed;
   final bool opensMenu;
 
+  /// Its menu is showing.
+  final bool open;
+
   @override
   Widget build(BuildContext context) {
     return Pressable(
       label: label,
       selected: selected,
+      expanded: opensMenu ? open : null,
       onPressed: onPressed,
       builder: (context, state) {
-        final ink = selected || state.hovered || state.focused
-            ? Tokens.ink
-            : Tokens.inkMuted;
-        return Container(
-          height: Tokens.controlHeight,
-          padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: selected
-                    ? Tokens.pop
-                    : Tokens.ground.withValues(alpha: 0),
-                width: Tokens.hoverEdge,
+        final lit = state.hovered || state.focused || open;
+        final ink = selected || lit ? Tokens.ink : Tokens.inkSoft;
+        return FlatKey(
+          lit: lit,
+          sunk: state.pressed,
+          child: Container(
+            height: Tokens.controlHeight,
+            padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: selected
+                      ? Tokens.pop
+                      : Tokens.ground.withValues(alpha: 0),
+                  width: Tokens.hoverEdge,
+                ),
               ),
             ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(label, style: AppText.label(ink)),
-              if (opensMenu) MenuChevron(color: ink),
-            ],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label, style: AppText.label(ink)),
+                if (opensMenu) MenuChevron(color: ink, open: open),
+              ],
+            ),
           ),
         );
       },

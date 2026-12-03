@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'anchored_grow.dart';
@@ -98,6 +99,10 @@ class _AppPopoverState extends State<AppPopover>
     if (_told == null) {
       _told = ScrollThroughPopovers.maybeOf(context);
       _told?.onOpen(true);
+      if (_told?.closeOnScroll ?? false) {
+        _page = Scrollable.maybeOf(context)?.position;
+        _page?.addListener(_pageScrolled);
+      }
     }
     openPortal(() {
       _anchor = anchor;
@@ -108,6 +113,24 @@ class _AppPopoverState extends State<AppPopover>
   void _untell() {
     _told?.onOpen(false);
     _told = null;
+    _page?.removeListener(_pageScrolled);
+    _page = null;
+  }
+
+  // the page the anchor is on, while it is listened to
+  ScrollPosition? _page;
+
+  void _pageScrolled() {
+    if (!portalOpen) return;
+    // a page can move while it is laid out; close after that frame
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted && portalOpen) close();
+      });
+      return;
+    }
+    close();
   }
 
   @override

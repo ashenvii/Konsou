@@ -3,7 +3,6 @@ import 'package:flutter/widgets.dart';
 import '../../app/cover_view.dart';
 import '../../app/providers.dart';
 import '../../components/cover_hero.dart';
-import '../../components/cover_well.dart';
 import '../../components/fading_portal.dart';
 import '../../components/page_frame.dart';
 import '../../components/pressable.dart';
@@ -12,7 +11,7 @@ import 'cover_viewer.dart';
 import 'detail_frame.dart';
 import 'hero_ground.dart';
 
-/// The top of the Detail page: the cover as a poster in a well at the left,
+/// The top of the Detail page: the cover as a poster at the left,
 /// and beside it, standing on the poster's foot, the [header], then the
 /// [meta] line and the user's [controls]. Behind it all, the
 /// page lit by the cover ([HeroGround]). A click on the poster opens the
@@ -46,10 +45,9 @@ class DetailTop extends StatelessWidget {
   /// The title's details are not in yet, so the cover may still be found.
   final bool loading;
 
-  /// Where the title's first line starts, from the top of the page: below the
-  /// back button floating over it, with room to breathe.
-  static const titleTop =
-      Tokens.controlHeight + 2 * PageFrame.edge + Tokens.space5;
+  /// Where the top's content starts, from the top of the page: a step below
+  /// the back button floating over it.
+  static const titleTop = PageFrame.edge + Tokens.controlHeight + Tokens.space3;
 
   // the gaps between the parts, from the one scale
   static const _metaGap = Tokens.space3;
@@ -113,7 +111,7 @@ class DetailTop extends StatelessWidget {
   }
 }
 
-/// The cover in a sunk well, lifted off the picture behind by a shadow. A
+/// The cover with rounded corners, lifted off the picture behind by a shadow. A
 /// click opens it full size in a [CoverViewer].
 class _Poster extends StatefulWidget {
   const _Poster({
@@ -131,8 +129,6 @@ class _Poster extends StatefulWidget {
 }
 
 class _PosterState extends State<_Poster> with FadingPortalOwner<_Poster> {
-  static const _coverWidth = Tokens.detailPosterWidth - CoverWell.inset;
-
   @override
   Widget build(BuildContext context) {
     return FadingPortal(
@@ -143,10 +139,10 @@ class _PosterState extends State<_Poster> with FadingPortalOwner<_Poster> {
       child: Pressable(
         label: 'Open the cover full size',
         onPressed: openPortal,
-        // the poster stands off the page: a drop shadow under its well
+        // the poster stands off the page on a drop shadow
         builder: (context, state) => DecoratedBox(
           decoration: const BoxDecoration(
-            borderRadius: Tokens.wellCorners,
+            borderRadius: Tokens.coverCorners,
             boxShadow: [
               BoxShadow(
                 color: Tokens.shadow,
@@ -155,13 +151,14 @@ class _PosterState extends State<_Poster> with FadingPortalOwner<_Poster> {
               ),
             ],
           ),
-          child: CoverWell(
+          child: ClipRRect(
+            borderRadius: Tokens.coverCorners,
             child: CoverHero(
               entryId: widget.entryId,
               child: CoverView(
                 lane: Lane.page,
                 malId: widget.malId,
-                width: _coverWidth,
+                width: Tokens.detailPosterWidth,
                 loading: widget.loading,
               ),
             ),

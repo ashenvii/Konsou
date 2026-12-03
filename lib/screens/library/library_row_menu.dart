@@ -10,6 +10,7 @@ import '../../app/library_providers.dart';
 import '../../components/app_popover.dart';
 import '../../components/cover_image.dart';
 import '../../components/floating_panel.dart';
+import '../../components/layer_fade.dart';
 import '../../components/page_dim.dart';
 import '../../components/popover_placement.dart';
 import '../../components/presence.dart';
@@ -54,8 +55,9 @@ void openQuickPanel(
 /// page under it is dimmed, as under Quick search, and the card or row is
 /// drawn again above the dim in full colour, risen a little toward you, so
 /// only it and the panel stand out. The dim, the rise and the panel come and
-/// go on the panel's one spring.
-class LibraryRowMenu extends StatelessWidget {
+/// go on the panel's one spring. The card or row under the dim is hidden
+/// while its copy is up, so the two never show a step apart.
+class LibraryRowMenu extends StatefulWidget {
   const LibraryRowMenu({
     super.key,
     required this.row,
@@ -76,7 +78,22 @@ class LibraryRowMenu extends StatelessWidget {
   final Widget Function(BuildContext context, PopoverHandle handle) builder;
 
   @override
+  State<LibraryRowMenu> createState() => _LibraryRowMenuState();
+}
+
+class _LibraryRowMenuState extends State<LibraryRowMenu> {
+  // the copy's spring while it is up, told to the card or row under it. Not
+  // disposed: the copy lets go of it a frame after this may be gone, and it
+  // holds nothing that needs freeing
+  final _risen = ValueNotifier<Animation<double>?>(null);
+
+  @override
   Widget build(BuildContext context) {
+    final row = widget.row;
+    final grid = widget.grid;
+    final builder = widget.builder;
+    final columns = widget.columns;
+    final onOpen = widget.onOpen;
     return AppPopover(
       key: ValueKey(row.entryId),
       gap: grid ? Tokens.besideGap : Tokens.space1,
@@ -98,6 +115,7 @@ class LibraryRowMenu extends StatelessWidget {
                 child: _Risen(
                   shown: shown,
                   grid: grid,
+                  risen: _risen,
                   // a copy: the cover's flight to Detail starts from the card
                   child: HeroMode(
                     enabled: false,
@@ -109,11 +127,23 @@ class LibraryRowMenu extends StatelessWidget {
           ],
         );
       },
-      builder: (context, handle) => RowMarker(
-        entryId: row.entryId,
-        openMenu: () =>
-            openQuickPanel(context, handle, grid: grid, columns: columns),
-        child: builder(context, handle),
+      builder: (context, handle) => ValueListenableBuilder(
+        valueListenable: _risen,
+        // fades out as its copy rises and back as it settles, on the same
+        // spring, so the two are never seen a step apart; only the paint's
+        // opacity moves, nothing is built again
+        builder: (context, shown, child) => LayerFade(
+          opacity: shown == null
+              ? kAlwaysCompleteAnimation
+              : ReverseAnimation(shown),
+          child: child,
+        ),
+        child: RowMarker(
+          entryId: row.entryId,
+          openMenu: () =>
+              openQuickPanel(context, handle, grid: grid, columns: columns),
+          child: builder(context, handle),
+        ),
       ),
       popoverBuilder: (context, handle) => _OpenMark(
         open: handle.isOpen,
@@ -184,15 +214,54 @@ class _Details extends ConsumerWidget {
 /// The card or row above the dim, risen toward you as the panel arrives and
 /// settled back as it leaves: a little larger, its cover casting a shadow.
 /// Only layers move; the copy is not drawn again per frame.
-class _Risen extends StatelessWidget {
-  const _Risen({required this.shown, required this.grid, required this.child});
+class _Risen extends StatefulWidget {
+  const _Risen({
+    required this.shown,
+    required this.grid,
+    required this.risen,
+    required this.child,
+  });
 
   final Animation<double> shown;
   final bool grid;
+
+  /// Told [shown] for as long as the copy is up.
+  final ValueNotifier<Animation<double>?> risen;
   final Widget child;
 
   @override
+  State<_Risen> createState() => _RisenState();
+}
+
+class _RisenState extends State<_Risen> {
+  @override
+  void initState() {
+    super.initState();
+    // between frames, not while the tree builds; the first frame of the
+    // rise is the card itself, so nothing shows for it
+    final risen = widget.risen;
+    final shown = widget.shown;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) risen.value = shown;
+    });
+  }
+
+  @override
+  void dispose() {
+    final risen = widget.risen;
+    final shown = widget.shown;
+    // settled back by now: the card or row is whole again
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (risen.value == shown) risen.value = null;
+    });
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final shown = widget.shown;
+    final grid = widget.grid;
+    final child = widget.child;
     return LayoutBuilder(
       builder: (context, box) {
         // a wide row grows by a few pixels, not by a share of its width
@@ -214,7 +283,7 @@ class _Risen extends StatelessWidget {
                 height: grid
                     ? CoverImage.heightFor(box.maxWidth)
                     : box.maxHeight,
-                child: FadeTransition(
+                child: LayerFade(
                   opacity: shown,
                   child: const DecoratedBox(
                     decoration: BoxDecoration(boxShadow: dropShadow),

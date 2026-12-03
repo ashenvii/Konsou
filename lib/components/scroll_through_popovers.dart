@@ -11,12 +11,18 @@ class ScrollThroughPopovers extends InheritedWidget {
     required this.group,
     required this.onOpen,
     required super.child,
+    this.closeOnScroll = false,
   });
 
   final Object group;
 
   /// Told true as a popover opens and false as it closes.
   final ValueChanged<bool> onOpen;
+
+  /// A popover closes once the page its anchor is on scrolls, for a page
+  /// whose keys scroll away from their menus (Detail). The Library's top
+  /// stays put over its rows, so its menus stay open.
+  final bool closeOnScroll;
 
   static ScrollThroughPopovers? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<ScrollThroughPopovers>();

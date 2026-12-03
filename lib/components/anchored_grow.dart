@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
+import 'layer_fade.dart';
 import 'popover_placement.dart';
 
 /// Lays a popover out next to its anchor by [place], as [AnchoredLayout]
@@ -85,7 +86,7 @@ class RenderAnchoredGrow extends RenderShiftedBox {
     markNeedsPaint();
   }
 
-  final _opacity = LayerHandle<OpacityLayer>();
+  final _fade = LayerHandle<ColorFilterLayer>();
   final _transform = LayerHandle<TransformLayer>();
 
   // where it grows from, in its own coordinates
@@ -105,7 +106,7 @@ class RenderAnchoredGrow extends RenderShiftedBox {
 
   @override
   void dispose() {
-    _opacity.layer = null;
+    _fade.layer = null;
     _transform.layer = null;
     super.dispose();
   }
@@ -153,14 +154,11 @@ class RenderAnchoredGrow extends RenderShiftedBox {
     final at = offset + (child.parentData! as BoxParentData).offset;
     final alpha = (_shown.value / Tokens.popoverFadeShare).clamp(0.0, 1.0);
     if (alpha == 0) {
-      _opacity.layer = null;
+      _fade.layer = null;
       _transform.layer = null;
       return;
     }
-    _opacity.layer = context.pushOpacity(at, (alpha * 255).round(), (
-      context,
-      offset,
-    ) {
+    void grown(PaintingContext context, Offset offset) {
       _transform.layer = context.pushTransform(
         needsCompositing,
         offset,
@@ -168,7 +166,21 @@ class RenderAnchoredGrow extends RenderShiftedBox {
         (context, offset) => context.paintChild(child, offset),
         oldLayer: _transform.layer,
       );
-    }, oldLayer: _opacity.layer);
+    }
+
+    if (alpha == 1) {
+      _fade.layer = null;
+      grown(context, at);
+      return;
+    }
+    // faded through a filter, not an opacity layer: the keys inside cast
+    // blurred shadows, which Impeller cannot fade by handing the alpha down
+    _fade.layer = context.pushColorFilter(
+      at,
+      LayerFade.filter(alpha),
+      grown,
+      oldLayer: _fade.layer,
+    );
   }
 
   @override

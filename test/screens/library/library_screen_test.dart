@@ -6,7 +6,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/screens/library/row_marker.dart';
 import 'package:konsou/components/card_foot.dart';
+import 'package:konsou/components/layer_fade.dart';
 import 'package:konsou/components/mal_score_line.dart';
 import 'package:konsou/screens/library/library_filter_key.dart';
 import 'package:konsou/screens/library/library_sort_key.dart';
@@ -2150,6 +2152,34 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Open details'), findsNothing);
+  });
+
+  testWidgets('the card under the dim fades out as its copy rises and back '
+      'as it settles', (tester) async {
+    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
+    // the card's own fade, not one in the panel's layer
+    double underDim() => tester
+        .widget<LayerFade>(
+          find
+              .ancestor(
+                of: find.byType(RowMarker),
+                matching: find.byType(LayerFade),
+              )
+              .first,
+        )
+        .opacity
+        .value;
+    expect(underDim(), 1);
+    await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Open details'), findsOneWidget);
+    expect(underDim(), closeTo(0, 0.05));
+
+    await tester.tapAt(const Offset(1000, 700));
+    await tester.pumpAndSettle();
+    expect(find.text('Open details'), findsNothing);
+    expect(underDim(), 1);
   });
 
   testWidgets('the panel opens beside the cover, 20% down it, wherever the '

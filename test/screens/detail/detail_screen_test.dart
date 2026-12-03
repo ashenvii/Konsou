@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,7 +8,10 @@ import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/toast_host.dart';
+import 'package:konsou/components/app_menu.dart';
 import 'package:konsou/components/pressable.dart';
+import 'package:konsou/components/app_button.dart';
+import 'package:konsou/components/flat_key.dart';
 import 'package:konsou/components/toast_view.dart';
 import 'package:konsou/components/tag.dart';
 import 'package:konsou/design/tokens.dart';
@@ -420,6 +424,82 @@ void main() {
     expect(at('Popularity').top, greaterThan(at('Rank').bottom));
     expect(at('Popularity').center.dx, closeTo(at('MAL score').center.dx, 1));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the wheel scrolls the page under an open menu and closes it', (
+    tester,
+  ) async {
+    await open(tester, title, page: onList, order: sampleWatchOrder);
+    final status = find.descendant(
+      of: find.byType(DetailTop),
+      matching: find.text('Watching'),
+    );
+    await tester.tap(status);
+    await tester.pumpAndSettle();
+    expect(find.byType(AppMenu), findsOneWidget);
+    double offset() => tester.state<ScrollableState>(page).position.pixels;
+    final mouse = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(mouse.hover(const Offset(900, 600)));
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, 120)));
+    await tester.pumpAndSettle();
+    expect(offset(), greaterThan(0));
+    expect(find.byType(AppMenu), findsNothing);
+    // and on down to the foot and back, nothing left over the page
+    for (var i = 0; i < 30; i++) {
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, 120)));
+      await tester.pumpAndSettle();
+    }
+    final bottom = offset();
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, -120)));
+    await tester.pumpAndSettle();
+    expect(offset(), lessThan(bottom));
+  });
+
+  testWidgets('drawn as round 4: flat back, plain cover, no Overview heading, '
+      'a small status key in the stuck bar', (tester) async {
+    await open(
+      tester,
+      title,
+      page: onList,
+      order: sampleWatchOrder,
+      size: const Size(1200, 600),
+    );
+    // Overview is named only in the section bar
+    expect(
+      find.descendant(
+        of: find.byType(OverviewPart),
+        matching: find.text('Overview'),
+      ),
+      findsNothing,
+    );
+    final top = tester.getRect(find.byType(DetailTop));
+    final poster = tester.getRect(
+      find.byWidgetPredicate(
+        (w) => w is Pressable && w.label == 'Open the cover full size',
+      ),
+    );
+    expect(poster.top - top.top, DetailTop.titleTop);
+    expect(
+      find.descendant(
+        of: find.byType(DetailBackButton),
+        matching: find.byType(FlatKey),
+      ),
+      // the floating one and the bar's, both flat
+      findsNWidgets(2),
+    );
+    await tester.drag(find.byType(DetailTop), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    final stuckKey = tester.widget<AppButton>(
+      find.descendant(
+        of: find.byType(JumpBar),
+        matching: find.byType(AppButton),
+      ),
+    );
+    // every key is one height, the stuck bar's too
+    expect(
+      tester.getSize(find.byWidget(stuckKey)).height,
+      Tokens.controlHeight,
+    );
   });
 
   testWidgets('the title leads; the rest steps down and stays soft', (

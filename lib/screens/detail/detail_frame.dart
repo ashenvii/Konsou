@@ -5,6 +5,7 @@ import '../../components/dithered_gradient.dart';
 
 import '../../components/motion.dart';
 import '../../components/page_frame.dart';
+import '../../components/scroll_through_popovers.dart';
 import '../../components/smooth_scroll.dart';
 import '../../design/tokens.dart';
 import 'jump_bar.dart';
@@ -164,7 +165,18 @@ class _DetailFrameState extends State<DetailFrame> {
     return LayoutBuilder(
       builder: (context, constraints) {
         _phone = constraints.maxWidth < Tokens.phoneWidth;
-        return _PhoneScope(phone: _phone, child: _page(parts, keys));
+        return _PhoneScope(
+          phone: _phone,
+          // a menu open on the page leaves it scrolling under the wheel, as
+          // the Library's do, and closes as the page moves; a click outside
+          // one closes it
+          child: ScrollThroughPopovers(
+            group: DetailFrame,
+            onOpen: (_) {},
+            closeOnScroll: true,
+            child: _page(parts, keys),
+          ),
+        );
       },
     );
   }

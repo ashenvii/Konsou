@@ -3,11 +3,10 @@ import 'package:flutter/widgets.dart';
 import '../../app/rate_panel.dart';
 import '../../components/app_popover.dart';
 import '../../components/labelled_key.dart';
+import '../../components/menu_chevron.dart';
 import '../../components/pressable.dart';
 import '../../design/tokens.dart';
 import '../../detail/title_entry.dart';
-import '../../icons/app_icon.dart';
-import '../../icons/app_icons.dart';
 import '../../icons/score_star.dart';
 
 /// The user's own score at the end of the Detail action row: a flat key with
@@ -36,10 +35,10 @@ class YourScore extends StatelessWidget {
           lit: state.hovered || state.focused,
           sunk: state.pressed,
           on: handle.isOpen,
-          trailing: const AppIcon(
-            AppIcons.chevronRight,
-            size: Tokens.iconSize,
-            color: Tokens.inkMuted,
+          // the arrow the Library's menu keys have, turning as it opens
+          trailing: MenuChevron(
+            color: handle.isOpen ? Tokens.pop : Tokens.inkMuted,
+            open: handle.isOpen,
           ),
         ),
       ),

@@ -132,6 +132,15 @@ abstract final class AppIcons {
     ],
   );
 
+  /// ⋯, the dots across, for the Detail page's More.
+  static const moreAcross = IconDef(
+    fills: [
+      [(2, 7), (4, 7), (4, 9), (2, 9)],
+      [(7, 7), (9, 7), (9, 9), (7, 9)],
+      [(12, 7), (14, 7), (14, 9), (12, 9)],
+    ],
+  );
+
   static const planned = IconDef(
     lines: [
       ((4, 2), (12, 2)),
@@ -434,6 +443,7 @@ abstract final class AppIcons {
     'check': check,
     'menu': menu,
     'more': more,
+    'moreAcross': moreAcross,
     'planned': planned,
     'onHold': onHold,
     'dropped': dropped,

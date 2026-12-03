@@ -11,7 +11,7 @@ import 'detail_frame.dart';
 class DetailSection extends StatelessWidget {
   const DetailSection({
     super.key,
-    required this.title,
+    this.title,
     required this.child,
     this.count,
     this.aside,
@@ -19,7 +19,9 @@ class DetailSection extends StatelessWidget {
     this.last = false,
   });
 
-  final String title;
+  /// Null for a part that needs no heading, as Overview right under the
+  /// section bar; [count] and [aside] go with it.
+  final String? title;
   final Widget child;
 
   /// "4 songs".
@@ -42,54 +44,57 @@ class DetailSection extends StatelessWidget {
     final count = this.count;
     final aside = this.aside;
     final phone = DetailFrame.isPhone(context);
+    final title = this.title;
     return Padding(
       padding: EdgeInsets.only(bottom: last ? 0 : gap),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: rule)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: Tokens.space3),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Flexible(
-                        child: Semantics(
-                          header: true,
-                          child: Text(title, style: AppText.heading.wrapped),
-                        ),
-                      ),
-                      if (count != null) ...[
-                        const SizedBox(width: Tokens.space3),
-                        Text(count, style: AppText.caption(Tokens.inkMuted)),
-                      ],
-                      if (!phone) ...[
-                        const SizedBox(width: Tokens.space4),
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: aside ?? const SizedBox.shrink(),
+          if (title != null) ...[
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: rule)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: Tokens.space3),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Flexible(
+                          child: Semantics(
+                            header: true,
+                            child: Text(title, style: AppText.heading.wrapped),
                           ),
                         ),
+                        if (count != null) ...[
+                          const SizedBox(width: Tokens.space3),
+                          Text(count, style: AppText.caption(Tokens.inkMuted)),
+                        ],
+                        if (!phone) ...[
+                          const SizedBox(width: Tokens.space4),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: aside ?? const SizedBox.shrink(),
+                            ),
+                          ),
+                        ],
                       ],
+                    ),
+                    if (phone && aside != null) ...[
+                      const SizedBox(height: Tokens.space2),
+                      Align(alignment: Alignment.centerLeft, child: aside),
                     ],
-                  ),
-                  if (phone && aside != null) ...[
-                    const SizedBox(height: Tokens.space2),
-                    Align(alignment: Alignment.centerLeft, child: aside),
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: Tokens.space4 + Tokens.space1),
+            const SizedBox(height: Tokens.space4 + Tokens.space1),
+          ],
           child,
         ],
       ),
