@@ -23,8 +23,11 @@ void main() {
   test('typos are forgiven by word length', () {
     final tree = buildTree();
     expect(find(tree, 'frieran').first, 'frieren');
-    // a swap is two changed letters
-    expect(find(tree, 'freiren'), isEmpty);
+    // two swapped letters are one typo
+    expect(find(tree, 'freiren').first, 'frieren');
+    expect(find(tree, 'one peice'), ['one piece']);
+    // two swaps in a 5 letter word are too many
+    expect(find(tree, 'one epcie'), isEmpty);
     expect(find(tree, 'kanektsu'), ['kanketsu']);
     // three letters allow no typo
     expect(find(tree, 'onr'), isEmpty);
@@ -38,11 +41,29 @@ void main() {
     expect(hits.first.typos, 0);
   });
 
-  test('half of the typed words must match', () {
+  test('every typed word must match', () {
     final tree = buildTree();
-    expect(find(tree, 'frieren mahou'), ['frieren special', 'frieren']);
-    expect(find(tree, 'frieren mahou part zzzz'), ['frieren special']);
-    expect(find(tree, 'one zzzz yyyy'), isEmpty);
+    expect(find(tree, 'one piece'), ['one piece']);
+    expect(find(tree, 'frieren mahou'), ['frieren special']);
+    expect(find(tree, 'frieren mahou part zzzz'), isEmpty);
+    expect(find(tree, 'one zzzz'), isEmpty);
+    // typos still count in every word
+    expect(find(tree, 'one piace'), ['one piece']);
+  });
+
+  test('only the last word may be half typed', () {
+    final tree = buildTree();
+    expect(find(tree, 'one pi'), ['one piece']);
+    expect(find(tree, 'frier mahou'), isEmpty);
+    // a finished word is not the start of a longer one
+    expect(find(tree, 'on piece'), isEmpty);
+  });
+
+  test('a whole word comes before the start of a longer one', () {
+    final tree = TitleTree<String>()
+      ..add('oneroom', ['OneRoom'])
+      ..add('one outs', ['One Outs']);
+    expect(find(tree, 'one'), ['one outs', 'oneroom']);
   });
 
   test('japanese matches by prefix with no typo', () {

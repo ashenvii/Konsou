@@ -38,7 +38,8 @@ bool isSameTitle(String a, String b) {
 }
 
 /// How many letters a typed word may have wrong: none for short words, more
-/// for long ones, and none at all for Japanese or Chinese.
+/// for long ones, and none at all for Japanese or Chinese. Two swapped
+/// letters are one typo.
 int getTypoAllowance(String word) {
   if (_japaneseOrChinese.hasMatch(word)) return 0;
   final length = word.runes.length;
@@ -54,15 +55,30 @@ List<int> startTypoRow(List<int> typed) => [
 ];
 
 /// The next row of the edit table after one more letter of the stored word.
-/// The last cell is how many letters [typed] is from the word so far.
-List<int> stepTypoRow(List<int> previous, List<int> typed, int letter) {
+/// The last cell is how many letters [typed] is from the word so far. With the
+/// row and letter before [previous], two swapped letters count as one typo.
+List<int> stepTypoRow(
+  List<int> previous,
+  List<int> typed,
+  int letter, {
+  List<int>? before,
+  int? previousLetter,
+}) {
   final row = List<int>.filled(previous.length, 0);
   row[0] = previous[0] + 1;
   for (var i = 1; i < row.length; i++) {
     final changed = previous[i - 1] + (typed[i - 1] == letter ? 0 : 1);
     final added = previous[i] + 1;
     final removed = row[i - 1] + 1;
-    row[i] = [changed, added, removed].reduce((a, b) => a < b ? a : b);
+    var best = [changed, added, removed].reduce((a, b) => a < b ? a : b);
+    if (before != null &&
+        i > 1 &&
+        typed[i - 1] == previousLetter &&
+        typed[i - 2] == letter &&
+        before[i - 2] + 1 < best) {
+      best = before[i - 2] + 1;
+    }
+    row[i] = best;
   }
   return row;
 }

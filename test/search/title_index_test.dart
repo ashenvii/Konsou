@@ -93,8 +93,13 @@ void main() {
       [(entryId: 'frieren', malId: null)],
     );
     expect(
-      [for (final hit in tree.find('rick morty anime')) hit.key],
+      [for (final hit in tree.find('rick morty')) hit.key],
       [(entryId: 'no page', malId: null), (entryId: null, malId: 58000)],
+    );
+    // the entry's own name has no "anime", so only the suggestion is left
+    expect(
+      [for (final hit in tree.find('rick morty anime')) hit.key],
+      [(entryId: null, malId: 58000)],
     );
   });
 }

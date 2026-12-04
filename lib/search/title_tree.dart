@@ -1,12 +1,13 @@
 import 'title_words.dart';
 
-/// A search hit: its key, its typos and how many words matched.
+/// A search hit: its key, its typos, and whether the last typed word was a
+/// whole word of the title rather than the start of one.
 class TitleHit<K> {
-  TitleHit(this.key, {required this.typos, required this.matchedWords});
+  TitleHit(this.key, {required this.typos, required this.exact});
 
   final K key;
   final int typos;
-  final int matchedWords;
+  final bool exact;
 }
 
 class _Title<K> {
@@ -49,32 +50,42 @@ class TitleTree<K> {
     }
   }
 
-  /// Titles where at least half of the typed words start a word, within each
-  /// word's typo allowance. One hit per key, best first.
+  /// Titles that have every typed word, within each word's typo allowance.
+  /// The last word may be the start of a title word, since it may still be
+  /// typed; the others must be whole words. One hit per key, best first.
   List<TitleHit<K>> find(String query) {
     final typedWords = foldWords(query);
     if (typedWords.isEmpty) return [];
-    final typosByTitle = <int, List<int>>{};
-    for (final typed in typedWords) {
+    Map<int, int>? typosByTitle;
+    final exact = <int>{};
+    for (var i = 0; i < typedWords.length; i++) {
+      final typed = typedWords[i];
+      final last = i == typedWords.length - 1;
       final best = <int, int>{};
-      _walk(typed, (node, typos) {
+      _walk(typed, prefix: last, (node, typos) {
         for (final title in node.titles) {
+          if (typosByTitle != null && !typosByTitle.containsKey(title)) {
+            continue;
+          }
           if (typos < (best[title] ?? typos + 1)) best[title] = typos;
+          if (last && node.word == typed) exact.add(title);
         }
       });
-      best.forEach(
-        (title, typos) => typosByTitle.putIfAbsent(title, () => []).add(typos),
-      );
+      final before = typosByTitle;
+      typosByTitle = {
+        for (final MapEntry(key: title, value: typos) in best.entries)
+          title: typos + (before?[title] ?? 0),
+      };
+      if (typosByTitle.isEmpty) return [];
     }
 
     final bestByKey = <K, (_Title<K>, TitleHit<K>)>{};
-    typosByTitle.forEach((index, typos) {
-      if (typos.length * 2 < typedWords.length) return;
+    typosByTitle!.forEach((index, typos) {
       final title = _titles[index];
       final hit = TitleHit(
         title.key,
-        typos: typos.reduce((a, b) => a + b),
-        matchedWords: typos.length,
+        typos: typos,
+        exact: exact.contains(index),
       );
       final current = bestByKey[title.key];
       if (current == null || _compare(title, hit, current.$1, current.$2) < 0) {
@@ -110,20 +121,48 @@ class TitleTree<K> {
   }
 
   /// Calls [visit] for every word that starts within [typed]'s allowance,
-  /// with the fewest typos any of its beginnings needs.
-  void _walk(String typed, void Function(_Node node, int typos) visit) {
+  /// with the fewest typos any of its beginnings needs. Without [prefix], only
+  /// for whole words within the allowance.
+  void _walk(
+    String typed,
+    void Function(_Node node, int typos) visit, {
+    bool prefix = true,
+  }) {
     final letters = typed.runes.toList();
     final allowance = getTypoAllowance(typed);
-    void descend(_Node node, List<int> row, int? matched) {
+    void descend(
+      _Node node,
+      List<int> row,
+      int? matched, {
+      List<int>? before,
+      int? previousLetter,
+    }) {
       for (final MapEntry(key: letter, value: child) in node.children.entries) {
-        final next = stepTypoRow(row, letters, letter);
+        final next = stepTypoRow(
+          row,
+          letters,
+          letter,
+          before: before,
+          previousLetter: previousLetter,
+        );
+        final canStillMatch = next.reduce((a, b) => a < b ? a : b) <= allowance;
+        if (!prefix) {
+          if (child.word != null && next.last <= allowance) {
+            visit(child, next.last);
+          }
+          if (canStillMatch) {
+            descend(child, next, null, before: row, previousLetter: letter);
+          }
+          continue;
+        }
         var typos = matched;
         if (next.last <= allowance && (typos == null || next.last < typos)) {
           typos = next.last;
         }
         if (typos != null && child.word != null) visit(child, typos);
-        final canStillMatch = next.reduce((a, b) => a < b ? a : b) <= allowance;
-        if (typos != null || canStillMatch) descend(child, next, typos);
+        if (typos != null || canStillMatch) {
+          descend(child, next, typos, before: row, previousLetter: letter);
+        }
       }
     }
 
@@ -133,9 +172,7 @@ class TitleTree<K> {
   int _compare(_Title<K> a, TitleHit<K> aHit, _Title<K> b, TitleHit<K> bHit) {
     if (a.own != b.own) return a.own ? -1 : 1;
     if (aHit.typos != bHit.typos) return aHit.typos - bHit.typos;
-    if (aHit.matchedWords != bHit.matchedWords) {
-      return bHit.matchedWords - aHit.matchedWords;
-    }
+    if (aHit.exact != bHit.exact) return aHit.exact ? -1 : 1;
     return a.length - b.length;
   }
 }
