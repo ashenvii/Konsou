@@ -167,15 +167,15 @@ class LibraryRowList extends StatelessWidget {
       onOpen: onOpen,
       grid: grid,
       columns: columns,
-      builder: (context, handle) => grid
+      builder: (context, handle, held) => grid
           ? LibraryGridCard(
               row: row,
               showStatus: showStatus || keptIds.contains(row.entryId),
               display: gridDisplay,
               onOpen: () => onOpen(row),
               onContextMenu: (_) => openQuickPanel(context, handle, grid: true),
-              held: handle.isOpen,
-              faded: dimmed && !handle.isOpen,
+              held: held,
+              faded: dimmed && !held,
             )
           : ScoreFill(
               malId: row.malId,
@@ -198,8 +198,8 @@ class LibraryRowList extends StatelessWidget {
                   grid: false,
                   columns: columns,
                 ),
-                menuShown: handle.isOpen,
-                faded: dimmed && !handle.isOpen,
+                menuShown: held,
+                faded: dimmed && !held,
                 menu: IconSquareButton(
                   icon: AppIcons.more,
                   label: 'More',

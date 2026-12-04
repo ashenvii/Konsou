@@ -2210,6 +2210,29 @@ void main() {
     expect(underDim(), 1);
   });
 
+  testWidgets('the card stays lit until its copy has settled back', (
+    tester,
+  ) async {
+    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
+    Iterable<bool> held() => tester
+        .widgetList<LibraryGridCard>(find.byType(LibraryGridCard))
+        .map((card) => card.held);
+    await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // closing: the card and its copy keep the ring while the copy settles
+    await tester.tapAt(const Offset(1000, 700));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(find.byType(LibraryGridCard), findsNWidgets(2));
+    expect(held(), everyElement(isTrue));
+
+    // settled, with the pointer off the card, it lets go
+    await tester.pumpAndSettle();
+    expect(held(), [false]);
+  });
+
   testWidgets('the panel opens beside the cover, 20% down it, wherever the '
       'click was', (tester) async {
     await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);

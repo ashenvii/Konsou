@@ -73,6 +73,7 @@ class _DetailFrameState extends State<DetailFrame> {
   final _viewportKey = GlobalKey();
   var _keys = <String, GlobalKey>{};
   var _stuck = false;
+  var _covered = false;
   var _active = 0;
   var _phone = false;
   var _hasBar = false;
@@ -123,8 +124,12 @@ class _DetailFrameState extends State<DetailFrame> {
 
   void _readScroll() {
     final topHeight = _topKey.currentContext?.size?.height ?? 0;
-    final stuck =
-        _hasBar && _controller.hasClients && _controller.offset >= topHeight;
+    final offset = _controller.hasClients ? _controller.offset : 0.0;
+    final stuck = _hasBar && offset >= topHeight;
+    // the floating keys go as the bar's top reaches them, not once it is
+    // stuck, so the two are never drawn over each other
+    final covered =
+        _hasBar && offset >= topHeight - PageFrame.edge - Tokens.controlHeight;
     var active = 0;
     final position = _controller.position;
     if (position.pixels >= position.maxScrollExtent - 1) {
@@ -138,9 +143,10 @@ class _DetailFrameState extends State<DetailFrame> {
         if (top != null && top <= _stuckHeight + Tokens.space5) active = i;
       }
     }
-    if (stuck != _stuck || active != _active) {
+    if (stuck != _stuck || covered != _covered || active != _active) {
       setState(() {
         _stuck = stuck;
+        _covered = covered;
         _active = active;
       });
     }
@@ -243,22 +249,44 @@ class _DetailFrameState extends State<DetailFrame> {
             ],
           ),
         ),
-        // the back button on its own until the bar at the top takes it
+        // the back button on its own until the bar coming up takes it
         if (!_stuck)
           Positioned(
             left: PageFrame.edge,
             top: PageFrame.edge,
-            child: DetailBackButton(onBack: widget.onBack),
+            child: _Floating(
+              shown: !_covered,
+              child: DetailBackButton(onBack: widget.onBack),
+            ),
           ),
         if (!_stuck && _phone && widget.more != null)
           Positioned(
             right: PageFrame.edge,
             top: PageFrame.edge,
-            child: widget.more!,
+            child: _Floating(shown: !_covered, child: widget.more!),
           ),
       ],
     );
   }
+}
+
+/// A key floating over the page's top, faded out with no clicks or focus
+/// while the bar passes under it.
+class _Floating extends StatelessWidget {
+  const _Floating({required this.shown, required this.child});
+
+  final bool shown;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedOpacity(
+    opacity: shown ? 1 : 0,
+    duration: chooseMotionDuration(context, Tokens.motionQuick),
+    child: IgnorePointer(
+      ignoring: !shown,
+      child: ExcludeFocus(excluding: !shown, child: child),
+    ),
+  );
 }
 
 class _PhoneScope extends InheritedWidget {

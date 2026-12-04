@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/app/entry_actions.dart';
+import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/components/app_menu.dart';
@@ -245,6 +246,30 @@ void main() {
     expect(actions.calls, ['remove later a']);
   });
 
+  testWidgets('a removal waiting on its toast is off the list at once', (
+    tester,
+  ) async {
+    await open(tester, title, page: onList);
+    Finder addKey() => find.descendant(
+      of: find.byType(DetailTop),
+      matching: find.text('Add to list'),
+    );
+    expect(addKey(), findsNothing);
+
+    final removing = ProviderScope.containerOf(
+      tester.element(find.byType(DetailFrame)),
+    ).read(libraryRemovingProvider.notifier);
+    removing.hide(['a']);
+    await tester.pumpAndSettle();
+    expect(addKey(), findsOneWidget);
+    expect(find.bySemanticsLabel('More'), findsNothing);
+
+    // Undo puts it back
+    removing.show(['a']);
+    await tester.pumpAndSettle();
+    expect(addKey(), findsNothing);
+  });
+
   testWidgets('offline with saved details says so and offers Retry', (
     tester,
   ) async {
@@ -301,6 +326,56 @@ void main() {
     expect(find.text('Scott Pilgrim Takes Off'), findsOneWidget);
     expect(find.byType(PagePicker), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp(r' of \? episodes$')), findsOneWidget);
+  });
+
+  testWidgets('the floating back button goes as the bar comes up under it', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      title,
+      page: onList,
+      order: sampleWatchOrder,
+      size: const Size(1200, 600),
+    );
+    // the one over the page, not the bar's own
+    final back = find.byWidgetPredicate(
+      (widget) =>
+          widget is DetailBackButton &&
+          find
+              .ancestor(
+                of: find.byWidget(widget),
+                matching: find.byType(JumpBar),
+              )
+              .evaluate()
+              .isEmpty,
+    );
+    double floating() => tester
+        .widget<AnimatedOpacity>(
+          find.ancestor(of: back, matching: find.byType(AnimatedOpacity)).first,
+        )
+        .opacity;
+    expect(floating(), 1);
+
+    // the bar's top just under the button's bottom, not yet at the top
+    final position = tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(DetailFrame),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position;
+    final barTop = tester.getTopLeft(find.byType(JumpBar)).dy;
+    final pageTop = tester.getTopLeft(find.byType(DetailFrame)).dy;
+    position.jumpTo(
+      barTop - pageTop - PageFrame.edge - Tokens.controlHeight + 1,
+    );
+    await tester.pumpAndSettle();
+    expect(bar(tester).stuck, isFalse);
+    expect(floating(), 0);
   });
 
   testWidgets('the jump bar sticks at the top and takes the back button', (

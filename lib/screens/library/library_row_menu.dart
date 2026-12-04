@@ -57,7 +57,9 @@ void openQuickPanel(
 /// only it and the panel stand out. The dim, the rise and the panel come and
 /// go on the panel's one spring. The card or row under the dim is hidden
 /// while its copy is up, and the copy rides on it, so the two never show a
-/// step apart, even while the page scrolls under the closing panel.
+/// step apart, even while the page scrolls under the closing panel. The
+/// copy fades only at the very start and end of the rise, so where it lies
+/// over the top it goes softly as it settles, not cut off at once.
 class LibraryRowMenu extends StatefulWidget {
   const LibraryRowMenu({
     super.key,
@@ -76,7 +78,12 @@ class LibraryRowMenu extends StatefulWidget {
 
   /// A grid card; else a list row.
   final bool grid;
-  final Widget Function(BuildContext context, PopoverHandle handle) builder;
+
+  /// The card or row; [held] while its panel is open and until its copy has
+  /// settled back, so it stays lit through the close and never goes dark
+  /// for the frame before the pointer is found on it again.
+  final Widget Function(BuildContext context, PopoverHandle handle, bool held)
+  builder;
 
   @override
   State<LibraryRowMenu> createState() => _LibraryRowMenuState();
@@ -131,7 +138,7 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
                     // a copy: the cover's flight to Detail starts from the card
                     child: HeroMode(
                       enabled: false,
-                      child: builder(context, handle),
+                      child: builder(context, handle, true),
                     ),
                   ),
                 ),
@@ -146,18 +153,17 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
           valueListenable: _risen,
           // fades out as its copy rises and back as it settles, on the same
           // spring, so the two are never seen a step apart; only the paint's
-          // opacity moves, nothing is built again
-          builder: (context, shown, child) => LayerFade(
+          // opacity moves, built again only as the copy comes and goes
+          builder: (context, shown, _) => LayerFade(
             opacity: shown == null
                 ? kAlwaysCompleteAnimation
                 : ReverseAnimation(shown),
-            child: child,
-          ),
-          child: RowMarker(
-            entryId: row.entryId,
-            openMenu: () =>
-                openQuickPanel(context, handle, grid: grid, columns: columns),
-            child: builder(context, handle),
+            child: RowMarker(
+              entryId: row.entryId,
+              openMenu: () =>
+                  openQuickPanel(context, handle, grid: grid, columns: columns),
+              child: builder(context, handle, handle.isOpen || shown != null),
+            ),
           ),
         ),
       ),
@@ -250,25 +256,33 @@ class _Risen extends StatefulWidget {
 }
 
 class _RisenState extends State<_Risen> {
+  // the share of the rise over which the copy fades in, and of the settle
+  // over which it fades out: a part of it over the top then goes softly
+  static const _handOff = Interval(0, 0.3);
+
+  // the spring this copy told the card, so it takes back only its own: a
+  // rebuild hands the copy a new wrapper of the same spring
+  late final Animation<double> _told = widget.shown;
+
   @override
   void initState() {
     super.initState();
     // between frames, not while the tree builds; the first frame of the
     // rise is the card itself, so nothing shows for it
     final risen = widget.risen;
-    final shown = widget.shown;
+    final told = _told;
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (mounted) risen.value = shown;
+      if (mounted) risen.value = told;
     });
   }
 
   @override
   void dispose() {
     final risen = widget.risen;
-    final shown = widget.shown;
+    final told = _told;
     // settled back by now: the card or row is whole again
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (risen.value == shown) risen.value = null;
+      if (risen.value == told) risen.value = null;
     });
     super.dispose();
   }
@@ -306,7 +320,10 @@ class _RisenState extends State<_Risen> {
                   ),
                 ),
               ),
-              child,
+              LayerFade(
+                opacity: shown.drive(CurveTween(curve: _handOff)),
+                child: child,
+              ),
             ],
           ),
         );

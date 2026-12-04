@@ -118,7 +118,7 @@ void main() {
                                 row: row('$i'),
                                 onOpen: (_) {},
                                 grid: true,
-                                builder: (context, handle) => Builder(
+                                builder: (context, handle, held) => Builder(
                                   builder: (context) {
                                     if (i == 0) {
                                       panel = handle;

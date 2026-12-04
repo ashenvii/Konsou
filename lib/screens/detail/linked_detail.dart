@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/detail_providers.dart';
+import '../../app/library_providers.dart';
 import '../../components/message.dart';
 import '../../components/page_frame.dart';
 import '../../components/skeleton_lines.dart';
@@ -77,7 +78,13 @@ class LinkedDetail extends ConsumerWidget {
     }
 
     final details = data.details;
-    final entry = data.entry;
+    // a removal waiting on its toast is off the list here at once, as in the
+    // Library; Undo brings the entry back
+    final removing = ref.watch(libraryRemovingProvider);
+    final entry = switch (data.entry) {
+      final entry? when !removing.contains(entry.entryId) => entry,
+      _ => null,
+    };
     final fetching = data.fetch == DetailFetch.running;
     final order = ref.watch(watchOrderProvider(malId)).value;
     final recommended = ref.watch(recommendedTitlesProvider(malId)).value;
