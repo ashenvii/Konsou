@@ -50,7 +50,6 @@ class OverviewPart extends StatefulWidget {
       details.synopsis != null ||
       details.background != null ||
       (note != null && note.isNotEmpty) ||
-      details.otherNames.isNotEmpty ||
       groupInfoRows(details).isNotEmpty;
 
   static const lines = 3;
@@ -224,8 +223,9 @@ class _YourNote extends StatelessWidget {
 
 /// The title's facts in a quiet panel, in named groups as a wiki's infobox
 /// has them: when it airs, where it comes from, and what else it is called.
+/// Each group's name sits on a rule across its column, over labelled rows.
 /// The groups stand side by side where each has room, else one under the
-/// other with a rule between.
+/// other.
 class _Facts extends StatelessWidget {
   const _Facts(this.groups);
 
@@ -235,32 +235,26 @@ class _Facts extends StatelessWidget {
   static const _groupMinWidth = Tokens.space5 * 10;
   static const _groupGap = Tokens.space5;
 
-  static List<(String, Widget)> groupsOf(TitleDetails details) {
-    final names = details.otherNames;
-    return [
-      for (final (name, rows) in groupInfoRows(details))
-        (
-          name,
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (label, value) in rows) FactRow(label, value: value),
-            ],
-          ),
+  static List<(String, Widget)> groupsOf(TitleDetails details) => [
+    for (final (name, rows) in groupInfoRows(details))
+      (
+        name,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (label, value) in rows) FactRow(label, value: value),
+          ],
         ),
-      if (names.isNotEmpty)
-        (
-          'Also known as',
-          Text(names.join('\n'), style: AppText.paragraph(Tokens.inkSoft)),
-        ),
-    ];
-  }
+      ),
+  ];
 
   Widget _group((String, Widget) group) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      DetailHeading(group.$1),
+      DetailHeading(group.$1, color: Tokens.ink),
       const SizedBox(height: Tokens.space2),
+      const Hairline(),
+      const SizedBox(height: Tokens.space3),
       group.$2,
     ],
   );
@@ -297,11 +291,7 @@ class _Facts extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (final (i, group) in groups.indexed) ...[
-                  if (i > 0)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: Tokens.space4),
-                      child: Hairline(color: Tokens.surface),
-                    ),
+                  if (i > 0) const SizedBox(height: Tokens.space5),
                   _group(group),
                 ],
               ],

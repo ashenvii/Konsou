@@ -80,8 +80,9 @@ void main() {
 
       expect(details.name, 'Sousou no Frieren');
       expect(details.otherName, "Frieren: Beyond Journey's End");
-      expect(details.otherNames, [
-        '葬送のフリーレン',
+      expect(details.englishName, "Frieren: Beyond Journey's End");
+      expect(details.japaneseName, '葬送のフリーレン');
+      expect(details.synonyms, [
         'Frieren at the Funeral',
         'Frieren The Slayer',
       ]);
@@ -111,7 +112,8 @@ void main() {
     final japanese = await read(TitleLanguage.japanese);
     expect(japanese.name, '葬送のフリーレン');
     expect(japanese.otherName, 'Sousou no Frieren');
-    expect(japanese.otherNames.first, "Frieren: Beyond Journey's End");
+    // the names by kind stay the same whichever leads
+    expect(japanese.englishName, "Frieren: Beyond Journey's End");
   });
 
   test('the overview facts', () async {

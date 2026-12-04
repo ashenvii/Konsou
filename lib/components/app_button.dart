@@ -25,6 +25,7 @@ class AppButton extends StatelessWidget {
     this.menuOpen = false,
     this.count,
     this.icon,
+    this.corners = Tokens.keyCorners,
   });
 
   final String label;
@@ -41,6 +42,9 @@ class AppButton extends StatelessWidget {
   /// Drawn before the label in the label's ink.
   final IconDef? icon;
 
+  /// Square on a side that joins another key.
+  final BorderRadius corners;
+
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
@@ -53,6 +57,7 @@ class AppButton extends StatelessWidget {
       focusColor: primary && enabled ? Tokens.onPop : Tokens.ink,
       builder: (context, state) => RaisedKey(
         primary: primary && enabled,
+        corners: corners,
         lit: !primary && enabled && state.hovered,
         sunk: enabled && state.pressed,
         child: Container(

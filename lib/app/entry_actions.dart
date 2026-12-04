@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show VoidCallback;
 
 import '../data/databases.dart';
 import '../data/record_database.dart' show Entry;
+import '../detail/title_details.dart';
 import '../detail/title_entry.dart';
 import '../library/earlier_titles.dart';
 import '../library/entry_edits.dart';
@@ -78,7 +79,13 @@ class EntryActions {
       return;
     }
     // a lock the caller could not see leaves it Planned, and the toast says so
-    show(ToastMessage(addedAs(added.status), undo: _undoable(mark.undo.run)));
+    show(
+      ToastMessage(
+        addedAs(added.status),
+        undo: _undoable(mark.undo.run),
+        subject: await _subject(added.entryId),
+      ),
+    );
   });
 
   /// Sets [status] on the title's entry, or adds the title with it when it is
@@ -109,16 +116,18 @@ class EntryActions {
   }
 
   Future<void> remove(List<String> entryIds) => _inTurn(() async {
+    // read before the entry is gone
+    final subject = await _subjectOf(entryIds);
     await edits.remove(entryIds);
     onEdited?.call();
-    show(ToastMessage(removed(entryIds.length)));
+    show(ToastMessage(removed(entryIds.length), subject: subject));
   });
 
   /// Takes [entryIds] out of the Library at once, with Undo on the toast.
   /// They are removed for good only when the toast goes without Undo, or the
   /// app closes ([finishRemovals]), so sync never hears of a removal that is
-  /// taken back.
-  void removeWithUndo(List<String> entryIds) {
+  /// taken back. Done once the toast is up.
+  Future<void> removeWithUndo(List<String> entryIds) async {
     // a removal leaves the waiting set once, by Undo, an edit or finishing
     Future<void> finish() async {
       if (_waiting.remove(finish) == null) return;
@@ -136,6 +145,9 @@ class EntryActions {
 
     hide?.call(entryIds, hidden: true);
     _waiting[finish] = entryIds;
+    // hidden at once; the toast follows once its title is read, and says
+    // only what happened if it cannot be read
+    final subject = await _subjectOf(entryIds).catchError((Object _) => null);
     show(
       ToastMessage(
         removed(entryIds.length),
@@ -144,9 +156,33 @@ class EntryActions {
           hide?.call(entryIds, hidden: false);
         },
         onMissed: finish,
+        subject: subject,
       ),
     );
   }
+
+  /// The title a toast about [entryId] shows: the name its page goes by,
+  /// else the entry's own, and the MAL id for its cover. Null when the entry
+  /// is gone or has no name.
+  Future<ToastSubject?> _subject(String entryId) async {
+    final entry = await readEntry(databases, entryId);
+    if (entry == null) return null;
+    final malId = entry.malId;
+    final page = malId == null
+        ? null
+        : await readTitleDetails(
+            databases,
+            malId,
+            await readTitleLanguage(databases.record),
+          );
+    final name = page?.name ?? entry.name;
+    if (name == null || name.isEmpty) return null;
+    return (name: name, malId: malId);
+  }
+
+  // one title's subject; several titles have none
+  Future<ToastSubject?> _subjectOf(List<String> entryIds) async =>
+      entryIds.length == 1 ? _subject(entryIds.single) : null;
 
   /// Finishes every removal still waiting on its toast.
   Future<void> finishRemovals() async {
@@ -180,6 +216,7 @@ class EntryActions {
         reviewMarkedAs(mark.applied, status),
         undo: _backToReview(offer, mark.undo.run),
         rateEntryId: offer.entryId,
+        subject: await _subject(offer.entryId),
       ),
     );
   });
@@ -191,6 +228,7 @@ class EntryActions {
         reviewSavedForLater,
         undo: _backToReview(offer, saved.run),
         rateEntryId: offer.entryId,
+        subject: await _subject(offer.entryId),
       ),
     );
   });
@@ -199,13 +237,24 @@ class EntryActions {
       () => _inTurn(() async {
         await takeBack();
         onEdited?.call();
-        show(_reviewToast(offer, rating: await _score(offer.entryId)));
+        show(
+          _reviewToast(
+            offer,
+            rating: await _score(offer.entryId),
+            subject: await _subject(offer.entryId),
+          ),
+        );
       });
 
-  ToastMessage _reviewToast(ReviewOffer offer, {int? rating}) {
+  ToastMessage _reviewToast(
+    ReviewOffer offer, {
+    int? rating,
+    ToastSubject? subject,
+  }) {
     final undoFinish = offer.undoFinish;
     return ToastMessage(
       reviewOffered(offer.titles.length),
+      subject: subject,
       undo: undoFinish == null ? null : _undoable(undoFinish),
       review: offer,
       rateEntryId: offer.entryId,
@@ -266,7 +315,13 @@ class EntryActions {
       _explainRefusal(result);
       return result;
     }
-    show(ToastMessage(_describe(was, now), undo: _undoable(before.run)));
+    show(
+      ToastMessage(
+        _describe(was, now),
+        undo: _undoable(before.run),
+        subject: await _subject(entryId),
+      ),
+    );
     return result;
   }
 
@@ -282,9 +337,11 @@ class EntryActions {
     if (await edits.readAutoMarkEarlier()) {
       final marked = await edits.markEarlier(titles);
       onEdited?.call();
+      final subject = await _subject(entryId);
       show(
         ToastMessage(
           autoMarked(titles.length),
+          subject: subject,
           undo: _undoable(() async {
             await marked.undo.run();
             await finish.run();
@@ -296,6 +353,7 @@ class EntryActions {
     show(
       _reviewToast(
         ReviewOffer(entryId: entryId, titles: titles, undoFinish: finish.run),
+        subject: await _subject(entryId),
       ),
     );
     return true;

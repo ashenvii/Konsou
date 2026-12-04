@@ -1,7 +1,6 @@
 import '../../components/measure_text.dart';
 
 import 'dart:math';
-import 'dart:ui' show ImageFilter, TileMode;
 
 import 'package:flutter/widgets.dart';
 
@@ -10,6 +9,7 @@ import '../../app/providers.dart';
 import '../../components/app_menu.dart';
 import '../../components/app_popover.dart';
 import '../../components/cap_centered.dart';
+import '../../components/bar_glass.dart';
 import '../../components/cap_centered_text.dart';
 import '../../components/cover_image.dart';
 import '../../components/flat_key.dart';
@@ -83,25 +83,6 @@ class JumpBar extends StatelessWidget {
 
   static const _miniCover = Tokens.space5;
   static const _titleWidth = Tokens.space5 * 10;
-
-  // what shows through the stuck bar: blurred, then a little more saturated,
-  // as CSS's saturate() does it
-  static final _glass = () {
-    const s = Tokens.barSaturate;
-    return ImageFilter.compose(
-      outer: const ColorFilter.matrix([
-        0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s, 0, 0, //
-        0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s, 0, 0, //
-        0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s, 0, 0, //
-        0, 0, 0, 1, 0,
-      ]),
-      inner: ImageFilter.blur(
-        sigmaX: Tokens.barBlur,
-        sigmaY: Tokens.barBlur,
-        tileMode: TileMode.clamp,
-      ),
-    );
-  }();
 
   @override
   Widget build(BuildContext context) {
@@ -232,7 +213,7 @@ class JumpBar extends StatelessWidget {
       child: ClipRect(
         child: BackdropFilter(
           enabled: stuck,
-          filter: _glass,
+          filter: barGlassFilter,
           child: AnimatedContainer(
             duration: duration,
             padding: const EdgeInsets.symmetric(horizontal: PageFrame.edge),

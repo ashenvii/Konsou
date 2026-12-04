@@ -80,18 +80,24 @@ List<(String, String)> listInfoRows(TitleDetails details) {
   ];
 }
 
-/// The info block's rows in named groups: when it airs, and where it comes
-/// from. A group with nothing in it is left out.
+/// The info block's rows in named groups: when it airs, where it comes
+/// from, and what else it is called. A group with nothing in it is left out.
 List<(String, List<(String, String)>)> groupInfoRows(TitleDetails details) {
   const groups = [
     ('Airing', {'Aired', 'Broadcast', 'Duration'}),
     ('Origin', {'Source', 'Rating'}),
   ];
   final rows = listInfoRows(details);
+  final names = [
+    if (details.englishName case final name?) ('English', name),
+    if (details.japaneseName case final name?) ('Japanese', name),
+    if (details.synonyms.isNotEmpty) ('Others', details.synonyms.join(', ')),
+  ];
   return [
     for (final (name, labels) in groups)
       if (rows.where((row) => labels.contains(row.$1)).toList()
           case final inGroup when inGroup.isNotEmpty)
         (name, inGroup),
+    if (names.isNotEmpty) ('Also known as', names),
   ];
 }

@@ -37,6 +37,14 @@ abstract final class Tokens {
   static const BorderRadius keyCorners = BorderRadius.all(
     Radius.circular(keyRadius),
   );
+  // a split key's two halves (DECISIONS "Detail, round 8", Action row C):
+  // round only on their outer side
+  static const BorderRadius keyCornersStart = BorderRadius.horizontal(
+    left: Radius.circular(keyRadius),
+  );
+  static const BorderRadius keyCornersEnd = BorderRadius.horizontal(
+    right: Radius.circular(keyRadius),
+  );
   static const BorderRadius wellCorners = BorderRadius.all(
     Radius.circular(wellRadius),
   );
@@ -149,6 +157,11 @@ abstract final class Tokens {
   // phoneWidth (owner, 2026-12-03, Material's compact window class) a page
   // takes its phone layout
   static const double barGlassAlpha = 0.72;
+
+  // the Detail action row's groups (DECISIONS "Detail, round 8", Action row
+  // C, owner, 2026-12-04): the episode count and your score each stand on a
+  // plate of the ground at 45% over the lit top
+  static const Color actionPlate = Color(0x7309090B);
   static const double barBlur = 24;
   static const double barSaturate = 1.4;
   static const double barFadeHeight = 18;

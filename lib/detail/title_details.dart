@@ -63,7 +63,9 @@ class TitleDetails {
     required this.isFull,
     required this.fetchedAt,
     this.otherName,
-    this.otherNames = const [],
+    this.englishName,
+    this.japaneseName,
+    this.synonyms = const [],
     this.mediaType,
     this.airingStatus,
     this.episodes,
@@ -102,7 +104,14 @@ class TitleDetails {
 
   final String? otherName;
 
-  final List<String> otherNames;
+  /// MAL's English name for the title, whichever name leads the page.
+  final String? englishName;
+
+  /// MAL's Japanese name for the title, in Japanese script.
+  final String? japaneseName;
+
+  /// The other names MAL knows the title by.
+  final List<String> synonyms;
 
   final bool isFull;
   final int fetchedAt;
@@ -194,15 +203,19 @@ Future<TitleDetails?> readTitleDetails(
 TitleDetails _parseTitleDetails(Detail row, TitleLanguage language) {
   final json = jsonDecode(row.json) as Map<String, dynamic>;
   final alternative = _map(json['alternative_titles']);
+  final english = _name(alternative['en']);
+  final japanese = _name(alternative['ja']);
+  final synonyms = [
+    for (final synonym in _list(alternative['synonyms'])) ?_name(synonym),
+  ];
   final names = {
     ...orderTitles(
       language,
       romaji: json['title'] as String?,
-      english: alternative['en'] as String?,
-      japanese: alternative['ja'] as String?,
+      english: english,
+      japanese: japanese,
     ),
-    for (final synonym in _list(alternative['synonyms']))
-      if (synonym is String && synonym.isNotEmpty) synonym,
+    ...synonyms,
   }.toList();
   final season = _map(json['start_season']);
   final broadcast = _map(json['broadcast']);
@@ -212,7 +225,9 @@ TitleDetails _parseTitleDetails(Detail row, TitleLanguage language) {
     malId: row.providerId,
     name: names.firstOrNull ?? '',
     otherName: names.elementAtOrNull(1),
-    otherNames: names.skip(2).toList(),
+    englishName: english,
+    japaneseName: japanese,
+    synonyms: synonyms,
     isFull: row.isFull,
     fetchedAt: row.fetchedAt,
     mediaType: row.mediaType,
@@ -320,6 +335,10 @@ Map<String, dynamic> _map(Object? value) =>
     value is Map<String, dynamic> ? value : const {};
 
 List<Object?> _list(Object? value) => value is List ? value : const [];
+
+// a name MAL gave, or null for none or an empty one
+String? _name(Object? value) =>
+    value is String && value.isNotEmpty ? value : null;
 
 // mal sends the status counts as text
 int? _int(Object? value) => value is int ? value : int.tryParse('$value');

@@ -27,6 +27,9 @@ class ReviewOffer {
   final Undo? undoFinish;
 }
 
+/// The title a toast is about: its name, and its MAL id for the cover.
+typedef ToastSubject = ({String name, int? malId});
+
 /// One toast: its text and any undo, review or rating it carries.
 class ToastMessage {
   ToastMessage(
@@ -36,9 +39,14 @@ class ToastMessage {
     this.rateEntryId,
     this.rating,
     this.onMissed,
+    this.subject,
   });
 
   final String text;
+
+  /// The one title it is about, shown with its cover under [text]; null
+  /// for a toast about several titles or none.
+  final ToastSubject? subject;
   final Undo? undo;
   final ReviewOffer? review;
   final String? rateEntryId;

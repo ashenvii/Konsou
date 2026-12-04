@@ -25,7 +25,6 @@ void main() {
   TitleDetails details(String name) => TitleDetails(
     malId: 1,
     name: name,
-    otherNames: [],
     isFull: true,
     fetchedAt: 0,
     mediaType: 'tv',

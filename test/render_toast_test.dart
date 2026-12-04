@@ -75,10 +75,26 @@ void main() {
 
     host.show(ToastMessage('Completed', undo: () async {}));
     await tester.pump();
+    // past the fade in
+    await tester.pump(const Duration(milliseconds: 300));
     await capturePng(tester, key, '$folder/toast_undo.png');
+
+    host.show(
+      ToastMessage(
+        'Removed',
+        undo: () async {},
+        subject: (name: 'Sousou no Frieren', malId: null),
+      ),
+    );
+    await tester.pump();
+    // past the fade in
+    await tester.pump(const Duration(milliseconds: 300));
+    await capturePng(tester, key, '$folder/toast_title.png');
 
     host.show(ToastMessage('Not aired yet.'));
     await tester.pump();
+    // past the fade in
+    await tester.pump(const Duration(milliseconds: 300));
     await capturePng(tester, key, '$folder/toast_message.png');
 
     host.show(
@@ -143,11 +159,15 @@ void main() {
       ),
     );
     await tester.pump();
+    // past the fade in
+    await tester.pump(const Duration(milliseconds: 300));
     await capturePng(tester, key, '$folder/toast_review.png');
 
     await tester.tap(find.text('Review'));
     await tester.pump();
     await tester.pump();
+    // past the fade in
+    await tester.pump(const Duration(milliseconds: 300));
     await capturePng(tester, key, '$folder/toast_review_open.png');
 
     host.dismiss();

@@ -11,7 +11,8 @@ import '../../support/render_png.dart' show loadAppFonts;
 const _short = TitleDetails(
   malId: 1,
   name: 'Sousou no Frieren',
-  otherNames: ['Frieren: Beyond Journey\'s End', '葬送のフリーレン'],
+  englishName: 'Frieren: Beyond Journey\'s End',
+  japaneseName: '葬送のフリーレン',
   isFull: false,
   fetchedAt: 0,
   airingStatus: 'finished_airing',
@@ -25,7 +26,7 @@ const _short = TitleDetails(
 const _full = TitleDetails(
   malId: 1,
   name: 'Sousou no Frieren',
-  otherNames: ['Frieren: Beyond Journey\'s End'],
+  englishName: 'Frieren: Beyond Journey\'s End',
   isFull: true,
   fetchedAt: 0,
   airingStatus: 'finished_airing',

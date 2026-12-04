@@ -421,7 +421,7 @@ void main() {
 
     test('hides at once and keeps the entry while the toast is up', () async {
       await addTitle(5, '2020-01-01', entryId: 'e5');
-      undoable.removeWithUndo(['e5']);
+      await undoable.removeWithUndo(['e5']);
       expect(hides, ['hide e5']);
       expect(shown.single.text, 'Removed');
       expect(shown.single.undo, isNotNull);
@@ -430,7 +430,7 @@ void main() {
 
     test('Undo shows it again and removes nothing', () async {
       await addTitle(5, '2020-01-01', entryId: 'e5');
-      undoable.removeWithUndo(['e5']);
+      await undoable.removeWithUndo(['e5']);
       await shown.single.undo!();
       shown.single.onMissed!();
       await undoable.finishRemovals();
@@ -440,7 +440,7 @@ void main() {
 
     test('a missed toast removes it for good, once', () async {
       await addTitle(5, '2020-01-01', entryId: 'e5');
-      undoable.removeWithUndo(['e5']);
+      await undoable.removeWithUndo(['e5']);
       shown.single.onMissed!();
       await undoable.finishRemovals();
       await pumpEventQueue();
@@ -452,7 +452,7 @@ void main() {
 
     test('an edit to a title waiting on removal keeps it', () async {
       await addTitle(5, '2020-01-01', entryId: 'e5', status: 'watching');
-      undoable.removeWithUndo(['e5']);
+      await undoable.removeWithUndo(['e5']);
       await undoable.addEpisode('e5');
       shown.first.onMissed!();
       await undoable.finishRemovals();
@@ -463,7 +463,7 @@ void main() {
     test('a removal that fails shows the titles again', () async {
       await addTitle(5, '2020-01-01', entryId: 'e5');
       await databases.close();
-      undoable.removeWithUndo(['e5']);
+      await undoable.removeWithUndo(['e5']);
       await undoable.finishRemovals();
       expect(hides, ['hide e5', 'show e5']);
       databases = await openDatabases(folder);
@@ -472,8 +472,8 @@ void main() {
     test('closing the app finishes every removal still waiting', () async {
       await addTitle(5, '2020-01-01', entryId: 'e5');
       await addTitle(6, '2020-01-01', entryId: 'e6');
-      undoable.removeWithUndo(['e5']);
-      undoable.removeWithUndo(['e6']);
+      await undoable.removeWithUndo(['e5']);
+      await undoable.removeWithUndo(['e6']);
       await undoable.finishRemovals();
       expect(await entries(), isEmpty);
     });

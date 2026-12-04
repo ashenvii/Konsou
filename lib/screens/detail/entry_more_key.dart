@@ -20,12 +20,17 @@ class EntryMoreKey extends ConsumerStatefulWidget {
     super.key,
     required this.entry,
     required this.onUnlinked,
+    this.joined = false,
   });
 
   final TitleEntry entry;
 
   /// "Wrong title" took the entry off this page: show its page picker.
   final VoidCallback onUnlinked;
+
+  /// The pop end of the status key it is joined to, square at its left,
+  /// instead of a flat tool.
+  final bool joined;
 
   @override
   ConsumerState<EntryMoreKey> createState() => _EntryMoreKeyState();
@@ -51,8 +56,10 @@ class _EntryMoreKeyState extends ConsumerState<EntryMoreKey>
         builder: (context, handle) => IconSquareButton(
           icon: AppIcons.moreAcross,
           label: 'More',
-          selected: handle.isOpen,
-          flat: true,
+          selected: handle.isOpen && !widget.joined,
+          flat: !widget.joined,
+          primary: widget.joined,
+          corners: Tokens.keyCornersEnd,
           onPressed: handle.open,
         ),
         popoverBuilder: (context, handle) => AppMenu(

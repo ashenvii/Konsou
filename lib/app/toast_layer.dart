@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/app_button.dart';
 import '../components/close_on_escape.dart';
 import '../components/page_dim.dart';
 import 'cover_view.dart';
@@ -127,10 +128,15 @@ class ToastLayer extends ConsumerWidget {
     ToastHost host,
   ) {
     final rateEntryId = shown.rateEntryId;
+    final subject = shown.subject;
     return ToastView(
       // a toast with stars keeps one width, so it never changes size
       wide: rateEntryId != null,
       message: shown.text,
+      title: subject?.name,
+      cover: subject == null
+          ? null
+          : CoverView(malId: subject.malId, width: ToastView.coverWidth),
       closeLabel: closeToastLabel,
       onClose: host.dismiss,
       actions: [
@@ -141,7 +147,7 @@ class ToastLayer extends ConsumerWidget {
             onPressed: () => host.setReviewOpen(true),
           ),
         if (shown.undo != null)
-          TextAction(label: undoLabel, onPressed: host.undoNewest),
+          AppButton(label: undoLabel, onPressed: host.undoNewest),
       ],
       footer: rateEntryId == null
           ? null

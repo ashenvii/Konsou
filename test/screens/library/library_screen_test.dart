@@ -130,7 +130,7 @@ class FakeEdits implements EntryActions {
   }
 
   @override
-  void removeWithUndo(List<String> entryIds) {
+  Future<void> removeWithUndo(List<String> entryIds) async {
     _did('remove later ${entryIds.join(',')}');
   }
 

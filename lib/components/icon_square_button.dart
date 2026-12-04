@@ -16,6 +16,8 @@ class IconSquareButton extends StatelessWidget {
     required this.onPressed,
     this.selected = false,
     this.flat = false,
+    this.primary = false,
+    this.corners = Tokens.keyCorners,
   });
 
   final IconDef icon;
@@ -25,6 +27,12 @@ class IconSquareButton extends StatelessWidget {
 
   /// A flat tool, drawn only under the pointer, instead of a raised key.
   final bool flat;
+
+  /// A raised key in pop, as the main key it is joined to.
+  final bool primary;
+
+  /// Square on a side that joins another key.
+  final BorderRadius corners;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +51,8 @@ class IconSquareButton extends StatelessWidget {
               // off in muted ink, as a disabled button's label is
               color: onPressed == null
                   ? Tokens.inkMuted
+                  : primary
+                  ? Tokens.onPop
                   : selected
                   ? Tokens.pop
                   : (state.hovered
@@ -59,7 +69,9 @@ class IconSquareButton extends StatelessWidget {
           );
         }
         return RaisedKey(
-          lit: state.hovered && !selected,
+          primary: primary,
+          corners: corners,
+          lit: state.hovered && !selected && !primary,
           sunk: selected || state.pressed,
           child: face,
         );

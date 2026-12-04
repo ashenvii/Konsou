@@ -1,6 +1,7 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../components/bar_glass.dart';
 import '../../components/dithered_gradient.dart';
 
 import '../../components/motion.dart';
@@ -270,8 +271,9 @@ class _DetailFrameState extends State<DetailFrame> {
   }
 }
 
-/// A key floating over the page's top, faded out with no clicks or focus
-/// while the bar passes under it.
+/// A key floating over the page's top on the stuck bar's glass, so it reads
+/// over any cover, faded out with no clicks or focus while the bar passes
+/// under it.
 class _Floating extends StatelessWidget {
   const _Floating({required this.shown, required this.child});
 
@@ -284,7 +286,10 @@ class _Floating extends StatelessWidget {
     duration: chooseMotionDuration(context, Tokens.motionQuick),
     child: IgnorePointer(
       ignoring: !shown,
-      child: ExcludeFocus(excluding: !shown, child: child),
+      child: ExcludeFocus(
+        excluding: !shown,
+        child: GlassKeyGround(child: child),
+      ),
     ),
   );
 }

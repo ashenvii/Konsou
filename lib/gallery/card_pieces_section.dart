@@ -120,7 +120,8 @@ class CardPiecesSection extends StatelessWidget {
 TitleDetails _sampleDetails({required bool full}) => TitleDetails(
   malId: 52991,
   name: 'Sousou no Frieren',
-  otherNames: const ["Frieren: Beyond Journey's End", '葬送のフリーレン'],
+  englishName: "Frieren: Beyond Journey's End",
+  japaneseName: '葬送のフリーレン',
   isFull: full,
   fetchedAt: 0,
   airingStatus: 'finished_airing',

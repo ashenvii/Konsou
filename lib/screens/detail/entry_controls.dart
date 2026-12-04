@@ -15,11 +15,12 @@ import '../../library/row_labels.dart';
 import 'detail_frame.dart';
 
 /// The user's own controls for a title, one row under its name on the
-/// Detail page, in the quick panel's order: the status as the one main key
-/// (it opens the status menu), [more], the episode count with minus and
-/// plus, and [score]. Off the list: Add to list alone, opening the same
+/// Detail page, in the quick panel's order and in three groups: the status
+/// as the one main key (it opens the status menu) joined to [more] as one
+/// split key, then the episode count with minus and plus on a plate, then
+/// [score] on a plate. Off the list: Add to list alone, opening the same
 /// menu. [statusOnly] keeps just the status key, for the jump bar. On a
-/// phone width the status key stands alone and centred, the count and score
+/// phone width the status key stands alone and centred, the two plates
 /// centred under it, and ⋯ is in the page's top bar instead.
 class EntryControls extends StatelessWidget {
   const EntryControls({
@@ -57,11 +58,13 @@ class EntryControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = this.status;
+    final phone = !statusOnly && DetailFrame.isPhone(context);
+    final more = phone || statusOnly ? null : this.more;
     final key = _menuKey(
       label: status?.label ?? 'Add to list',
       icon: status == null ? null : StatusMark.iconFor(status),
+      corners: more == null ? Tokens.keyCorners : Tokens.keyCornersStart,
     );
-    final phone = !statusOnly && DetailFrame.isPhone(context);
     if (status == null || statusOnly) {
       return Align(
         alignment: phone ? Alignment.center : Alignment.centerLeft,
@@ -69,7 +72,6 @@ class EntryControls extends StatelessWidget {
         child: key,
       );
     }
-    final more = this.more;
     final score = this.score;
     final word = CapCenteredText('Episode', style: AppText.label(Tokens.ink));
     final counter = Row(
@@ -97,56 +99,82 @@ class EntryControls extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           key,
-          const SizedBox(height: Tokens.space2),
+          const SizedBox(height: Tokens.space3),
           Wrap(
             alignment: WrapAlignment.center,
-            spacing: Tokens.space2,
+            spacing: Tokens.space3,
             runSpacing: Tokens.space2,
             crossAxisAlignment: WrapCrossAlignment.center,
-            children: [phoneCount, ?score],
+            children: [
+              _Plate(child: phoneCount),
+              if (score != null) _Plate(child: score),
+            ],
           ),
         ],
       );
     }
     return Wrap(
-      spacing: Tokens.space2,
+      spacing: Tokens.space3,
       runSpacing: Tokens.space2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        key,
-        ?more,
-        // the count stands a step apart from the keys before it
-        Padding(
-          padding: const EdgeInsets.only(left: Tokens.space2),
+        // status and ⋯ one split key, the seam a pixel of the ground
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            key,
+            if (more != null) ...[const SizedBox(width: 1), more],
+          ],
+        ),
+        _Plate(
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              const SizedBox(width: Tokens.space2),
               word,
               const SizedBox(width: Tokens.space3),
               counter,
             ],
           ),
         ),
-        ?score,
+        if (score != null) _Plate(child: score),
       ],
     );
   }
 
   // the main key: the status with its mark, or Add to list, opening the menu
-  Widget _menuKey({required String label, required IconDef? icon}) =>
-      AppPopover(
-        gap: Tokens.space1,
-        builder: (context, handle) => AppButton(
-          label: label,
-          icon: icon,
-          opensMenu: true,
-          menuOpen: handle.isOpen,
-          onPressed: handle.open,
-        ),
-        popoverBuilder: (context, handle) => AppMenu(
-          entries: [
-            for (final entry in statusEntries) entry.thenRun(handle.close),
-          ],
-        ),
-      );
+  Widget _menuKey({
+    required String label,
+    required IconDef? icon,
+    required BorderRadius corners,
+  }) => AppPopover(
+    gap: Tokens.space1,
+    builder: (context, handle) => AppButton(
+      label: label,
+      icon: icon,
+      corners: corners,
+      opensMenu: true,
+      menuOpen: handle.isOpen,
+      onPressed: handle.open,
+    ),
+    popoverBuilder: (context, handle) => AppMenu(
+      entries: [for (final entry in statusEntries) entry.thenRun(handle.close)],
+    ),
+  );
+}
+
+/// One group of the action row on a dark plate, so its keys read as one.
+class _Plate extends StatelessWidget {
+  const _Plate({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: Tokens.actionPlate,
+      borderRadius: Tokens.keyCorners,
+    ),
+    child: Padding(padding: const EdgeInsets.all(Tokens.space1), child: child),
+  );
 }

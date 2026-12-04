@@ -54,7 +54,7 @@ class SheetActions implements EntryActions {
       calls.add('started $entryId $date');
 
   @override
-  void removeWithUndo(List<String> entryIds) =>
+  Future<void> removeWithUndo(List<String> entryIds) async =>
       calls.add('remove later ${entryIds.join(',')}');
 
   @override
