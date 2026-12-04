@@ -10,6 +10,7 @@ import '../../app/providers.dart';
 import '../../components/app_menu.dart';
 import '../../components/app_popover.dart';
 import '../../components/cap_centered.dart';
+import '../../components/cap_centered_text.dart';
 import '../../components/cover_image.dart';
 import '../../components/flat_key.dart';
 import '../../components/menu_chevron.dart';
@@ -22,7 +23,7 @@ import '../../design/tokens.dart';
 import 'detail_back_button.dart';
 
 /// The Detail page's section names in a row under its top, each jumping to
-/// its part of the page, the one in view underlined in pop. It sticks to
+/// its part of the page, the one in view on a deeper wash. It sticks to
 /// the top as the page scrolls, and once [stuck] it becomes the page's bar:
 /// the back button, a small cover and the title come in at its left and
 /// [status] at its right, over a see-through ground that blurs the page
@@ -470,8 +471,9 @@ class _Sections extends StatelessWidget {
 }
 
 /// One name in the jump bar, a flat key as the Library's tools are: soft ink,
-/// the wash under the pointer, and the one in view in full ink over a pop
-/// line. The More tab stays washed while its menu is open.
+/// the wash under the pointer, and the one in view in full ink on the deeper
+/// wash a pressed key has, as a menu row in view. The More tab stays washed
+/// while its menu is open.
 class _JumpTab extends StatelessWidget {
   const _JumpTab({
     required this.label,
@@ -500,25 +502,16 @@ class _JumpTab extends StatelessWidget {
         final lit = state.hovered || state.focused || open;
         final ink = selected || lit ? Tokens.ink : Tokens.inkSoft;
         return FlatKey(
-          lit: lit,
+          lit: lit || selected,
+          litAlpha: selected ? Tokens.flatPressAlpha : Tokens.flatHoverAlpha,
           sunk: state.pressed,
           child: Container(
             height: Tokens.controlHeight,
             padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: selected
-                      ? Tokens.pop
-                      : Tokens.ground.withValues(alpha: 0),
-                  width: Tokens.hoverEdge,
-                ),
-              ),
-            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(label, style: AppText.label(ink)),
+                CapCenteredText(label, style: AppText.label(ink)),
                 if (opensMenu) MenuChevron(color: ink, open: open),
               ],
             ),

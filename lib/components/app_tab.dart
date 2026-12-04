@@ -27,6 +27,14 @@ class AppTab extends StatelessWidget {
   /// Shows a chevron after the label, for a tab that opens a menu.
   final bool opensMenu;
 
+  // the selected tab's pop line, drawn over the tab so it takes none of the
+  // label's height
+  static const _underline = BoxDecoration(
+    border: Border(
+      bottom: BorderSide(color: Tokens.pop, width: Tokens.hoverEdge),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     return Pressable(
@@ -37,16 +45,7 @@ class AppTab extends StatelessWidget {
         return Container(
           height: Tokens.controlHeight,
           padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
-          foregroundDecoration: selected
-              ? const BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: Tokens.pop,
-                      width: Tokens.hoverEdge,
-                    ),
-                  ),
-                )
-              : null,
+          foregroundDecoration: selected ? _underline : null,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
