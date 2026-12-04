@@ -129,7 +129,12 @@ class _GlidingPosition extends ScrollPositionWithSingleContext {
       setPixels(curve.target);
       return _finish();
     }
-    final overscroll = setPixels(_snap(curve.valueAt(_now)));
+    // rounded inside the ends: an end off a whole device pixel rounds past
+    // itself, which read as running into the wall and stopped every glide
+    // away from it on its first frame, leaving the page stuck there
+    final overscroll = setPixels(
+      _snap(curve.valueAt(_now)).clamp(minScrollExtent, maxScrollExtent),
+    );
     if (overscroll != 0) _finish();
   }
 

@@ -246,6 +246,36 @@ void main() {
     expect(steps[3], greaterThanOrEqualTo(steps[2] * 0.8));
   });
 
+  testWidgets('a page whose end is off a whole pixel glides back up from it', (
+    tester,
+  ) async {
+    // 1287.3 at 1.5 is 1930.95 device pixels: the first frame away from the
+    // end rounded past it, and every glide up stopped where it began
+    controller = SmoothScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: const MediaQueryData(devicePixelRatio: 1.5),
+          child: CustomScrollView(
+            controller: controller,
+            slivers: const [
+              SliverToBoxAdapter(child: SizedBox(height: 1887.3)),
+            ],
+          ),
+        ),
+      ),
+    );
+    final end = controller.position.maxScrollExtent;
+    expect((end * 1.5) % 1, isNot(closeTo(0, 1e-6)));
+    controller.jumpTo(end);
+    await tester.pump();
+    await wheel(tester, -100);
+    await tester.pumpAndSettle();
+    expect(controller.offset, closeTo(end - 100, 1));
+  });
+
   testWidgets('it jumps when the system turns animations off', (tester) async {
     await pumpList(tester, still: true);
     await wheel(tester, 200);
