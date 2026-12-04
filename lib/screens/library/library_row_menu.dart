@@ -56,7 +56,8 @@ void openQuickPanel(
 /// drawn again above the dim in full colour, risen a little toward you, so
 /// only it and the panel stand out. The dim, the rise and the panel come and
 /// go on the panel's one spring. The card or row under the dim is hidden
-/// while its copy is up, so the two never show a step apart.
+/// while its copy is up, and the copy rides on it, so the two never show a
+/// step apart, even while the page scrolls under the closing panel.
 class LibraryRowMenu extends StatefulWidget {
   const LibraryRowMenu({
     super.key,
@@ -87,6 +88,9 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
   // holds nothing that needs freeing
   final _risen = ValueNotifier<Animation<double>?>(null);
 
+  // where the card or row is drawn on the page, so its copy follows it
+  final _link = LayerLink();
+
   @override
   Widget build(BuildContext context) {
     final row = widget.row;
@@ -108,18 +112,27 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
                 child: PageDim(onClose: handle.close, closeOnWheel: true),
               ),
             ),
-            // the same card or row, above the dim; a click on it closes too
-            Positioned.fromRect(
-              rect: lift,
-              child: IgnorePointer(
-                child: _Risen(
-                  shown: shown,
-                  grid: grid,
-                  risen: _risen,
-                  // a copy: the cover's flight to Detail starts from the card
-                  child: HeroMode(
-                    enabled: false,
-                    child: builder(context, handle),
+            // the same card or row, above the dim; a click on it closes too.
+            // It follows the card, not the rect it opened at: the wheel
+            // that closes the panel scrolls the page while the copy settles
+            Positioned(
+              left: 0,
+              top: 0,
+              width: lift.width,
+              height: lift.height,
+              child: CompositedTransformFollower(
+                link: _link,
+                showWhenUnlinked: false,
+                child: IgnorePointer(
+                  child: _Risen(
+                    shown: shown,
+                    grid: grid,
+                    risen: _risen,
+                    // a copy: the cover's flight to Detail starts from the card
+                    child: HeroMode(
+                      enabled: false,
+                      child: builder(context, handle),
+                    ),
                   ),
                 ),
               ),
@@ -127,22 +140,25 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
           ],
         );
       },
-      builder: (context, handle) => ValueListenableBuilder(
-        valueListenable: _risen,
-        // fades out as its copy rises and back as it settles, on the same
-        // spring, so the two are never seen a step apart; only the paint's
-        // opacity moves, nothing is built again
-        builder: (context, shown, child) => LayerFade(
-          opacity: shown == null
-              ? kAlwaysCompleteAnimation
-              : ReverseAnimation(shown),
-          child: child,
-        ),
-        child: RowMarker(
-          entryId: row.entryId,
-          openMenu: () =>
-              openQuickPanel(context, handle, grid: grid, columns: columns),
-          child: builder(context, handle),
+      builder: (context, handle) => CompositedTransformTarget(
+        link: _link,
+        child: ValueListenableBuilder(
+          valueListenable: _risen,
+          // fades out as its copy rises and back as it settles, on the same
+          // spring, so the two are never seen a step apart; only the paint's
+          // opacity moves, nothing is built again
+          builder: (context, shown, child) => LayerFade(
+            opacity: shown == null
+                ? kAlwaysCompleteAnimation
+                : ReverseAnimation(shown),
+            child: child,
+          ),
+          child: RowMarker(
+            entryId: row.entryId,
+            openMenu: () =>
+                openQuickPanel(context, handle, grid: grid, columns: columns),
+            child: builder(context, handle),
+          ),
         ),
       ),
       popoverBuilder: (context, handle) => _OpenMark(

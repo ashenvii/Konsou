@@ -2154,6 +2154,34 @@ void main() {
     expect(find.text('Open details'), findsNothing);
   });
 
+  testWidgets('the card copy stays on its card while the page scrolls under '
+      'the closing panel', (tester) async {
+    await pumpScreen(tester, [
+      for (var i = 0; i < 40; i++) row('$i', 'watching', name: 'Title $i'),
+    ]);
+    final card = find.text('Title 0');
+    await tester.tap(card, buttons: kSecondaryButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(QuickPanel), findsOneWidget);
+    final mouse = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(mouse.hover(const Offset(1000, 700)));
+    // the first turn closes the panel, the next ones reach the page
+    for (var i = 0; i < 3; i++) {
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, 120)));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    // the wheel glides the page
+    await tester.pump(const Duration(milliseconds: 100));
+    // the original card, the copy above the dim, the panel's heading
+    final shown = card.evaluate().length;
+    expect(shown, greaterThan(1), reason: 'still closing');
+    final under = tester.getTopLeft(card.first);
+    final copy = tester.getTopLeft(card.at(1));
+    expect(under.dy, lessThan(200), reason: 'the page scrolled');
+    expect((copy - under).distance, lessThan(Tokens.panelRiseMax));
+  });
+
   testWidgets('the card under the dim fades out as its copy rises and back '
       'as it settles', (tester) async {
     await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
