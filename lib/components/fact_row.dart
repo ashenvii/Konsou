@@ -22,7 +22,9 @@ class FactRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: _labelWidth,
+            // the label column grows with the text, so a label never breaks
+            // mid-word under large text
+            width: MediaQuery.textScalerOf(context).scale(_labelWidth),
             child: Text(label, style: AppText.paragraph(Tokens.inkMuted)),
           ),
           Expanded(

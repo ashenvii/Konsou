@@ -22,7 +22,8 @@ class DetailPart {
 /// The Detail page as one scroll: the [top], then the jump bar, which sticks
 /// to the top once it gets there and takes over the back button, then the
 /// [parts]. Until the bar is at the top, the back button floats over the top
-/// on its own. With no parts there is no bar, only the floating back button.
+/// on its own. With one part or none there is no bar, only the floating back
+/// button: a bar of one name jumps nowhere.
 class DetailFrame extends StatefulWidget {
   const DetailFrame({
     super.key,
@@ -74,6 +75,7 @@ class _DetailFrameState extends State<DetailFrame> {
   var _stuck = false;
   var _active = 0;
   var _phone = false;
+  var _hasBar = false;
 
   // the bar's height at the top, which is where it is when a part is in
   // view or a jump lands
@@ -121,7 +123,8 @@ class _DetailFrameState extends State<DetailFrame> {
 
   void _readScroll() {
     final topHeight = _topKey.currentContext?.size?.height ?? 0;
-    final stuck = _controller.hasClients && _controller.offset >= topHeight;
+    final stuck =
+        _hasBar && _controller.hasClients && _controller.offset >= topHeight;
     var active = 0;
     final position = _controller.position;
     if (position.pixels >= position.maxScrollExtent - 1) {
@@ -162,6 +165,7 @@ class _DetailFrameState extends State<DetailFrame> {
   Widget build(BuildContext context) {
     final parts = widget.parts;
     final keys = _keysFor(parts);
+    _hasBar = parts.length > 1;
     return LayoutBuilder(
       builder: (context, constraints) {
         _phone = constraints.maxWidth < Tokens.phoneWidth;
@@ -200,25 +204,26 @@ class _DetailFrameState extends State<DetailFrame> {
                 child: KeyedSubtree(key: _topKey, child: widget.top),
               ),
               if (parts.isNotEmpty) ...[
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _BarDelegate(
-                    JumpBar(
-                      title: widget.title,
-                      labels: [for (final part in parts) part.label],
-                      active: _active.clamp(0, parts.length - 1),
-                      stuck: _stuck,
-                      onJump: _jump,
-                      onBack: widget.onBack,
-                      onTop: () => _scrollTo(0),
-                      malId: widget.malId,
-                      hideCover: widget.hideCover,
-                      status: widget.status,
-                      twoRows: _phone,
-                      more: widget.more,
+                if (_hasBar)
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _BarDelegate(
+                      JumpBar(
+                        title: widget.title,
+                        labels: [for (final part in parts) part.label],
+                        active: _active.clamp(0, parts.length - 1),
+                        stuck: _stuck,
+                        onJump: _jump,
+                        onBack: widget.onBack,
+                        onTop: () => _scrollTo(0),
+                        malId: widget.malId,
+                        hideCover: widget.hideCover,
+                        status: widget.status,
+                        twoRows: _phone,
+                        more: widget.more,
+                      ),
                     ),
                   ),
-                ),
                 // built whole, not as it scrolls in, so every part has a place
                 // the bar can jump to; a page has only a handful of them
                 SliverToBoxAdapter(

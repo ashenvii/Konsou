@@ -124,28 +124,33 @@ void main() {
   });
 
   group('the overview', () {
-    TitleDetails withText(String synopsis, {String? background}) =>
-        TitleDetails(
-          malId: sampleDetails.malId,
-          name: sampleDetails.name,
-          isFull: true,
-          fetchedAt: 0,
-          mediaType: sampleDetails.mediaType,
-          genres: sampleDetails.genres,
-          synopsis: synopsis,
-          background: background,
-        );
+    TitleDetails withText(
+      String? synopsis, {
+      String? background,
+      String? source,
+    }) => TitleDetails(
+      malId: sampleDetails.malId,
+      name: sampleDetails.name,
+      isFull: true,
+      fetchedAt: 0,
+      mediaType: sampleDetails.mediaType,
+      genres: sampleDetails.genres,
+      synopsis: synopsis,
+      background: background,
+      source: source,
+    );
 
     Future<void> pumpOverview(
       WidgetTester tester,
-      String synopsis, {
+      String? synopsis, {
       String? background,
       String? note,
+      String? source,
     }) => pumpWidget(
       tester,
       SingleChildScrollView(
         child: OverviewPart(
-          details: withText(synopsis, background: background),
+          details: withText(synopsis, background: background, source: source),
           hidden: false,
           fetching: false,
           note: note,
@@ -187,6 +192,23 @@ void main() {
       await tester.tap(find.text('More'));
       await tester.pump();
       expect(find.text('Made in 2023.'), findsOneWidget);
+    });
+
+    testWidgets('the facts wait behind More', (tester) async {
+      await pumpOverview(tester, words(5), source: 'manga');
+      expect(find.text('Origin'), findsNothing);
+      await tester.tap(find.text('More'));
+      await tester.pump();
+      expect(find.text('Origin'), findsOneWidget);
+      expect(find.text('Manga'), findsOneWidget);
+    });
+
+    testWidgets('with no synopsis the facts show, with no More', (
+      tester,
+    ) async {
+      await pumpOverview(tester, null, source: 'manga');
+      expect(find.text('Manga'), findsOneWidget);
+      expect(find.text('More'), findsNothing);
     });
 
     testWidgets("the user's note shows under the synopsis", (tester) async {

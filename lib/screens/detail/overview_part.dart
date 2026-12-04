@@ -1,24 +1,25 @@
 import 'package:flutter/widgets.dart';
 
+import '../../components/fact_row.dart';
+import '../../components/hairline.dart';
 import '../../components/held_lines.dart';
 import '../../components/measure_text.dart';
 import '../../components/pressable.dart';
 import '../../design/text_styles.dart';
-import '../../components/fact_row.dart';
-import '../../components/hairline.dart';
 import '../../design/tokens.dart';
 import '../../detail/info_labels.dart';
 import '../../detail/title_details.dart';
+import 'detail_frame.dart';
 import 'detail_heading.dart';
 import 'detail_section.dart';
 import 'readable_width.dart';
 
-/// What MAL says about the title: the synopsis cut to three lines, with
-/// More to open the rest and the background, in a column of readable width,
-/// then the user's note when there is one. Beside it when the window is
-/// wide, else under it, a box of facts in named groups with the title's
-/// other names.
-class OverviewPart extends StatelessWidget {
+/// What MAL says about the title: the synopsis cut to three lines in a
+/// column of readable width, then the user's note when there is one. More
+/// opens the rest of the synopsis, the background and the title's facts in
+/// named groups, side by side across the page; Less folds them again. With
+/// no synopsis to fold them into, the background and facts show as they are.
+class OverviewPart extends StatefulWidget {
   const OverviewPart({
     super.key,
     required this.details,
@@ -38,77 +39,149 @@ class OverviewPart extends StatelessWidget {
   /// The user's note on the title, when it is on the list and has one.
   final String? note;
 
-  static const _factsWidth = Tokens.space5 * 14;
+  /// Whether it has anything to show: a synopsis or background, the
+  /// user's note, a fact, or details still on their way.
+  static bool hasAny(
+    TitleDetails details, {
+    required bool fetching,
+    String? note,
+  }) =>
+      fetching ||
+      details.synopsis != null ||
+      details.background != null ||
+      (note != null && note.isNotEmpty) ||
+      details.otherNames.isNotEmpty ||
+      groupInfoRows(details).isNotEmpty;
 
-  // The text may shrink to this before the facts drop below it.
-  static const _minTextWidth = Tokens.space5 * 15;
+  static const lines = 3;
 
-  static const _gap = Tokens.space5 + Tokens.space4;
+  @override
+  State<OverviewPart> createState() => _OverviewPartState();
+}
+
+class _OverviewPartState extends State<OverviewPart> {
+  var _open = false;
 
   @override
   Widget build(BuildContext context) {
-    final synopsis = details.synopsis;
+    final details = widget.details;
+    final synopsis = widget.hidden ? null : details.synopsis;
     final background = details.background;
-    final note = this.note;
+    final note = widget.note;
+    final style = AppText.paragraph(Tokens.inkSoft);
     final backgroundText = background == null
         ? null
         : Text(background, style: AppText.paragraph(Tokens.inkMuted));
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (hidden)
-          Text(
-            'Synopsis hidden in Streamer mode',
-            style: AppText.paragraph(Tokens.inkMuted),
-          )
-        else if (synopsis != null)
-          _Clamped(synopsis, rest: backgroundText)
-        else if (fetching)
-          HeldLines(
-            '',
-            style: AppText.paragraph(Tokens.inkSoft),
-            lines: _Clamped.lines,
-            loading: true,
-          ),
-        // with no synopsis to open, the background shows as it is
-        if (backgroundText != null && (hidden || synopsis == null)) ...[
-          const SizedBox(height: Tokens.space3),
-          backgroundText,
-        ],
-        if (note != null && note.isNotEmpty) ...[
-          const SizedBox(height: Tokens.space4),
-          _YourNote(note),
-        ],
-      ],
-    );
-    final facts = _Facts(details);
+    final facts = _Facts.groupsOf(details);
+
     // right under the section bar, whose Overview names it: no heading
     return DetailSection(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final wide =
-              constraints.maxWidth >= _minTextWidth + _gap + _factsWidth;
-          if (!wide) {
-            return ReadableWidth(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  text,
-                  const SizedBox(height: Tokens.space5),
-                  facts,
-                ],
-              ),
-            );
-          }
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          final folds = synopsis != null;
+          final cut =
+              folds &&
+              measureText(
+                synopsis,
+                style,
+                textScaler: MediaQuery.textScalerOf(context),
+                maxLines: OverviewPart.lines,
+                maxWidth: constraints.maxWidth.clamp(0, Tokens.detailTextWidth),
+              ).cut;
+          final hides =
+              folds && (cut || backgroundText != null || facts.isNotEmpty);
+          final shown = !folds || _open;
+          final shut = hides && !_open;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: ReadableWidth(child: text)),
-              const SizedBox(width: _gap),
-              SizedBox(width: _factsWidth, child: facts),
+              ReadableWidth(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (widget.hidden)
+                      Text(
+                        'Synopsis hidden in Streamer mode',
+                        style: AppText.paragraph(Tokens.inkMuted),
+                      )
+                    else if (synopsis != null)
+                      Text(
+                        synopsis,
+                        style: style,
+                        maxLines: shut ? OverviewPart.lines : null,
+                        overflow: shut ? TextOverflow.ellipsis : null,
+                      )
+                    else if (widget.fetching)
+                      HeldLines(
+                        '',
+                        style: style,
+                        lines: OverviewPart.lines,
+                        loading: true,
+                      ),
+                    if (backgroundText != null && shown) ...[
+                      if (synopsis != null || widget.hidden)
+                        const SizedBox(height: Tokens.space3),
+                      backgroundText,
+                    ],
+                  ],
+                ),
+              ),
+              if (facts.isNotEmpty && shown) ...[
+                if (synopsis != null ||
+                    backgroundText != null ||
+                    widget.hidden ||
+                    widget.fetching)
+                  const SizedBox(height: Tokens.space4),
+                _Facts(facts),
+              ],
+              if (hides) ...[
+                // under the facts' panel Less needs a step more air
+                SizedBox(
+                  height: _open && facts.isNotEmpty
+                      ? Tokens.space3
+                      : Tokens.space2,
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _MoreKey(
+                    open: _open,
+                    onPressed: () => setState(() => _open = !_open),
+                  ),
+                ),
+              ],
+              if (note != null && note.isNotEmpty) ...[
+                const SizedBox(height: Tokens.space4),
+                ReadableWidth(child: _YourNote(note)),
+              ],
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// More or Less: bold ink over a faint underline, the line inked under the
+/// pointer.
+class _MoreKey extends StatelessWidget {
+  const _MoreKey({required this.open, required this.onPressed});
+
+  final bool open;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      label: open ? 'Show less' : 'Show the whole synopsis and the facts',
+      onPressed: onPressed,
+      builder: (context, state) => Text(
+        open ? 'Less' : 'More',
+        style: AppText.label(Tokens.ink, bold: true).copyWith(
+          decoration: TextDecoration.underline,
+          decorationColor: state.hovered || state.focused
+              ? Tokens.ink
+              : Tokens.line,
+        ),
       ),
     );
   }
@@ -120,20 +193,18 @@ class _YourNote extends StatelessWidget {
 
   final String note;
 
-  static const _rule = 2.0;
-
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: Tokens.panelFill,
         border: Border(
-          left: BorderSide(color: Tokens.pop, width: _rule),
+          left: BorderSide(color: Tokens.pop, width: Tokens.hoverEdge),
         ),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          Tokens.space4 - _rule,
+          Tokens.space4 - Tokens.hoverEdge,
           Tokens.space3,
           Tokens.space4,
           Tokens.space3,
@@ -151,17 +222,22 @@ class _YourNote extends StatelessWidget {
   }
 }
 
-/// The title's facts in a quiet box, as a wiki's infobox groups them: when
-/// it airs, where it comes from, and what else it is called.
+/// The title's facts in a quiet panel, in named groups as a wiki's infobox
+/// has them: when it airs, where it comes from, and what else it is called.
+/// The groups stand side by side where each has room, else one under the
+/// other with a rule between.
 class _Facts extends StatelessWidget {
-  const _Facts(this.details);
+  const _Facts(this.groups);
 
-  final TitleDetails details;
+  final List<(String, Widget)> groups;
 
-  @override
-  Widget build(BuildContext context) {
+  // a group narrower than this wraps its values too often to read
+  static const _groupMinWidth = Tokens.space5 * 10;
+  static const _groupGap = Tokens.space5;
+
+  static List<(String, Widget)> groupsOf(TitleDetails details) {
     final names = details.otherNames;
-    final groups = <(String, Widget)>[
+    return [
       for (final (name, rows) in groupInfoRows(details))
         (
           name,
@@ -178,7 +254,19 @@ class _Facts extends StatelessWidget {
           Text(names.join('\n'), style: AppText.paragraph(Tokens.inkSoft)),
         ),
     ];
-    if (groups.isEmpty) return const SizedBox.shrink();
+  }
+
+  Widget _group((String, Widget) group) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      DetailHeading(group.$1),
+      const SizedBox(height: Tokens.space2),
+      group.$2,
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
     return ColoredBox(
       color: Tokens.raised,
       child: Padding(
@@ -186,95 +274,41 @@ class _Facts extends StatelessWidget {
           horizontal: Tokens.space5,
           vertical: Tokens.space4,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, (name, child)) in groups.indexed) ...[
-              if (i > 0)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: Tokens.space4),
-                  child: Hairline(color: Tokens.surface),
-                ),
-              DetailHeading(name),
-              const SizedBox(height: Tokens.space2),
-              child,
-            ],
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final room = constraints.maxWidth;
+            final across =
+                !DetailFrame.isPhone(context) &&
+                room >=
+                    groups.length * _groupMinWidth +
+                        (groups.length - 1) * _groupGap;
+            if (across) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (i, group) in groups.indexed) ...[
+                    if (i > 0) const SizedBox(width: _groupGap),
+                    Expanded(child: _group(group)),
+                  ],
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, group) in groups.indexed) ...[
+                  if (i > 0)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: Tokens.space4),
+                      child: Hairline(color: Tokens.surface),
+                    ),
+                  _group(group),
+                ],
+              ],
+            );
+          },
         ),
       ),
-    );
-  }
-}
-
-/// Running text cut to three lines, with More to open the rest and [rest]
-/// under it, and Less to cut it again. Text that fits with nothing under it
-/// shows whole, with neither.
-class _Clamped extends StatefulWidget {
-  const _Clamped(this.text, {this.rest});
-
-  final String text;
-
-  /// Shown only once opened.
-  final Widget? rest;
-
-  static const lines = 3;
-
-  @override
-  State<_Clamped> createState() => _ClampedState();
-}
-
-class _ClampedState extends State<_Clamped> {
-  var _open = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = AppText.paragraph(Tokens.inkSoft);
-    final rest = widget.rest;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cut = measureText(
-          widget.text,
-          style,
-          textScaler: MediaQuery.textScalerOf(context),
-          maxLines: _Clamped.lines,
-          maxWidth: constraints.maxWidth,
-        ).cut;
-        final hides = cut || rest != null;
-        final shut = hides && !_open;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.text,
-              style: style,
-              maxLines: shut ? _Clamped.lines : null,
-              overflow: shut ? TextOverflow.ellipsis : null,
-            ),
-            if (_open && rest != null) ...[
-              const SizedBox(height: Tokens.space3),
-              rest,
-            ],
-            if (hides) ...[
-              const SizedBox(height: Tokens.space2),
-              Pressable(
-                label: _open ? 'Show less' : 'Show the whole synopsis',
-                onPressed: () => setState(() => _open = !_open),
-                // bold ink over a faint underline, the line inked under the
-                // pointer
-                builder: (context, state) => Text(
-                  _open ? 'Less' : 'More',
-                  style: AppText.label(Tokens.ink, bold: true).copyWith(
-                    decoration: TextDecoration.underline,
-                    decorationColor: state.hovered || state.focused
-                        ? Tokens.ink
-                        : Tokens.line,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        );
-      },
     );
   }
 }

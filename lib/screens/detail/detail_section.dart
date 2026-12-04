@@ -45,6 +45,12 @@ class DetailSection extends StatelessWidget {
     final aside = this.aside;
     final phone = DetailFrame.isPhone(context);
     final title = this.title;
+    final heading = title == null
+        ? null
+        : Semantics(
+            header: true,
+            child: Text(title, style: AppText.heading.wrapped),
+          );
     return Padding(
       padding: EdgeInsets.only(bottom: last ? 0 : gap),
       child: Column(
@@ -64,12 +70,10 @@ class DetailSection extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Flexible(
-                          child: Semantics(
-                            header: true,
-                            child: Text(title, style: AppText.heading.wrapped),
-                          ),
-                        ),
+                        // beside an Expanded aside a Flexible title would
+                        // take half the row, leaving the aside short of the
+                        // right edge
+                        if (phone) Flexible(child: heading!) else heading!,
                         if (count != null) ...[
                           const SizedBox(width: Tokens.space3),
                           Text(count, style: AppText.caption(Tokens.inkMuted)),

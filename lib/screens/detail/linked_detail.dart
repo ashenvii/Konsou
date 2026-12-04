@@ -148,7 +148,12 @@ class LinkedDetail extends ConsumerWidget {
         ],
       ),
       parts: [
-        if (details != null)
+        if (details != null &&
+            OverviewPart.hasAny(
+              details,
+              fetching: fetching,
+              note: entry?.notes,
+            ))
           DetailPart(
             'Overview',
             OverviewPart(
