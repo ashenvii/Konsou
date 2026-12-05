@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../library/row_labels.dart';
+import 'focus_ring.dart';
 import 'sunk_decoration.dart';
 
 /// A number pair in one sunk display, "4 / 12", like the Detail page's
@@ -22,6 +23,8 @@ class CountDisplay extends StatelessWidget {
     this.digits,
     this.size = Tokens.text2,
     this.progress,
+    this.doneField,
+    this.edge,
   });
 
   /// A card's or row's count (`countCard`).
@@ -31,6 +34,8 @@ class CountDisplay extends StatelessWidget {
     int? digits,
     double size = Tokens.text2,
     double? progress,
+    Widget? doneField,
+    Color? edge,
   }) => CountDisplay(
     key: key,
     done: count.done,
@@ -39,6 +44,8 @@ class CountDisplay extends StatelessWidget {
     digits: digits,
     size: size,
     progress: progress,
+    doneField: doneField,
+    edge: edge,
   );
 
   final String? done;
@@ -51,6 +58,13 @@ class CountDisplay extends StatelessWidget {
 
   /// How much is watched, 0 to 1, or null for no fill.
   final double? progress;
+
+  /// A field standing in for [done]: the count being typed.
+  final Widget? doneField;
+
+  /// A ring drawn over the display's edge, as under the pointer or while it
+  /// is typed in.
+  final Color? edge;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +88,14 @@ class CountDisplay extends StatelessWidget {
       child: Text.rich(
         TextSpan(
           children: [
-            if (done != null) ...[
+            if (doneField != null) ...[
+              WidgetSpan(
+                alignment: PlaceholderAlignment.baseline,
+                baseline: TextBaseline.alphabetic,
+                child: doneField!,
+              ),
+              TextSpan(text: ' / ', style: muted),
+            ] else if (done != null) ...[
               TextSpan(text: done.padLeft(digits ?? 0), style: ink),
               TextSpan(text: ' / ', style: muted),
             ],
@@ -86,31 +107,40 @@ class CountDisplay extends StatelessWidget {
         softWrap: false,
       ),
     );
+    final display = DecoratedBox(
+      decoration: progress == null ? sunkDisplay : _progressBase,
+      child: ClipRRect(
+        borderRadius: Tokens.coverCorners,
+        // given more width than the numbers need, it takes it and centres
+        // them
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            if (progress != null)
+              Positioned.fill(
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: progress.clamp(0.0, 1.0),
+                  child: ColoredBox(color: Tokens.popWash),
+                ),
+              ),
+            numbers,
+          ],
+        ),
+      ),
+    );
+    final edge = this.edge;
     return Semantics(
       label: spoken,
       excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: progress == null ? sunkDisplay : _progressBase,
-        child: ClipRRect(
-          borderRadius: Tokens.coverCorners,
-          // given more width than the numbers need, it takes it and centres
-          // them
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              if (progress != null)
-                Positioned.fill(
-                  child: FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: progress.clamp(0.0, 1.0),
-                    child: ColoredBox(color: Tokens.popWash),
-                  ),
-                ),
-              numbers,
-            ],
-          ),
-        ),
-      ),
+      child: edge == null
+          ? display
+          : FocusRing(
+              on: true,
+              color: edge,
+              corners: Tokens.coverCorners,
+              child: display,
+            ),
     );
   }
 }

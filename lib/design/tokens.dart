@@ -48,6 +48,13 @@ abstract final class Tokens {
   static const BorderRadius wellCorners = BorderRadius.all(
     Radius.circular(wellRadius),
   );
+  // the open search field and the panel hung from it meet on square edges
+  static const BorderRadius wellTopCorners = BorderRadius.vertical(
+    top: Radius.circular(wellRadius),
+  );
+  static const BorderRadius wellBottomCorners = BorderRadius.vertical(
+    bottom: Radius.circular(wellRadius),
+  );
 
   // the garnet console (owner, 2026-11-22): chassis and title bar gradients,
   // the faceplate rail, sunk wells, a slab under the primary key, an off lamp,
@@ -232,7 +239,8 @@ abstract final class Tokens {
   // the quick search popover, from the wireframe the owner approved 2026-11-13
   static const double quickPanelWidth = 720;
   static const double quickPanelMaxHeight = 720;
-  static const double quickFieldHeight = 52;
+  // the panel grows from this share of its size, hanging from the field
+  static const double quickPanelGrowScale = 0.97;
   static const double quickFooterHeight = 48;
   static const double quickCoverWidth = 32;
 

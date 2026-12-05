@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:drift/drift.dart' hide isNull, isNotNull, Column;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -11,7 +11,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:konsou/app/keys.dart';
 import 'package:konsou/app/providers.dart';
+import 'package:konsou/app/quick_search_bar.dart';
 import 'package:konsou/app/quick_search_layer.dart';
+import 'package:konsou/design/tokens.dart';
 import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/services.dart';
 import 'package:konsou/components/sweep_button.dart';
@@ -111,7 +113,12 @@ void main() {
           data: MediaQueryData(size: Size(1100, 700)),
           child: Directionality(
             textDirection: TextDirection.ltr,
-            child: Stack(children: [QuickSearchLayer()]),
+            child: Column(
+              children: [
+                SizedBox(height: Tokens.barHeight, child: QuickSearchBar()),
+                Expanded(child: Stack(children: [QuickSearchLayer()])),
+              ],
+            ),
           ),
         ),
       ),
@@ -124,6 +131,8 @@ void main() {
       () => container.read(quickSearchProvider.notifier).open(),
     );
     await tester.pump();
+    // the field and panel spring open before anything is measured
+    await tester.pump(const Duration(seconds: 1));
   }
 
   Future<void> typeIt(WidgetTester tester, String text) async {
@@ -169,6 +178,23 @@ void main() {
     await tester.pump();
     expect(find.text('Frieren Recap'), findsOneWidget);
     expect(find.text('Frieren Prologue'), findsOneWidget);
+  });
+
+  testWidgets('the highlighted row shows its keys', (tester) async {
+    await pumpLayer(tester);
+    await openIt(tester);
+    // the recent entry is completed, so its second key unticks it
+    expect(find.text('Uncheck'), findsOneWidget);
+  });
+
+  testWidgets('a click on the closed field opens it', (tester) async {
+    await pumpLayer(tester);
+    await tester.tap(find.text('quick search'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+    expect(container.read(quickSearchProvider).open, isTrue);
   });
 
   testWidgets('Escape closes it', (tester) async {
@@ -221,6 +247,9 @@ void main() {
     await pumpLayer(tester);
     await openIt(tester);
     await typeIt(tester, 'frieren');
+    // Load more starts below the fold of the shorter panel
+    await tester.ensureVisible(find.text('10 more'));
+    await tester.pump();
     final position = tester
         .state<ScrollableState>(find.byType(Scrollable).last)
         .position;

@@ -7,6 +7,7 @@ import '../../components/cap_centered_text.dart';
 import '../../components/count_display.dart';
 import '../../components/episode_steppers.dart';
 import '../../components/status_mark.dart';
+import '../../components/typed_count.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../icons/icon_def.dart';
@@ -31,6 +32,7 @@ class EntryControls extends StatelessWidget {
     this.total,
     this.onMinus,
     this.onPlus,
+    this.onSetEpisodes,
     this.more,
     this.score,
     this.statusOnly = false,
@@ -45,8 +47,13 @@ class EntryControls extends StatelessWidget {
 
   /// Null when MAL does not know the total.
   final int? total;
-  final VoidCallback? onMinus;
-  final VoidCallback? onPlus;
+
+  /// Minus and plus, told how many episodes each step takes when held.
+  final ValueChanged<int>? onMinus;
+  final ValueChanged<int>? onPlus;
+
+  /// The count typed into the display.
+  final ValueChanged<int>? onSetEpisodes;
 
   /// ⋯ and its menu, for a title on the list.
   final Widget? more;
@@ -54,6 +61,16 @@ class EntryControls extends StatelessWidget {
   /// The user's score, a key that opens the ten stars.
   final Widget? score;
   final bool statusOnly;
+
+  // the count, typed into when the controls can set it
+  Widget _count() {
+    final count = countCard(onList: true, watched: watched, total: total);
+    final progress = shareWatched(watched, total);
+    final set = onSetEpisodes;
+    return set == null
+        ? CountDisplay.of(count, progress: progress)
+        : TypedCount(count: count, progress: progress, onSet: set);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -77,10 +94,7 @@ class EntryControls extends StatelessWidget {
     final counter = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        CountDisplay.of(
-          countCard(onList: true, watched: watched, total: total),
-          progress: shareWatched(watched, total),
-        ),
+        _count(),
         const SizedBox(width: Tokens.space1),
         EpisodeSteppers(onMinus: onMinus, onPlus: onPlus, flat: true),
       ],

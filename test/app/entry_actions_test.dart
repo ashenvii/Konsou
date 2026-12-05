@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -34,6 +35,7 @@ void main() {
       show: shown.add,
       answerReview: answered.add,
       onEdited: () => edited++,
+      episodeSettle: const Duration(milliseconds: 20),
     );
   });
 
@@ -199,6 +201,88 @@ void main() {
     expect(await record.select(record.completion).get(), hasLength(1));
   });
 
+  group('shown before it is saved', () {
+    late List<String> looks;
+    late EntryActions early;
+
+    setUp(() {
+      looks = [];
+      early = EntryActions(
+        databases: databases,
+        edits: edits,
+        show: shown.add,
+        answerReview: answered.add,
+        onEdited: () => edited++,
+        pending: _Looks(looks),
+        episodeSettle: const Duration(milliseconds: 50),
+      );
+    });
+
+    test('each press shows at once and the save is one edit', () async {
+      await addTitle(5, '2020-01-01', entryId: 'e5', status: 'watching');
+      final done = [
+        early.addEpisode('e5'),
+        early.addEpisode('e5'),
+        early.addEpisode('e5'),
+      ];
+      // nothing is saved yet, but the screens have each count
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(looks.take(3), [
+        'show watching 1',
+        'show watching 2',
+        'show watching 3',
+      ]);
+      expect((await readEntry('e5')).episodesWatched, 0);
+      await Future.wait(done);
+      expect((await readEntry('e5')).episodesWatched, 3);
+      expect(edited, 1);
+      // one toast that counts: each press shows the next number
+      expect(shown.map((toast) => toast.text), [
+        'Episode 1',
+        'Episode 2',
+        'Episode 3',
+      ]);
+      expect(looks.last, startsWith('settle e5'));
+    });
+
+    test(
+      'Undo before the save takes the count back and saves nothing',
+      () async {
+        await addTitle(5, '2020-01-01', entryId: 'e5', status: 'watching');
+        unawaited(early.addEpisode('e5'));
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await shown.last.undo!();
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect((await readEntry('e5')).episodesWatched, 0);
+        expect(edited, 0);
+        expect(looks.last, 'drop e5');
+      },
+    );
+
+    test('a status shows at once, with its count', () async {
+      await addTitle(5, '2020-01-01', entryId: 'e5', status: 'watching');
+      await early.setStatus('e5', EntryStatus.completed);
+      expect(looks.first, 'show completed 12');
+      expect((await readEntry('e5')).status, 'completed');
+    });
+
+    test('a refused press shows nothing early', () async {
+      await addTitle(5, '2020-01-01', entryId: 'e5');
+      await early.addEpisode('e5');
+      expect(looks, isEmpty);
+      expect(shown.single.text, 'Set it to Watching first.');
+    });
+
+    test('closing the app saves the presses still waiting', () async {
+      await addTitle(5, '2020-01-01', entryId: 'e5', status: 'watching');
+      final done = early.addEpisode('e5');
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await early.finishEdits();
+      await done;
+      expect((await readEntry('e5')).episodesWatched, 1);
+    });
+  });
+
   test('an undo waits for the edit before it', () async {
     await addTitle(5, '2020-01-01', entryId: 'e5', status: 'watching');
     await actions.addEpisode('e5');
@@ -247,7 +331,9 @@ void main() {
   test('finishing the last episode offers the review too', () async {
     await addPair();
     await actions.addEpisode('e2');
-    expect(shown.single.review, isNotNull);
+    // the press says Completed at once; the review replaces it once saved
+    expect(shown.first.text, 'Completed');
+    expect(shown.last.review, isNotNull);
   });
 
   test('Undo on the review toast takes the finish back', () async {
@@ -565,4 +651,25 @@ void main() {
       expect((await onlyEntry()).episodesWatched, 6);
     });
   });
+}
+
+// records what the screens were told, in order
+class _Looks implements PendingEdits {
+  _Looks(this.log);
+
+  final List<String> log;
+  var _serial = 0;
+
+  @override
+  int show(String entryId, EntryStatus status, int episodes) {
+    log.add('show ${status.name} $episodes');
+    return ++_serial;
+  }
+
+  @override
+  void drop(String entryId) => log.add('drop $entryId');
+
+  @override
+  Future<void> settle(String entryId, int serial) async =>
+      log.add('settle $entryId');
 }

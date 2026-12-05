@@ -2,7 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:konsou/components/field_box.dart';
+import 'package:konsou/shell/quick_search_field.dart';
 import 'package:konsou/components/flat_key.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/shell/app_shell.dart';
@@ -14,7 +14,10 @@ import 'package:window_manager/window_manager.dart';
 import '../support/render_png.dart' show loadAppFonts;
 
 // the title bar's search is the one field box in the shell
-final searchMark = find.byType(FieldBox);
+final searchMark = find.byKey(QuickSearchField.boxKey);
+
+Color? fillOf(WidgetTester tester, Finder box) =>
+    (tester.widget<DecoratedBox>(box).decoration as BoxDecoration).color;
 
 void main() {
   // An aligned Container once filled the whole bar, so its fill hid the
@@ -161,15 +164,15 @@ void main() {
     );
     await tester.pump();
     final mark = searchMark;
-    expect(tester.widget<FieldBox>(mark).hovered, isFalse);
+    expect(fillOf(tester, mark), Tokens.fieldFill);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: const Offset(5, 250));
     addTearDown(mouse.removePointer);
     await mouse.moveTo(tester.getCenter(mark));
     await tester.pump();
-    expect(tester.widget<FieldBox>(mark).hovered, isTrue);
+    expect(fillOf(tester, mark), Tokens.fieldHover);
     await mouse.moveTo(const Offset(5, 250));
     await tester.pump();
-    expect(tester.widget<FieldBox>(mark).hovered, isFalse);
+    expect(fillOf(tester, mark), Tokens.fieldFill);
   });
 }

@@ -1,9 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:window_manager/window_manager.dart';
 
-import '../components/cap_centered_text.dart';
-import '../components/key_cap.dart';
-import '../components/field_box.dart';
 import '../components/pressable.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
@@ -12,6 +9,7 @@ import '../icons/app_icons.dart';
 import '../icons/icon_def.dart';
 import 'bar_key.dart';
 import 'maximize_button_link.dart';
+import 'quick_search_field.dart';
 import 'window_buttons.dart';
 import 'window_config.dart';
 
@@ -26,7 +24,7 @@ class TitleBar extends StatelessWidget {
     required this.onToggleMaximize,
     required this.onClose,
     this.onSupport,
-    this.onSearch,
+    this.search,
     this.wordmark,
   });
 
@@ -37,7 +35,9 @@ class TitleBar extends StatelessWidget {
   final VoidCallback onToggleMaximize;
   final VoidCallback onClose;
   final Future<void> Function()? onSupport;
-  final VoidCallback? onSearch;
+
+  /// The search field in the middle; the closed one when null.
+  final Widget? search;
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +93,7 @@ class TitleBar extends StatelessWidget {
             ],
           ),
           // on top of the drag area, on the window's centre
-          Center(child: _QuickSearchButton(onPressed: onSearch)),
+          Center(child: search ?? const QuickSearchField()),
         ],
       ),
     );
@@ -133,45 +133,3 @@ class _BarIcon extends StatelessWidget {
     );
   }
 }
-
-/// The search field in the middle of the bar, drawn as a button: icon, the
-/// word, and the shortcut as key caps. It opens Quick search.
-class _QuickSearchButton extends StatelessWidget {
-  const _QuickSearchButton({this.onPressed});
-
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      label: 'Search',
-      onPressed: onPressed ?? () {},
-      builder: (context, state) {
-        final ink = state.hovered ? Tokens.ink : Tokens.inkMuted;
-        // the field box every text field has, lighter under the pointer
-        return FieldBox(
-          hovered: state.hovered,
-          width: Tokens.quickSearchWidth,
-          height: Tokens.quickSearchHeight,
-          child: Row(
-            children: [
-              AppIcon(AppIcons.search, size: Tokens.iconSize, color: ink),
-              const SizedBox(width: Tokens.space2),
-              Expanded(
-                child: CapCenteredText(
-                  _searchPlaceholder,
-                  style: AppText.label(ink),
-                ),
-              ),
-              const SizedBox(width: Tokens.space2),
-              const KeyCaps('Ctrl+K'),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-// says what the box does: it looks in the user's list first, then everywhere
-const _searchPlaceholder = 'quick search';

@@ -76,6 +76,36 @@ class LibraryEntry {
   /// saved before they were asked for are still waiting on.
   final bool hasGenres;
 
+  /// The entry with another status and episode count, as an edit not saved
+  /// yet shows it.
+  LibraryEntry withProgress(EntryStatus status, int episodesWatched) =>
+      LibraryEntry(
+        entryId: entryId,
+        name: name,
+        status: status,
+        episodesWatched: episodesWatched,
+        addedAt: addedAt,
+        changedAt: changedAt,
+        score: score,
+        malScore: malScore,
+        malId: malId,
+        hasDetails: hasDetails,
+        scorePending: scorePending,
+        episodes: episodes,
+        mediaType: mediaType,
+        startDate: startDate,
+        franchiseId: franchiseId,
+        isExtra: isExtra,
+        isNotAired: isNotAired,
+        airingStatus: airingStatus,
+        season: season,
+        genres: genres,
+        studios: studios,
+        hasNotes: hasNotes,
+        airedEpisodes: airedEpisodes,
+        hasGenres: hasGenres,
+      );
+
   @override
   bool operator ==(Object other) =>
       other is LibraryEntry &&
@@ -189,6 +219,18 @@ class LibraryRow {
   /// Always true for a single entry; a franchise only once every season on the
   /// list is done.
   bool get allSeasonsDone => !isFranchise || seasonsDone == seasonsTotal;
+
+  /// The row with its current entry at another status and count.
+  LibraryRow withProgress(EntryStatus status, int episodesWatched) =>
+      LibraryRow(
+        current: current.withProgress(status, episodesWatched),
+        entryIds: entryIds,
+        addedAt: addedAt,
+        changedAt: changedAt,
+        seasonsDone: seasonsDone,
+        seasonsTotal: seasonsTotal,
+        seasonNumber: seasonNumber,
+      );
 
   @override
   bool operator ==(Object other) =>

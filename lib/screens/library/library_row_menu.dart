@@ -179,16 +179,21 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
             (actions) => actions.setStatus(row.entryId, status),
           ),
           onMinus: row.episodesWatched > 0
-              ? () => editLibraryRow(
+              ? (by) => editLibraryRow(
                   context,
                   row,
-                  (actions) => actions.removeEpisode(row.entryId),
+                  (actions) => actions.stepEpisodes(row.entryId, -by),
                 )
               : null,
-          onPlus: () => editLibraryRow(
+          onPlus: (by) => editLibraryRow(
             context,
             row,
-            (actions) => actions.addEpisode(row.entryId),
+            (actions) => actions.stepEpisodes(row.entryId, by),
+          ),
+          onSetEpisodes: (count) => editLibraryRow(
+            context,
+            row,
+            (actions) => actions.setEpisodes(row.entryId, count),
           ),
           onOpen: () => onOpen(row),
           // gone from the Library at once, with Undo on the toast

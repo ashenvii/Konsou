@@ -11,9 +11,9 @@ import '../screens/library/library_screen.dart';
 import '../shell/app_rail.dart';
 import '../shell/app_shell.dart';
 import 'library_providers.dart';
+import 'quick_search_bar.dart';
 import 'quick_search_layer.dart';
 import 'quiet_page.dart';
-import 'quick_search_providers.dart';
 import 'shortcuts.dart';
 import 'title_page.dart';
 import 'toast_layer.dart';
@@ -83,10 +83,12 @@ GoRouter buildRouter({
             // last sync
             beforeClose: () async {
               try {
-                await ProviderScope.containerOf(
+                final actions = ProviderScope.containerOf(
                   context,
                   listen: false,
-                ).read(entryActionsProvider).finishRemovals();
+                ).read(entryActionsProvider);
+                await actions.finishEdits();
+                await actions.finishRemovals();
               } finally {
                 // the last sync runs whatever happened above
                 await beforeClose?.call();
@@ -95,10 +97,7 @@ GoRouter buildRouter({
             onFocus: onFocus,
             openSupport: openSupport,
             wordmark: wordmark,
-            onSearch: () =>
-                ProviderScope.containerOf(context)
-                    .read(quickSearchProvider.notifier)
-                    .open(),
+            search: const QuickSearchBar(),
             rail: AppRail(
               location: state.matchedLocation,
               onSelect: (path) => context.go(path),

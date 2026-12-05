@@ -35,7 +35,7 @@ class AppShell extends StatefulWidget {
     this.beforeClose,
     this.onFocus,
     this.openSupport,
-    this.onSearch,
+    this.search,
     this.wordmark,
   });
 
@@ -53,8 +53,8 @@ class AppShell extends StatefulWidget {
   /// Opens the support page from the heart. Null leaves the heart inert.
   final Future<void> Function()? openSupport;
 
-  /// Opens Quick search from the search well.
-  final VoidCallback? onSearch;
+  /// The title bar's search field; the closed one when null.
+  final Widget? search;
 
   /// The wordmark in the title bar; plain Konsou when null.
   final Widget? wordmark;
@@ -226,7 +226,7 @@ class _AppShellState extends State<AppShell> with WindowListener {
                 onToggleMaximize: _toggleMaximize,
                 onClose: _close,
                 onSupport: widget.openSupport,
-                onSearch: widget.onSearch,
+                search: widget.search,
                 wordmark: widget.wordmark,
               ),
             ),

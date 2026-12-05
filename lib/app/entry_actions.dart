@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show VoidCallback;
 
 import '../data/databases.dart';
 import '../data/record_database.dart' show Entry;
+import '../design/timings.dart';
+import '../design/tokens.dart';
 import '../detail/title_details.dart';
 import '../detail/title_entry.dart';
 import '../library/earlier_titles.dart';
@@ -13,6 +17,58 @@ import 'find_earlier_titles.dart';
 import 'toast_host.dart';
 import 'toast_words.dart';
 
+/// Where an edit shows before it is saved.
+abstract interface class PendingEdits {
+  /// Shows [status] and [episodes] for the entry now; returns the serial of
+  /// this showing.
+  int show(String entryId, EntryStatus status, int episodes);
+
+  /// Takes the entry's pending look away at once.
+  void drop(String entryId);
+
+  /// Takes the showing with [serial] away once the saved copy has reached the
+  /// screens.
+  Future<void> settle(String entryId, int serial);
+}
+
+/// A run of episode presses on one title, shown as they come and saved once
+/// after the last.
+class _Burst {
+  _Burst(this.id, this.facts)
+    : status = facts.status,
+      episodes = facts.episodes,
+      firstStatus = facts.status;
+
+  final String id;
+  final EntryFacts facts;
+  final EntryStatus firstStatus;
+
+  // what the screens show now
+  EntryStatus status;
+  int episodes;
+  var serial = 0;
+
+  // pressed since the last save began
+  var dirty = false;
+  var started = false;
+  var undone = false;
+  Timer? timer;
+
+  // the entry as it was before the first save, for Undo
+  UndoEdit? before;
+  Future<ToastSubject?>? subject;
+  final saved = Completer<EditResult>();
+  var result = EditResult.done;
+
+  EntryFacts get shown => (
+    status: status,
+    episodes: episodes,
+    total: facts.total,
+    aired: facts.aired,
+    airing: facts.airing,
+  );
+}
+
 /// Entry edits as screens call them, with the toast, undo and review after.
 class EntryActions {
   EntryActions({
@@ -22,7 +78,15 @@ class EntryActions {
     required this.answerReview,
     this.onEdited,
     this.hide,
+    this.pending,
+    this.episodeSettle = Timings.episodeSettle,
   });
+
+  /// Shows an edit before it is saved, when the screens can.
+  final PendingEdits? pending;
+
+  /// How long episode presses rest before they are saved together.
+  final Duration episodeSettle;
 
   final Databases databases;
   final EntryEdits edits;
@@ -40,17 +104,184 @@ class EntryActions {
   // if the app closes
   final _waiting = <Future<void> Function(), List<String>>{};
 
-  Future<EditResult> setStatus(String entryId, EntryStatus target) =>
-      _run(entryId, () => edits.setStatus(entryId, target));
+  /// Sets the status. The screens show it at once; it is saved behind any
+  /// episode presses already waiting.
+  Future<EditResult> setStatus(String entryId, EntryStatus target) async {
+    await _flush(entryId);
+    final facts = await _inTurn(() => edits.readFacts(entryId));
+    final plan = planStatus(facts, target);
+    final changes =
+        plan.result == EditResult.done &&
+        (plan.status != facts.status || plan.episodes != facts.episodes);
+    final serial = changes
+        ? pending?.show(entryId, plan.status, plan.episodes)
+        : null;
+    return _run(
+      entryId,
+      () => edits.setStatus(entryId, target),
+      serial: serial,
+    );
+  }
 
-  Future<EditResult> addEpisode(String entryId) =>
-      _run(entryId, () => edits.addEpisode(entryId));
+  /// One episode more. A run of presses shows each at once and is saved as
+  /// one edit, with one toast that counts, once the presses rest.
+  Future<EditResult> addEpisode(String entryId) => stepEpisodes(entryId, 1);
 
-  Future<EditResult> removeEpisode(String entryId) =>
-      _run(entryId, () => edits.removeEpisode(entryId));
+  Future<EditResult> removeEpisode(String entryId) => stepEpisodes(entryId, -1);
+
+  /// [by] episodes more, or fewer when negative: a held key steps by more.
+  Future<EditResult> stepEpisodes(String entryId, int by) =>
+      _press(entryId, (shown) => shown + by);
 
   Future<EditResult> setEpisodes(String entryId, int count) =>
-      _run(entryId, () => edits.setEpisodes(entryId, count));
+      _press(entryId, (_) => count);
+
+  // the burst each title has while presses on it wait to be saved
+  final _bursts = <String, Future<_Burst>>{};
+  final _live = <String, _Burst>{};
+
+  Future<_Burst> _burstFor(String entryId) =>
+      _bursts[entryId] ??= _inTurn(() => edits.readFacts(entryId))
+          .then((facts) {
+            final burst = _Burst(entryId, facts);
+            _live[entryId] = burst;
+            return burst;
+          });
+
+  Future<EditResult> _press(
+    String entryId,
+    int Function(int shown) target,
+  ) async {
+    _keep(entryId);
+    final burst = await _burstFor(entryId);
+    // a burst that ended while this press waited for it is not reused
+    if (_live[entryId] != burst) return _press(entryId, target);
+    final plan = planEpisodes(burst.shown, target(burst.episodes));
+    if (plan.episodes == burst.episodes && plan.status == burst.status) {
+      if (plan.result != EditResult.done) _explainRefusal(plan.result);
+      if (!burst.dirty && !burst.started) _end(burst);
+      return plan.result;
+    }
+    burst
+      ..status = plan.status
+      ..episodes = plan.episodes
+      ..result = plan.result
+      ..dirty = true;
+    burst.serial = pending?.show(entryId, burst.status, burst.episodes) ?? 0;
+    burst.timer?.cancel();
+    burst.timer = Timer(episodeSettle, () => unawaited(_save(burst)));
+    // the toast follows the count by a read of the title; the count is already
+    // on screen
+    burst.subject ??= _subject(entryId).catchError((Object _) => null);
+    // said as the press was made, though the title is read a moment later
+    final text = burst.status == burst.firstStatus
+        ? episodeAdded(burst.episodes)
+        : burst.status.label;
+    final subject = await burst.subject;
+    if (!burst.undone) {
+      show(ToastMessage(text, undo: _undoBurst(burst), subject: subject));
+    }
+    return burst.saved.future;
+  }
+
+  // saves what the burst shows as one edit, in its turn
+  Future<void> _save(_Burst burst) => _inTurn(() async {
+    if (burst.undone || !burst.dirty) return;
+    burst
+      ..dirty = false
+      ..started = true;
+    final entryId = burst.id;
+    final serial = burst.serial;
+    final before = burst.before ??= await edits.snapshot([entryId]);
+    final was = await _progress(entryId);
+    var result = EditResult.done;
+    try {
+      result = await edits.setEpisodes(entryId, burst.episodes);
+    } catch (error, stack) {
+      logError('entries', 'episode save failed', error, stack);
+      pending?.drop(entryId);
+      _end(burst);
+      return;
+    }
+    final now = await _progress(entryId);
+    onEdited?.call();
+    if (serial != 0) unawaited(pending!.settle(entryId, serial));
+    final changed = was.status != now.status || was.episodes != now.episodes;
+    final finished =
+        now.status == EntryStatus.completed &&
+        was.status != EntryStatus.completed;
+    if (!burst.dirty) _end(burst, saved: false);
+    try {
+      if (!changed) {
+        _explainRefusal(result);
+      } else if (finished && await _offerEarlier(entryId, before)) {
+        return;
+      } else if (result != EditResult.done) {
+        _explainRefusal(result);
+      }
+    } finally {
+      // the presses are answered once the whole save, review included, is done
+      if (!burst.dirty && !burst.saved.isCompleted) {
+        burst.saved.complete(burst.result);
+      }
+    }
+  });
+
+  void _end(_Burst burst, {bool saved = true}) {
+    if (_live[burst.id] == burst) {
+      _live.remove(burst.id);
+      _bursts.remove(burst.id);
+    }
+    if (saved && !burst.saved.isCompleted) burst.saved.complete(burst.result);
+  }
+
+  Undo _undoBurst(_Burst burst) => () async {
+    burst.timer?.cancel();
+    final entryId = burst.id;
+    if (!burst.started) {
+      // nothing was saved: the screens go back to what they had
+      burst.undone = true;
+      pending?.drop(entryId);
+      _end(burst);
+      return;
+    }
+    burst.undone = true;
+    await _inTurn(() async {
+      await burst.before!.run();
+      onEdited?.call();
+      await _showSaved(entryId);
+    });
+    _end(burst);
+  };
+
+  // what is saved for the entry, shown until the screens have read it
+  Future<void> _showSaved(String entryId) async {
+    final sink = pending;
+    if (sink == null) return;
+    final facts = await edits.readFacts(entryId);
+    unawaited(
+      sink.settle(entryId, sink.show(entryId, facts.status, facts.episodes)),
+    );
+  }
+
+  // the title's waiting presses are saved now
+  Future<void> _flush(String entryId) async {
+    final burst = _live[entryId] ?? await _bursts[entryId];
+    if (burst == null) return;
+    burst.timer?.cancel();
+    if (burst.dirty) {
+      await _save(burst);
+    } else {
+      await _inTurn(() async {});
+    }
+  }
+
+  /// Saves every press still waiting, as the app closes.
+  Future<void> finishEdits() async {
+    for (final entryId in [..._bursts.keys]) {
+      await _flush(entryId);
+    }
+  }
 
   Future<EditResult> uncheck(String entryId) =>
       _run(entryId, () => edits.uncheck(entryId));
@@ -287,9 +518,20 @@ class EntryActions {
     return result;
   }
 
-  Future<EditResult> _run(String entryId, Future<EditResult> Function() edit) {
+  Future<EditResult> _run(
+    String entryId,
+    Future<EditResult> Function() edit, {
+    int? serial,
+  }) {
     _keep(entryId);
-    return _inTurn(() => _runNow(entryId, edit));
+    return _inTurn(() async {
+      try {
+        return await _runNow(entryId, edit);
+      } finally {
+        // the screens drop their early look once they have read what saved
+        if (serial != null) unawaited(pending!.settle(entryId, serial));
+      }
+    });
   }
 
   Future<EditResult> _runNow(
@@ -318,16 +560,30 @@ class EntryActions {
     show(
       ToastMessage(
         _describe(was, now),
-        undo: _undoable(before.run),
+        undo: _undoable(before.run, entryId: entryId),
         subject: await _subject(entryId),
       ),
     );
     return result;
   }
 
+  EditResult? _lastRefusal;
+  final _clock = Stopwatch()..start();
+  var _lastRefusalAt = Duration.zero;
+
   void _explainRefusal(EditResult result) {
     final reason = refusal(result);
-    if (reason != null) show(ToastMessage(reason));
+    if (reason == null) return;
+    final now = _clock.elapsed;
+    // a held key presses again and again: a reason is said once while its
+    // toast is up
+    if (result == _lastRefusal &&
+        now - _lastRefusalAt < Tokens.toastMessageTime) {
+      return;
+    }
+    _lastRefusal = result;
+    _lastRefusalAt = now;
+    show(ToastMessage(reason));
   }
 
   Future<bool> _offerEarlier(String entryId, UndoEdit finish) async {
@@ -372,9 +628,10 @@ class EntryActions {
     ({EntryStatus status, int episodes}) now,
   ) => was.status == now.status ? episodeAdded(now.episodes) : now.status.label;
 
-  Undo _undoable(Undo run) =>
+  Undo _undoable(Undo run, {String? entryId}) =>
       () => _inTurn(() async {
         await run();
         onEdited?.call();
+        if (entryId != null) await _showSaved(entryId);
       });
 }

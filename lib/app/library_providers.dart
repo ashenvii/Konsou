@@ -13,6 +13,7 @@ import '../library/library_row.dart';
 import '../library/library_view.dart';
 import '../library/load_library.dart';
 import '../search/entry_search.dart';
+import 'entry_overrides.dart';
 import 'entry_actions.dart';
 import 'providers.dart';
 import 'toast_host.dart';
@@ -65,6 +66,7 @@ EntryActions entryActions(Ref ref) {
     show: host.show,
     answerReview: host.answerReview,
     onEdited: () => ref.invalidate(libraryRowsProvider),
+    pending: PendingOverrides(ref),
     hide: (entryIds, {required hidden}) {
       final removing = ref.read(libraryRemovingProvider.notifier);
       hidden ? removing.hide(entryIds) : removing.show(entryIds);
@@ -109,7 +111,10 @@ List<LibraryRow>? libraryShownRows(Ref ref) {
       .watch(libraryRowsProvider.select((rows) => RowsSnapshot(rows.value)))
       .rows;
   if (saved == null) return null;
-  return withoutRemoving(saved, ref.watch(libraryRemovingProvider));
+  return withPatches(
+    withoutRemoving(saved, ref.watch(libraryRemovingProvider)),
+    ref.watch(entryOverridesProvider),
+  );
 }
 
 /// [rows] without the entries whose removal waits on its toast.

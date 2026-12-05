@@ -140,6 +140,12 @@ class QuickSearch extends _$QuickSearch {
     if (state.focus < rows.length) openRow(rows[state.focus]);
   }
 
+  /// Ctrl+Enter on the highlighted row: the checkbox, from the keys.
+  void completeFocused() {
+    final rows = state.rows;
+    if (state.focus < rows.length) toggleComplete(rows[state.focus]);
+  }
+
   /// Where an opened row goes. The layer sets it, since a provider has no
   /// router.
   void Function(QuickRow row)? onOpenRow;

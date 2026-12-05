@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -73,23 +74,64 @@ class LibraryContent extends ConsumerStatefulWidget {
 }
 
 class _LibraryContentState extends ConsumerState<LibraryContent> {
-  // the order the rows had when a quick panel opened, so an edit made in it
-  // does not move the row out from under it
+  // the order the rows had when a quick panel opened or an edit was made, so
+  // the edit does not move the row out from under the pointer
   List<String>? _heldOrder;
+
+  // the rows as the last build that was not holding sorted them: the order a
+  // hold starts from, since the build that sees the edit may already move it
+  List<LibraryRow>? _lastSorted;
+
+  // the view the hold began in, and the scroll place it began at
+  String? _heldView;
+  double? _heldAt;
+  double _pixels = 0;
+
+  String get _view => '${widget.viewKey} ${widget.filter.hashCode}';
 
   List<LibraryRow> _hold(List<LibraryRow> rows, {required bool hold}) {
     if (!hold) {
       _heldOrder = null;
+      _heldView = null;
+      _heldAt = null;
+      _lastSorted = rows;
       return rows;
     }
-    final order = _heldOrder ??= [for (final row in rows) row.entryId];
+    final order = _heldOrder ??= [
+      for (final row in _lastSorted ?? rows) row.entryId,
+    ];
+    _heldView ??= _view;
+    _heldAt ??= _pixels;
     final place = {for (final (i, id) in order.indexed) id: i};
-    // rows that were not there when it opened go after the rest
+    // rows that were not there when it began go after the rest
     return [...rows]..sort(
       (a, b) => (place[a.entryId] ?? order.length).compareTo(
         place[b.entryId] ?? order.length,
       ),
     );
+  }
+
+  // rows an edit left in place settle into their order once the status, sort,
+  // view, search or filter is new, or the list is scrolled a screen away
+  bool get _settled =>
+      widget.kept.isNotEmpty && _heldView != null && _heldView != _view;
+
+  void _settle() => SchedulerBinding.instance.addPostFrameCallback((_) {
+    if (mounted) ref.invalidate(libraryKeptProvider);
+  });
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.depth != 0) return false;
+    final metrics = notification.metrics;
+    _pixels = metrics.pixels;
+    final at = _heldAt;
+    if (notification is ScrollUpdateNotification &&
+        at != null &&
+        widget.kept.isNotEmpty &&
+        (metrics.pixels - at).abs() > metrics.viewportDimension) {
+      _settle();
+    }
+    return false;
   }
 
   // the view the rows first showed: it comes in with the skeleton's fade,
@@ -125,52 +167,62 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
   }
 
   Widget _rows(List<LibraryRow> all) {
+    final settled = _settled;
+    if (settled) _settle();
     final sorted = sortRows(
       filterRowsByTab(all, widget.tab, keep: widget.kept),
       widget.sort,
     );
     // a new status, sort, view or search fades the new rows in instead of
     // cutting to them
-    return Presence(
-      key: ValueKey('fade ${widget.viewKey}'),
-      visible: true,
-      startShown: widget.viewKey == _firstView,
-      child: HoldWhileScrolling(
-        // the view is in the key too: swapping the scroll view mid-scroll
-        // would never report that scroll's end
-        key: ValueKey(widget.viewKey),
-        value: (
-          rows: RowsSnapshot(_hold(sorted, hold: widget.panelOpen)),
-          kept: widget.kept,
-        ),
-        builder: (context, held) {
-          final rows = held.rows.rows!;
-          final message = widget.loadedRows!.isEmpty || rows.isEmpty;
-          return Padding(
-            // a message has no scroll view to take the room itself
-            padding: EdgeInsets.only(top: message ? widget.rest : 0),
-            child: LibraryRowList(
-              rows: rows,
-              libraryIsEmpty: widget.loadedRows!.isEmpty,
-              finding: widget.finding,
-              filtered: !widget.filter.isEmpty,
-              onClearFilters: ref
-                  .read(libraryFilterChoiceProvider.notifier)
-                  .clearAll,
-              restart: widget.filter,
-              layout: widget.layout,
-              sort: widget.sort,
-              columns: widget.columns,
-              gridDisplay: widget.gridDisplay,
-              showStatus: widget.tab == LibraryTab.all,
-              keptIds: held.kept,
-              topInset: message ? 0 : widget.rest,
-              pinned: widget.pinned,
-              dimmed: widget.dimmed,
-              onOpen: widget.onOpen,
+    return NotificationListener<ScrollNotification>(
+      onNotification: _onScroll,
+      child: Presence(
+        key: ValueKey('fade ${widget.viewKey}'),
+        visible: true,
+        startShown: widget.viewKey == _firstView,
+        child: HoldWhileScrolling(
+          // the view is in the key too: swapping the scroll view mid-scroll
+          // would never report that scroll's end
+          key: ValueKey(widget.viewKey),
+          value: (
+            rows: RowsSnapshot(
+              _hold(
+                sorted,
+                hold: widget.panelOpen || (widget.kept.isNotEmpty && !settled),
+              ),
             ),
-          );
-        },
+            kept: widget.kept,
+          ),
+          builder: (context, held) {
+            final rows = held.rows.rows!;
+            final message = widget.loadedRows!.isEmpty || rows.isEmpty;
+            return Padding(
+              // a message has no scroll view to take the room itself
+              padding: EdgeInsets.only(top: message ? widget.rest : 0),
+              child: LibraryRowList(
+                rows: rows,
+                libraryIsEmpty: widget.loadedRows!.isEmpty,
+                finding: widget.finding,
+                filtered: !widget.filter.isEmpty,
+                onClearFilters: ref
+                    .read(libraryFilterChoiceProvider.notifier)
+                    .clearAll,
+                restart: widget.filter,
+                layout: widget.layout,
+                sort: widget.sort,
+                columns: widget.columns,
+                gridDisplay: widget.gridDisplay,
+                showStatus: widget.tab == LibraryTab.all,
+                keptIds: held.kept,
+                topInset: message ? 0 : widget.rest,
+                pinned: widget.pinned,
+                dimmed: widget.dimmed,
+                onOpen: widget.onOpen,
+              ),
+            );
+          },
+        ),
       ),
     );
   }

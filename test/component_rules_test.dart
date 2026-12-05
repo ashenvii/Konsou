@@ -50,8 +50,9 @@ final _rules = <String, (RegExp, Set<String>)>{
       'lib/components/notes_field.dart',
       'lib/components/number_field.dart',
       'lib/screens/library/preset_name_editor.dart',
-      // the panel's own top field spans its width; it is not a boxed field
-      'lib/app/quick_search_layer.dart',
+      // the title bar's search grows into the panel's top field; it is not a
+      // boxed field
+      'lib/shell/quick_search_field.dart',
     },
   ),
   'a font weight, use bold on AppText': (RegExp(r'\bFontWeight\.'), _styles),

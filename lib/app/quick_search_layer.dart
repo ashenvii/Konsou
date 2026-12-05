@@ -1,4 +1,5 @@
-import 'package:flutter/services.dart';
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,10 +7,11 @@ import '../components/group_heading.dart';
 import '../components/message.dart';
 import '../components/page_dim.dart';
 import '../components/app_checkbox.dart';
-import '../components/close_on_escape.dart';
 import '../components/cover_image.dart';
 import '../components/episode_column.dart';
-import '../components/floating_panel.dart';
+import '../components/floating_panel.dart' show dropShadow;
+import '../components/layer_fade.dart';
+import '../components/presence.dart';
 import '../components/hairline.dart';
 import '../components/hover_mark.dart';
 import '../components/key_cap.dart';
@@ -18,18 +20,17 @@ import '../components/skeleton_lines.dart';
 import '../components/smooth_scroll.dart';
 import '../components/sweep_button.dart';
 import '../components/title_columns.dart';
-import '../components/field_text.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
-import '../icons/app_icon.dart';
-import '../icons/app_icons.dart';
 import '../library/quick_search.dart';
+import '../shell/quick_search_field.dart';
 import 'cover_view.dart';
 import 'score_fill.dart';
 import 'quick_search_providers.dart';
 
-/// Quick search: the page dimmed, and the popover dropped under the search
-/// well. It opens from the well or Ctrl K.
+/// Quick search's results: the page dimmed and the panel hung from the
+/// search field in the bar, which is where the words are typed. It opens from
+/// the field or Ctrl K.
 class QuickSearchLayer extends ConsumerStatefulWidget {
   const QuickSearchLayer({super.key, this.onOpen});
 
@@ -41,159 +42,132 @@ class QuickSearchLayer extends ConsumerStatefulWidget {
 }
 
 class _QuickSearchLayerState extends ConsumerState<QuickSearchLayer> {
-  final _text = TextEditingController();
-  final _focus = FocusNode();
   final _scroll = SmoothScrollController();
 
   @override
   void dispose() {
-    _text.dispose();
-    _focus.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
-  KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
-    }
-    final search = ref.read(quickSearchProvider.notifier);
-    final key = event.logicalKey;
-    if (key == LogicalKeyboardKey.arrowDown) {
-      search.moveFocus(1);
-    } else if (key == LogicalKeyboardKey.arrowUp) {
-      search.moveFocus(-1);
-    } else if (key == LogicalKeyboardKey.enter ||
-        key == LogicalKeyboardKey.numpadEnter) {
-      search.activate();
-    } else {
-      return KeyEventResult.ignored;
-    }
-    return KeyEventResult.handled;
-  }
-
   @override
   Widget build(BuildContext context) {
-    ref.listen(quickSearchProvider.select((state) => state.open), (_, open) {
-      if (!open) return;
-      _text.clear();
-      _focus.requestFocus();
-    });
     final state = ref.watch(quickSearchProvider);
     final search = ref.read(quickSearchProvider.notifier);
     search.onOpenRow = widget.onOpen;
-    if (!state.open) return const SizedBox.shrink();
-    return CloseOnEscape(
-      onClose: search.close,
-      child: Focus(
-        onKeyEvent: _handleKey,
-        child: Stack(
-          children: [
-            // dims everything under the bar; a click on it closes the search
-            Positioned.fill(child: PageDim(onClose: search.close)),
-            Align(
-              alignment: Alignment.topCenter,
-              child: LayoutBuilder(
-                builder: (context, box) => Padding(
-                  padding: const EdgeInsets.only(top: Tokens.space2),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: Tokens.quickPanelWidth,
-                      maxHeight: (box.maxHeight - Tokens.space5).clamp(
-                        0,
-                        Tokens.quickPanelMaxHeight,
+    return Presence(
+      visible: state.open,
+      spring: true,
+      // no child while it leaves: the last panel stays until it is gone
+      child: state.open
+          ? _Open(state: state, search: search, scroll: _scroll)
+          : null,
+    );
+  }
+}
+
+/// The dim and the panel, arriving on the [Presence] spring above them.
+class _Open extends StatelessWidget {
+  const _Open({
+    required this.state,
+    required this.search,
+    required this.scroll,
+  });
+
+  final QuickState state;
+  final QuickSearch search;
+  final ScrollController scroll;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = Presence.shownOf(context)!;
+    final held = Presence.heldOf(context)!;
+    return Stack(
+      children: [
+        // dims everything under the bar; a click on it closes the search
+        Positioned.fill(
+          child: FadeTransition(
+            opacity: held,
+            child: PageDim(onClose: search.close),
+          ),
+        ),
+        Align(
+          alignment: Alignment.topCenter,
+          child: LayoutBuilder(
+            builder: (context, box) => ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: (box.maxHeight - Tokens.space5).clamp(
+                  0,
+                  Tokens.quickPanelMaxHeight,
+                ),
+              ),
+              child: SizedBox(
+                width: QuickSearchField.openWidth(box.maxWidth),
+                // grows from the field it hangs from
+                child: AnimatedBuilder(
+                  animation: shown,
+                  builder: (context, child) => Transform.scale(
+                    scale: lerpDouble(
+                      Tokens.quickPanelGrowScale,
+                      1,
+                      shown.value,
+                    )!,
+                    alignment: Alignment.topCenter,
+                    child: child,
+                  ),
+                  child: LayerFade(
+                    opacity: held,
+                    child: DecoratedBox(
+                      decoration: const BoxDecoration(
+                        borderRadius: Tokens.wellBottomCorners,
+                        boxShadow: dropShadow,
                       ),
-                    ),
-                    child: FloatingPanel(
-                      child: Column(
-                        // while typing the panel keeps one height, so the
-                        // skeleton rows and the results do not resize it
-                        mainAxisSize: state.typing
-                            ? MainAxisSize.max
-                            : MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _Field(
-                            controller: _text,
-                            focus: _focus,
-                            onChanged: search.setQuery,
-                          ),
-                          Flexible(
-                            fit: state.typing ? FlexFit.tight : FlexFit.loose,
-                            child: SingleChildScrollView(
-                              controller: _scroll,
-                              // the scrollbar lies over the right edge, so the
-                              // rows end before it and the status marks stay
-                              // clear of the thumb
-                              child: Padding(
-                                padding: const EdgeInsets.only(
-                                  right: Tokens.scrollbarWidth + Tokens.space1,
+                      child: ClipRRect(
+                        borderRadius: Tokens.wellBottomCorners,
+                        child: ColoredBox(
+                          color: Tokens.panelFill,
+                          child: Column(
+                            // while typing the panel keeps one height, so the
+                            // skeleton rows and the results do not resize it
+                            mainAxisSize: state.typing
+                                ? MainAxisSize.max
+                                : MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Flexible(
+                                fit: state.typing
+                                    ? FlexFit.tight
+                                    : FlexFit.loose,
+                                child: SingleChildScrollView(
+                                  controller: scroll,
+                                  // the scrollbar lies over the right edge, so
+                                  // the rows end before it and the status marks
+                                  // stay clear of the thumb
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(
+                                      right:
+                                          Tokens.scrollbarWidth + Tokens.space1,
+                                    ),
+                                    child: _Results(
+                                      state: state,
+                                      search: search,
+                                    ),
+                                  ),
                                 ),
-                                child: _Results(state: state, search: search),
                               ),
-                            ),
+                              const _Footer(),
+                            ],
                           ),
-                          const _Footer(),
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The sunk field at the top.
-class _Field extends StatelessWidget {
-  const _Field({
-    required this.controller,
-    required this.focus,
-    required this.onChanged,
-  });
-
-  final TextEditingController controller;
-  final FocusNode focus;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return ColoredBox(
-      color: Tokens.ground,
-      child: SizedBox(
-        height: Tokens.quickFieldHeight,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
-          child: Row(
-            children: [
-              const AppIcon(
-                AppIcons.search,
-                size: Tokens.iconSize,
-                color: Tokens.inkMuted,
-              ),
-              const SizedBox(width: Tokens.space3),
-              Expanded(
-                child: FieldText(
-                  controller: controller,
-                  focusNode: focus,
-                  placeholder: 'Type a title',
-                  style: AppText.label(Tokens.ink, size: Tokens.text3),
-                  placeholderColor: Tokens.inkMuted,
-                  cursorColor: Tokens.ink,
-                  autofocus: true,
-                  onChanged: onChanged,
-                ),
-              ),
-              const SizedBox(width: Tokens.space3),
-              const KeyCaps('Esc'),
-            ],
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -414,15 +388,20 @@ class _ResultRowState extends State<_ResultRow> with _KeepsInView<_ResultRow> {
                       const SizedBox(width: Tokens.space3),
                       Expanded(child: _NameAndLine(row, narrow: narrow)),
                       const SizedBox(width: Tokens.space3),
-                      TitleColumns(
-                        count: row.count,
-                        malScore: row.malScore,
-                        narrow: narrow,
-                        status: row.status,
-                        loadingDetails:
-                            row.isLoadingDetails || row.isScorePending,
-                        notLinked: row.isNotLinked,
-                      ),
+                      // the highlighted row says what its keys do, in the
+                      // place of its status
+                      if (focused && !narrow)
+                        _RowKeys(completed: row.completed)
+                      else
+                        TitleColumns(
+                          count: row.count,
+                          malScore: row.malScore,
+                          narrow: narrow,
+                          status: row.status,
+                          loadingDetails:
+                              row.isLoadingDetails || row.isScorePending,
+                          notLinked: row.isNotLinked,
+                        ),
                     ],
                   );
                 },
@@ -431,6 +410,33 @@ class _ResultRowState extends State<_ResultRow> with _KeepsInView<_ResultRow> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The keys of the highlighted row: Enter opens it, Ctrl+Enter ticks it.
+class _RowKeys extends StatelessWidget {
+  const _RowKeys({required this.completed});
+
+  final bool completed;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget hint(String keys, String words) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        KeyCaps(keys),
+        const SizedBox(width: Tokens.space2),
+        Text(words, style: AppText.caption(Tokens.inkMuted)),
+      ],
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        hint('Enter', 'Open'),
+        const SizedBox(width: Tokens.space4),
+        hint('Ctrl+Enter', completed ? 'Uncheck' : 'Complete'),
+      ],
     );
   }
 }

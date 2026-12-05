@@ -47,6 +47,95 @@ EditResult? findAiringLock(String? airing, EntryStatus target) {
   return null;
 }
 
+/// What the episode and status rules read of an entry: its status and count,
+/// the total MAL gives, the episodes out so far and MAL's airing status.
+typedef EntryFacts = ({
+  EntryStatus status,
+  int episodes,
+  int? total,
+  int? aired,
+  String? airing,
+});
+
+/// What setting the episode count to [count] does to an entry with [facts]:
+/// the count and status it ends at, and whether it goes through. Nothing
+/// changes when the count stays or the edit is refused. The count is held to
+/// the total, reaching it finishes the title, and a count past what has
+/// aired is refused.
+({int episodes, EntryStatus status, EditResult result}) planEpisodes(
+  EntryFacts facts,
+  int count,
+) {
+  final unchanged = (
+    episodes: facts.episodes,
+    status: facts.status,
+    result: EditResult.done,
+  );
+  if (!facts.status.isWatching) {
+    return (
+      episodes: facts.episodes,
+      status: facts.status,
+      result: EditResult.notWatching,
+    );
+  }
+  final total = facts.total;
+  final episodes = count < 0
+      ? 0
+      : total != null && count > total
+      ? total
+      : count;
+  if (episodes == facts.episodes) return unchanged;
+  final aired = facts.aired;
+  if (aired != null && episodes > aired && episodes > facts.episodes) {
+    return (
+      episodes: facts.episodes,
+      status: facts.status,
+      result: EditResult.notAiredYet,
+    );
+  }
+  final finishes = total != null && episodes >= total;
+  final locked = finishes
+      ? findAiringLock(facts.airing, EntryStatus.completed)
+      : null;
+  return (
+    episodes: episodes,
+    status: finishes && locked == null ? EntryStatus.completed : facts.status,
+    result: locked ?? EditResult.done,
+  );
+}
+
+/// What setting [target] does to an entry with [facts]: the count and status
+/// it ends at, and whether it goes through. Finishing fills the count; a
+/// finished title set to Rewatching starts again from none.
+({int episodes, EntryStatus status, EditResult result}) planStatus(
+  EntryFacts facts,
+  EntryStatus target,
+) {
+  final unchanged = (
+    episodes: facts.episodes,
+    status: facts.status,
+    result: EditResult.done,
+  );
+  if (facts.status == target) return unchanged;
+  if (target == EntryStatus.rewatching &&
+      facts.status == EntryStatus.completed) {
+    return (episodes: 0, status: target, result: EditResult.done);
+  }
+  final locked = findAiringLock(facts.airing, target);
+  if (locked != null) {
+    return (episodes: facts.episodes, status: facts.status, result: locked);
+  }
+  final total = facts.total;
+  final filled = total == null || total < facts.episodes
+      ? facts.episodes
+      : total;
+  return (
+    episodes: target == EntryStatus.completed ? filled : facts.episodes,
+    status: target,
+    result: EditResult.done,
+  );
+}
+
 /// Every change to an entry, with its rules and its undo.
 class EntryEdits {
   EntryEdits({
@@ -107,40 +196,34 @@ class EntryEdits {
   /// completes it; a count past what has aired is refused.
   Future<EditResult> setEpisodes(String entryId, int count) async {
     final facts = await _readFacts(entryId);
-    if (!facts.status.isWatching) {
-      return EditResult.notWatching;
-    }
-    final total = facts.total;
-    final episodes = count < 0
-        ? 0
-        : total != null && count > total
-        ? total
-        : count;
-    if (episodes == facts.episodesWatched) return EditResult.done;
-    final aired = facts.countAired(_now());
-    if (aired != null && episodes > aired && episodes > facts.episodesWatched) {
-      return EditResult.notAiredYet;
-    }
-    final finishes = total != null && episodes >= total;
-    final locked = finishes
-        ? findAiringLock(facts.airing, EntryStatus.completed)
-        : null;
+    final plan = planEpisodes(_episodeFacts(facts), count);
+    if (plan.episodes == facts.episodesWatched) return plan.result;
     await _edit((time) async {
       await _writeProgress(
         entryId,
         time,
-        status: finishes && locked == null
-            ? EntryStatus.completed
-            : facts.status,
-        episodes: episodes,
+        status: plan.status,
+        episodes: plan.episodes,
         startedAt: _firstStart(facts),
       );
-      if (finishes && locked == null) {
-        await _logCompletion(entryId, facts, episodes);
+      if (plan.status == EntryStatus.completed) {
+        await _logCompletion(entryId, facts, plan.episodes);
       }
     });
-    return locked ?? EditResult.done;
+    return plan.result;
   }
+
+  /// What an edit's rules read of the entry, as it is saved now.
+  Future<EntryFacts> readFacts(String entryId) async =>
+      _episodeFacts(await _readFacts(entryId));
+
+  EntryFacts _episodeFacts(_Facts facts) => (
+    status: facts.status,
+    episodes: facts.episodesWatched,
+    total: facts.total,
+    aired: facts.countAired(_now()),
+    airing: facts.airing,
+  );
 
   Future<EditResult> uncheck(String entryId) async {
     final facts = await _readFacts(entryId);

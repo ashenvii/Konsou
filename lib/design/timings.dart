@@ -6,6 +6,19 @@ abstract final class Timings {
   static const Duration reloadGap = Duration(seconds: 10);
   static const Duration screenReloadGap = Duration(milliseconds: 1500);
 
+  // how long episode presses on a title rest before they are saved as one
+  // edit; each press shows at once, and the count on screen never waits for it
+  static const Duration episodeSettle = Duration(milliseconds: 500);
+
+  // holding minus or plus: the wait before it repeats, the gap between steps
+  // at first, then quicker, then five at a time, and when each pace begins
+  static const Duration holdDelay = Duration(milliseconds: 500);
+  static const Duration holdGap = Duration(milliseconds: 150);
+  static const Duration holdGapQuick = Duration(milliseconds: 80);
+  static const Duration holdGapJump = Duration(milliseconds: 120);
+  static const Duration holdQuickAfter = Duration(milliseconds: 1500);
+  static const Duration holdJumpAfter = Duration(milliseconds: 3000);
+
   // a short pause after the last key, so the online search runs once per word
   // and not once per letter
   static const Duration searchDebounce = Duration(milliseconds: 350);

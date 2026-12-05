@@ -142,7 +142,7 @@ final class EntryActionsProvider
   }
 }
 
-String _$entryActionsHash() => r'd0a5e15ab592a98bbc281a0a67f90ff8698f4802';
+String _$entryActionsHash() => r'e559a5b46d59097d7fe3e0605ce4fac422674859';
 
 /// Entries removed from the Library whose toast is still up: hidden at once,
 /// and gone from the rows once the removal is finished.
@@ -262,7 +262,7 @@ final class LibraryShownRowsProvider
   }
 }
 
-String _$libraryShownRowsHash() => r'8eeba3491aadc5edb2b74cf5a05f98089b8daba6';
+String _$libraryShownRowsHash() => r'ce9a4f0adde14a76b3ac7227d0423e91e617303e';
 
 /// The status tab the Library shows.
 

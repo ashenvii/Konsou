@@ -254,8 +254,9 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
     status: EntryStatus.watching,
     watched: watched,
     total: total,
-    onMinus: () => setState(() => _watched = (_watched - 1).clamp(0, 28)),
-    onPlus: () => setState(() => _watched = (_watched + 1).clamp(0, 28)),
+    onMinus: (by) => setState(() => _watched = (_watched - by).clamp(0, 28)),
+    onPlus: (by) => setState(() => _watched = (_watched + by).clamp(0, 28)),
+    onSetEpisodes: (count) => setState(() => _watched = count.clamp(0, 28)),
   );
 
   Widget _page() {

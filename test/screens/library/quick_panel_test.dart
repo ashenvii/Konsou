@@ -65,8 +65,9 @@ void main() {
                       onStatus: (status) => taken.add('status ${status.name}'),
                       onMinus: row.episodesWatched == 0
                           ? null
-                          : () => taken.add('minus'),
-                      onPlus: () => taken.add('plus'),
+                          : (_) => taken.add('minus'),
+                      onPlus: (_) => taken.add('plus'),
+                      onSetEpisodes: (count) => taken.add('set $count'),
                       onOpen: () => taken.add('open'),
                       onRemove: () => taken.add('remove'),
                       onClose: () => taken.add('close'),
@@ -109,6 +110,22 @@ void main() {
     expect(order, [...order]..sort());
     expect(find.text('Dropped'), findsNothing);
     expect(find.bySemanticsLabel('3 of 28 episodes'), findsOneWidget);
+  });
+
+  testWidgets('typing the count leaves the other keys alone', (tester) async {
+    await pumpPanel(tester, row());
+    await tester.tap(find.bySemanticsLabel('3 of 28 episodes'));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.pump();
+    // no status was set, the title was not removed
+    expect(taken, isEmpty);
+    await tester.enterText(find.byType(EditableText), '15');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    // Enter set the number and did not open the title
+    expect(taken, ['set 15']);
   });
 
   testWidgets('words in the rows start where the details do', (tester) async {

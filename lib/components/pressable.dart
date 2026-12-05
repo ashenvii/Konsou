@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
 import 'focus_ring.dart';
+import 'hold_repeat.dart';
 import 'smooth_scroll.dart';
 import 'touch_target.dart';
 
@@ -33,6 +34,7 @@ class Pressable extends StatefulWidget {
     this.autofocus = false,
     this.cursor = SystemMouseCursors.click,
     this.focusColor = Tokens.ink,
+    this.onRepeat,
   });
 
   final VoidCallback? onPressed;
@@ -50,6 +52,12 @@ class Pressable extends StatefulWidget {
 
   final Color focusColor;
 
+  /// For a key that steps while it is held: told how many each step takes,
+  /// once as the button goes down and again and again while it stays down
+  /// (`HoldRepeat`). The key's own press and Enter step by one through
+  /// [onPressed]; the tap itself does nothing more.
+  final ValueChanged<int>? onRepeat;
+
   @override
   State<Pressable> createState() => _PressableState();
 }
@@ -60,6 +68,14 @@ class _PressableState extends State<Pressable> {
   bool _inside = false;
   bool _focused = false;
   bool _pressed = false;
+  final _hold = HoldRepeat();
+
+  @override
+  void didUpdateWidget(Pressable old) {
+    super.didUpdateWidget(old);
+    // a key that goes off while held lets go
+    if (widget.onPressed == null) _hold.stop();
+  }
 
   @override
   void initState() {
@@ -69,6 +85,7 @@ class _PressableState extends State<Pressable> {
 
   @override
   void dispose() {
+    _hold.stop();
     WheelGlides.active.removeListener(_glideChanged);
     super.dispose();
   }
@@ -114,6 +131,9 @@ class _PressableState extends State<Pressable> {
       selected: widget.selected,
       checked: widget.checked,
       expanded: widget.expanded,
+      // a held key steps on the press, so the tap is told here for the
+      // screen reader
+      onTap: widget.onRepeat == null ? null : widget.onPressed,
       child: FocusableActionDetector(
         enabled: enabled,
         autofocus: widget.autofocus,
@@ -137,14 +157,27 @@ class _PressableState extends State<Pressable> {
           child: Listener(
             onPointerDown: enabled
                 ? (event) {
-                    if (event.buttons == kPrimaryButton) _setPressed(true);
+                    if (event.buttons != kPrimaryButton) return;
+                    _setPressed(true);
+                    final repeat = widget.onRepeat;
+                    if (repeat != null) _hold.start(repeat);
                   }
                 : null,
-            onPointerUp: enabled ? (_) => _setPressed(false) : null,
-            onPointerCancel: enabled ? (_) => _setPressed(false) : null,
+            onPointerUp: enabled
+                ? (_) {
+                    _hold.stop();
+                    _setPressed(false);
+                  }
+                : null,
+            onPointerCancel: enabled
+                ? (_) {
+                    _hold.stop();
+                    _setPressed(false);
+                  }
+                : null,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: widget.onPressed,
+              onTap: widget.onRepeat == null ? widget.onPressed : null,
               // a drag away from it lets go of the press
               onTapCancel: enabled ? () => _setPressed(false) : null,
               child: TouchTarget(

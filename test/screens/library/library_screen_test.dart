@@ -113,6 +113,18 @@ class FakeEdits implements EntryActions {
   }
 
   @override
+  Future<EditResult> stepEpisodes(String entryId, int by) async {
+    _did(by > 0 ? 'episode $entryId' : 'episode less $entryId');
+    return EditResult.done;
+  }
+
+  @override
+  Future<EditResult> setEpisodes(String entryId, int count) async {
+    _did('episodes $entryId $count');
+    return EditResult.done;
+  }
+
+  @override
   Future<EditResult> uncheck(String entryId) async {
     _did('uncheck $entryId');
     return EditResult.done;
@@ -2277,6 +2289,48 @@ void main() {
     await choose(tester, 'Watching');
     await choose(tester, 'Planned');
     expect(find.text('Bravo'), findsNothing);
+  });
+
+  testWidgets('an edited row keeps its place until the view changes', (
+    tester,
+  ) async {
+    var rows = [
+      row('a', 'watching', name: 'Alpha', addedAt: 3),
+      row('b', 'watching', name: 'Bravo', addedAt: 2),
+      row('c', 'watching', name: 'Charlie', addedAt: 1),
+    ];
+    await pumpScreen(tester, null, live: () => rows);
+    await showList(tester);
+    double top(String name) => tester.getTopLeft(find.text(name)).dy;
+    expect(
+      top('Alpha') < top('Bravo') && top('Bravo') < top('Charlie'),
+      isTrue,
+    );
+    // the save makes Charlie the newest change, which sorts it first
+    rows = [
+      rows[0],
+      rows[1],
+      row('c', 'completed', name: 'Charlie', addedAt: 9),
+    ];
+    await tester.tap(find.text('Charlie'), buttons: kSecondaryButton);
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(statusKey('Completed'));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      top('Alpha') < top('Bravo') && top('Bravo') < top('Charlie'),
+      isTrue,
+    );
+    // leaving the tab lets it go to its place, the newest change first
+    await choose(tester, 'Completed');
+    await choose(tester, 'All');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(top('Charlie') < top('Alpha'), isTrue);
   });
 
   testWidgets('the box completes, and unticking puts it back', (tester) async {

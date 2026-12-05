@@ -1,0 +1,107 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/components/count_display.dart';
+import 'package:konsou/components/typed_count.dart';
+
+import '../support/render_png.dart';
+
+void main() {
+  late List<int> set;
+
+  Future<void> pump(WidgetTester tester, {String done = '9'}) async {
+    set = [];
+    await loadAppFonts();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: const MediaQueryData(),
+          child: Center(
+            child: TypedCount(
+              count: (done: done, total: '28', unit: null),
+              progress: 0.3,
+              onSet: set.add,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  testWidgets('a tap makes the display a field with the number selected', (
+    tester,
+  ) async {
+    await pump(tester);
+    final before = tester.getSize(find.byType(CountDisplay));
+    await tester.tap(find.byType(CountDisplay));
+    await tester.pump();
+    final field = tester.widget<EditableText>(find.byType(EditableText));
+    expect(field.controller.text, '9');
+    expect(
+      field.controller.selection,
+      const TextSelection(baseOffset: 0, extentOffset: 1),
+    );
+    // the display keeps its height, so nothing under it moves
+    expect(tester.getSize(find.byType(CountDisplay)).height, before.height);
+  });
+
+  testWidgets('typing over it and Enter sets the number', (tester) async {
+    await pump(tester);
+    await tester.tap(find.byType(CountDisplay));
+    await tester.pump();
+    await tester.enterText(find.byType(EditableText), '15');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(set, [15]);
+    expect(find.byType(EditableText), findsNothing);
+  });
+
+  testWidgets('Escape puts it back and sets nothing', (tester) async {
+    await pump(tester);
+    await tester.tap(find.byType(CountDisplay));
+    await tester.pump();
+    await tester.enterText(find.byType(EditableText), '15');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(set, isEmpty);
+    expect(find.byType(EditableText), findsNothing);
+  });
+
+  testWidgets('a click away sets it', (tester) async {
+    await pump(tester);
+    await tester.tap(find.byType(CountDisplay));
+    await tester.pump();
+    await tester.enterText(find.byType(EditableText), '12');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    expect(set, [12]);
+  });
+
+  testWidgets('nothing typed, or the same number, sets nothing', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.byType(CountDisplay));
+    await tester.pump();
+    await tester.enterText(find.byType(EditableText), '');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.tap(find.byType(CountDisplay));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(set, isEmpty);
+  });
+
+  testWidgets('only digits go in', (tester) async {
+    await pump(tester);
+    await tester.tap(find.byType(CountDisplay));
+    await tester.pump();
+    await tester.enterText(find.byType(EditableText), '1a2');
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      '12',
+    );
+  });
+}

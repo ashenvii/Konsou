@@ -1,0 +1,47 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../shell/quick_search_field.dart';
+import 'quick_search_providers.dart';
+
+/// The title bar's search field wired to Quick search: a click opens it, the
+/// words typed in the field search, and the arrow keys, Enter, Ctrl+Enter and
+/// Escape drive the results under it.
+class QuickSearchBar extends ConsumerWidget {
+  const QuickSearchBar({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final open = ref.watch(quickSearchProvider.select((state) => state.open));
+    final search = ref.read(quickSearchProvider.notifier);
+    return QuickSearchField(
+      open: open,
+      onOpen: search.open,
+      onChanged: search.setQuery,
+      onKeyEvent: (node, event) => _handleKey(search, event),
+    );
+  }
+
+  KeyEventResult _handleKey(QuickSearch search, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.escape) {
+      search.close();
+    } else if (key == LogicalKeyboardKey.arrowDown) {
+      search.moveFocus(1);
+    } else if (key == LogicalKeyboardKey.arrowUp) {
+      search.moveFocus(-1);
+    } else if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      HardwareKeyboard.instance.isControlPressed
+          ? search.completeFocused()
+          : search.activate();
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+}

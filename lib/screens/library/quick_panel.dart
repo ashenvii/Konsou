@@ -5,11 +5,11 @@ import '../../app/rate_panel.dart';
 import '../../components/app_menu.dart';
 import '../../components/app_popover.dart';
 import '../../components/cap_centered_text.dart';
-import '../../components/count_display.dart';
 import '../../components/floating_panel.dart';
 import '../../components/hairline.dart';
 import '../../components/hover_tip.dart';
 import '../../components/episode_steppers.dart';
+import '../../components/typed_count.dart';
 import '../../components/popover_placement.dart';
 import '../../components/pressable.dart';
 import '../../components/raised_key.dart';
@@ -41,6 +41,7 @@ class QuickPanel extends StatelessWidget {
     required this.onStatus,
     required this.onMinus,
     required this.onPlus,
+    required this.onSetEpisodes,
     required this.onOpen,
     required this.onRemove,
     required this.onClose,
@@ -52,9 +53,12 @@ class QuickPanel extends StatelessWidget {
   final Widget details;
   final ValueChanged<EntryStatus> onStatus;
 
-  /// One episode less; null at none.
-  final VoidCallback? onMinus;
-  final VoidCallback onPlus;
+  /// Episodes less, told how many when held; null at none.
+  final ValueChanged<int>? onMinus;
+  final ValueChanged<int> onPlus;
+
+  /// The count typed into the display.
+  final ValueChanged<int> onSetEpisodes;
   final VoidCallback onOpen;
   final VoidCallback onRemove;
   final VoidCallback onClose;
@@ -153,7 +157,12 @@ class QuickPanel extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: Tokens.space3),
-                      _EpisodeStep(row: row, onMinus: onMinus, onPlus: onPlus),
+                      _EpisodeStep(
+                        row: row,
+                        onMinus: onMinus,
+                        onPlus: onPlus,
+                        onSet: onSetEpisodes,
+                      ),
                     ],
                   ),
                 ),
@@ -294,11 +303,13 @@ class _EpisodeStep extends StatelessWidget {
     required this.row,
     required this.onMinus,
     required this.onPlus,
+    required this.onSet,
   });
 
   final LibraryRow row;
-  final VoidCallback? onMinus;
-  final VoidCallback onPlus;
+  final ValueChanged<int>? onMinus;
+  final ValueChanged<int> onPlus;
+  final ValueChanged<int> onSet;
 
   @override
   Widget build(BuildContext context) {
@@ -307,7 +318,11 @@ class _EpisodeStep extends StatelessWidget {
         Expanded(
           child: CapCenteredText('Episode', style: AppText.label(Tokens.ink)),
         ),
-        CountDisplay.of(countLibraryRow(row), progress: watchedShare(row)),
+        TypedCount(
+          count: countLibraryRow(row),
+          progress: watchedShare(row),
+          onSet: onSet,
+        ),
         const SizedBox(width: Tokens.space3),
         EpisodeSteppers(onMinus: onMinus, onPlus: onPlus, flat: true),
       ],
