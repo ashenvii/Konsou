@@ -2,11 +2,13 @@ import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
+import '../library/typed_match.dart';
 import 'one_line_text.dart';
 import 'row_small_line.dart';
 
 /// A row's name over its small line, as Library list rows and Quick search
-/// rows show them. [withScore] and [malScore] go to the [RowSmallLine].
+/// rows show them. [withScore] and [malScore] go to the [RowSmallLine]. With
+/// [typed], the start of each name word the person typed is bold.
 class RowTitles extends StatelessWidget {
   const RowTitles({
     super.key,
@@ -16,6 +18,7 @@ class RowTitles extends StatelessWidget {
     this.withScore = false,
     this.malScore,
     this.yourScore,
+    this.typed,
   });
 
   final String name;
@@ -24,13 +27,31 @@ class RowTitles extends StatelessWidget {
   final bool withScore;
   final double? malScore;
   final int? yourScore;
+  final String? typed;
 
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      OneLineText(name, style: AppText.label(nameColor)),
+      if (typed case final typed?)
+        Text.rich(
+          TextSpan(
+            style: AppText.label(nameColor),
+            children: [
+              for (final run in splitTypedMatch(name, typed))
+                TextSpan(
+                  text: run.text,
+                  style: run.bold ? AppText.typedMatch : null,
+                ),
+            ],
+          ),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+        )
+      else
+        OneLineText(name, style: AppText.label(nameColor)),
       const SizedBox(height: Tokens.space2),
       RowSmallLine(
         line,

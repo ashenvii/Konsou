@@ -25,15 +25,16 @@ class HeadingSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // the page's name carries the size; the menu word is one step lower
-    final menu = AppText.label(Tokens.ink, bold: true);
+    // the page's name is the quiet word, in the soft ink of the keys beside
+    // it; the view you are on is the one to read, in ink
+    final menu = AppText.label(Tokens.ink);
     return SizedBox(
       height: Tokens.controlHeight,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           // capitals centred like the menu word, so both share one line
-          CapCenteredText(title, style: AppText.heading),
+          CapCenteredText(title, style: AppText.label(Tokens.inkSoft)),
           const SizedBox(width: Tokens.space2),
           MenuSwitcher(
             current: current,

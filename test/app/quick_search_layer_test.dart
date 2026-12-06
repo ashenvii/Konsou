@@ -162,14 +162,16 @@ void main() {
     expect(find.text('Screenshot'), findsOneWidget);
   });
 
-  testWidgets('typing shows your list, then everything else', (tester) async {
+  testWidgets('typing shows your list and everything else as one list', (
+    tester,
+  ) async {
     await pumpLayer(tester);
     await openIt(tester);
     await tester.enterText(find.byType(EditableText), 'frieren');
     await tester.pump();
     // the list answers at once; skeleton rows hold the space for the rest
-    expect(find.text('Your list'), findsOneWidget);
-    expect(find.text('All anime'), findsOneWidget);
+    expect(find.text('Frieren'), findsOneWidget);
+    expect(find.text('Your list'), findsNothing);
     expect(find.text('Frieren Recap'), findsNothing);
     await tester.pump(Timings.searchDebounce);
     await tester.runAsync(
@@ -177,7 +179,9 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Frieren Recap'), findsOneWidget);
-    expect(find.text('Frieren Prologue'), findsOneWidget);
+    expect(find.text('Frieren Extra 1'), findsOneWidget);
+    // only a title on the list says its status
+    expect(find.text('Completed'), findsOneWidget);
   });
 
   testWidgets('the highlighted row shows its keys', (tester) async {
@@ -189,7 +193,7 @@ void main() {
 
   testWidgets('a click on the closed field opens it', (tester) async {
     await pumpLayer(tester);
-    await tester.tap(find.text('quick search'));
+    await tester.tap(find.text('Search your list and all anime'));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 300)),
     );
@@ -219,16 +223,16 @@ void main() {
     expect(container.read(quickSearchProvider).focus, 0);
   });
 
-  testWidgets('Load more is reached with the keys and shows more rows', (
+  testWidgets('Show more is reached with the keys and shows more rows', (
     tester,
   ) async {
     await pumpLayer(tester);
     await openIt(tester);
     await typeIt(tester, 'frieren');
-    expect(find.text('10 more'), findsOneWidget);
+    expect(find.text('Show 5 more'), findsOneWidget);
     expect(find.text('Frieren Extra 9'), findsNothing);
-    // one row on the list, ten found online, then Load more
-    for (var i = 0; i < 11; i++) {
+    // eight rows, then Show more
+    for (var i = 0; i < 8; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pump();
     }
@@ -240,22 +244,22 @@ void main() {
     await tester.pump();
     expect(find.text('Frieren Extra 9'), findsOneWidget);
     // the highlight moved to the first new row, not back to the top
-    expect(container.read(quickSearchProvider).focus, 11);
+    expect(container.read(quickSearchProvider).focus, 8);
   });
 
-  testWidgets('Load more leaves the list where it was', (tester) async {
+  testWidgets('Show more leaves the list where it was', (tester) async {
     await pumpLayer(tester);
     await openIt(tester);
     await typeIt(tester, 'frieren');
-    // Load more starts below the fold of the shorter panel
-    await tester.ensureVisible(find.text('10 more'));
+    // Show more starts below the fold of the shorter panel
+    await tester.ensureVisible(find.text('Show 5 more'));
     await tester.pump();
     final position = tester
         .state<ScrollableState>(find.byType(Scrollable).last)
         .position;
     final before = position.pixels;
     final lastRow = tester.getTopLeft(find.text('Frieren Extra 2')).dy;
-    await tester.tap(find.text('10 more'));
+    await tester.tap(find.text('Show 5 more'));
     await tester.pump();
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 300)),
@@ -275,7 +279,7 @@ void main() {
     }
     expect(position.pixels, before);
     // the keys still bring a row below the fold into view, and no further
-    container.read(quickSearchProvider.notifier).focusRow(9);
+    container.read(quickSearchProvider.notifier).focusRow(11);
     await tester.pump();
     await tester.pump();
     expect(position.pixels, greaterThan(0));

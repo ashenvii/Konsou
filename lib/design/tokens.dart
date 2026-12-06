@@ -243,6 +243,10 @@ abstract final class Tokens {
   static const double quickPanelGrowScale = 0.97;
   static const double quickFooterHeight = 48;
   static const double quickCoverWidth = 32;
+  // every row of the results is one height, so the highlight can glide to it
+  // (owner, 2026-12-06)
+  static const double quickRowHeight = 56;
+  static const double quickLabelHeight = 32;
 
   // the Detail page, layout A of the redo (owner, 2026-11-18)
   // the poster at the left of the Detail top (B1, owner, 2026-11-22), and

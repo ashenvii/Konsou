@@ -44,6 +44,10 @@ abstract final class AppText {
           color: color,
         );
 
+  /// The start of a name word the person typed, over a [label]: Plex Sans JP
+  /// Bold, so the match shows in the name.
+  static const typedMatch = TextStyle(fontWeight: FontWeight.w700);
+
   /// Like [label] but for text that may wrap onto more lines.
   static TextStyle paragraph(Color color) => TextStyle(
     fontFamily: Tokens.sans,

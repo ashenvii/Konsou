@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
-import '../../components/episode_column.dart';
 import '../../components/measure_text.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
@@ -45,7 +44,8 @@ class ListColumns {
   static const status = Tokens.space5 * 5;
 
   /// The season cap's slot, then a count display of four places a side.
-  static const episodes = EpisodeColumn.width;
+  // wide enough for "12 / 24 seasons" at the value size
+  static const episodes = Tokens.space5 * 6;
 
   /// In front of the count, room for a franchise's season cap ("S2"), so the
   /// counts down the column keep one place whether a row has a cap or not.

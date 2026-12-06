@@ -20,6 +20,7 @@ class HoverTip extends StatefulWidget {
     this.reveal,
     this.keys,
     this.place,
+    this.enabled = true,
   });
 
   final String label;
@@ -31,6 +32,9 @@ class HoverTip extends StatefulWidget {
   final Placer? place;
   final Widget child;
   final Listenable? reveal;
+
+  /// Off, it shows nothing and closes at once if it was showing.
+  final bool enabled;
 
   @override
   State<HoverTip> createState() => _HoverTipState();
@@ -61,6 +65,7 @@ class _HoverTipState extends State<HoverTip>
   @override
   void didUpdateWidget(HoverTip old) {
     super.didUpdateWidget(old);
+    if (old.enabled && !widget.enabled) _stop();
     if (old.reveal != widget.reveal) {
       old.reveal?.removeListener(hoverOpen);
       widget.reveal?.addListener(hoverOpen);
@@ -119,7 +124,9 @@ class _HoverTipState extends State<HoverTip>
         ),
       ),
       child: MouseRegion(
-        onEnter: (_) => hoverDelays.entered(isOpen: portalOpen),
+        onEnter: (_) {
+          if (widget.enabled) hoverDelays.entered(isOpen: portalOpen);
+        },
         onExit: (_) => hoverDelays.left(isOpen: portalOpen),
         child: Listener(onPointerDown: (_) => _stop(), child: widget.child),
       ),

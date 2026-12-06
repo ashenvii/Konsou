@@ -4,85 +4,13 @@ import 'package:konsou/library/library_row.dart';
 import 'package:konsou/library/quick_search.dart';
 import 'package:konsou/library/title_language.dart';
 
-final _now = DateTime.utc(2026, 11, 25, 12);
-
 void main() {
-  test('a found title carries MAL\'s score, none where MAL gives none', () {
-    final scored = quickRowFromPage(
-      {'id': 52991, 'title': 'Sousou no Frieren', 'mean': 9.29},
-      TitleLanguage.romaji,
-      now: _now,
-    );
-    final unscored = quickRowFromPage(
-      {'id': 61000, 'title': 'Not aired yet'},
-      TitleLanguage.romaji,
-      now: _now,
-    );
-
-    expect(scored.malScore, 9.29);
-    expect(unscored.malScore, isNull);
-  });
-
-  test('a whole-number score reads as a score', () {
-    final row = quickRowFromPage(
-      {'id': 1, 'title': 'Round', 'mean': 8},
-      TitleLanguage.romaji,
-      now: _now,
-    );
-
-    expect(row.malScore, 8.0);
-  });
-
-  test('a title on the list carries its MAL score', () {
-    const entry = LibraryEntry(
-      entryId: 'e1',
-      name: 'Sousou no Frieren',
-      status: EntryStatus.watching,
-      episodesWatched: 3,
-      addedAt: 1,
-      changedAt: 1,
-      malId: 52991,
-      malScore: 9.29,
-    );
-
-    expect(quickRowFromEntry(entry).malScore, 9.29);
-  });
-
-  test('a found title counts its episodes, or those out so far', () {
-    QuickRow found(Map<String, dynamic> page) => quickRowFromPage(
-      {'id': 1, 'title': 'x', ...page},
-      TitleLanguage.romaji,
-      now: _now,
-    );
-
-    expect(found({'num_episodes': 13, 'status': 'finished_airing'}).count, (
-      done: null,
-      total: '13',
-      unit: 'ep',
-    ));
-    expect(found({'num_episodes': 0}).count, (
-      done: null,
-      total: '?',
-      unit: 'ep',
-    ));
-    // weekly from 2 Oct 2026: eight are out by 25 Nov
-    expect(
-      found({
-        'num_episodes': 12,
-        'status': 'currently_airing',
-        'media_type': 'tv',
-        'start_date': '2026-10-02',
-      }).count,
-      (done: '8', total: '12', unit: 'aired'),
-    );
-  });
-
   test('a found title gives its type and year, or its whole date', () {
-    QuickRow found(Map<String, dynamic> page) => quickRowFromPage(
-      {'id': 1, 'title': 'x', ...page},
-      TitleLanguage.romaji,
-      now: _now,
-    );
+    QuickRow found(Map<String, dynamic> page) => quickRowFromPage({
+      'id': 1,
+      'title': 'x',
+      ...page,
+    }, TitleLanguage.romaji);
 
     expect(
       found({'media_type': 'tv', 'start_date': '2019-01-12'}).line,
@@ -98,7 +26,7 @@ void main() {
     );
   });
 
-  test('a title on the list counts its progress', () {
+  test('a title on the list gives its type and year', () {
     const entry = LibraryEntry(
       entryId: 'e1',
       name: 'Frieren',
@@ -112,7 +40,63 @@ void main() {
       startDate: '2023-09-29',
     );
     final row = quickRowFromEntry(entry);
-    expect(row.count, (done: '3', total: '?', unit: null));
     expect(row.line, 'TV · 2023');
+  });
+
+  group('rankQuickRows', () {
+    QuickRow row(String name, {String? entryId}) => QuickRow(
+      name: name,
+      line: '',
+      entryId: entryId,
+      malId: entryId == null ? 1 : null,
+    );
+
+    List<String> names(String query, List<QuickRow> rows) => [
+      for (final row in rankQuickRows(query, rows)) row.name,
+    ];
+
+    test(
+      'a title that starts with the words beats a longer one on the list',
+      () {
+        expect(
+          names('friend', [
+            row('Friend of Friends Tale', entryId: 'a'),
+            row('Friend Game'),
+          ]),
+          ['Friend Game', 'Friend of Friends Tale'],
+        );
+      },
+    );
+
+    test('the whole title comes first, then those that start with it', () {
+      expect(
+        names('one piece', [
+          row('One Piece Film Red'),
+          row('The One Piece'),
+          row('One Piece'),
+        ]),
+        ['One Piece', 'One Piece Film Red', 'The One Piece'],
+      );
+    });
+
+    test('a title on the list only wins a tie', () {
+      expect(names('fire', [row('Fire Bird'), row('Fire Fox', entryId: 'a')]), [
+        'Fire Fox',
+        'Fire Bird',
+      ]);
+      // a shorter title off the list still comes first
+      expect(names('fire', [row('Fire Fox', entryId: 'a'), row('Fire')]), [
+        'Fire',
+        'Fire Fox',
+      ]);
+    });
+
+    test('rows that tie on everything keep their order', () {
+      expect(names('ab', [row('Abx'), row('Aby'), row('Abz')]), [
+        'Abx',
+        'Aby',
+        'Abz',
+      ]);
+    });
   });
 }

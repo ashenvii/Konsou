@@ -1,13 +1,12 @@
-import 'aired_episodes.dart';
 import 'entry_status.dart';
 import 'library_row.dart';
 import 'row_labels.dart';
 import 'title_language.dart';
 
-/// Rows shown at first in each group, and how many more one Load more adds.
-const quickFirst = quickPage;
+/// Rows shown at first, before Show more.
+const quickFirst = 8;
 
-/// How many more rows Quick search shows for each More.
+/// How many more rows one Show more adds, and how many one online page holds.
 const quickPage = 10;
 
 /// One result in Quick search: an entry on the list, or a title found online.
@@ -15,14 +14,11 @@ class QuickRow {
   const QuickRow({
     required this.name,
     required this.line,
-    required this.count,
     this.entryId,
     this.malId,
     this.status,
     this.episodes,
-    this.malScore,
     this.airing,
-    this.isLoadingDetails = false,
     this.isScorePending = false,
   });
 
@@ -31,9 +27,6 @@ class QuickRow {
   /// The small line under the name.
   final String line;
 
-  /// The episode column's count.
-  final CardCount count;
-
   /// Set for a title on the list.
   final String? entryId;
   final int? malId;
@@ -41,22 +34,15 @@ class QuickRow {
   /// Set for a title on the list.
   final EntryStatus? status;
   final int? episodes;
-  final double? malScore;
 
   /// MAL's airing status of a title found online.
   final String? airing;
-
-  /// On the list with a MAL page whose details have not come in yet.
-  final bool isLoadingDetails;
 
   /// Details saved, but MAL's score not asked for yet.
   final bool isScorePending;
 
   bool get onList => entryId != null;
   bool get completed => status == EntryStatus.completed;
-
-  /// On the list with no MAL page found yet.
-  bool get isNotLinked => onList && malId == null;
 }
 
 /// A Quick search row for one of the user's entries.
@@ -70,28 +56,16 @@ QuickRow quickRowFromEntry(LibraryEntry entry) {
             entry.startDate,
             notAired: entry.isNotAired,
           ),
-    count: countCard(
-      onList: true,
-      watched: entry.episodesWatched,
-      total: entry.episodes,
-    ),
     entryId: entry.entryId,
     malId: entry.malId,
     status: entry.status,
     episodes: entry.episodes,
-    malScore: entry.malScore,
-    isLoadingDetails: entry.malId != null && !entry.hasDetails,
     isScorePending: entry.scorePending,
   );
 }
 
-/// A title MAL found, as a row for a title not on the list. [now] counts the
-/// episodes out so far of a series still airing.
-QuickRow quickRowFromPage(
-  Map<String, dynamic> page,
-  TitleLanguage language, {
-  required DateTime now,
-}) {
+/// A title MAL found, as a row for a title not on the list.
+QuickRow quickRowFromPage(Map<String, dynamic> page, TitleLanguage language) {
   final alternatives = page['alternative_titles'] as Map?;
   final name =
       orderTitles(
@@ -113,20 +87,36 @@ QuickRow quickRowFromPage(
       startDate,
       notAired: airing == 'not_yet_aired',
     ),
-    count: countCard(
-      onList: false,
-      total: episodes,
-      // search answers carry no broadcast time, so the day's start stands in
-      aired: countAiredInListing(page, now),
-    ),
     malId: page['id'] as int,
     episodes: episodes,
-    malScore: (page['mean'] as num?)?.toDouble(),
     airing: airing,
   );
 }
 
-/// Quick search's state: the words, each group's results, focus, paging.
+/// The rows in the order a search shows them: a title equal to the words,
+/// then titles that start with them, then the rest; the shorter name first;
+/// a title on the list wins a tie. Rows that tie on all of it keep their
+/// order.
+List<QuickRow> rankQuickRows(String query, List<QuickRow> rows) {
+  final typed = query.trim().toLowerCase();
+  int kind(QuickRow row) {
+    final name = row.name.toLowerCase();
+    if (name == typed) return 0;
+    return name.startsWith(typed) ? 1 : 2;
+  }
+
+  final order = {for (final (index, row) in rows.indexed) row: index};
+  return [...rows]..sort((a, b) {
+    final byKind = kind(a).compareTo(kind(b));
+    if (byKind != 0) return byKind;
+    final byLength = a.name.length.compareTo(b.name.length);
+    if (byLength != 0) return byLength;
+    if (a.onList != b.onList) return a.onList ? -1 : 1;
+    return order[a]!.compareTo(order[b]!);
+  });
+}
+
+/// Quick search's state: the words, the results, focus, paging.
 class QuickState {
   const QuickState({
     this.open = false,
@@ -134,8 +124,7 @@ class QuickState {
     this.recent = const [],
     this.mine = const [],
     this.online = const [],
-    this.mineShown = quickFirst,
-    this.onlineShown = quickFirst,
+    this.shown = quickFirst,
     this.searching = false,
     this.paging = false,
     this.onlineMore = false,
@@ -152,8 +141,9 @@ class QuickState {
   /// Every match on the list, and every title found online so far.
   final List<QuickRow> mine;
   final List<QuickRow> online;
-  final int mineShown;
-  final int onlineShown;
+
+  /// How many ranked rows show.
+  final int shown;
 
   /// An online search is running, so skeleton rows hold the space.
   final bool searching;
@@ -167,24 +157,22 @@ class QuickState {
   final bool onlineMore;
   final bool failed;
 
-  /// The highlighted row; one past the last row is the Load more row.
+  /// The highlighted row; one past the last row is the Show more row.
   final int focus;
 
   bool get typing => query.isNotEmpty;
 
-  List<QuickRow> get shownMine => mine.take(mineShown).toList();
-  List<QuickRow> get shownOnline => online.take(onlineShown).toList();
+  /// Every result, list and online together, in the order they show.
+  List<QuickRow> get ranked => rankQuickRows(query, [...mine, ...online]);
 
   /// The rows in order, for moving through them.
-  List<QuickRow> get rows => typing ? [...shownMine, ...shownOnline] : recent;
+  List<QuickRow> get rows => typing ? ranked.take(shown).toList() : recent;
 
   /// Nothing more is offered while a search is still coming in.
   bool get hasMore =>
-      typing &&
-      !searching &&
-      (mine.length > mineShown || online.length > onlineShown || onlineMore);
+      typing && !searching && (ranked.length > shown || onlineMore);
 
-  /// The rows plus Load more, if it shows.
+  /// The rows plus Show more, if it shows.
   int get itemCount => rows.length + (hasMore ? 1 : 0);
 
   QuickState copyWith({
@@ -193,8 +181,7 @@ class QuickState {
     List<QuickRow>? recent,
     List<QuickRow>? mine,
     List<QuickRow>? online,
-    int? mineShown,
-    int? onlineShown,
+    int? shown,
     bool? searching,
     bool? paging,
     bool? onlineMore,
@@ -206,8 +193,7 @@ class QuickState {
     recent: recent ?? this.recent,
     mine: mine ?? this.mine,
     online: online ?? this.online,
-    mineShown: mineShown ?? this.mineShown,
-    onlineShown: onlineShown ?? this.onlineShown,
+    shown: shown ?? this.shown,
     searching: searching ?? this.searching,
     paging: paging ?? this.paging,
     onlineMore: onlineMore ?? this.onlineMore,

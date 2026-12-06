@@ -39,9 +39,17 @@ class QuickSearch extends _$QuickSearch {
     return const QuickState();
   }
 
+  /// Reads the list ahead of the first open, so Recent shows at once.
+  Future<void> warm() async {
+    if (_search == null) await _readList();
+  }
+
   Future<void> open() async {
     if (state.open) return;
     state = const QuickState(open: true);
+    // the last read shows now; the list is read again under it
+    if (_search != null) state = state.copyWith(recent: await _recentRows());
+    if (!state.open) return;
     await _readList();
     if (!state.open) return;
     state = state.copyWith(recent: await _recentRows());
@@ -69,8 +77,7 @@ class QuickSearch extends _$QuickSearch {
         searching: false,
         onlineMore: false,
         failed: false,
-        mineShown: quickFirst,
-        onlineShown: quickFirst,
+        shown: quickFirst,
         focus: 0,
       );
       return;
@@ -88,8 +95,7 @@ class QuickSearch extends _$QuickSearch {
       paging: false,
       onlineMore: false,
       failed: false,
-      mineShown: quickFirst,
-      onlineShown: quickFirst,
+      shown: quickFirst,
       focus: 0,
     );
     if (online) {
@@ -97,21 +103,18 @@ class QuickSearch extends _$QuickSearch {
     }
   }
 
-  /// Shows the next page of both groups, and asks online for more when what it
-  /// has runs out. The highlight moves to the first row that was not there.
+  /// Shows more rows, and asks online for more when what it has runs out.
+  /// The highlight moves to the first row that was not there.
   Future<void> loadMore() async {
     final before = state;
     // a second Enter while the first page is still coming asks for nothing
     if (!before.hasMore) return;
     final run = _run;
-    final mineGrew = before.mine.length > before.mineShown;
-    final target = mineGrew ? before.shownMine.length : before.rows.length;
     state = before.copyWith(
-      mineShown: before.mineShown + quickPage,
-      onlineShown: before.onlineShown + quickPage,
-      focus: target,
+      shown: before.shown + quickPage,
+      focus: before.rows.length,
     );
-    if (before.onlineMore && before.online.length < state.onlineShown) {
+    if (before.onlineMore && state.ranked.length < state.shown) {
       state = state.copyWith(searching: true, paging: true);
       await _fetch(before.query, run);
     }
@@ -130,7 +133,7 @@ class QuickSearch extends _$QuickSearch {
     if (index != state.focus) state = state.copyWith(focus: index);
   }
 
-  /// Enter on the highlighted row, or a click on Load more.
+  /// Enter on the highlighted row, or a click on Show more.
   void activate() {
     final rows = state.rows;
     if (state.hasMore && state.focus == rows.length) {
@@ -221,14 +224,13 @@ class QuickSearch extends _$QuickSearch {
     if (run != _run) return;
     _searched = used;
     _offset += pages.length;
-    final now = DateTime.now();
     state = state.copyWith(
       online: [
         // the first page replaces the rows of the old word
         if (_offset > pages.length) ...state.online,
         for (final page in pages)
           if (unlisted.contains(page['id'] as int))
-            quickRowFromPage(page, _language, now: now),
+            quickRowFromPage(page, _language),
       ],
       onlineMore: pages.length >= quickPage,
       searching: false,

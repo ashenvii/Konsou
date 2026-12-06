@@ -82,6 +82,10 @@ class AppShortcuts extends ConsumerWidget {
             ref.read(toastHostProvider.notifier).undoNewest(),
         const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
             ref.read(quickSearchProvider.notifier).toggle(),
+        // Escape closes it wherever the keyboard is
+        if (ref.watch(quickSearchProvider.select((state) => state.open)))
+          const SingleActivator(LogicalKeyboardKey.escape): () =>
+              ref.read(quickSearchProvider.notifier).close(),
         if (libraryActive) ...{
           const SingleActivator(LogicalKeyboardKey.keyF, control: true): () =>
               ref.read(libraryFindChoiceProvider.notifier).open(),

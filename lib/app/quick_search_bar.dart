@@ -18,6 +18,8 @@ class QuickSearchBar extends ConsumerWidget {
     return QuickSearchField(
       open: open,
       onOpen: search.open,
+      onClose: search.close,
+      onWarm: search.warm,
       onChanged: search.setQuery,
       onKeyEvent: (node, event) => _handleKey(search, event),
     );

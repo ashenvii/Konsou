@@ -26,7 +26,9 @@ void main() {
     (widget) =>
         widget is Text &&
         widget.data == label &&
-        widget.style?.fontSize == Tokens.text3,
+        // the Library's name sits at label size, in the keys' soft ink
+        (widget.style?.fontSize == Tokens.text3 ||
+            widget.style?.color == Tokens.inkSoft),
   );
 
   setUp(() => SharedPreferences.setMockInitialValues({}));

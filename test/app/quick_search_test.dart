@@ -129,19 +129,22 @@ void main() {
     expect(state().rows, hasLength(5));
   });
 
-  test('your list shows first, and online results never repeat it', () async {
-    await start([_page(1, 'Frieren'), _page(2, 'Frieren Recap')]);
-    await addEntry('a', 'Frieren', malId: 1);
-    await search().open();
-    search().setQuery('frieren');
-    // the list answers at once, before the online search has run
-    expect(state().mine.map((row) => row.name), ['Frieren']);
-    expect(state().searching, isTrue);
-    await settle();
-    expect(state().searching, isFalse);
-    expect(state().online.map((row) => row.name), ['Frieren Recap']);
-    expect(state().rows.map((row) => row.name), ['Frieren', 'Frieren Recap']);
-  });
+  test(
+    'the list and online rank together, and online never repeats it',
+    () async {
+      await start([_page(1, 'Frieren'), _page(2, 'Frieren Recap')]);
+      await addEntry('a', 'Frieren', malId: 1);
+      await search().open();
+      search().setQuery('frieren');
+      // the list answers at once, before the online search has run
+      expect(state().mine.map((row) => row.name), ['Frieren']);
+      expect(state().searching, isTrue);
+      await settle();
+      expect(state().searching, isFalse);
+      expect(state().online.map((row) => row.name), ['Frieren Recap']);
+      expect(state().rows.map((row) => row.name), ['Frieren', 'Frieren Recap']);
+    },
+  );
 
   test('the online results show even when the list matches', () async {
     await start([_page(5, 'Oshi no Ko Season 2')]);
@@ -164,14 +167,14 @@ void main() {
   });
 
   test(
-    'Load more shows the next rows and asks online for the next page',
+    'Show more shows the next rows and asks online for the next page',
     () async {
       await start([for (var i = 1; i <= 27; i++) _page(i, 'Frieren $i')]);
       await search().open();
       search().setQuery('frieren');
       await settle();
       expect(state().online, hasLength(quickPage));
-      expect(state().shownOnline, hasLength(quickFirst));
+      expect(state().rows, hasLength(quickFirst));
       expect(state().hasMore, isTrue);
 
       // ten more rows show, so the second page is asked for at once, and the
@@ -179,7 +182,7 @@ void main() {
       await search().loadMore();
       expect(requests.last.queryParameters['offset'], '10');
       expect(state().online, hasLength(20));
-      expect(state().shownOnline, hasLength(quickFirst + quickPage));
+      expect(state().rows, hasLength(quickFirst + quickPage));
       expect(state().focus, quickFirst);
 
       // the last page has seven, so nothing more is asked for and every row
@@ -188,29 +191,29 @@ void main() {
       expect(requests.last.queryParameters['offset'], '20');
       expect(state().online, hasLength(27));
       expect(state().onlineMore, isFalse);
-      expect(state().shownOnline, hasLength(27));
+      expect(state().rows, hasLength(27));
       expect(state().hasMore, isFalse);
     },
   );
 
-  test('Load more asked twice at once fetches one page', () async {
+  test('Show more asked twice at once fetches one page', () async {
     await start([for (var i = 1; i <= 27; i++) _page(i, 'Frieren $i')]);
     await search().open();
     search().setQuery('frieren');
     await settle();
     await Future.wait([search().loadMore(), search().loadMore()]);
     expect(state().online, hasLength(20));
-    expect(state().shownOnline, hasLength(quickFirst + quickPage));
+    expect(state().rows, hasLength(quickFirst + quickPage));
   });
 
-  test('the arrow keys move through the rows and Load more', () async {
+  test('the arrow keys move through the rows and Show more', () async {
     await start([for (var i = 1; i <= 27; i++) _page(i, 'Frieren $i')]);
     await search().open();
     search().setQuery('frieren');
     await settle();
     final last = state().rows.length;
     search().moveFocus(100);
-    expect(state().focus, last); // the Load more row
+    expect(state().focus, last); // the Show more row
     search().moveFocus(-100);
     expect(state().focus, 0);
   });
