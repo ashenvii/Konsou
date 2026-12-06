@@ -41,6 +41,7 @@ class AppPopover extends StatefulWidget {
     this.place = placePopover,
     this.backdrop,
     this.tapGroup,
+    this.onOpenChanged,
   });
 
   final PopoverBuilder builder;
@@ -64,6 +65,10 @@ class AppPopover extends StatefulWidget {
   /// counts as inside the popover: it stays open and the tap goes through,
   /// as Display's layout key does.
   final Object? tapGroup;
+
+  /// Told when the popover opens (true) and when it closes (false), with its
+  /// handle, so a screen that has its own keys can give Escape to it first.
+  final void Function(bool open, PopoverHandle handle)? onOpenChanged;
 
   @override
   State<AppPopover> createState() => _AppPopoverState();
@@ -108,6 +113,7 @@ class _AppPopoverState extends State<AppPopover>
       _anchor = anchor;
       _lift = lift ?? anchor;
     });
+    widget.onOpenChanged?.call(true, this);
   }
 
   void _untell() {
@@ -135,6 +141,7 @@ class _AppPopoverState extends State<AppPopover>
 
   @override
   void close() {
+    if (portalOpen) widget.onOpenChanged?.call(false, this);
     _untell();
     closePortal();
   }
@@ -154,6 +161,7 @@ class _AppPopoverState extends State<AppPopover>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (portalOpen) widget.onOpenChanged?.call(false, this);
     _untell();
     super.dispose();
   }

@@ -1,5 +1,7 @@
 import 'dart:async';
-import 'dart:math';
+import 'dart:ui' show VoidCallback;
+
+import 'package:flutter/foundation.dart' show ValueNotifier;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -17,7 +19,7 @@ import 'providers.dart';
 
 part 'quick_search_providers.g.dart';
 
-/// Quick search's state and actions: open, type, page, move focus, open a row.
+/// Quick search's state and actions: open, type, move focus, open a row.
 @Riverpod(keepAlive: true)
 class QuickSearch extends _$QuickSearch {
   Timer? _debounce;
@@ -25,17 +27,16 @@ class QuickSearch extends _$QuickSearch {
   // a newer search or a close makes an older answer stale
   int _run = 0;
 
-  // online results already fetched, and the words they were fetched for
-  int _offset = 0;
-  String _searched = '';
-
   EntrySearch? _search;
   Map<String, LibraryEntry> _entries = {};
   TitleLanguage _language = TitleLanguage.romaji;
 
   @override
   QuickState build() {
-    ref.onDispose(() => _debounce?.cancel());
+    ref.onDispose(() {
+      _debounce?.cancel();
+      menuAsked.dispose();
+    });
     return const QuickState();
   }
 
@@ -56,8 +57,37 @@ class QuickSearch extends _$QuickSearch {
     if (state.typing) setQuery(state.query);
   }
 
+  // closes the open status menu, which Escape ends before the search
+  VoidCallback? _closeMenu;
+
+  bool get menuOpen => _closeMenu != null;
+
+  /// Pinged when the Menu key is pressed; the highlighted row opens its menu.
+  final menuAsked = ValueNotifier(0);
+
+  void askMenu() {
+    if (!menuOpen) menuAsked.value++;
+  }
+
+  void menuChanged(bool open, VoidCallback close) {
+    if (open) {
+      _closeMenu = close;
+    } else if (_closeMenu == close) {
+      _closeMenu = null;
+      // what was edited in the panel shows in the rows now
+      if (state.open) _refreshAfterEdit();
+    }
+  }
+
+  /// Escape: the status menu if one is open, else the search.
+  void escape() {
+    final menu = _closeMenu;
+    menu != null ? menu() : close();
+  }
+
   void close() {
     _debounce?.cancel();
+    _closeMenu = null;
     _run++;
     state = const QuickState();
   }
@@ -68,16 +98,13 @@ class QuickSearch extends _$QuickSearch {
     final query = text.trim();
     _debounce?.cancel();
     final run = ++_run;
-    _offset = 0;
     if (query.isEmpty) {
       state = state.copyWith(
         query: '',
         mine: const [],
         online: const [],
         searching: false,
-        onlineMore: false,
         failed: false,
-        shown: quickFirst,
         focus: 0,
       );
       return;
@@ -92,10 +119,7 @@ class QuickSearch extends _$QuickSearch {
       // does not blink empty between two words
       online: online ? null : const [],
       searching: online,
-      paging: false,
-      onlineMore: false,
       failed: false,
-      shown: quickFirst,
       focus: 0,
     );
     if (online) {
@@ -103,28 +127,8 @@ class QuickSearch extends _$QuickSearch {
     }
   }
 
-  /// Shows more rows, and asks online for more when what it has runs out.
-  /// The highlight moves to the first row that was not there.
-  Future<void> loadMore() async {
-    final before = state;
-    // a second Enter while the first page is still coming asks for nothing
-    if (!before.hasMore) return;
-    final run = _run;
-    state = before.copyWith(
-      shown: before.shown + quickPage,
-      focus: before.rows.length,
-    );
-    if (before.onlineMore && state.ranked.length < state.shown) {
-      state = state.copyWith(searching: true, paging: true);
-      await _fetch(before.query, run);
-    }
-    if (run != _run) return;
-    final last = state.rows.length - 1;
-    if (state.focus > last) state = state.copyWith(focus: max(0, last));
-  }
-
   void moveFocus(int step) {
-    final count = state.itemCount;
+    final count = state.rows.length;
     if (count == 0) return;
     state = state.copyWith(focus: (state.focus + step).clamp(0, count - 1));
   }
@@ -133,13 +137,9 @@ class QuickSearch extends _$QuickSearch {
     if (index != state.focus) state = state.copyWith(focus: index);
   }
 
-  /// Enter on the highlighted row, or a click on Show more.
+  /// Enter on the highlighted row.
   void activate() {
     final rows = state.rows;
-    if (state.hasMore && state.focus == rows.length) {
-      loadMore();
-      return;
-    }
     if (state.focus < rows.length) openRow(rows[state.focus]);
   }
 
@@ -161,13 +161,23 @@ class QuickSearch extends _$QuickSearch {
   /// The checkbox: complete a title on the list or take that back, or add a
   /// title that is not on the list as Completed.
   Future<void> toggleComplete(QuickRow row) async {
+    final entryId = row.entryId;
+    if (entryId != null && row.completed) {
+      await ref.read(entryActionsProvider).uncheck(entryId);
+      await _refreshAfterEdit();
+    } else {
+      await _setStatus(row, EntryStatus.completed);
+    }
+  }
+
+  // sets [status] on a title on the list, or adds a title that is not on it
+  // with that status
+  Future<void> _setStatus(QuickRow row, EntryStatus status) async {
     final actions = ref.read(entryActionsProvider);
     final entryId = row.entryId;
     final malId = row.malId;
     if (entryId != null) {
-      row.completed
-          ? await actions.uncheck(entryId)
-          : await actions.setStatus(entryId, EntryStatus.completed);
+      await actions.setStatus(entryId, status);
     } else if (malId != null) {
       await actions.add(
         EarlierTitle(
@@ -176,7 +186,7 @@ class QuickSearch extends _$QuickSearch {
           isExtra: false,
           episodes: row.episodes,
         ),
-        EntryStatus.completed,
+        status,
         airing: row.airing,
       );
     }
@@ -187,54 +197,31 @@ class QuickSearch extends _$QuickSearch {
     final matching = ref.read(servicesProvider).matching;
     final search = _search;
     if (matching == null || search == null) {
-      if (run == _run) state = state.copyWith(searching: false, paging: false);
+      if (run == _run) state = state.copyWith(searching: false);
       return;
     }
-    final List<Map<String, dynamic>>? pages;
-    var used = _searched;
-    if (_offset == 0) {
-      final found = await matching.searchPages(
-        query,
-        correct: search.correctedQuery,
-        limit: quickPage,
-      );
-      pages = found?.results;
-      used = found?.shownQuery ?? query;
-    } else {
-      pages = await matching.searchRequest.search(
-        _searched,
-        lane: Lane.page,
-        limit: quickPage,
-        offset: _offset,
-      );
-    }
+    final found = await matching.searchPages(
+      query,
+      correct: search.correctedQuery,
+      limit: quickFetch,
+    );
     if (run != _run) return;
+    final pages = found?.results;
     if (pages == null) {
-      state = state.copyWith(
-        online: _offset == 0 ? const [] : null,
-        searching: false,
-        paging: false,
-        failed: true,
-      );
+      state = state.copyWith(online: const [], searching: false, failed: true);
       return;
     }
     final unlisted = (await search.dropListed([
       for (final page in pages) page['id'] as int,
     ])).toSet();
     if (run != _run) return;
-    _searched = used;
-    _offset += pages.length;
     state = state.copyWith(
       online: [
-        // the first page replaces the rows of the old word
-        if (_offset > pages.length) ...state.online,
         for (final page in pages)
           if (unlisted.contains(page['id'] as int))
             quickRowFromPage(page, _language),
       ],
-      onlineMore: pages.length >= quickPage,
       searching: false,
-      paging: false,
       failed: false,
     );
   }

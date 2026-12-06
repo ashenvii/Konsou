@@ -8,11 +8,16 @@ import '../components/one_line_text.dart';
 import '../components/message.dart';
 import '../components/page_dim.dart';
 import '../components/app_checkbox.dart';
+import '../components/app_popover.dart';
+import '../screens/library/library_row_menu.dart';
+import 'entry_overrides.dart';
+import '../components/icon_square_button.dart';
+import '../components/touch_target.dart';
+import '../icons/app_icons.dart';
 import '../components/cover_image.dart';
 import '../components/floating_panel.dart' show dropShadow;
 import '../components/layer_fade.dart';
 import '../components/presence.dart';
-import '../components/hairline.dart';
 import '../components/motion.dart';
 import '../components/key_cap.dart';
 import '../components/row_titles.dart';
@@ -41,7 +46,7 @@ class QuickSearchLayer extends ConsumerStatefulWidget {
 }
 
 class _QuickSearchLayerState extends ConsumerState<QuickSearchLayer> {
-  final _scroll = SmoothScrollController();
+  final _scroll = SmoothScrollController(edgeNudge: Tokens.edgeNudge);
 
   @override
   void dispose() {
@@ -75,7 +80,7 @@ class _Open extends StatelessWidget {
 
   final QuickState state;
   final QuickSearch search;
-  final ScrollController scroll;
+  final SmoothScrollController scroll;
 
   @override
   Widget build(BuildContext context) {
@@ -128,31 +133,32 @@ class _Open extends StatelessWidget {
                           child: ColoredBox(
                             color: Tokens.panelFill,
                             child: Column(
-                              // while typing the panel keeps one height, so the
-                              // skeleton rows and the results do not resize it
-                              mainAxisSize: state.typing
-                                  ? MainAxisSize.max
-                                  : MainAxisSize.min,
+                              // the panel is as tall as its rows, up to the window
+                              mainAxisSize: MainAxisSize.min,
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Flexible(
-                                  fit: state.typing
-                                      ? FlexFit.tight
-                                      : FlexFit.loose,
-                                  child: SingleChildScrollView(
-                                    controller: scroll,
-                                    // the scrollbar lies over the right edge, so
-                                    // the rows end before it and the status marks
-                                    // stay clear of the thumb
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(
-                                        right:
-                                            Tokens.scrollbarWidth +
-                                            Tokens.space1,
+                                  fit: FlexFit.loose,
+                                  child: Listener(
+                                    onPointerSignal: scroll.onWheel,
+                                    child: SingleChildScrollView(
+                                      controller: scroll,
+                                      physics: const BouncingScrollPhysics(
+                                        parent: AlwaysScrollableScrollPhysics(),
                                       ),
-                                      child: _Results(
-                                        state: state,
-                                        search: search,
+                                      // the scrollbar lies over the right edge, so
+                                      // the rows end before it and the status marks
+                                      // stay clear of the thumb
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(
+                                          right:
+                                              Tokens.scrollbarWidth +
+                                              Tokens.space1,
+                                        ),
+                                        child: _Results(
+                                          state: state,
+                                          search: search,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -213,30 +219,18 @@ class _Results extends StatelessWidget {
             onFocus: () => search.focusRow(index),
             onOpen: () => search.openRow(row),
             onTick: () => search.toggleComplete(row),
+            onMenu: search.menuChanged,
+            menuAsked: search.menuAsked,
           ),
         ),
       );
     }
     if (state.typing) {
       // old rows stay while a new word is searched; skeletons only hold
-      // the space when there is nothing to show or a page is coming
-      if (state.searching && (rows.isEmpty || state.paging)) {
+      // the space when there is nothing to show yet
+      if (state.searching && rows.isEmpty) {
         children.addAll(
-          List.generate(
-            rows.isEmpty ? quickFirst : 3,
-            (_) => const _SkeletonRow(),
-          ),
-        );
-      }
-      if (state.hasMore) {
-        final left = state.ranked.length - state.shown;
-        children.add(
-          _ShowMore(
-            label: left > 0 ? 'Show $left more' : 'Show more',
-            focused: state.focus == rows.length,
-            onFocus: () => search.focusRow(rows.length),
-            onTap: search.loadMore,
-          ),
+          List.generate(quickSkeletons, (_) => const _SkeletonRow()),
         );
       }
       if (rows.isEmpty && !state.searching) {
@@ -254,7 +248,7 @@ class _Results extends StatelessWidget {
     return Stack(
       children: [
         // one highlight that glides to the row in focus
-        if (state.itemCount > 0 && state.focus < state.itemCount)
+        if (rows.isNotEmpty && state.focus < rows.length)
           AnimatedPositioned(
             duration: chooseMotionDuration(context, Tokens.motionOpen),
             curve: Curves.easeOutCubic,
@@ -346,11 +340,15 @@ class _RowFrame extends StatefulWidget {
     required this.onFocus,
     required this.onTap,
     required this.children,
+    this.onContextMenu,
   });
 
   final bool focused;
   final VoidCallback onFocus;
   final VoidCallback onTap;
+
+  /// A right click, told where.
+  final ValueChanged<Offset>? onContextMenu;
   final List<Widget> children;
 
   @override
@@ -376,6 +374,9 @@ class _RowFrameState extends State<_RowFrame> with _KeepsInView<_RowFrame> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
+          onSecondaryTapUp: widget.onContextMenu == null
+              ? null
+              : (details) => widget.onContextMenu!(details.globalPosition),
           child: SizedBox(
             height: Tokens.quickRowHeight,
             child: Padding(
@@ -389,7 +390,7 @@ class _RowFrameState extends State<_RowFrame> with _KeepsInView<_RowFrame> {
   }
 }
 
-class _ResultRow extends StatelessWidget {
+class _ResultRow extends ConsumerStatefulWidget {
   const _ResultRow({
     required this.row,
     required this.typed,
@@ -397,6 +398,8 @@ class _ResultRow extends StatelessWidget {
     required this.onFocus,
     required this.onOpen,
     required this.onTick,
+    required this.onMenu,
+    required this.menuAsked,
   });
 
   final QuickRow row;
@@ -408,17 +411,87 @@ class _ResultRow extends StatelessWidget {
   final VoidCallback onOpen;
   final VoidCallback onTick;
 
+  /// The Library's panel opened or closed, with what closes it.
+  final void Function(bool open, VoidCallback close) onMenu;
+
+  /// Tells when the Menu key was pressed; the highlighted row opens its panel.
+  final Listenable menuAsked;
+
+  @override
+  ConsumerState<_ResultRow> createState() => _ResultRowState();
+}
+
+class _ResultRowState extends ConsumerState<_ResultRow> {
+  PopoverHandle? _handle;
+
+  // where the name starts, so the panel opens under it as in the Library
+  static const _nameLead =
+      Tokens.space4 +
+      Tokens.checkboxSize +
+      Tokens.space3 +
+      Tokens.quickCoverWidth +
+      Tokens.space3;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.menuAsked.addListener(_asked);
+  }
+
+  @override
+  void dispose() {
+    widget.menuAsked.removeListener(_asked);
+    super.dispose();
+  }
+
+  void _asked() {
+    if (widget.focused) _openPanel();
+  }
+
+  void _openPanel() {
+    final handle = _handle;
+    if (handle == null) return;
+    openQuickPanel(context, handle, grid: false, lead: _nameLead);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final id = widget.row.entryId;
+    // an edit not saved yet shows at once
+    final patch = id == null
+        ? null
+        : ref.watch(entryOverridesProvider.select((patches) => patches[id]));
+    final row = patch == null
+        ? widget.row
+        : widget.row.withProgress(patch.status, patch.episodes);
+    final libraryRow = row.libraryRow;
+    // a title not on the list has no panel: only its checkbox adds it
+    if (libraryRow == null) return _frame(row, null);
+    return LibraryRowMenu(
+      row: libraryRow,
+      grid: false,
+      onOpen: (_) => widget.onOpen(),
+      // a click in the panel or its dim is not a click outside the search
+      insideRegion: QuickSearchField,
+      onOpenChanged: (open, handle) => widget.onMenu(open, handle.close),
+      builder: (context, handle, held) {
+        _handle = handle;
+        return _frame(row, handle);
+      },
+    );
+  }
+
+  Widget _frame(QuickRow row, PopoverHandle? handle) {
     final status = row.status;
     return _RowFrame(
-      focused: focused,
-      onFocus: onFocus,
-      onTap: onOpen,
+      focused: widget.focused,
+      onFocus: widget.onFocus,
+      onTap: widget.onOpen,
+      onContextMenu: handle == null ? null : (_) => _openPanel(),
       children: [
         AppCheckbox(
           value: row.completed ? CheckValue.checked : CheckValue.empty,
-          onChanged: (_) => onTick(),
+          onChanged: (_) => widget.onTick(),
         ),
         const SizedBox(width: Tokens.space3),
         CoverView(malId: row.malId, width: Tokens.quickCoverWidth),
@@ -428,7 +501,7 @@ class _ResultRow extends StatelessWidget {
             name: row.name,
             line: row.line,
             nameColor: row.onList ? Tokens.ink : Tokens.inkSoft,
-            typed: typed,
+            typed: widget.typed,
           ),
         ),
         const SizedBox(width: Tokens.space3),
@@ -445,6 +518,23 @@ class _ResultRow extends StatelessWidget {
               ),
             ),
           ),
+        if (handle != null) ...[
+          const SizedBox(width: Tokens.space2),
+          // the panel's key shows on the highlighted row (always on touch)
+          // and keeps its place on the others so nothing shifts
+          Visibility(
+            visible: widget.focused || handle.isOpen || TouchTarget.active,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: IconSquareButton(
+              icon: AppIcons.more,
+              label: 'More',
+              flat: true,
+              onPressed: _openPanel,
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -470,41 +560,6 @@ class _SkeletonRow extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Show more: a hairline with the count in it, not a button.
-class _ShowMore extends StatelessWidget {
-  const _ShowMore({
-    required this.label,
-    required this.focused,
-    required this.onFocus,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool focused;
-  final VoidCallback onFocus;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return _RowFrame(
-      focused: focused,
-      onFocus: onFocus,
-      onTap: onTap,
-      children: [
-        const Expanded(child: Hairline()),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Tokens.space3),
-          child: Text(
-            label,
-            style: AppText.label(focused ? Tokens.ink : Tokens.inkSoft),
-          ),
-        ),
-        const Expanded(child: Hairline()),
-      ],
     );
   }
 }

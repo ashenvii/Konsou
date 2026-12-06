@@ -38,6 +38,13 @@ void main() {
     expect(asked.single.queryParameters['fields'], searchFields);
   });
 
+  test('asks for adult titles too', () async {
+    await searchAnswering(() => readSample('search_frieren'))
+        .search('Bible Black', lane: Lane.screen);
+
+    expect(asked.single.queryParameters['nsfw'], 'true');
+  });
+
   test("asks for MAL's score with each result", () {
     expect(searchFields.split(','), contains('mean'));
   });

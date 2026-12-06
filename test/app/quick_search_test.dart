@@ -75,7 +75,7 @@ void main() {
   }
 
   /// MAL answering every search with [all], a page at a time.
-  Future<void> start(List<Map<String, dynamic>> all) async {
+  Future<void> start(List<Map<String, dynamic>> all, {int code = 200}) async {
     folder = Directory.systemTemp.createTempSync('konsou_quick_search_test');
     databases = await openDatabases(folder);
     requests = [];
@@ -85,7 +85,7 @@ void main() {
       final limit = int.parse(request.url.queryParameters['limit']!);
       return http.Response(
         jsonEncode({'data': all.skip(offset).take(limit).toList()}),
-        200,
+        code,
         headers: {'content-type': 'application/json; charset=utf-8'},
       );
     });
@@ -166,54 +166,35 @@ void main() {
     expect(state().searching, isFalse);
   });
 
-  test(
-    'Show more shows the next rows and asks online for the next page',
-    () async {
-      await start([for (var i = 1; i <= 27; i++) _page(i, 'Frieren $i')]);
-      await search().open();
-      search().setQuery('frieren');
-      await settle();
-      expect(state().online, hasLength(quickPage));
-      expect(state().rows, hasLength(quickFirst));
-      expect(state().hasMore, isTrue);
-
-      // ten more rows show, so the second page is asked for at once, and the
-      // highlight lands on the first new row
-      await search().loadMore();
-      expect(requests.last.queryParameters['offset'], '10');
-      expect(state().online, hasLength(20));
-      expect(state().rows, hasLength(quickFirst + quickPage));
-      expect(state().focus, quickFirst);
-
-      // the last page has seven, so nothing more is asked for and every row
-      // is showing
-      await search().loadMore();
-      expect(requests.last.queryParameters['offset'], '20');
-      expect(state().online, hasLength(27));
-      expect(state().onlineMore, isFalse);
-      expect(state().rows, hasLength(27));
-      expect(state().hasMore, isFalse);
-    },
-  );
-
-  test('Show more asked twice at once fetches one page', () async {
+  test('a search shows the best ten and asks online once', () async {
     await start([for (var i = 1; i <= 27; i++) _page(i, 'Frieren $i')]);
     await search().open();
     search().setQuery('frieren');
     await settle();
-    await Future.wait([search().loadMore(), search().loadMore()]);
-    expect(state().online, hasLength(20));
-    expect(state().rows, hasLength(quickFirst + quickPage));
+    expect(requests, hasLength(1));
+    expect(requests.single.queryParameters['limit'], '$quickFetch');
+    expect(state().rows, hasLength(quickLimit));
   });
 
-  test('the arrow keys move through the rows and Show more', () async {
+  test('rows already on the list do not leave the panel short', () async {
+    await start([for (var i = 1; i <= 14; i++) _page(i, 'Frieren $i')]);
+    for (var i = 1; i <= 6; i++) {
+      await addEntry('e$i', 'Frieren $i');
+    }
+    await search().open();
+    search().setQuery('frieren');
+    await settle();
+    // six on the list and the rest from online: still ten rows
+    expect(state().rows, hasLength(quickLimit));
+  });
+
+  test('the arrow keys stop at the first and last row', () async {
     await start([for (var i = 1; i <= 27; i++) _page(i, 'Frieren $i')]);
     await search().open();
     search().setQuery('frieren');
     await settle();
-    final last = state().rows.length;
     search().moveFocus(100);
-    expect(state().focus, last); // the Show more row
+    expect(state().focus, quickLimit - 1);
     search().moveFocus(-100);
     expect(state().focus, 0);
   });
@@ -244,6 +225,70 @@ void main() {
     final record = databases.record;
     expect(await record.select(record.entry).get(), isEmpty);
     expect(state().online, hasLength(1));
+  });
+
+  test('an older word answered late never replaces the newer one', () async {
+    await start([_page(1, 'Bleach'), _page(2, 'Naruto')]);
+    await search().open();
+    search().setQuery('bleach');
+    // typed over before the pause ends
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    search().setQuery('naruto');
+    await settle();
+    expect(state().query, 'naruto');
+    expect(requests, hasLength(1));
+    expect(requests.single.queryParameters['q'], 'naruto');
+  });
+
+  test('closing while a search runs leaves it closed and empty', () async {
+    await start([_page(1, 'Bleach')]);
+    await search().open();
+    search().setQuery('bleach');
+    await Future<void>.delayed(Timings.searchDebounce);
+    search().close();
+    await settle();
+    expect(state().open, isFalse);
+    expect(state().online, isEmpty);
+    expect(state().query, isEmpty);
+  });
+
+  test('when MAL cannot be reached the list rows still show', () async {
+    await start([], code: 500);
+    await addEntry('a', 'Bleach');
+    await search().open();
+    search().setQuery('bleach');
+    await settle();
+    expect(state().failed, isTrue);
+    expect(state().searching, isFalse);
+    expect(state().rows.map((row) => row.name), ['Bleach']);
+  });
+
+  test('Escape closes the panel first, then the search', () async {
+    await start([]);
+    await search().open();
+    var closed = 0;
+    void closeMenu() => closed++;
+    search().menuChanged(true, closeMenu);
+    expect(search().menuOpen, isTrue);
+    search().escape();
+    expect(closed, 1);
+    expect(state().open, isTrue);
+    search().menuChanged(false, closeMenu);
+    await settle();
+    search().escape();
+    expect(state().open, isFalse);
+  });
+
+  test('the same title ticked twice goes back to what it was', () async {
+    await start([]);
+    await addEntry('a', 'Bleach');
+    await search().open();
+    search().setQuery('bleach');
+    await settle();
+    await search().toggleComplete(state().mine.single);
+    expect(state().mine.single.completed, isTrue);
+    await search().toggleComplete(state().mine.single);
+    expect(state().mine.single.completed, isFalse);
   });
 
   test('closing clears the search', () async {

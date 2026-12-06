@@ -3,11 +3,17 @@ import 'library_row.dart';
 import 'row_labels.dart';
 import 'title_language.dart';
 
-/// Rows shown at first, before Show more.
-const quickFirst = 8;
+/// Rows Quick search shows, best first. The list never grows: more than this
+/// is what Browse is for.
+const quickLimit = 10;
 
-/// How many more rows one Show more adds, and how many one online page holds.
-const quickPage = 10;
+/// Skeleton rows that hold the space before the first results arrive.
+const quickSkeletons = 5;
+
+/// How many titles are asked of the source in the one request, so that after
+/// the titles already on the list are dropped there are still enough to fill
+/// [quickLimit].
+const quickFetch = 20;
 
 /// One result in Quick search: an entry on the list, or a title found online.
 class QuickRow {
@@ -20,6 +26,7 @@ class QuickRow {
     this.episodes,
     this.airing,
     this.isScorePending = false,
+    this.entry,
   });
 
   final String name;
@@ -41,8 +48,38 @@ class QuickRow {
   /// Details saved, but MAL's score not asked for yet.
   final bool isScorePending;
 
+  /// The entry itself, for a title on the list: what the Library's panel
+  /// shows and edits.
+  final LibraryEntry? entry;
+
   bool get onList => entryId != null;
   bool get completed => status == EntryStatus.completed;
+
+  /// The same row with an edit not saved yet showing.
+  QuickRow withProgress(EntryStatus status, int episodesWatched) => QuickRow(
+    name: name,
+    line: line,
+    entryId: entryId,
+    malId: malId,
+    status: status,
+    episodes: episodes,
+    airing: airing,
+    isScorePending: isScorePending,
+    entry: entry?.withProgress(status, episodesWatched),
+  );
+
+  /// The row as the Library's panel takes it, for a title on the list.
+  LibraryRow? get libraryRow {
+    final entry = this.entry;
+    return entry == null
+        ? null
+        : LibraryRow(
+            current: entry,
+            entryIds: [entry.entryId],
+            addedAt: entry.addedAt,
+            changedAt: entry.changedAt,
+          );
+  }
 }
 
 /// A Quick search row for one of the user's entries.
@@ -61,6 +98,7 @@ QuickRow quickRowFromEntry(LibraryEntry entry) {
     status: entry.status,
     episodes: entry.episodes,
     isScorePending: entry.scorePending,
+    entry: entry,
   );
 }
 
@@ -94,15 +132,24 @@ QuickRow quickRowFromPage(Map<String, dynamic> page, TitleLanguage language) {
 }
 
 /// The rows in the order a search shows them: a title equal to the words,
-/// then titles that start with them, then the rest; the shorter name first;
+/// then titles that start with them, then titles where each word starts a
+/// word of the name, then the loose matches (a typo, a swapped pair); the
+/// shorter name first;
 /// a title on the list wins a tie. Rows that tie on all of it keep their
 /// order.
 List<QuickRow> rankQuickRows(String query, List<QuickRow> rows) {
   final typed = query.trim().toLowerCase();
+  final words = [
+    for (final word in typed.split(RegExp(r'\s+')))
+      if (word.isNotEmpty) word,
+  ];
   int kind(QuickRow row) {
     final name = row.name.toLowerCase();
     if (name == typed) return 0;
-    return name.startsWith(typed) ? 1 : 2;
+    if (name.startsWith(typed)) return 1;
+    final starts = name.split(RegExp(r"[\s:'-]+"));
+    final every = words.every((word) => starts.any((s) => s.startsWith(word)));
+    return every ? 2 : 3;
   }
 
   final order = {for (final (index, row) in rows.indexed) row: index};
@@ -124,10 +171,7 @@ class QuickState {
     this.recent = const [],
     this.mine = const [],
     this.online = const [],
-    this.shown = quickFirst,
     this.searching = false,
-    this.paging = false,
-    this.onlineMore = false,
     this.failed = false,
     this.focus = 0,
   });
@@ -142,22 +186,13 @@ class QuickState {
   final List<QuickRow> mine;
   final List<QuickRow> online;
 
-  /// How many ranked rows show.
-  final int shown;
-
-  /// An online search is running, so skeleton rows hold the space.
+  /// An online search is running. A new word keeps the old rows until its own
+  /// arrive, so the list never blinks empty; skeleton rows only hold the
+  /// space when there is nothing to show yet.
   final bool searching;
-
-  /// The running search is for the next page, so the rows already shown stay
-  /// and skeleton rows follow them. A new word keeps the old rows until its
-  /// own arrive, with no skeletons, so the list never blinks empty.
-  final bool paging;
-
-  /// More online results can be asked for.
-  final bool onlineMore;
   final bool failed;
 
-  /// The highlighted row; one past the last row is the Show more row.
+  /// The highlighted row.
   final int focus;
 
   bool get typing => query.isNotEmpty;
@@ -166,14 +201,7 @@ class QuickState {
   List<QuickRow> get ranked => rankQuickRows(query, [...mine, ...online]);
 
   /// The rows in order, for moving through them.
-  List<QuickRow> get rows => typing ? ranked.take(shown).toList() : recent;
-
-  /// Nothing more is offered while a search is still coming in.
-  bool get hasMore =>
-      typing && !searching && (ranked.length > shown || onlineMore);
-
-  /// The rows plus Show more, if it shows.
-  int get itemCount => rows.length + (hasMore ? 1 : 0);
+  List<QuickRow> get rows => typing ? ranked.take(quickLimit).toList() : recent;
 
   QuickState copyWith({
     bool? open,
@@ -181,10 +209,7 @@ class QuickState {
     List<QuickRow>? recent,
     List<QuickRow>? mine,
     List<QuickRow>? online,
-    int? shown,
     bool? searching,
-    bool? paging,
-    bool? onlineMore,
     bool? failed,
     int? focus,
   }) => QuickState(
@@ -193,10 +218,7 @@ class QuickState {
     recent: recent ?? this.recent,
     mine: mine ?? this.mine,
     online: online ?? this.online,
-    shown: shown ?? this.shown,
     searching: searching ?? this.searching,
-    paging: paging ?? this.paging,
-    onlineMore: onlineMore ?? this.onlineMore,
     failed: failed ?? this.failed,
     focus: focus ?? this.focus,
   );

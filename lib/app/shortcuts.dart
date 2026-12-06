@@ -85,7 +85,7 @@ class AppShortcuts extends ConsumerWidget {
         // Escape closes it wherever the keyboard is
         if (ref.watch(quickSearchProvider.select((state) => state.open)))
           const SingleActivator(LogicalKeyboardKey.escape): () =>
-              ref.read(quickSearchProvider.notifier).close(),
+              ref.read(quickSearchProvider.notifier).escape(),
         if (libraryActive) ...{
           const SingleActivator(LogicalKeyboardKey.keyF, control: true): () =>
               ref.read(libraryFindChoiceProvider.notifier).open(),

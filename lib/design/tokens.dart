@@ -247,6 +247,9 @@ abstract final class Tokens {
   // (owner, 2026-12-06)
   static const double quickRowHeight = 56;
   static const double quickLabelHeight = 32;
+  // a wheel push at a list's end moves it this far past, then it settles
+  // back, so the end is felt (owner, 2026-12-07)
+  static const double edgeNudge = 18;
 
   // the Detail page, layout A of the redo (owner, 2026-11-18)
   // the poster at the left of the Detail top (B1, owner, 2026-11-22), and

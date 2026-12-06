@@ -31,7 +31,12 @@ class QuickSearchBar extends ConsumerWidget {
     }
     final key = event.logicalKey;
     if (key == LogicalKeyboardKey.escape) {
-      search.close();
+      search.escape();
+    } else if (search.menuOpen) {
+      // the open status menu has the keys
+      return KeyEventResult.ignored;
+    } else if (key == LogicalKeyboardKey.contextMenu) {
+      search.askMenu();
     } else if (key == LogicalKeyboardKey.arrowDown) {
       search.moveFocus(1);
     } else if (key == LogicalKeyboardKey.arrowUp) {

@@ -7,19 +7,27 @@ import 'package:konsou/components/smooth_scroll.dart';
 void main() {
   late SmoothScrollController controller;
 
-  Future<void> pumpList(WidgetTester tester, {bool still = false}) async {
-    controller = SmoothScrollController();
+  Future<void> pumpList(
+    WidgetTester tester, {
+    bool still = false,
+    double nudge = 0,
+  }) async {
+    controller = SmoothScrollController(edgeNudge: nudge);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
         child: MediaQuery(
           data: MediaQueryData(disableAnimations: still),
-          child: ListView.builder(
-            controller: controller,
-            itemExtent: 50,
-            itemCount: 200,
-            itemBuilder: (context, index) => Text('$index'),
+          child: Listener(
+            onPointerSignal: controller.onWheel,
+            child: ListView.builder(
+              controller: controller,
+              physics: nudge > 0 ? const BouncingScrollPhysics() : null,
+              itemExtent: 50,
+              itemCount: 200,
+              itemBuilder: (context, index) => Text('$index'),
+            ),
           ),
         ),
       ),
@@ -281,5 +289,40 @@ void main() {
     await wheel(tester, 200);
     await tester.pump();
     expect(controller.offset, 200);
+  });
+
+  testWidgets('a wheel push at the top moves past it and settles back', (
+    tester,
+  ) async {
+    await pumpList(tester, nudge: 18);
+    await wheel(tester, -100);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(controller.offset, lessThan(0));
+    expect(controller.offset, greaterThanOrEqualTo(-18));
+    await tester.pumpAndSettle();
+    expect(controller.offset, 0);
+  });
+
+  testWidgets('a wheel push at the bottom moves past it and settles back', (
+    tester,
+  ) async {
+    await pumpList(tester, nudge: 18);
+    controller.jumpTo(controller.position.maxScrollExtent);
+    await tester.pump();
+    final end = controller.offset;
+    await wheel(tester, 100);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(controller.offset, greaterThan(end));
+    await tester.pumpAndSettle();
+    expect(controller.offset, end);
+  });
+
+  testWidgets('with no nudge the end is a wall', (tester) async {
+    await pumpList(tester);
+    await wheel(tester, -100);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(controller.offset, 0);
   });
 }

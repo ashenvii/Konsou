@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -35,6 +36,22 @@ abstract final class WheelGlides {
 /// platform's own step, eased in and out ([WheelCurve]), and a notch
 /// mid-glide moves the target while keeping the speed.
 class SmoothScrollController extends ScrollController {
+  SmoothScrollController({this.edgeNudge = 0});
+
+  /// How far a wheel push at an end moves the list past it before it settles
+  /// back, so the end is felt as on a phone. Needs bouncing physics. None
+  /// when zero.
+  final double edgeNudge;
+
+  /// Give this to a [Listener]'s `onPointerSignal` around the list: the list
+  /// itself ignores a wheel push that has nowhere to go, so the end is told
+  /// here.
+  void onWheel(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent || !hasClients) return;
+    final position = this.position;
+    if (position is _GlidingPosition) position.nudgeAtEnd(event.scrollDelta.dy);
+  }
+
   @override
   ScrollPosition createScrollPosition(
     ScrollPhysics physics,
@@ -47,6 +64,7 @@ class SmoothScrollController extends ScrollController {
     keepScrollOffset: keepScrollOffset,
     oldPosition: oldPosition,
     debugLabel: debugLabel,
+    edgeNudge: edgeNudge,
   );
 }
 
@@ -58,7 +76,10 @@ class _GlidingPosition extends ScrollPositionWithSingleContext {
     super.keepScrollOffset,
     super.oldPosition,
     super.debugLabel,
+    this.edgeNudge = 0,
   });
+
+  final double edgeNudge;
 
   Ticker? _ticker;
   WheelCurve? _curve;
@@ -136,6 +157,28 @@ class _GlidingPosition extends ScrollPositionWithSingleContext {
       _snap(curve.valueAt(_now)).clamp(minScrollExtent, maxScrollExtent),
     );
     if (overscroll != 0) _finish();
+  }
+
+  void nudgeAtEnd(double delta) {
+    if (_pushesPastEnd(delta)) _nudge(delta);
+  }
+
+  bool _pushesPastEnd(double delta) =>
+      edgeNudge > 0 &&
+      !_gliding &&
+      maxScrollExtent > minScrollExtent &&
+      (delta < 0
+          ? pixels <= minScrollExtent && pixels > minScrollExtent - edgeNudge
+          : pixels >= maxScrollExtent && pixels < maxScrollExtent + edgeNudge);
+
+  // past the end by a little, then the physics settles it back
+  void _nudge(double delta) {
+    updateUserScrollDirection(
+      delta > 0 ? ScrollDirection.reverse : ScrollDirection.forward,
+    );
+    beginActivity(_GlideActivity(this, () => 0));
+    setPixels(pixels + delta.sign * edgeNudge);
+    goBallistic(0);
   }
 
   void _finish() {

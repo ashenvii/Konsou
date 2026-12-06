@@ -31,6 +31,7 @@ void openQuickPanel(
   PopoverHandle handle, {
   required bool grid,
   ListColumns columns = const ListColumns(),
+  double? lead,
 }) {
   final box = context.findRenderObject()! as RenderBox;
   final item = box.localToGlobal(Offset.zero) & box.size;
@@ -41,7 +42,7 @@ void openQuickPanel(
   } else {
     handle.openOver(
       Rect.fromLTRB(
-        item.left + columns.lead,
+        item.left + (lead ?? columns.lead),
         item.top,
         item.right,
         item.bottom,
@@ -68,7 +69,16 @@ class LibraryRowMenu extends StatefulWidget {
     required this.grid,
     required this.builder,
     this.columns = const ListColumns(),
+    this.insideRegion,
+    this.onOpenChanged,
   });
+
+  /// A [TapRegion] group the panel and its dim count as part of, so a click
+  /// in them is not a click outside whatever holds the row (Quick search).
+  final Object? insideRegion;
+
+  /// Told when the panel opens and closes, with its handle.
+  final void Function(bool open, PopoverHandle handle)? onOpenChanged;
 
   /// The list's columns, so a row's panel starts at its name.
   final ListColumns columns;
@@ -105,46 +115,52 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
     final builder = widget.builder;
     final columns = widget.columns;
     final onOpen = widget.onOpen;
+    final region = widget.insideRegion;
+    Widget inside(Widget child) =>
+        region == null ? child : TapRegion(groupId: region, child: child);
     return AppPopover(
       key: ValueKey(row.entryId),
       gap: grid ? Tokens.besideGap : Tokens.space1,
       place: grid ? placeBesideCover : placePopover,
+      onOpenChanged: widget.onOpenChanged,
       backdrop: (context, handle, lift) {
         final shown = Presence.heldOf(context)!;
-        return Stack(
-          children: [
-            Positioned.fill(
-              child: FadeTransition(
-                opacity: shown,
-                child: PageDim(onClose: handle.close, closeOnWheel: true),
+        return inside(
+          Stack(
+            children: [
+              Positioned.fill(
+                child: FadeTransition(
+                  opacity: shown,
+                  child: PageDim(onClose: handle.close, closeOnWheel: true),
+                ),
               ),
-            ),
-            // the same card or row, above the dim; a click on it closes too.
-            // It follows the card, not the rect it opened at: the wheel
-            // that closes the panel scrolls the page while the copy settles
-            Positioned(
-              left: 0,
-              top: 0,
-              width: lift.width,
-              height: lift.height,
-              child: CompositedTransformFollower(
-                link: _link,
-                showWhenUnlinked: false,
-                child: IgnorePointer(
-                  child: _Risen(
-                    shown: shown,
-                    grid: grid,
-                    risen: _risen,
-                    // a copy: the cover's flight to Detail starts from the card
-                    child: HeroMode(
-                      enabled: false,
-                      child: builder(context, handle, true),
+              // the same card or row, above the dim; a click on it closes too.
+              // It follows the card, not the rect it opened at: the wheel
+              // that closes the panel scrolls the page while the copy settles
+              Positioned(
+                left: 0,
+                top: 0,
+                width: lift.width,
+                height: lift.height,
+                child: CompositedTransformFollower(
+                  link: _link,
+                  showWhenUnlinked: false,
+                  child: IgnorePointer(
+                    child: _Risen(
+                      shown: shown,
+                      grid: grid,
+                      risen: _risen,
+                      // a copy: the cover's flight to Detail starts from the card
+                      child: HeroMode(
+                        enabled: false,
+                        child: builder(context, handle, true),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
       builder: (context, handle) => CompositedTransformTarget(
@@ -167,40 +183,42 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
           ),
         ),
       ),
-      popoverBuilder: (context, handle) => _OpenMark(
-        open: handle.isOpen,
-        child: QuickPanel(
-          row: row,
-          details: _Details(row),
-          onClose: handle.close,
-          onStatus: (status) => editLibraryRow(
-            context,
-            row,
-            (actions) => actions.setStatus(row.entryId, status),
+      popoverBuilder: (context, handle) => inside(
+        _OpenMark(
+          open: handle.isOpen,
+          child: QuickPanel(
+            row: row,
+            details: _Details(row),
+            onClose: handle.close,
+            onStatus: (status) => editLibraryRow(
+              context,
+              row,
+              (actions) => actions.setStatus(row.entryId, status),
+            ),
+            onMinus: row.episodesWatched > 0
+                ? (by) => editLibraryRow(
+                    context,
+                    row,
+                    (actions) => actions.stepEpisodes(row.entryId, -by),
+                  )
+                : null,
+            onPlus: (by) => editLibraryRow(
+              context,
+              row,
+              (actions) => actions.stepEpisodes(row.entryId, by),
+            ),
+            onSetEpisodes: (count) => editLibraryRow(
+              context,
+              row,
+              (actions) => actions.setEpisodes(row.entryId, count),
+            ),
+            onOpen: () => onOpen(row),
+            // gone from the Library at once, with Undo on the toast
+            onRemove: () => ProviderScope.containerOf(
+              context,
+              listen: false,
+            ).read(entryActionsProvider).removeWithUndo(row.entryIds),
           ),
-          onMinus: row.episodesWatched > 0
-              ? (by) => editLibraryRow(
-                  context,
-                  row,
-                  (actions) => actions.stepEpisodes(row.entryId, -by),
-                )
-              : null,
-          onPlus: (by) => editLibraryRow(
-            context,
-            row,
-            (actions) => actions.stepEpisodes(row.entryId, by),
-          ),
-          onSetEpisodes: (count) => editLibraryRow(
-            context,
-            row,
-            (actions) => actions.setEpisodes(row.entryId, count),
-          ),
-          onOpen: () => onOpen(row),
-          // gone from the Library at once, with Undo on the toast
-          onRemove: () => ProviderScope.containerOf(
-            context,
-            listen: false,
-          ).read(entryActionsProvider).removeWithUndo(row.entryIds),
         ),
       ),
     );

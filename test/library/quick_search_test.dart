@@ -68,6 +68,20 @@ void main() {
       },
     );
 
+    test(
+      'a loose match never beats a title whose words start with the typed ones',
+      () {
+        expect(
+          names('a cat', [
+            row('Beast Tamer'),
+            row('Always a Catch!'),
+            row('My Roommate is a Cat'),
+          ]),
+          ['Always a Catch!', 'My Roommate is a Cat', 'Beast Tamer'],
+        );
+      },
+    );
+
     test('the whole title comes first, then those that start with it', () {
       expect(
         names('one piece', [

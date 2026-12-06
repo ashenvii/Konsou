@@ -2,7 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull, Column;
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,7 @@ import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/quick_search_bar.dart';
 import 'package:konsou/app/quick_search_layer.dart';
 import 'package:konsou/design/tokens.dart';
+import 'package:konsou/library/quick_search.dart' show quickLimit;
 import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/services.dart';
 import 'package:konsou/components/sweep_button.dart';
@@ -109,14 +111,23 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MediaQuery(
-          data: MediaQueryData(size: Size(1100, 700)),
+        child: MediaQuery(
+          data: const MediaQueryData(size: Size(1100, 700)),
           child: Directionality(
             textDirection: TextDirection.ltr,
-            child: Column(
-              children: [
-                SizedBox(height: Tokens.barHeight, child: QuickSearchBar()),
-                Expanded(child: Stack(children: [QuickSearchLayer()])),
+            child: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (_) => Column(
+                    children: [
+                      SizedBox(
+                        height: Tokens.barHeight,
+                        child: QuickSearchBar(),
+                      ),
+                      Expanded(child: Stack(children: [QuickSearchLayer()])),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -223,66 +234,110 @@ void main() {
     expect(container.read(quickSearchProvider).focus, 0);
   });
 
-  testWidgets('Show more is reached with the keys and shows more rows', (
+  testWidgets('the list ends at ten rows with nothing to load', (tester) async {
+    await pumpLayer(tester);
+    await openIt(tester);
+    await typeIt(tester, 'frieren');
+    expect(find.textContaining('Show'), findsNothing);
+    expect(find.text('Frieren Extra 9'), findsNothing);
+    expect(container.read(quickSearchProvider).rows, hasLength(quickLimit));
+  });
+
+  testWidgets('picking a status keeps the panel and the search open', (
     tester,
   ) async {
     await pumpLayer(tester);
     await openIt(tester);
     await typeIt(tester, 'frieren');
-    expect(find.text('Show 5 more'), findsOneWidget);
-    expect(find.text('Frieren Extra 9'), findsNothing);
-    // eight rows, then Show more
-    for (var i = 0; i < 8; i++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await tester.pump();
-    }
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.tap(find.bySemanticsLabel('More').first);
     await tester.pump();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Open details'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Planned').first);
     await tester.pump();
-    expect(find.text('Frieren Extra 9'), findsOneWidget);
-    // the highlight moved to the first new row, not back to the top
-    expect(container.read(quickSearchProvider).focus, 8);
+    await tester.pump(const Duration(seconds: 1));
+    // as in the Library, the panel stays so the change shows in it
+    expect(find.text('Open details'), findsOneWidget);
+    expect(container.read(quickSearchProvider).open, isTrue);
   });
 
-  testWidgets('Show more leaves the list where it was', (tester) async {
+  testWidgets('Escape closes the panel first, then the search', (tester) async {
     await pumpLayer(tester);
     await openIt(tester);
     await typeIt(tester, 'frieren');
-    // Show more starts below the fold of the shorter panel
-    await tester.ensureVisible(find.text('Show 5 more'));
-    await tester.pump();
-    final position = tester
-        .state<ScrollableState>(find.byType(Scrollable).last)
-        .position;
-    final before = position.pixels;
-    final lastRow = tester.getTopLeft(find.text('Frieren Extra 2')).dy;
-    await tester.tap(find.text('Show 5 more'));
-    await tester.pump();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
+    await tester.tap(find.bySemanticsLabel('More').first);
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(position.pixels, before);
-    expect(tester.getTopLeft(find.text('Frieren Extra 2')).dy, lastRow);
-    // the pointer then moves over the new rows, as it does after a click
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
-    for (var i = 0; i < 6; i++) {
-      await mouse.moveTo(Offset(550, 300.0 + i));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-    }
-    expect(position.pixels, before);
-    // the keys still bring a row below the fold into view, and no further
-    container.read(quickSearchProvider.notifier).focusRow(11);
+    expect(find.text('Open details'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Open details'), findsNothing);
+    expect(container.read(quickSearchProvider).open, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
-    expect(position.pixels, greaterThan(0));
-    expect(position.pixels, lessThan(position.maxScrollExtent));
+    expect(container.read(quickSearchProvider).open, isFalse);
+  });
+
+  testWidgets('a click on the panel backdrop closes only the panel', (
+    tester,
+  ) async {
+    await pumpLayer(tester);
+    await openIt(tester);
+    await typeIt(tester, 'frieren');
+    await tester.tap(find.bySemanticsLabel('More').first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tapAt(const Offset(1050, 650));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Open details'), findsNothing);
+    expect(container.read(quickSearchProvider).open, isTrue);
+  });
+
+  testWidgets('the keys return to the field after the panel closes', (
+    tester,
+  ) async {
+    await pumpLayer(tester);
+    await openIt(tester);
+    await typeIt(tester, 'frieren');
+    await tester.tap(find.bySemanticsLabel('More').first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    expect(container.read(quickSearchProvider).focus, 1);
+    await typeIt(tester, 'frieren r');
+    expect(container.read(quickSearchProvider).query, 'frieren r');
+  });
+
+  testWidgets('the Menu key opens the panel of the highlighted row', (
+    tester,
+  ) async {
+    await pumpLayer(tester);
+    await openIt(tester);
+    await typeIt(tester, 'frieren');
+    await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Open details'), findsOneWidget);
+  });
+
+  testWidgets('a right click on a row opens its panel', (tester) async {
+    await pumpLayer(tester);
+    await openIt(tester);
+    await typeIt(tester, 'frieren');
+    final mouse = await tester.startGesture(
+      tester.getCenter(find.text('Frieren')),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await mouse.up();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Open details'), findsOneWidget);
   });
 }

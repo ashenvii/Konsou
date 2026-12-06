@@ -31,6 +31,8 @@ Future<http.Response> getSearch(
     'limit': '$limit',
     if (offset > 0) 'offset': '$offset',
     'fields': searchFields,
+    // MAL hides adult titles from search unless asked; the app shows all
+    'nsfw': 'true',
   },
 );
 
