@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 
 import '../data/databases.dart';
 import 'title_tree.dart';
@@ -38,14 +39,30 @@ Future<TitleTree<TitleKey>> loadTitleTree(Databases databases) async {
     GROUP BY provider_id
     ''').get();
 
+  // plain values only, so they cross to the worker; the tree is built and
+  // handed back there, never on the UI thread
+  final raw = [
+    for (final row in rows)
+      (
+        row.read<String?>('entry_id'),
+        row.read<int?>('provider_id'),
+        row.read<String?>('name'),
+        row.read<String?>('title'),
+        row.read<String?>('alternative'),
+      ),
+  ];
+  return Isolate.run(() => _buildTree(raw));
+}
+
+TitleTree<TitleKey> _buildTree(
+  List<(String?, int?, String?, String?, String?)> rows,
+) {
   final tree = TitleTree<TitleKey>();
-  for (final row in rows) {
-    final entryId = row.read<String?>('entry_id');
-    final alternative = row.read<String?>('alternative');
+  for (final (entryId, providerId, name, title, alternative) in rows) {
     final titles = [
-      ?row.read<String?>('name'),
+      ?name,
       ...readProviderTitles({
-        'title': row.read<String?>('title'),
+        'title': title,
         'alternative_titles': alternative == null
             ? null
             : jsonDecode(alternative),
@@ -54,7 +71,7 @@ Future<TitleTree<TitleKey>> loadTitleTree(Databases databases) async {
     tree.add(
       entryId != null
           ? (entryId: entryId, malId: null)
-          : (entryId: null, malId: row.read<int>('provider_id')),
+          : (entryId: null, malId: providerId!),
       titles,
       own: entryId != null,
     );

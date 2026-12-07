@@ -87,6 +87,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Find's index builds while the page is open, so the first letter typed
+    // finds it ready. Listened to, not watched: nothing redraws when it lands
+    ref.listen(entrySearchProvider, (_, _) {});
     final filter = ref.watch(libraryFilterChoiceProvider);
     final loaded = ref.watch(
       libraryRowsProvider.select((rows) => rows.value != null),
