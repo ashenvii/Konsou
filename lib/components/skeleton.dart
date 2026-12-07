@@ -73,29 +73,36 @@ class _SkeletonPainter extends CustomPainter {
 
   static const _bandShare = 1 / 2;
 
+  static final _ground = Paint()..color = Tokens.surface;
+  static final _bandColors = [
+    Tokens.ink.withValues(alpha: 0),
+    Tokens.ink.withValues(alpha: 0.09),
+    Tokens.ink.withValues(alpha: 0),
+  ];
+
+  // the band's shader is made once for a block's size and the canvas moves
+  // under it, so a frame of the sweep allocates nothing
+  final _band = Paint();
+  Size? _bandFor;
+
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = Tokens.surface);
+    canvas.drawRect(Offset.zero & size, _ground);
     final clock = this.clock;
     if (clock == null) return;
     final band = size.width * _bandShare;
+    if (_bandFor != size) {
+      _bandFor = size;
+      _band.shader = LinearGradient(colors: _bandColors)
+          .createShader(Rect.fromLTWH(0, 0, band, size.height));
+    }
     // eases in and out, so it reads as light passing over, not a wipe
     final left =
         -band + (size.width + band) * Curves.easeInOut.transform(clock.phase);
-    final rect = Rect.fromLTWH(left, 0, band, size.height);
     canvas.save();
     canvas.clipRect(Offset.zero & size);
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = LinearGradient(
-          colors: [
-            Tokens.ink.withValues(alpha: 0),
-            Tokens.ink.withValues(alpha: 0.09),
-            Tokens.ink.withValues(alpha: 0),
-          ],
-        ).createShader(rect),
-    );
+    canvas.translate(left, 0);
+    canvas.drawRect(Rect.fromLTWH(0, 0, band, size.height), _band);
     canvas.restore();
   }
 
