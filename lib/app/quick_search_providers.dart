@@ -42,19 +42,36 @@ class QuickSearch extends _$QuickSearch {
 
   /// Reads the list ahead of the first open, so Recent shows at once.
   Future<void> warm() async {
-    if (_search == null) await _readList();
+    if (_search != null) return;
+    await _readList();
+    _recent = await _recentRows();
   }
+
+  // the recent rows of the last read, so the panel opens with them in place
+  // and nothing pops in while it grows
+  List<QuickRow> _recent = const [];
 
   Future<void> open() async {
     if (state.open) return;
-    state = const QuickState(open: true);
-    // the last read shows now; the list is read again under it
-    if (_search != null) state = state.copyWith(recent: await _recentRows());
+    state = QuickState(open: true, recent: _recent);
+    // the first open, before the list was ever read, has to wait for it;
+    // after that the list is read again once the panel has settled, not
+    // while it grows
+    if (_search == null) {
+      await _readList();
+    } else {
+      await Future<void>.delayed(Timings.quickOpenSettle);
+      if (!state.open) return;
+      await _readList();
+    }
     if (!state.open) return;
-    await _readList();
-    if (!state.open) return;
-    state = state.copyWith(recent: await _recentRows());
+    await _showRecent();
     if (state.typing) setQuery(state.query);
+  }
+
+  Future<void> _showRecent() async {
+    _recent = await _recentRows();
+    if (state.open) state = state.copyWith(recent: _recent);
   }
 
   // closes the open status menu, which Escape ends before the search
@@ -252,8 +269,9 @@ class QuickSearch extends _$QuickSearch {
     final stillOnline = (await _search!.dropListed([
       for (final row in state.online) ?row.malId,
     ])).toSet();
+    _recent = await _recentRows();
     state = state.copyWith(
-      recent: await _recentRows(),
+      recent: _recent,
       mine: state.typing ? _mineRows(state.query) : null,
       online: [
         for (final row in state.online)

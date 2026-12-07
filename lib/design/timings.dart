@@ -23,6 +23,14 @@ abstract final class Timings {
   // and not once per letter
   static const Duration searchDebounce = Duration(milliseconds: 350);
 
+  // Quick search reads the list again this long after it opens, once its
+  // panel has grown, so the read never lands inside the opening spring
+  static const Duration quickOpenSettle = Duration(milliseconds: 400);
+
+  // Quick search reads the list this long after the app starts, once the
+  // first screens are up, so its first open already has Recent ready
+  static const Duration quickWarmDelay = Duration(seconds: 2);
+
   // the window: the pause after the last resize before its size is logged,
   // before its place is saved, and before a restored place is trusted
   static const Duration windowLogSettle = Duration(milliseconds: 400);

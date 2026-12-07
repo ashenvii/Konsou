@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
@@ -12,6 +13,7 @@ import 'package:window_manager/window_manager.dart';
 import 'app/keys.dart';
 import 'app/load_wordmark.dart';
 import 'app/providers.dart';
+import 'app/quick_search_providers.dart';
 import 'app/routes.dart';
 import 'app/secure_token_store.dart';
 import 'app/services.dart';
@@ -19,6 +21,7 @@ import 'app/uncaught_errors.dart';
 import 'app/window_log.dart';
 import 'components/app_scroll_behavior.dart';
 import 'data/databases.dart';
+import 'design/timings.dart';
 import 'design/tokens.dart';
 import 'net/log.dart';
 import 'net/log_header.dart';
@@ -57,9 +60,12 @@ Future<void> main() async {
     openBrowser: (url) => launchUrl(url, mode: LaunchMode.externalApplication),
   );
   final support = Uri.tryParse(services.keys.kofiUrl);
+  final container = ProviderContainer(
+    overrides: [servicesProvider.overrideWithValue(services)],
+  );
   runApp(
-    ProviderScope(
-      overrides: [servicesProvider.overrideWithValue(services)],
+    UncontrolledProviderScope(
+      container: container,
       child: KonsouApp(
         router: buildRouter(
           beforeClose: services.stop,
@@ -76,6 +82,10 @@ Future<void> main() async {
     ),
   );
   services.start();
+  Timer(
+    Timings.quickWarmDelay,
+    () => container.read(quickSearchProvider.notifier).warm(),
+  );
 }
 
 Future<void> _setUpWindow() async {

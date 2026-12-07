@@ -40,7 +40,9 @@ class HoverMark extends StatelessWidget {
                 duration: chooseMotionDuration(context, Tokens.motionOpen),
                 curve: Curves.easeOut,
                 decoration: BoxDecoration(
-                  color: Tokens.popWash.withValues(alpha: on ? Tokens.popWash.a : 0),
+                  color: Tokens.popWash.withValues(
+                    alpha: on ? Tokens.popWash.a : 0,
+                  ),
                   borderRadius: Tokens.wellCorners,
                 ),
               ),

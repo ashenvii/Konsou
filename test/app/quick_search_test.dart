@@ -129,6 +129,59 @@ void main() {
     expect(state().rows, hasLength(5));
   });
 
+  test('a warmed search opens with its recent rows already in', () async {
+    await start([]);
+    for (var i = 0; i < 3; i++) {
+      await addEntry('e$i', 'Title $i');
+    }
+    await search().warm();
+    final opening = search().open();
+    // no await: the rows are there on the first frame of the panel
+    expect(state().open, isTrue);
+    expect(state().recent, hasLength(3));
+    await opening;
+  });
+
+  test(
+    'an entry added while it was closed shows once it has settled',
+    () async {
+      await start([]);
+      await addEntry('a', 'Title a');
+      await search().open();
+      search().close();
+      await addEntry('b', 'Title b');
+      final opening = search().open();
+      expect(state().recent, hasLength(1));
+      await opening;
+      expect(state().recent, hasLength(2));
+    },
+  );
+
+  test('closing while it settles reads nothing and stays closed', () async {
+    await start([]);
+    await addEntry('a', 'Title a');
+    await search().open();
+    search().close();
+    final opening = search().open();
+    search().close();
+    await opening;
+    expect(state().open, isFalse);
+    expect(state().recent, isEmpty);
+  });
+
+  test('words typed while it settles still get their rows', () async {
+    await start([]);
+    await addEntry('a', 'Bleach');
+    await search().open();
+    search().close();
+    final opening = search().open();
+    search().setQuery('bleach');
+    expect(state().mine, hasLength(1));
+    await opening;
+    expect(state().mine, hasLength(1));
+    expect(state().query, 'bleach');
+  });
+
   test(
     'the list and online rank together, and online never repeats it',
     () async {

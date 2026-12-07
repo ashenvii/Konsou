@@ -186,14 +186,13 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
                 : ReverseAnimation(shown),
             child: RowMarker(
               entryId: row.entryId,
-              openMenu: () =>
-                  openQuickPanel(
-                    context,
-                    handle,
-                    grid: grid,
-                    columns: columns,
-                    coverOf: coverOf,
-                  ),
+              openMenu: () => openQuickPanel(
+                context,
+                handle,
+                grid: grid,
+                columns: columns,
+                coverOf: coverOf,
+              ),
               child: builder(context, handle, handle.isOpen || shown != null),
             ),
           ),
