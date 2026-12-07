@@ -21,10 +21,12 @@
     .logomark { width: 40px; height: 40px; background: var(--accent); border-radius: 10px; display: grid; place-items: center; font-size: 20px; font-weight: 800; color: #fff; }
     h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
     .updated { font-size: 0.875rem; color: var(--text-3); margin-top: 0.5rem; }
+    .highlight { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem 1.5rem; margin: 1rem 0 3rem; }
+    .highlight p { margin: 0; }
     section { margin-bottom: 2.5rem; }
     h2 { font-size: 1.125rem; font-weight: 600; margin-bottom: 0.75rem; color: var(--text); }
     p { color: var(--text-2); margin-bottom: 0.75rem; }
-    ul { color: var(--text-2); padding-left: 1.5rem; }
+    ul { color: var(--text-2); padding-left: 1.5rem; margin-bottom: 0.75rem; }
     ul li { margin-bottom: 0.4rem; }
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
@@ -42,63 +44,85 @@
       <p class="updated">Last updated: December 2026</p>
     </header>
 
+    <div class="highlight">
+      <p><strong>Short version:</strong> Konsou is free, open-source software for keeping your own anime record. Use it for yourself, follow the rules of the services it connects to, and understand that it comes without guarantees.</p>
+    </div>
+
     <section>
       <h2>1. Acceptance</h2>
-      <p>By downloading or using Konsou ("the app"), you agree to these terms. If you do not agree, do not use the app.</p>
+      <p>By downloading or using Konsou ("the app"), you agree to these terms and to the <a href="privacy.html">Privacy Policy</a>. If you do not agree, do not use the app.</p>
     </section>
 
     <section>
       <h2>2. What Konsou is</h2>
-      <p>Konsou is a free, open-source anime tracking application for personal, non-commercial use. It helps you track anime you are watching, have completed, or plan to watch.</p>
+      <p>Konsou is a free anime tracking application for personal, non-commercial use. It helps you keep a record of anime you are watching, have completed, or plan to watch. It works offline, and it can optionally sync your record to your own Google Drive.</p>
     </section>
 
     <section>
-      <h2>3. Your data</h2>
-      <p>Your anime list is stored locally on your device and, if you choose to enable sync, in your own Google Drive account. MyAnimeList's information is kept only on your device and is not synced. We do not operate servers and cannot access your data. See the <a href="privacy.html">Privacy Policy</a> for full details.</p>
+      <h2>3. Who can use it</h2>
+      <p>Konsou is not directed at children. If you are under 13 (under 16 in the EU and UK), ask a parent or guardian before you use it.</p>
     </section>
 
     <section>
-      <h2>4. Third-party services</h2>
-      <p>Konsou uses the following third-party services:</p>
+      <h2>4. Your data</h2>
+      <p>Your list, notes, scores and watch dates are yours. They are stored on your device and, if you turn on sync, in your own Google Drive. We do not operate servers and cannot access your data. The <a href="privacy.html">Privacy Policy</a> explains what is stored and where.</p>
+      <p>You are responsible for keeping your device and Google account secure, and for keeping a copy of anything you cannot afford to lose.</p>
+    </section>
+
+    <section>
+      <h2>5. Third-party services and data</h2>
+      <p>Konsou depends on these services:</p>
       <ul>
-        <li><strong>MyAnimeList API</strong>: for anime search, details and cover pictures. Subject to <a href="https://myanimelist.net/about/terms_of_use" target="_blank" rel="noopener">MyAnimeList's Terms of Use</a>. The anime information shown in Konsou belongs to MyAnimeList and its sources.</li>
+        <li><strong>MyAnimeList API</strong>: supplies anime search, details and cover pictures. Subject to <a href="https://myanimelist.net/about/terms_of_use" target="_blank" rel="noopener">MyAnimeList's Terms of Use</a>.</li>
         <li><strong>Google Drive</strong>: optional, for list sync. Subject to <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Google's Terms of Service</a>.</li>
       </ul>
-      <p>We are not affiliated with MyAnimeList or Google.</p>
+      <p>The anime information, scores and pictures shown in Konsou belong to MyAnimeList and its sources, not to us. Konsou only stores them on your device so the app works offline. Show or share them only as those services allow.</p>
+      <p>We are not affiliated with MyAnimeList or Google. Their services can change, limit or end access at any time, and when they do, parts of Konsou may stop working or show out-of-date information. We are not responsible for that.</p>
     </section>
 
     <section>
-      <h2>5. Acceptable use</h2>
-      <p>You may use Konsou for personal, non-commercial purposes. You may not use the app to scrape, harvest, or abuse any third-party API in violation of that service's terms.</p>
+      <h2>6. Acceptable use</h2>
+      <p>You may use Konsou for personal, non-commercial purposes. You may not:</p>
+      <ul>
+        <li>use the app to scrape, harvest, collect in bulk or republish data from any service it connects to;</li>
+        <li>change or bypass the limits the app places on its requests;</li>
+        <li>use the app in a way that breaks the law or the terms of a connected service.</li>
+      </ul>
+      <p>If we are told that MyAnimeList data has been removed or must be removed, we may change or remove it from the app.</p>
     </section>
 
     <section>
-      <h2>6. Open source</h2>
-      <p>Konsou is open source under the MIT License. The source code is available at <a href="https://github.com/ashenvii/Konsou" target="_blank" rel="noopener">github.com/ashenvii/Konsou</a>. The MIT License governs your right to use, copy, modify, and distribute the source code.</p>
+      <h2>7. Open source</h2>
+      <p>Konsou's code is open source under the MIT License. The source code is available at <a href="https://github.com/ashenvii/Konsou" target="_blank" rel="noopener">github.com/ashenvii/Konsou</a>. The MIT License covers the code only. It does not cover MyAnimeList's data, pictures or trademarks, which stay with their owners.</p>
     </section>
 
     <section>
-      <h2>7. Disclaimer of warranties</h2>
-      <p>Konsou is provided "as is" without warranty of any kind. We make no guarantees about uptime, data integrity, or fitness for any particular purpose. Use the app at your own risk.</p>
+      <h2>8. Reporting problems</h2>
+      <p>Report bugs or misuse at <a href="https://github.com/ashenvii/Konsou/issues" target="_blank" rel="noopener">github.com/ashenvii/Konsou/issues</a>, or by email below. Support for Konsou comes from us, not from MyAnimeList or Google.</p>
     </section>
 
     <section>
-      <h2>8. Limitation of liability</h2>
+      <h2>9. Disclaimer of warranties</h2>
+      <p>Konsou is provided "as is" without warranty of any kind. We make no guarantees about uptime, accuracy of the information shown, data integrity, or fitness for any particular purpose. Use the app at your own risk.</p>
+    </section>
+
+    <section>
+      <h2>10. Limitation of liability</h2>
       <p>To the maximum extent permitted by law, the developer shall not be liable for any indirect, incidental, or consequential damages arising from your use of Konsou.</p>
     </section>
 
     <section>
-      <h2>9. Changes</h2>
+      <h2>11. Changes</h2>
       <p>We may update these terms from time to time. Continued use of the app after changes constitutes acceptance of the updated terms. Material changes will be noted by updating the date above.</p>
     </section>
 
     <section>
-      <h2>10. Contact</h2>
+      <h2>12. Contact</h2>
       <p>Questions? Email <a href="mailto:versagorepc1@gmail.com">versagorepc1@gmail.com</a>.</p>
     </section>
 
     <footer>
-      &copy; 2026 Konsou. Free and open source. &nbsp;·&nbsp; <a href="privacy.html">Privacy Policy</a>
+      &copy; 2026 Konsou. Free and open source. &nbsp;&middot;&nbsp; <a href="privacy.html">Privacy Policy</a>
     </footer>
   </div>
 </body>
