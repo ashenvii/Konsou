@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
@@ -88,8 +90,6 @@ class _Box extends StatelessWidget {
     final checked = value == CheckValue.checked;
     // an unchecked box under the pointer, or pressed, gets a pop ring
     final lit = !checked && (hovered || pressed);
-    final clear = Tokens.keyShadow.withValues(alpha: 0);
-    final footStart = 1 - Tokens.displayInset / Tokens.checkboxSize;
     return AnimatedContainer(
       duration: chooseMotionDuration(context, Tokens.motionSegment),
       width: Tokens.checkboxSize,
@@ -110,31 +110,79 @@ class _Box extends StatelessWidget {
             ),
         ],
       ),
-      // a sunk well is shaded at the top, a lit one at the foot
-      foregroundDecoration: BoxDecoration(
-        borderRadius: Tokens.wellCorners,
-        gradient: checked
-            ? LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: [0, footStart, footStart, 1],
-                colors: [
-                  clear,
-                  clear,
-                  Tokens.keyShadow.withValues(alpha: 0.28),
-                  Tokens.keyShadow.withValues(alpha: 0.28),
-                ],
-              )
-            : LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: [0, pressed ? _shadePressed : _shadeRest],
-                colors: [Tokens.keyShadow, clear],
-              ),
+      // a sunk well is shaded at the top, a lit one at the foot; drawn from a
+      // picture made once, as a gradient on every row costs several passes
+      child: TweenAnimationBuilder<Offset>(
+        tween: Tween(
+          end: Offset(pressed ? _shadePressed : _shadeRest, checked ? 1 : 0),
+        ),
+        duration: chooseMotionDuration(context, Tokens.motionSegment),
+        child: CustomPaint(painter: _MarkPainter(value)),
+        builder: (context, shade, child) => CustomPaint(
+          foregroundPainter: _ShadePainter(top: shade.dx, foot: shade.dy),
+          child: child,
+        ),
       ),
-      child: CustomPaint(painter: _MarkPainter(value)),
     );
   }
+}
+
+// the dark ramp of a sunk well's top, one pixel wide: Tokens.keyShadow fading
+// to nothing from the first row to the last
+const _rampRows = 64;
+final ui.Image _ramp = () {
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder).drawRect(
+    Rect.fromLTWH(0, 0, 1, _rampRows.toDouble()),
+    Paint()
+      ..shader = ui.Gradient.linear(
+        Offset.zero,
+        Offset(0, _rampRows.toDouble()),
+        [Tokens.keyShadow, Tokens.keyShadow.withValues(alpha: 0)],
+      ),
+  );
+  final picture = recorder.endRecording();
+  final image = picture.toImageSync(1, _rampRows);
+  picture.dispose();
+  return image;
+}();
+
+/// The shading over a well: the ramp over its top [top] share of the height
+/// (an empty well), and a flat band at its foot (a checked one), each drawn at
+/// its own weight so a change between them is a crossfade.
+class _ShadePainter extends CustomPainter {
+  _ShadePainter({required this.top, required this.foot});
+
+  final double top;
+  final double foot;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.clipRRect(Tokens.wellCorners.toRRect(Offset.zero & size));
+    final restWeight = 1 - foot;
+    if (restWeight > 0) {
+      canvas.drawImageRect(
+        _ramp,
+        Rect.fromLTWH(0, 0, 1, _rampRows.toDouble()),
+        Rect.fromLTWH(0, 0, size.width, size.height * top),
+        Paint()
+          ..filterQuality = FilterQuality.low
+          ..color = Color.fromRGBO(0, 0, 0, restWeight),
+      );
+    }
+    if (foot > 0) {
+      final inset = Tokens.displayInset / Tokens.checkboxSize * size.height;
+      canvas.drawRect(
+        Rect.fromLTRB(0, size.height - inset, size.width, size.height),
+        Paint()..color = Tokens.keyShadow.withValues(alpha: 0.28 * foot),
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ShadePainter old) => old.top != top || old.foot != foot;
 }
 
 class _MarkPainter extends CustomPainter {
