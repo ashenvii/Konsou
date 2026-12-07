@@ -13,7 +13,13 @@ class HoverMark extends StatelessWidget {
     required this.on,
     required this.child,
     this.corners = BorderRadius.zero,
+    this.picked = false,
   });
+
+  /// A row of a list: the pop wash Quick search's highlight has, inset from
+  /// the row's edges with well corners (owner, 2026-12-07), not the faint
+  /// white over the full width.
+  final bool picked;
 
   final bool on;
   final Widget child;
@@ -23,6 +29,27 @@ class HoverMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (picked) {
+      return Stack(
+        children: [
+          Positioned.fill(
+            left: Tokens.space2,
+            right: Tokens.space2,
+            child: IgnorePointer(
+              child: AnimatedContainer(
+                duration: chooseMotionDuration(context, Tokens.motionOpen),
+                curve: Curves.easeOut,
+                decoration: BoxDecoration(
+                  color: Tokens.popWash.withValues(alpha: on ? Tokens.popWash.a : 0),
+                  borderRadius: Tokens.wellCorners,
+                ),
+              ),
+            ),
+          ),
+          child,
+        ],
+      );
+    }
     return AnimatedContainer(
       duration: chooseMotionDuration(context, Tokens.motionOpen),
       curve: Curves.easeOut,

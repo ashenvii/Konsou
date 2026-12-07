@@ -424,13 +424,16 @@ class _ResultRow extends ConsumerStatefulWidget {
 class _ResultRowState extends ConsumerState<_ResultRow> {
   PopoverHandle? _handle;
 
-  // where the name starts, so the panel opens under it as in the Library
-  static const _nameLead =
-      Tokens.space4 +
-      Tokens.checkboxSize +
-      Tokens.space3 +
-      Tokens.quickCoverWidth +
-      Tokens.space3;
+  // where the cover lies in the row, so the panel opens beside it as on a
+  // grid card
+  static Rect _coverOf(Rect item) => Rect.fromLTWH(
+    item.left + Tokens.space4 + Tokens.checkboxSize + Tokens.space3,
+    item.top +
+        (Tokens.quickRowHeight - CoverImage.heightFor(Tokens.quickCoverWidth)) /
+            2,
+    Tokens.quickCoverWidth,
+    CoverImage.heightFor(Tokens.quickCoverWidth),
+  );
 
   @override
   void initState() {
@@ -451,7 +454,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
   void _openPanel() {
     final handle = _handle;
     if (handle == null) return;
-    openQuickPanel(context, handle, grid: false, lead: _nameLead);
+    openQuickPanel(context, handle, grid: false, coverOf: _coverOf);
   }
 
   @override
@@ -470,6 +473,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
     return LibraryRowMenu(
       row: libraryRow,
       grid: false,
+      coverOf: _coverOf,
       onOpen: (_) => widget.onOpen(),
       // a click in the panel or its dim is not a click outside the search
       insideRegion: QuickSearchField,

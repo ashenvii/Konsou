@@ -88,6 +88,7 @@ class _LibraryListRowState extends State<LibraryListRow> {
           bool dropped(TitleProperty property) =>
               columns.shows(property) && !has(property);
           return HoverMark(
+            picked: true,
             on:
                 widget.menuShown ||
                 ((state.hovered || state.focused) && !_overBox),

@@ -24,25 +24,28 @@ import 'row_marker.dart';
 
 /// Opens a title's quick panel against the card or row [context] draws: in
 /// the grid beside the cover (`placeBesideCover`), in the list under the row
-/// with its left edge on the name column, above it with no room under. Never
-/// where the pointer was.
+/// with its left edge on the name column, above it with no room under. A row
+/// that gives [coverOf] (where its cover lies in it) opens it beside the
+/// cover as a card does. Never where the pointer was.
 void openQuickPanel(
   BuildContext context,
   PopoverHandle handle, {
   required bool grid,
   ListColumns columns = const ListColumns(),
-  double? lead,
+  Rect Function(Rect item)? coverOf,
 }) {
   final box = context.findRenderObject()! as RenderBox;
   final item = box.localToGlobal(Offset.zero) & box.size;
-  if (grid) {
+  if (coverOf != null) {
+    handle.openOver(coverOf(item), lift: item);
+  } else if (grid) {
     final cover =
         item.topLeft & Size(item.width, CoverImage.heightFor(item.width));
     handle.openOver(cover, lift: item);
   } else {
     handle.openOver(
       Rect.fromLTRB(
-        item.left + (lead ?? columns.lead),
+        item.left + columns.lead,
         item.top,
         item.right,
         item.bottom,
@@ -71,7 +74,12 @@ class LibraryRowMenu extends StatefulWidget {
     this.columns = const ListColumns(),
     this.insideRegion,
     this.onOpenChanged,
+    this.coverOf,
   });
+
+  /// Where the cover lies in a row, so its panel opens beside it as a
+  /// card's does.
+  final Rect Function(Rect item)? coverOf;
 
   /// A [TapRegion] group the panel and its dim count as part of, so a click
   /// in them is not a click outside whatever holds the row (Quick search).
@@ -115,13 +123,15 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
     final builder = widget.builder;
     final columns = widget.columns;
     final onOpen = widget.onOpen;
+    final coverOf = widget.coverOf;
+    final beside = grid || coverOf != null;
     final region = widget.insideRegion;
     Widget inside(Widget child) =>
         region == null ? child : TapRegion(groupId: region, child: child);
     return AppPopover(
       key: ValueKey(row.entryId),
-      gap: grid ? Tokens.besideGap : Tokens.space1,
-      place: grid ? placeBesideCover : placePopover,
+      gap: beside ? Tokens.besideGap : Tokens.space1,
+      place: beside ? placeBesideCover : placePopover,
       onOpenChanged: widget.onOpenChanged,
       backdrop: (context, handle, lift) {
         final shown = Presence.heldOf(context)!;
@@ -177,7 +187,13 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
             child: RowMarker(
               entryId: row.entryId,
               openMenu: () =>
-                  openQuickPanel(context, handle, grid: grid, columns: columns),
+                  openQuickPanel(
+                    context,
+                    handle,
+                    grid: grid,
+                    columns: columns,
+                    coverOf: coverOf,
+                  ),
               child: builder(context, handle, handle.isOpen || shown != null),
             ),
           ),

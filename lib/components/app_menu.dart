@@ -181,6 +181,8 @@ class _MenuRow extends StatelessWidget {
           lit: state.hovered || state.focused,
           sunk: state.pressed,
           shrink: false,
+          tint: Tokens.pop,
+          litAlpha: Tokens.popWash.a,
           corners: Tokens.coverCorners,
           child: Container(
             height: Tokens.controlHeight,

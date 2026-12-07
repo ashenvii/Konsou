@@ -29,7 +29,7 @@ class CheckRow extends StatelessWidget {
       onPressed: onPressed,
       builder: (context, state) => HoverMark(
         on: state.hovered || state.focused,
-        corners: Tokens.coverCorners,
+        picked: true,
         child: Container(
           height: Tokens.controlHeight,
           padding: const EdgeInsets.symmetric(horizontal: Tokens.space2),
