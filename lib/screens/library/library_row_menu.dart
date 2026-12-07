@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/detail_providers.dart';
 import '../../app/entry_actions.dart';
 import '../../app/library_providers.dart';
+import '../../app/quick_search_providers.dart';
 import '../../components/row_glide.dart';
 import '../../components/app_popover.dart';
 import '../../components/cover_image.dart';
@@ -204,6 +205,9 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
       popoverBuilder: (context, handle) => inside(
         _OpenMark(
           open: handle.isOpen,
+          // a panel over the Library gives way when Quick search opens; one
+          // inside Quick search is part of it
+          onSearchOpened: region == null ? handle.close : null,
           child: QuickPanel(
             row: row,
             details: _Details(row),
@@ -376,10 +380,17 @@ class _RisenState extends State<_Risen> {
 /// Tells the Library a quick panel is up, for as long as this is shown, and
 /// when it starts to leave, so the grey goes with the dim.
 class _OpenMark extends ConsumerStatefulWidget {
-  const _OpenMark({required this.open, required this.child});
+  const _OpenMark({
+    required this.open,
+    required this.child,
+    this.onSearchOpened,
+  });
 
   /// False from the moment the panel starts to close.
   final bool open;
+
+  /// Called when Quick search opens.
+  final VoidCallback? onSearchOpened;
   final Widget child;
 
   @override
@@ -417,5 +428,10 @@ class _OpenMarkState extends ConsumerState<_OpenMark> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    ref.listen(quickSearchProvider.select((search) => search.open), (_, open) {
+      if (open) widget.onSearchOpened?.call();
+    });
+    return widget.child;
+  }
 }

@@ -17,6 +17,8 @@ import 'package:konsou/shell/window_config.dart';
 import 'package:konsou/components/presence.dart';
 import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/library_providers.dart';
+import 'package:konsou/app/quick_search_providers.dart';
+import 'package:konsou/library/quick_search.dart' show QuickState;
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/shortcuts.dart';
 import 'package:konsou/components/app_checkbox.dart';
@@ -2374,6 +2376,44 @@ void main() {
     expect(edits.calls, ['status a completed']);
   });
 
+  testWidgets('a right click anywhere on a list row opens its panel', (
+    tester,
+  ) async {
+    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
+    await showList(tester);
+    final rowRect = tester.getRect(find.byType(LibraryListRow));
+    // the bare end of the row, past the last column
+    await tester.tapAt(
+      Offset(rowRect.right - 4, rowRect.center.dy),
+      buttons: kSecondaryButton,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Open details'), findsOneWidget);
+  });
+
+  testWidgets('opening Quick search closes the Library panel under it', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      [row('a', 'watching', name: 'Alpha')],
+      overrides: [quickSearchProvider.overrideWith(_OpensWithoutReading.new)],
+    );
+    await showList(tester);
+    await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Open details'), findsOneWidget);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(LibraryScreen)),
+    );
+    container.read(quickSearchProvider.notifier).open();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Open details'), findsNothing);
+  });
+
   testWidgets('Remove from list removes every season with undo and closes', (
     tester,
   ) async {
@@ -2514,4 +2554,11 @@ void main() {
     // both rows are malId 1; only the pending one watches
     expect(asked, [1]);
   });
+}
+
+/// Quick search that opens without reading the list, which the Library's
+/// tests have no services for.
+class _OpensWithoutReading extends QuickSearch {
+  @override
+  Future<void> open() async => state = const QuickState(open: true);
 }

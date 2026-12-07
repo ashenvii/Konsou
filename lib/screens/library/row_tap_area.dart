@@ -23,6 +23,9 @@ class RowTapArea extends StatelessWidget {
     return Pressable(
       onPressed: onOpen,
       builder: (context, state) => GestureDetector(
+        // the whole row or card, not only what it paints: the gaps between
+        // the cover, the words and the columns take a right click too
+        behavior: HitTestBehavior.opaque,
         onSecondaryTapDown: (details) => onContextMenu(details.globalPosition),
         onLongPressStart: (details) => onContextMenu(details.globalPosition),
         child: builder(context, state),
