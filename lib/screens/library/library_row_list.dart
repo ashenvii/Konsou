@@ -42,16 +42,12 @@ class LibraryRowList extends StatelessWidget {
     this.keptIds = const {},
     this.topInset = 0,
     this.pinned = 0,
-    this.dimmed = false,
     this.restart,
   });
 
   /// A new one sends the rows back to the top without building them anew,
   /// as a new filter does.
   final Object? restart;
-
-  /// A quick panel is open: every cover but its title's is grey.
-  final bool dimmed;
 
   final List<LibraryRow> rows;
 
@@ -177,7 +173,6 @@ class LibraryRowList extends StatelessWidget {
               onOpen: () => onOpen(row),
               onContextMenu: (_) => openQuickPanel(context, handle, grid: true),
               held: held,
-              faded: dimmed && !held,
             )
           : ScoreFill(
               malId: row.malId,
@@ -201,7 +196,6 @@ class LibraryRowList extends StatelessWidget {
                   columns: columns,
                 ),
                 menuShown: held,
-                faded: dimmed && !held,
                 menu: IconSquareButton(
                   icon: AppIcons.more,
                   label: 'More',

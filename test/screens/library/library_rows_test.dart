@@ -8,7 +8,6 @@ import 'package:konsou/components/count_display.dart';
 import 'package:konsou/components/app_checkbox.dart';
 import 'package:konsou/components/cover_image.dart';
 import 'package:konsou/components/key_cap.dart';
-import 'package:konsou/components/faded.dart';
 import 'package:konsou/components/season_cap.dart';
 import 'package:konsou/components/skeleton.dart';
 import 'package:konsou/components/status_mark.dart';
@@ -515,22 +514,19 @@ void main() {
       );
     });
 
-    testWidgets('faded greys the cover; held rings it', (tester) async {
-      Widget build({bool faded = false, bool held = false}) => SizedBox(
+    testWidgets('held rings the card', (tester) async {
+      Widget build({bool held = false}) => SizedBox(
         width: Tokens.gridCardMinWidth,
         child: LibraryGridCard(
           row: row(malId: 1),
           onOpen: () {},
           onContextMenu: (_) {},
-          faded: faded,
           held: held,
         ),
       );
-      await pumpCard(tester, build(faded: true));
-      expect(tester.widget<Faded>(find.byType(Faded)).on, isTrue);
+      await pumpCard(tester, build());
       expect(ring, findsNothing);
       await pumpCard(tester, build(held: true));
-      expect(tester.widget<Faded>(find.byType(Faded)).on, isFalse);
       expect(ring, findsOneWidget);
     });
 

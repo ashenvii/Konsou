@@ -4,7 +4,6 @@ import '../../app/cover_view.dart';
 import '../../components/cover_hero.dart';
 import '../../components/app_checkbox.dart';
 import '../../components/count_display.dart';
-import '../../components/faded.dart';
 import '../../components/mal_score_line.dart';
 import '../../components/row_titles.dart';
 import '../../components/season_cap.dart';
@@ -38,11 +37,7 @@ class LibraryListRow extends StatefulWidget {
     this.columns = const ListColumns(),
     this.menuShown = false,
     this.showStatus = true,
-    this.faded = false,
   });
-
-  /// The cover is grey, as while another title's quick panel is open.
-  final bool faded;
 
   final LibraryRow row;
 
@@ -106,13 +101,10 @@ class _LibraryListRowState extends State<LibraryListRow> {
                   ),
                   CoverHero(
                     entryId: row.entryId,
-                    child: Faded(
-                      on: widget.faded,
-                      child: CoverView(
-                        malId: row.malId,
-                        width: columns.coverWidth,
-                        loading: row.isLoadingDetails,
-                      ),
+                    child: CoverView(
+                      malId: row.malId,
+                      width: columns.coverWidth,
+                      loading: row.isLoadingDetails,
                     ),
                   ),
                   const SizedBox(width: Tokens.space3),

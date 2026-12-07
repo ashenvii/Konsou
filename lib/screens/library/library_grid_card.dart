@@ -9,7 +9,6 @@ import '../../components/status_mark.dart';
 import '../../library/entry_status.dart';
 import '../../components/card_name.dart';
 import '../../components/cover_image.dart';
-import '../../components/faded.dart';
 import '../../components/key_cap.dart';
 import '../../components/mal_score_line.dart';
 import '../../components/one_line_text.dart';
@@ -36,16 +35,12 @@ class LibraryGridCard extends StatelessWidget {
     required this.onOpen,
     this.showStatus = true,
     required this.onContextMenu,
-    this.faded = false,
     this.held = false,
     this.display = const GridDisplay(),
   });
 
   /// What the card shows besides its cover and name.
   final GridDisplay display;
-
-  /// The cover is grey, as while another card's quick panel is open.
-  final bool faded;
 
   /// Ringed as if hovered, as the card whose quick panel is open.
   final bool held;
@@ -151,13 +146,10 @@ class LibraryGridCard extends StatelessWidget {
                         entryId: row.entryId,
                         child: Stack(
                           children: [
-                            Faded(
-                              on: faded,
-                              child: CoverView(
-                                malId: row.malId,
-                                width: constraints.maxWidth,
-                                loading: loading,
-                              ),
+                            CoverView(
+                              malId: row.malId,
+                              width: constraints.maxWidth,
+                              loading: loading,
                             ),
                             if (display.shows(TitleProperty.type))
                               if (row.mediaType case final type?
