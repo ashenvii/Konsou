@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../app/score_fill.dart';
+import '../../components/row_glide.dart';
 import '../../components/app_button.dart';
 import '../../components/icon_square_button.dart';
 import '../../components/message.dart';
@@ -108,20 +109,21 @@ class LibraryRowList extends StatelessWidget {
       );
     }
 
-    if (isLettered(sort)) {
-      return LetteredRows(
-        rows: rows,
-        layout: layout,
-        letters: readLetterOrder(sort),
-        rowHeight: columns.rowExtent,
-        gridDisplay: gridDisplay,
-        topInset: topInset,
-        pinned: pinned,
-        restart: restart,
-        itemBuilder: _item,
-      );
-    }
-    return _plain();
+    final list = isLettered(sort)
+        ? LetteredRows(
+            rows: rows,
+            layout: layout,
+            letters: readLetterOrder(sort),
+            rowHeight: columns.rowExtent,
+            gridDisplay: gridDisplay,
+            topInset: topInset,
+            pinned: pinned,
+            restart: restart,
+            itemBuilder: _item,
+          )
+        : _plain();
+    // the list's rows share one highlight that glides between them
+    return layout == LibraryLayout.grid ? list : RowGlideScope(child: list);
   }
 
   Widget _plain() {

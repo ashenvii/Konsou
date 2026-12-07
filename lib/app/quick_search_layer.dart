@@ -18,11 +18,11 @@ import '../components/cover_image.dart';
 import '../components/floating_panel.dart' show dropShadow;
 import '../components/layer_fade.dart';
 import '../components/presence.dart';
-import '../components/motion.dart';
 import '../components/key_cap.dart';
 import '../components/row_titles.dart';
 import '../components/skeleton_lines.dart';
 import '../components/smooth_scroll.dart';
+import '../components/row_glide.dart';
 import '../components/sweep_button.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
@@ -194,12 +194,10 @@ class _Results extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final children = <Widget>[];
-    var top = 0.0;
     final rows = state.rows;
     final typed = state.typing ? state.query : null;
     if (!state.typing) {
       children.add(const _GroupLabel('Recent'));
-      top = Tokens.quickLabelHeight;
       if (state.recent.isEmpty) {
         children.add(
           const _Note('Type a title to search your list and all anime.'),
@@ -245,29 +243,12 @@ class _Results extends StatelessWidget {
         children.add(const _Note('The online search could not be reached.'));
       }
     }
-    return Stack(
-      children: [
-        // one highlight that glides to the row in focus
-        if (rows.isNotEmpty && state.focus < rows.length)
-          AnimatedPositioned(
-            duration: chooseMotionDuration(context, Tokens.motionOpen),
-            curve: Curves.easeOutCubic,
-            left: Tokens.space2,
-            right: Tokens.space2,
-            top: top + state.focus * Tokens.quickRowHeight,
-            height: Tokens.quickRowHeight,
-            child: const DecoratedBox(
-              decoration: BoxDecoration(
-                color: Tokens.popWash,
-                borderRadius: Tokens.wellCorners,
-              ),
-            ),
-          ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
-        ),
-      ],
+    // the rows share one highlight that glides to the row in focus
+    return RowGlideScope(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
     );
   }
 }
@@ -377,11 +358,14 @@ class _RowFrameState extends State<_RowFrame> with _KeepsInView<_RowFrame> {
           onSecondaryTapUp: widget.onContextMenu == null
               ? null
               : (details) => widget.onContextMenu!(details.globalPosition),
-          child: SizedBox(
-            height: Tokens.quickRowHeight,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
-              child: Row(children: widget.children),
+          child: RowGlide(
+            on: widget.focused,
+            child: SizedBox(
+              height: Tokens.quickRowHeight,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+                child: Row(children: widget.children),
+              ),
             ),
           ),
         ),

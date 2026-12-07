@@ -31,6 +31,10 @@ abstract final class Timings {
   // first screens are up, so its first open already has Recent ready
   static const Duration quickWarmDelay = Duration(seconds: 2);
 
+  // how long a list's highlight waits on a row the pointer has left before it
+  // fades, so crossing the gap between two rows does not turn it off
+  static const Duration rowGlideHold = Duration(milliseconds: 80);
+
   // the window: the pause after the last resize before its size is logged,
   // before its place is saved, and before a restored place is trusted
   static const Duration windowLogSettle = Duration(milliseconds: 400);

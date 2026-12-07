@@ -8,7 +8,7 @@ import '../../components/faded.dart';
 import '../../components/mal_score_line.dart';
 import '../../components/row_titles.dart';
 import '../../components/season_cap.dart';
-import '../../components/hover_mark.dart';
+import '../../components/row_glide.dart';
 import '../../components/one_line_text.dart';
 import '../../components/skeleton_lines.dart';
 import '../../components/skeleton_swap.dart';
@@ -87,8 +87,7 @@ class _LibraryListRowState extends State<LibraryListRow> {
           // shown, but dropped for room
           bool dropped(TitleProperty property) =>
               columns.shows(property) && !has(property);
-          return HoverMark(
-            picked: true,
+          return RowGlide(
             on:
                 widget.menuShown ||
                 ((state.hovered || state.focused) && !_overBox),

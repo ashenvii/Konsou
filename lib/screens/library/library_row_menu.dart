@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/detail_providers.dart';
 import '../../app/entry_actions.dart';
 import '../../app/library_providers.dart';
+import '../../components/row_glide.dart';
 import '../../components/app_popover.dart';
 import '../../components/cover_image.dart';
 import '../../components/floating_panel.dart';
@@ -163,7 +164,9 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
                       // a copy: the cover's flight to Detail starts from the card
                       child: HeroMode(
                         enabled: false,
-                        child: builder(context, handle, true),
+                        child: RowGlideOff(
+                          child: builder(context, handle, true),
+                        ),
                       ),
                     ),
                   ),
