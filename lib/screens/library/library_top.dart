@@ -108,19 +108,25 @@ class LibraryTop extends StatelessWidget {
                     // leaves its strip, and a click there reaches the thumb.
                     // No row reaches the strip, so nothing shows through
                     right: list ? Tokens.scrollbarWidth : 0,
-                    child: Opacity(
-                      // while it folds no row is under it yet, so the fill
-                      // comes in with the fold instead of all at once
-                      opacity: folds ? at : (covering.value ? 1 : 0),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Tokens.chassisTop,
-                          border: list
-                              ? null
-                              : const Border(
-                                  bottom: BorderSide(color: Tokens.line),
-                                ),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        // while it folds no row is under it yet, so the fill
+                        // comes in with the fold instead of all at once. The
+                        // alpha is in the colour: no layer is made per frame
+                        color: Tokens.chassisTop.withValues(
+                          alpha: folds ? at : (covering.value ? 1 : 0),
                         ),
+                        border: list
+                            ? null
+                            : Border(
+                                bottom: BorderSide(
+                                  color: Tokens.line.withValues(
+                                    alpha: folds
+                                        ? at
+                                        : (covering.value ? 1 : 0),
+                                  ),
+                                ),
+                              ),
                       ),
                     ),
                   ),
