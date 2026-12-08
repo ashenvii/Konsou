@@ -143,6 +143,9 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
               Positioned.fill(
                 child: FadeTransition(
                   opacity: shown,
+                  // the dim hides the page from a screen reader from the first
+                  // frame, not once it is visible
+                  alwaysIncludeSemantics: true,
                   child: PageDim(onClose: handle.close, closeOnWheel: true),
                 ),
               ),
@@ -162,11 +165,15 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
                       shown: shown,
                       grid: grid,
                       risen: _risen,
-                      // a copy: the cover's flight to Detail starts from the card
-                      child: HeroMode(
-                        enabled: false,
-                        child: RowGlideOff(
-                          child: builder(context, handle, true),
+                      // a copy: the cover's flight to Detail starts from the
+                      // card, and a screen reader finds the row itself, not
+                      // this picture of it
+                      child: ExcludeSemantics(
+                        child: HeroMode(
+                          enabled: false,
+                          child: RowGlideOff(
+                            child: builder(context, handle, true),
+                          ),
                         ),
                       ),
                     ),

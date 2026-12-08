@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'code_map.dart' show codeMapPath, writeCodeMap;
 import 'duplicates.dart';
+import 'semantics_check.dart';
 import 'tokens_check.dart';
 
 const _tokensDart = 'lib/design/tokens.dart';
@@ -29,6 +30,7 @@ Future<void> main(List<String> args) async {
     results.add(('tests', await _run('flutter', ['test'])));
   }
   results.add(('tokens match tokens.md', _tokens()));
+  results.add(('modals hide the page from the semantics tree', _semantics()));
   results.add(('no duplicated code', _duplicates()));
   results.add(('code map written, every public thing described', _codeMap()));
 
@@ -64,6 +66,17 @@ bool _tokens() {
         File(_timingsDart).readAsStringSync() +
         File(_netTimingsDart).readAsStringSync(),
     md.readAsStringSync(),
+  );
+  for (final p in problems) {
+    stdout.writeln('  $p');
+  }
+  return problems.isEmpty;
+}
+
+bool _semantics() {
+  stdout.writeln('\n> semantics rules for modals');
+  final problems = semanticsProblems(
+    _libFiles((path) => path.endsWith('.dart')),
   );
   for (final p in problems) {
     stdout.writeln('  $p');

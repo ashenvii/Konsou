@@ -92,6 +92,9 @@ class _Open extends StatelessWidget {
         Positioned.fill(
           child: FadeTransition(
             opacity: held,
+            // the dim hides the page from a screen reader from the first
+            // frame, not once it is visible
+            alwaysIncludeSemantics: true,
             child: PageDim(onClose: search.close),
           ),
         ),

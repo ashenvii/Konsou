@@ -25,6 +25,7 @@ import 'package:konsou/mal/request_gate.dart';
 
 import '../support/fake_google.dart';
 import '../support/render_png.dart' show loadAppFonts;
+import '../support/semantics_tree.dart';
 
 import 'package:konsou/design/timings.dart';
 
@@ -124,7 +125,17 @@ void main() {
                         height: Tokens.barHeight,
                         child: QuickSearchBar(),
                       ),
-                      Expanded(child: Stack(children: [QuickSearchLayer()])),
+                      Expanded(
+                        child: Stack(
+                          children: [
+                            Semantics(
+                              label: 'Page behind',
+                              child: const SizedBox.expand(),
+                            ),
+                            QuickSearchLayer(),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -210,6 +221,21 @@ void main() {
     );
     await tester.pump();
     expect(container.read(quickSearchProvider).open, isTrue);
+  });
+
+  testWidgets('the page behind is out of the semantics tree while it is open', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpLayer(tester);
+    expect(nodesLabelled(tester, 'Page behind'), 1);
+    await openIt(tester);
+    expect(nodesLabelled(tester, 'Page behind'), 0);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(nodesLabelled(tester, 'Page behind'), 1);
+    handle.dispose();
   });
 
   testWidgets('Escape closes it', (tester) async {

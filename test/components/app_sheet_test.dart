@@ -7,6 +7,8 @@ import 'package:konsou/components/floating_panel.dart';
 import 'package:konsou/components/page_dim.dart';
 import 'package:konsou/design/tokens.dart';
 
+import '../support/semantics_tree.dart';
+
 void main() {
   late List<String> calls;
   late bool changed;
@@ -42,6 +44,39 @@ void main() {
       ),
     );
   }
+
+  testWidgets('the page under the sheet is out of the semantics tree', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Overlay(
+          initialEntries: [
+            OverlayEntry(
+              builder: (_) => Semantics(
+                label: 'Page behind',
+                child: const SizedBox.expand(),
+              ),
+            ),
+            OverlayEntry(
+              builder: (_) => AppSheet(
+                title: 'Your entry',
+                changed: () => false,
+                onCancel: () {},
+                onDone: () {},
+                child: const SizedBox(height: 100),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(nodesLabelled(tester, 'Page behind'), 0);
+    expect(nodesLabelled(tester, 'Your entry'), 1);
+    handle.dispose();
+  });
 
   testWidgets('Done saves', (tester) async {
     await pumpSheet(tester);

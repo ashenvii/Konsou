@@ -24,19 +24,24 @@ class PageDim extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Listener(
-      onPointerSignal: closeOnWheel
-          ? (event) {
-              if (event is PointerScrollEvent) onClose();
-            }
-          : null,
-      // a touchpad's two finger scroll is a pan, not a wheel signal
-      onPointerPanZoomStart: closeOnWheel ? (_) => onClose() : null,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onClose,
-        onSecondaryTap: onClose,
-        child: ColoredBox(color: color, child: child),
+    // what the dim covers is out of the semantics tree too, so a screen reader
+    // cannot reach a page it cannot see; [child] and what is laid over the dim
+    // stay in
+    return BlockSemantics(
+      child: Listener(
+        onPointerSignal: closeOnWheel
+            ? (event) {
+                if (event is PointerScrollEvent) onClose();
+              }
+            : null,
+        // a touchpad's two finger scroll is a pan, not a wheel signal
+        onPointerPanZoomStart: closeOnWheel ? (_) => onClose() : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onClose,
+          onSecondaryTap: onClose,
+          child: ColoredBox(color: color, child: child),
+        ),
       ),
     );
   }
