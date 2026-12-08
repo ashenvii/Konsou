@@ -59,8 +59,6 @@ import 'package:konsou/screens/library/library_list_header.dart';
 import 'package:konsou/screens/library/list_columns.dart';
 import 'package:konsou/screens/library/quick_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../support/semantics_tree.dart';
-
 
 LibraryRow row(
   String id,
@@ -2034,30 +2032,6 @@ void main() {
     // so does typing the letter
     await tester.tap(find.text('A').last);
     await tester.pump();
-  testWidgets('the quick panel leaves the page behind it out of the semantics '
-      'tree, and the page comes back when it closes', (tester) async {
-    final handle = tester.ensureSemantics();
-    await pumpScreen(tester, [
-      for (var i = 0; i < 6; i++) row('$i', 'watching', name: 'Title $i'),
-    ]);
-    int inTree(String text) => nodesLabelled(tester, text);
-
-    expect(inTree('Title 3'), 1, reason: 'the page is in the tree');
-    await tester.tap(find.text('Title 0'), buttons: kSecondaryButton);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(QuickPanel), findsOneWidget);
-    expect(inTree('Title 3'), 0);
-    // the card is found once: the copy drawn above the dim is not a second row
-    expect(inTree('Title 0'), 1);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(QuickPanel), findsNothing);
-    expect(inTree('Title 3'), 1);
-    handle.dispose();
-  });
-
     await tester.pump();
     expect(find.text('Alpha'), findsOneWidget);
   });

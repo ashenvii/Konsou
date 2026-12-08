@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../tool/semantics_check.dart';
 
 const _good = {
-  'lib/components/page_dim.dart': 'BlockSemantics(child: ColoredBox())',
+  'lib/components/page_dim.dart':
+      'BlockSemantics(blocking: blocksSemantics, child: ColoredBox())',
+  'lib/app/quick_search_layer.dart': 'PageDim(blocksSemantics: true)',
   'lib/a.dart': 'ExcludeSemantics(child: HeroMode(enabled: false))',
 };
 
@@ -14,6 +16,11 @@ void main() {
 
   test('fails when the dim does not block the page behind', () {
     final files = {..._good, 'lib/components/page_dim.dart': 'ColoredBox()'};
+    expect(semanticsProblems(files), hasLength(1));
+  });
+
+  test('fails when a popover blocks the page', () {
+    final files = {..._good, 'lib/b.dart': 'PageDim(blocksSemantics: true)'};
     expect(semanticsProblems(files), hasLength(1));
   });
 

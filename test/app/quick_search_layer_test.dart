@@ -25,6 +25,7 @@ import 'package:konsou/mal/request_gate.dart';
 
 import '../support/fake_google.dart';
 import '../support/render_png.dart' show loadAppFonts;
+import '../support/semantics_spy.dart';
 import '../support/semantics_tree.dart';
 
 import 'package:konsou/design/timings.dart';
@@ -42,11 +43,13 @@ Map<String, dynamic> _page(int id, String title) => {
 };
 
 void main() {
+  SemanticsSpyBinding();
   late Directory folder;
   late Databases databases;
   late ProviderContainer container;
 
   setUp(() async {
+    orphans.clear();
     folder = Directory.systemTemp.createTempSync('konsou_quick_layer_test');
     databases = await openDatabases(folder);
     final record = databases.record;
@@ -229,12 +232,18 @@ void main() {
     final handle = tester.ensureSemantics();
     await pumpLayer(tester);
     expect(nodesLabelled(tester, 'Page behind'), 1);
+    spyStep = 'open';
     await openIt(tester);
     expect(nodesLabelled(tester, 'Page behind'), 0);
+    expect(nodesLabelled(tester, 'Frieren'), greaterThan(0));
+    spyStep = 'close';
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(nodesLabelled(tester, 'Page behind'), 1);
+    // the engine's tree can reach every node sent (Windows refuses an update
+    // that cannot, one error a frame)
+    expect(orphans, isEmpty);
     handle.dispose();
   });
 

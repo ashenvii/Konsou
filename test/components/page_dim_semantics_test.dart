@@ -18,7 +18,9 @@ void main() {
         child: Stack(
           children: [
             Semantics(label: 'Page row', child: const SizedBox.expand()),
-            Positioned.fill(child: PageDim(onClose: () {})),
+            Positioned.fill(
+              child: PageDim(onClose: () {}, blocksSemantics: true),
+            ),
             Semantics(
               label: 'Panel row',
               child: const SizedBox(width: 50, height: 50),
@@ -45,6 +47,7 @@ void main() {
             Positioned.fill(
               child: PageDim(
                 onClose: () {},
+                blocksSemantics: true,
                 child: Semantics(
                   label: 'Sheet row',
                   child: const SizedBox(width: 50),
@@ -74,7 +77,7 @@ void main() {
               child: FadeTransition(
                 opacity: const AlwaysStoppedAnimation(0),
                 alwaysIncludeSemantics: true,
-                child: PageDim(onClose: () {}),
+                child: PageDim(onClose: () {}, blocksSemantics: true),
               ),
             ),
           ],
@@ -82,6 +85,25 @@ void main() {
       ),
     );
     expect(nodesLabelled(tester, 'Page row'), 0);
+    handle.dispose();
+  });
+
+  testWidgets('a dim that does not ask to block leaves the page in the tree', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            Semantics(label: 'Page row', child: const SizedBox.expand()),
+            Positioned.fill(child: PageDim(onClose: () {})),
+          ],
+        ),
+      ),
+    );
+    expect(nodesLabelled(tester, 'Page row'), 1);
     handle.dispose();
   });
 

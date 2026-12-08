@@ -95,7 +95,7 @@ class _Open extends StatelessWidget {
             // the dim hides the page from a screen reader from the first
             // frame, not once it is visible
             alwaysIncludeSemantics: true,
-            child: PageDim(onClose: search.close),
+            child: PageDim(onClose: search.close, blocksSemantics: true),
           ),
         ),
         Align(

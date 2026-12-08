@@ -7,11 +7,21 @@ import '../design/tokens.dart';
 /// Quick search, the Library's quick panel, the picture viewer, the toast's
 /// review. A click on it, a right click, or with [closeOnWheel] a turn of the
 /// wheel or a touchpad scroll calls [onClose]. [child] sits on the dim.
+///
+/// With [blocksSemantics] the page under the dim is out of the semantics tree
+/// too, so a screen reader cannot reach what it cannot see. Only for a layer
+/// that is an overlay of its own, such as Quick search's. Never for a popover
+/// shown through an `OverlayPortal` (the quick panel, the sheet): its
+/// semantics hang under the row that opened it, and a block there leaves the
+/// panel's nodes without a parent in the update sent to the engine, which
+/// Windows' accessibility bridge refuses (one error per frame, a stale tree
+/// for a screen reader). See notes/research/semantics-under-motion.md.
 class PageDim extends StatelessWidget {
   const PageDim({
     super.key,
     required this.onClose,
     this.closeOnWheel = false,
+    this.blocksSemantics = false,
     this.child,
   });
 
@@ -20,14 +30,13 @@ class PageDim extends StatelessWidget {
 
   final VoidCallback onClose;
   final bool closeOnWheel;
+  final bool blocksSemantics;
   final Widget? child;
 
   @override
   Widget build(BuildContext context) {
-    // what the dim covers is out of the semantics tree too, so a screen reader
-    // cannot reach a page it cannot see; [child] and what is laid over the dim
-    // stay in
     return BlockSemantics(
+      blocking: blocksSemantics,
       child: Listener(
         onPointerSignal: closeOnWheel
             ? (event) {

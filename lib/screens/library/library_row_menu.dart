@@ -143,9 +143,6 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
               Positioned.fill(
                 child: FadeTransition(
                   opacity: shown,
-                  // the dim hides the page from a screen reader from the first
-                  // frame, not once it is visible
-                  alwaysIncludeSemantics: true,
                   child: PageDim(onClose: handle.close, closeOnWheel: true),
                 ),
               ),
