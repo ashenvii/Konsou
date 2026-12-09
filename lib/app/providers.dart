@@ -30,6 +30,12 @@ CoverStore? coverStore(Ref ref) => ref.watch(servicesProvider).coverStore;
 @Riverpod(keepAlive: true)
 Stream<int> coverSaved(Ref ref) => ref.watch(servicesProvider).coverSaved;
 
+/// Pings when a title's details were fetched, so a cover that found no address
+/// before can look again.
+@Riverpod(keepAlive: true)
+Stream<void> screenDataChanged(Ref ref) =>
+    ref.watch(servicesProvider).screenDataChanged;
+
 /// The covers on disk by MAL id and size, growing as new ones are saved.
 @Riverpod(keepAlive: true)
 class KeptCovers extends _$KeptCovers {

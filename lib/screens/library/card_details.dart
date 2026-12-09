@@ -24,6 +24,9 @@ import 'list_columns.dart';
 /// Detail. The synopsis waits for the full fetch, as skeletons while it runs
 /// and as one muted line when it cannot; a title with no MAL page says so in
 /// its place.
+/// The tag of a title that is not on the list yet.
+const notOnListLabel = 'Not on your list';
+
 class CardDetails extends StatelessWidget {
   const CardDetails({
     super.key,
@@ -46,10 +49,11 @@ class CardDetails extends StatelessWidget {
     Key? key,
     required TitleDetails? details,
     required DetailFetch fetch,
+    bool listed = true,
   }) : this(
          key: key,
          name: row.name,
-         status: row.status,
+         status: listed ? row.status : null,
          mediaType: row.mediaType,
          startDate: row.startDate,
          episodes: row.episodes,
@@ -63,7 +67,9 @@ class CardDetails extends StatelessWidget {
 
   /// The card's name, until the details give theirs.
   final String name;
-  final EntryStatus status;
+
+  /// Null for a title not on the list.
+  final EntryStatus? status;
   final TitleDetails? details;
   final DetailFetch fetch;
   final double? malScore;
@@ -110,12 +116,16 @@ class CardDetails extends StatelessWidget {
     final caption = AppText.caption(Tokens.inkMuted);
     final heading = AppText.heading.wrapped;
     final textScaler = MediaQuery.textScalerOf(context);
-    final tag = Tag(
-      status.label,
-      color: Tokens.ink,
-      icon: StatusMark.iconFor(status),
-      tinted: true,
-    );
+    final status = this.status;
+    final tagText = status?.label ?? notOnListLabel;
+    final tag = status == null
+        ? Tag(tagText, color: Tokens.inkMuted)
+        : Tag(
+            tagText,
+            color: Tokens.ink,
+            icon: StatusMark.iconFor(status),
+            tinted: true,
+          );
     return LayoutBuilder(
       builder: (context, constraints) {
         // beside the name while the whole name still fits there; a long name
@@ -123,7 +133,7 @@ class CardDetails extends StatelessWidget {
         final beside =
             constraints.maxWidth -
             Tokens.space3 -
-            Tag.widthWithIcon(status.label, textScaler);
+            Tag.widthWithIcon(tagText, textScaler);
         final fitsBeside =
             beside > 0 &&
             !measureText(

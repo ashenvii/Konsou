@@ -72,6 +72,16 @@ class CoverView extends ConsumerWidget {
         );
       }
     });
+    // a blank cover looks again when any title's details come in: its own may
+    // have landed after the lookup came back empty, with no loading state left
+    // to say so
+    if (file == null && !cover.isLoading) {
+      ref.listen(screenDataChangedProvider, (_, _) {
+        ref.invalidate(
+          coverFileProvider(id, size, pictureUrl: pictureUrl, lane: lane),
+        );
+      });
+    }
     // keyed by title, so a row that now shows another title never keeps the
     // last one's picture while the new one loads
     return CoverImage(

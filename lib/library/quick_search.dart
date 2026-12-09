@@ -28,6 +28,8 @@ class QuickRow {
     this.airing,
     this.isScorePending = false,
     this.entry,
+    this.pictureUrl,
+    this.keyOverride,
   });
 
   final String name;
@@ -53,8 +55,31 @@ class QuickRow {
   /// shows and edits.
   final LibraryEntry? entry;
 
+  /// The cover's address in MAL's answer, for a title found online that has no
+  /// details saved to name it.
+  final String? pictureUrl;
+
+  /// The key a title found online keeps once it is added, so the row (and the
+  /// panel open on it) is the same row before and after.
+  final String? keyOverride;
+
   /// What tells this row from every other: the entry's id, or the MAL page's.
-  String get key => entryId ?? 'm$malId';
+  String get key => keyOverride ?? entryId ?? 'm$malId';
+
+  /// The same row under [key].
+  QuickRow withKey(String key) => QuickRow(
+    name: name,
+    line: line,
+    entryId: entryId,
+    malId: malId,
+    status: status,
+    episodes: episodes,
+    airing: airing,
+    isScorePending: isScorePending,
+    entry: entry,
+    pictureUrl: pictureUrl,
+    keyOverride: key,
+  );
 
   bool get onList => entryId != null;
   bool get completed => status == EntryStatus.completed;
@@ -70,6 +95,8 @@ class QuickRow {
     airing: airing,
     isScorePending: isScorePending,
     entry: entry?.withProgress(status, episodesWatched),
+    pictureUrl: pictureUrl,
+    keyOverride: keyOverride,
   );
 
   /// The row as the Library's panel takes it, for a title on the list.
@@ -84,6 +111,29 @@ class QuickRow {
             changedAt: entry.changedAt,
           );
   }
+}
+
+/// A title not on the list, as the quick panel draws one: no progress, no
+/// score, and an id of its own that no entry has.
+LibraryRow panelRowOf(QuickRow row) {
+  final entry = LibraryEntry(
+    entryId: 'm${row.malId}',
+    name: row.name,
+    status: EntryStatus.planned,
+    episodesWatched: 0,
+    addedAt: 0,
+    changedAt: 0,
+    malId: row.malId,
+    episodes: row.episodes,
+    airingStatus: row.airing,
+    isNotAired: row.airing == 'not_yet_aired',
+  );
+  return LibraryRow(
+    current: entry,
+    entryIds: [entry.entryId],
+    addedAt: 0,
+    changedAt: 0,
+  );
 }
 
 /// A Quick search row for one of the user's entries.
@@ -122,6 +172,10 @@ QuickRow quickRowFromPage(Map<String, dynamic> page, TitleLanguage language) {
   final mediaType = page['media_type'] as String?;
   final startDate = page['start_date'] as String?;
   final airing = page['status'] as String?;
+  final picture = page['main_picture'];
+  final pictureUrl = picture is Map
+      ? (picture['medium'] ?? picture['large']) as String?
+      : null;
   return QuickRow(
     name: name,
     line: formatTypeWhen(
@@ -132,6 +186,7 @@ QuickRow quickRowFromPage(Map<String, dynamic> page, TitleLanguage language) {
     malId: page['id'] as int,
     episodes: episodes,
     airing: airing,
+    pictureUrl: pictureUrl,
   );
 }
 

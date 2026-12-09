@@ -17,6 +17,7 @@ import '../../components/page_dim.dart';
 import '../../components/popover_placement.dart';
 import '../../components/presence.dart';
 import '../../design/tokens.dart';
+import '../../library/entry_status.dart';
 import '../../library/library_row.dart';
 import 'card_details.dart';
 import 'edit_entry.dart';
@@ -77,7 +78,17 @@ class LibraryRowMenu extends StatefulWidget {
     this.insideRegion,
     this.onOpenChanged,
     this.coverOf,
+    this.onAdd,
+    this.menuKey,
   });
+
+  /// Set for a title not on the list: a status picked in the panel adds the
+  /// title with it, and the rest waits for the title to be added.
+  final ValueChanged<EntryStatus>? onAdd;
+
+  /// What tells this menu from the others in its list, when the row's entry
+  /// id is not stable: a title added from the panel gets an entry id then.
+  final Key? menuKey;
 
   /// Where the cover lies in a row, so its panel opens beside it as a
   /// card's does.
@@ -136,7 +147,7 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
       child: const SizedBox.shrink(),
     );
     return AppPopover(
-      key: ValueKey(row.entryId),
+      key: widget.menuKey ?? ValueKey(row.entryId),
       // its own layer, so the page behind it is out of a screen reader's tree
       ownLayer: true,
       gap: beside ? Tokens.besideGap : Tokens.space1,
@@ -229,13 +240,18 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
             onSearchOpened: region == null ? handle.close : null,
             child: QuickPanel(
               row: row,
-              details: _Details(row),
+              listed: widget.onAdd == null,
+              details: _Details(row, listed: widget.onAdd == null),
               onClose: handle.close,
-              onStatus: (status) => editLibraryRow(
-                context,
-                row,
-                (actions) => actions.setStatus(row.entryId, status),
-              ),
+              onStatus: (status) {
+                final add = widget.onAdd;
+                if (add != null) return add(status);
+                editLibraryRow(
+                  context,
+                  row,
+                  (actions) => actions.setStatus(row.entryId, status),
+                );
+              },
               onMinus: row.episodesWatched > 0
                   ? (by) => editLibraryRow(
                       context,
@@ -278,18 +294,24 @@ Future<void> editLibraryRow(
 /// the panel is open; a title with no MAL page has its saved name and says it
 /// is not linked.
 class _Details extends ConsumerWidget {
-  const _Details(this.row);
+  const _Details(this.row, {required this.listed});
 
   final LibraryRow row;
+  final bool listed;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final malId = row.malId;
     final page = malId == null
         ? null
-        : ref.watch(detailPageProvider(malId, entryId: row.entryId)).value;
+        : ref
+              .watch(
+                detailPageProvider(malId, entryId: listed ? row.entryId : null),
+              )
+              .value;
     return CardDetails.forRow(
       row,
+      listed: listed,
       details: page?.details,
       fetch: malId == null
           ? DetailFetch.idle

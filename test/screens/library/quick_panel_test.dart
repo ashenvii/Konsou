@@ -36,7 +36,11 @@ LibraryRow row({
 void main() {
   late List<String> taken;
 
-  Future<void> pumpPanel(WidgetTester tester, LibraryRow row) async {
+  Future<void> pumpPanel(
+    WidgetTester tester,
+    LibraryRow row, {
+    bool listed = true,
+  }) async {
     taken = [];
     await loadAppFonts();
     tester.view.physicalSize = const Size(800, 900);
@@ -57,6 +61,7 @@ void main() {
                     alignment: Alignment.topLeft,
                     child: QuickPanel(
                       row: row,
+                      listed: listed,
                       // as tall as real details, so the corner key sits inside them
                       details: const SizedBox(
                         height: 200,
@@ -90,6 +95,35 @@ void main() {
         find.descendant(of: statusKey(label), matching: find.byType(RaisedKey)),
       )
       .primary;
+
+  testWidgets('a title not on the list lights no status and holds its edits', (
+    tester,
+  ) async {
+    await pumpPanel(
+      tester,
+      row(status: 'plan_to_watch', watched: 0),
+      listed: false,
+    );
+    for (final status in ['Watching', 'Planned', 'Completed', 'On hold']) {
+      expect(lit(tester, status), isFalse);
+    }
+    // a status adds it
+    await tester.tap(statusKey('Planned'));
+    await tester.pump();
+    expect(taken, ['status planned']);
+    // the rest waits for the title to be on the list
+    taken.clear();
+    await tester.tap(find.text('Remove from list'));
+    await tester.tap(find.bySemanticsLabel('One episode more'));
+    await tester.tap(find.text('Your score'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.pump();
+    expect(taken, isEmpty);
+    // Open details still works
+    await tester.tap(find.text('Open details'));
+    await tester.pump();
+    expect(taken, ['open', 'close']);
+  });
 
   testWidgets('details, Open details, the quick edits, then Remove last', (
     tester,

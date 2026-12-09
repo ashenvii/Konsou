@@ -29,6 +29,31 @@ void main() {
     );
   });
 
+  test('a found title keeps the address of its cover', () {
+    QuickRow found(Map<String, dynamic> page) => quickRowFromPage({
+      'id': 1,
+      'title': 'x',
+      ...page,
+    }, TitleLanguage.romaji);
+
+    expect(
+      found({
+        'main_picture': {
+          'medium': 'https://x/m.jpg',
+          'large': 'https://x/l.jpg',
+        },
+      }).pictureUrl,
+      'https://x/m.jpg',
+    );
+    expect(
+      found({
+        'main_picture': {'large': 'https://x/l.jpg'},
+      }).pictureUrl,
+      'https://x/l.jpg',
+    );
+    expect(found({}).pictureUrl, isNull);
+  });
+
   test('a title on the list gives its type and year', () {
     const entry = LibraryEntry(
       entryId: 'e1',

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
@@ -161,6 +162,40 @@ void main() {
       expect(fetched, 0);
     });
 
+    testWidgets('a cover with no address looks again when details come in', (
+      tester,
+    ) async {
+      final folder = Directory.systemTemp.createTempSync('konsou_cover_view');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final file = File('${folder.path}/7.webp')..writeAsBytesSync([1, 2, 3]);
+      final pings = StreamController<void>.broadcast();
+      addTearDown(pings.close);
+      // no address to fetch from until the details are in
+      var detailsIn = false;
+      final container = ProviderContainer(
+        overrides: [
+          keptCoversProvider.overrideWith(_Empty.new),
+          screenDataChangedProvider.overrideWith((ref) => pings.stream),
+          coverFileProvider(
+            7,
+            CoverSize.medium,
+          ).overrideWith((ref) async => detailsIn ? file : null),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(app(container, 7));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(Image), findsNothing);
+
+      detailsIn = true;
+      pings.add(null);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(Image), findsOneWidget);
+    });
+
     testWidgets('an entry not linked yet shows the blank cover', (
       tester,
     ) async {
@@ -181,4 +216,9 @@ class _Kept extends KeptCovers {
   Future<Map<(int, CoverSize), File>> build() async => {
     (1, CoverSize.medium): file,
   };
+}
+
+class _Empty extends KeptCovers {
+  @override
+  Future<Map<(int, CoverSize), File>> build() async => {};
 }

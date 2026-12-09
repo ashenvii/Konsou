@@ -114,6 +114,7 @@ class QuickSearch extends _$QuickSearch {
     _closeMenu = null;
     _run++;
     _dropOnline();
+    _added.clear();
     state = const QuickState();
   }
 
@@ -197,6 +198,11 @@ class QuickSearch extends _$QuickSearch {
     }
   }
 
+  /// A pick in a row's status menu: sets [status] on a title on the list, or
+  /// adds a title found online with it.
+  Future<void> setStatus(QuickRow row, EntryStatus status) =>
+      _setStatus(row, status);
+
   // sets [status] on a title on the list, or adds a title that is not on it
   // with that status
   Future<void> _setStatus(QuickRow row, EntryStatus status) async {
@@ -206,6 +212,7 @@ class QuickSearch extends _$QuickSearch {
     if (entryId != null) {
       await actions.setStatus(entryId, status);
     } else if (malId != null) {
+      _added[malId] = row.key;
       await actions.add(
         EarlierTitle(
           malId: malId,
@@ -278,13 +285,23 @@ class QuickSearch extends _$QuickSearch {
 
   Future<List<QuickRow>> _recentRows() async => [
     for (final id in await _search!.findRecent())
-      if (_entries[id] case final entry?) quickRowFromEntry(entry),
+      if (_entries[id] case final entry?) _rowOf(entry),
   ];
 
   List<QuickRow> _mineRows(String query) => [
     for (final id in _search?.findEntries(query) ?? const <String>[])
-      if (_entries[id] case final entry?) quickRowFromEntry(entry),
+      if (_entries[id] case final entry?) _rowOf(entry),
   ];
+
+  // the MAL pages added from the online rows while the search is open: their
+  // row keeps its key, so the panel open on it stays open
+  final _added = <int, String>{};
+
+  QuickRow _rowOf(LibraryEntry entry) {
+    final row = quickRowFromEntry(entry);
+    final kept = _added[entry.malId];
+    return kept == null ? row : row.withKey(kept);
+  }
 
   /// After an edit: the rows read again, and a title just added moves from the
   /// online group to the list.

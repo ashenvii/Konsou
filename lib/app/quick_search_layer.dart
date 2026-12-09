@@ -26,6 +26,7 @@ import '../components/row_glide.dart';
 import '../components/sweep_button.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
+import '../library/entry_status.dart';
 import '../library/quick_search.dart';
 import '../shell/quick_search_field.dart';
 import 'cover_view.dart';
@@ -220,6 +221,7 @@ class _Results extends StatelessWidget {
             onFocus: () => search.focusRow(index),
             onOpen: () => search.openRow(row),
             onTick: () => search.toggleComplete(row),
+            onAdd: (status) => search.setStatus(row, status),
             onMenu: search.menuChanged,
             menuAsked: search.menuAsked,
           ),
@@ -385,6 +387,7 @@ class _ResultRow extends ConsumerStatefulWidget {
     required this.onFocus,
     required this.onOpen,
     required this.onTick,
+    required this.onAdd,
     required this.onMenu,
     required this.menuAsked,
   });
@@ -397,6 +400,9 @@ class _ResultRow extends ConsumerStatefulWidget {
   final VoidCallback onFocus;
   final VoidCallback onOpen;
   final VoidCallback onTick;
+
+  /// A status picked in the panel of a title not on the list.
+  final ValueChanged<EntryStatus> onAdd;
 
   /// The Library's panel opened or closed, with what closes it.
   final void Function(bool open, VoidCallback close) onMenu;
@@ -454,11 +460,12 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
     final row = patch == null
         ? widget.row
         : widget.row.withProgress(patch.status, patch.episodes);
-    final libraryRow = row.libraryRow;
-    // a title not on the list has no panel: only its checkbox adds it
-    if (libraryRow == null) return _frame(row, null);
+    // a title not on the list opens the same panel, which adds it when a
+    // status is picked; its key stays the same once it is on the list
     return LibraryRowMenu(
-      row: libraryRow,
+      row: row.libraryRow ?? panelRowOf(row),
+      menuKey: ValueKey(row.key),
+      onAdd: row.entry == null ? widget.onAdd : null,
       grid: false,
       coverOf: _coverOf,
       onOpen: (_) => widget.onOpen(),
@@ -485,7 +492,11 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
           onChanged: (_) => widget.onTick(),
         ),
         const SizedBox(width: Tokens.space3),
-        CoverView(malId: row.malId, width: Tokens.quickCoverWidth),
+        CoverView(
+          malId: row.malId,
+          width: Tokens.quickCoverWidth,
+          pictureUrl: row.pictureUrl,
+        ),
         const SizedBox(width: Tokens.space3),
         Expanded(
           child: RowTitles(

@@ -45,9 +45,15 @@ class QuickPanel extends StatelessWidget {
     required this.onOpen,
     required this.onRemove,
     required this.onClose,
+    this.listed = true,
   });
 
   final LibraryRow row;
+
+  /// False for a title not on the list yet: no status is lit, a status key
+  /// adds it, and the episode, your score and Remove wait, greyed, for it to
+  /// be added.
+  final bool listed;
 
   /// The preview on top ([CardDetails]).
   final Widget details;
@@ -84,7 +90,7 @@ class QuickPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final current = row.status;
+    final current = listed ? row.status : null;
     void open() => _closeAfter(onOpen);
     void remove() => _closeAfter(onRemove);
     final bindings = <SingleActivator, VoidCallback>{
@@ -93,7 +99,7 @@ class QuickPanel extends StatelessWidget {
         SingleActivator(numpadKeys[index]): () => onStatus(status),
       },
       for (final key in _openKeys) key: open,
-      _removeKey: remove,
+      if (listed) _removeKey: remove,
     };
     return Focus(
       autofocus: true,
@@ -159,6 +165,7 @@ class QuickPanel extends StatelessWidget {
                       const SizedBox(height: Tokens.space3),
                       _EpisodeStep(
                         row: row,
+                        listed: listed,
                         onMinus: onMinus,
                         onPlus: onPlus,
                         onSet: onSetEpisodes,
@@ -182,7 +189,7 @@ class QuickPanel extends StatelessWidget {
                           count: row.score?.toString(),
                           value: row.score == null ? 'Rate' : null,
                           opensMenu: true,
-                          onPressed: handle.open,
+                          onPressed: listed ? handle.open : null,
                         ),
                         menu: (handle) => RatePanel(
                           entryId: row.entryId,
@@ -193,7 +200,9 @@ class QuickPanel extends StatelessWidget {
                       _Beside(
                         entry: (handle) => MenuEntry(
                           label: 'More statuses',
-                          value: more.contains(current) ? current.label : null,
+                          value: current != null && more.contains(current)
+                              ? current.label
+                              : null,
                           opensMenu: true,
                           onPressed: handle.open,
                         ),
@@ -221,7 +230,7 @@ class QuickPanel extends StatelessWidget {
                     destructive: true,
                     shortcut: removeKeys,
                     showKeys: true,
-                    onPressed: remove,
+                    onPressed: listed ? remove : null,
                   ),
                 ]),
               ],
@@ -301,12 +310,14 @@ class _Beside extends StatelessWidget {
 class _EpisodeStep extends StatelessWidget {
   const _EpisodeStep({
     required this.row,
+    required this.listed,
     required this.onMinus,
     required this.onPlus,
     required this.onSet,
   });
 
   final LibraryRow row;
+  final bool listed;
   final ValueChanged<int>? onMinus;
   final ValueChanged<int> onPlus;
   final ValueChanged<int> onSet;
@@ -316,15 +327,26 @@ class _EpisodeStep extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: CapCenteredText('Episode', style: AppText.label(Tokens.ink)),
+          child: CapCenteredText(
+            'Episode',
+            style: AppText.label(listed ? Tokens.ink : Tokens.inkMuted),
+          ),
         ),
-        TypedCount(
-          count: countLibraryRow(row),
-          progress: watchedShare(row),
-          onSet: onSet,
+        // not on the list: nothing to count yet, so it cannot be typed into
+        IgnorePointer(
+          ignoring: !listed,
+          child: TypedCount(
+            count: countLibraryRow(row),
+            progress: watchedShare(row),
+            onSet: onSet,
+          ),
         ),
         const SizedBox(width: Tokens.space3),
-        EpisodeSteppers(onMinus: onMinus, onPlus: onPlus, flat: true),
+        EpisodeSteppers(
+          onMinus: listed ? onMinus : null,
+          onPlus: listed ? onPlus : null,
+          flat: true,
+        ),
       ],
     );
   }

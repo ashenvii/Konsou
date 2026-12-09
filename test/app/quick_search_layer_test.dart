@@ -375,4 +375,46 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Open details'), findsOneWidget);
   });
+
+  testWidgets('a right click on a title not on the list opens the same panel', (
+    tester,
+  ) async {
+    await pumpLayer(tester);
+    await openIt(tester);
+    await typeIt(tester, 'frieren');
+    final mouse = await tester.startGesture(
+      tester.getCenter(find.text('Frieren Recap')),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await mouse.up();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    // the panel of a title on the list, told it is not on it yet
+    expect(find.text('Open details'), findsOneWidget);
+    expect(find.text('Not on your list'), findsOneWidget);
+    expect(find.text('Remove from list'), findsOneWidget);
+    expect(find.text('Episode'), findsOneWidget);
+    // picking a status adds the title; the panel stays up, now on the list
+    await tester.tap(find.bySemanticsLabel('Watching').first);
+    // the save runs on real files, so real time and frames take turns
+    for (var i = 0; i < 30; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+    }
+    expect(container.read(quickSearchProvider).open, isTrue);
+    final record = databases.record;
+    final added = await tester.runAsync(
+      () => (record.select(
+        record.entryReference,
+      )..where((ref) => ref.providerId.equals(5))).get(),
+    );
+    expect(added, isNotEmpty);
+    expect(find.text('Open details'), findsOneWidget);
+    expect(find.text('Not on your list'), findsNothing);
+    // the toast of the add leaves
+    await tester.pump(const Duration(seconds: 30));
+  });
 }

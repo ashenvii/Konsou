@@ -192,6 +192,47 @@ final class CoverSavedProvider
 
 String _$coverSavedHash() => r'c327a734ca2863986a60f0b3390a385cb5cb8b3d';
 
+/// Pings when a title's details were fetched, so a cover that found no address
+/// before can look again.
+
+@ProviderFor(screenDataChanged)
+final screenDataChangedProvider = ScreenDataChangedProvider._();
+
+/// Pings when a title's details were fetched, so a cover that found no address
+/// before can look again.
+
+final class ScreenDataChangedProvider
+    extends $FunctionalProvider<AsyncValue<void>, void, Stream<void>>
+    with $FutureModifier<void>, $StreamProvider<void> {
+  /// Pings when a title's details were fetched, so a cover that found no address
+  /// before can look again.
+  ScreenDataChangedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'screenDataChangedProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$screenDataChangedHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<void> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<void> create(Ref ref) {
+    return screenDataChanged(ref);
+  }
+}
+
+String _$screenDataChangedHash() => r'20324dfc9e9d3df6ba7161ad2213d07ffbba9e81';
+
 /// The covers on disk by MAL id and size, growing as new ones are saved.
 
 @ProviderFor(KeptCovers)
