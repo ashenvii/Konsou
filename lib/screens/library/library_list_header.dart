@@ -8,7 +8,7 @@ import 'list_columns.dart';
 
 /// The bar over the Library list that names its columns, a hairline under
 /// it and no fill of its own: the page's top gives it one once scrolled
-/// (`LibraryTop`), and puts the folded title in its [lead]. Name, Episodes, MAL
+/// (`LibraryTop`). Name, Episodes, MAL
 /// and Your score sort the list on a click (first order, flipped, off back to
 /// Recent); [shown] is the Library's sort, marked when it is one of them.
 /// A column with a filter has its [funnel] beside its caption.
@@ -19,7 +19,6 @@ class LibraryListHeader extends StatefulWidget {
     required this.onPick,
     this.columns = const ListColumns(),
     this.endInset = 0,
-    this.lead,
     this.showStatus = true,
     this.funnel,
   });
@@ -32,9 +31,6 @@ class LibraryListHeader extends StatefulWidget {
 
   /// Off on a tab of one status: no Status column.
   final bool showStatus;
-
-  /// Over the checkbox and cover: the folded title once the page scrolls.
-  final Widget? lead;
 
   final LibrarySort shown;
   final ValueChanged<SortBy> onPick;
@@ -57,7 +53,6 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
     final onPick = widget.onPick;
     final endInset = widget.endInset;
     final showStatus = widget.showStatus;
-    final lead = widget.lead;
 
     // the caption, and its column's funnel right after its name when it has
     // one. With no funnel the whole cell is the caption; with one the two
@@ -134,7 +129,7 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
             ),
             child: Row(
               children: [
-                SizedBox(width: columns.lead, child: lead),
+                SizedBox(width: columns.lead),
                 caption(SortBy.name, 'Anime name'),
                 const SizedBox(width: Tokens.space3),
                 if (has(TitleProperty.status) && showStatus)

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/screens/library/library_filter_key.dart';
 import 'package:konsou/screens/library/grid_display_panel.dart';
 import 'package:konsou/screens/library/list_display_panel.dart';
 import 'package:konsou/app/library_providers.dart';
@@ -101,7 +102,7 @@ void main() {
 
   testWidgets('render the grid Display panel', (tester) async {
     final key = await pump(tester, rows: sampleRows, layout: 'grid');
-    await tester.tap(find.text('Display'));
+    await tester.tap(find.bySemanticsLabel('Display'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await capturePng(tester, key, '$folder/display_grid.png');
@@ -117,7 +118,7 @@ void main() {
 
   testWidgets('render the grid Display with every property', (tester) async {
     final key = await pump(tester, rows: sampleRows, layout: 'grid');
-    await tester.tap(find.text('Display'));
+    await tester.tap(find.bySemanticsLabel('Display'));
     await tester.pump();
     for (final chip in ['Type', 'Year', 'MAL', 'Your score']) {
       await tester.tap(
@@ -136,7 +137,7 @@ void main() {
 
   testWidgets('render the list Display', (tester) async {
     final key = await pump(tester, rows: sampleRows, layout: 'list');
-    await tester.tap(find.text('Display'));
+    await tester.tap(find.bySemanticsLabel('Display'));
     await tester.pump();
     for (final chip in ['Type', 'Year', 'Tall']) {
       await tester.tap(
@@ -153,7 +154,7 @@ void main() {
 
   testWidgets('render the filter bar and its panels', (tester) async {
     final key = await pump(tester, rows: sampleRows, layout: 'grid');
-    await tester.tap(find.text('Filter'));
+    await tester.tap(find.byType(LibraryFilterKey));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     await capturePng(tester, key, '$folder/filter_bar.png');
@@ -174,7 +175,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Filter'));
+    await tester.tap(find.byType(LibraryFilterKey));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     await capturePng(tester, key, '$folder/filter_line.png');
@@ -185,7 +186,7 @@ void main() {
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
-    await mouse.moveTo(tester.getCenter(find.text('Filter')));
+    await mouse.moveTo(tester.getCenter(find.byType(LibraryFilterKey)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 300));

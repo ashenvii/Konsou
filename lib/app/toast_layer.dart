@@ -49,7 +49,12 @@ class ToastLayer extends ConsumerWidget {
       children: [
         if (reviewOpen)
           Positioned.fill(
-            child: PageDim(onClose: () => host.setReviewOpen(false)),
+            // the layer is a sibling of the page, not a popover: the page is
+            // out of a screen reader's tree while the review is open
+            child: PageDim(
+              onClose: () => host.setReviewOpen(false),
+              blocksSemantics: true,
+            ),
           ),
         Positioned.fill(
           child: Padding(

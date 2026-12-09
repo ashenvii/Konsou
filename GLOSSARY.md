@@ -251,3 +251,7 @@ _Avoid_: Snackbar, notification
 **Sweep button**:
 A button that is only its text at rest. Every so often one live-color sweep crosses it to say it can be clicked, and on hover its button shape appears. Used for Screenshot in Quick search and Surprise in Discover.
 _Avoid_: Ghost button, shimmer button
+
+**Own layer**:
+A modal panel (the Library's quick panel, the sheet) shown as an entry of the page's Overlay instead of through an OverlayPortal, so its dim can hide the page from a screen reader and keep the panel. Popovers without a dim keep the portal.
+_Avoid_: Modal portal, root portal

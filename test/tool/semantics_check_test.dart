@@ -24,6 +24,30 @@ void main() {
     expect(semanticsProblems(files), hasLength(1));
   });
 
+  test('passes when a popover on its own layer blocks the page', () {
+    final files = {
+      ..._good,
+      'lib/b.dart': 'AppPopover(ownLayer: true) PageDim(blocksSemantics: true)',
+    };
+    expect(semanticsProblems(files), isEmpty);
+  });
+
+  test('fails when a blocking modal is shown through a plain portal', () {
+    final files = {
+      ..._good,
+      'lib/b.dart': 'FadingPortal(overlay: YourEntrySheet())',
+    };
+    expect(semanticsProblems(files), hasLength(1));
+  });
+
+  test('passes when that modal is shown on its own layer', () {
+    final files = {
+      ..._good,
+      'lib/b.dart': 'FadingPortal(ownLayer: true, overlay: YourEntrySheet())',
+    };
+    expect(semanticsProblems(files), isEmpty);
+  });
+
   test('fails when a file makes its own dim', () {
     final files = {..._good, 'lib/b.dart': 'alpha: Tokens.dimAlpha'};
     expect(semanticsProblems(files), hasLength(1));

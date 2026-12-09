@@ -17,7 +17,6 @@ import 'list_columns.dart';
 class LibraryCaptions extends ConsumerWidget {
   const LibraryCaptions({
     super.key,
-    required this.lead,
     required this.sort,
     required this.columns,
     required this.tab,
@@ -25,8 +24,6 @@ class LibraryCaptions extends ConsumerWidget {
     required this.found,
   });
 
-  /// Over the checkbox and cover: the folded title once the page scrolls.
-  final Widget? lead;
   final LibrarySort sort;
   final ListColumns columns;
   final LibraryTab tab;
@@ -45,7 +42,6 @@ class LibraryCaptions extends ConsumerWidget {
       // Name's letter strip takes its room; every other sort gives it back
       endInset: isLettered(sort) ? LetteredRows.stripGutter : 0,
       showStatus: tab == LibraryTab.all,
-      lead: lead,
       funnel: (property, {required shown}) {
         final field = captionFilter(property);
         final rows = found;

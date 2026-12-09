@@ -16,6 +16,8 @@ import 'package:konsou/library/earlier_titles.dart';
 import 'package:konsou/library/entry_status.dart';
 
 import '../support/render_png.dart' show loadAppFonts;
+import '../support/semantics_spy.dart';
+import '../support/semantics_tree.dart';
 
 class FakeActions implements EntryActions {
   final calls = <String>[];
@@ -67,6 +69,7 @@ void testToast(String name, Future<void> Function(WidgetTester tester) body) {
 }
 
 void main() {
+  SemanticsSpyBinding();
   late FakeActions actions;
   late ProviderContainer container;
 
@@ -242,6 +245,66 @@ void main() {
       );
       await tester.pump();
     }
+
+    // the review's dim is a layer over the page, like Quick search's: the
+    // page is out of the semantics tree while it is open, the panel is in,
+    // and the engine is sent no node it cannot reach
+    testToast('an open review hides the page from a screen reader', (
+      tester,
+    ) async {
+      orphans.clear();
+      await loadAppFonts();
+      tester.view
+        ..physicalSize = const Size(900, 700)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (_) => Stack(
+                    children: [
+                      Semantics(
+                        label: 'Page row',
+                        child: const SizedBox(width: 80, height: 20),
+                      ),
+                      const Positioned.fill(child: ToastLayer()),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      host().show(
+        ToastMessage(
+          'Completed. 3 earlier not marked.',
+          review: const ReviewOffer(entryId: 'e9', titles: _titles),
+          rateEntryId: 'e9',
+        ),
+      );
+      await tester.pump();
+      spyStep = 'toast';
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(nodesLabelled(tester, 'Page row'), 1);
+      spyStep = 'review open';
+      await tester.tap(find.text('Review'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(nodesLabelled(tester, 'Page row'), 0);
+      expect(nodesLabelled(tester, 'Review'), greaterThan(0));
+      spyStep = 'review closed';
+      host().setReviewOpen(false);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(nodesLabelled(tester, 'Page row'), 1);
+      expect(orphans, isEmpty);
+    });
 
     testToast('the bar shows the time left and holds while review is open', (
       tester,

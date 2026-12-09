@@ -46,6 +46,7 @@ class _EntryMoreKeyState extends ConsumerState<EntryMoreKey>
     final sheet = FadingPortal(
       controller: portal,
       visible: portalOpen,
+      ownLayer: true,
       overlay: (context) => YourEntrySheet(
         entry: entry,
         onClose: closePortal,
@@ -53,9 +54,10 @@ class _EntryMoreKeyState extends ConsumerState<EntryMoreKey>
       ),
       child: const SizedBox.shrink(),
     );
-    // the sheet's portal sits beside the menu's, never around it: a portal
-    // marks its anchor as its overlay's reading parent, and two marks on one
-    // anchor leave the menu with no parent for screen readers
+    // the sheet is an entry of the overlay of its own, so a screen reader
+    // cannot reach the page behind it; beside the menu, never around it: a
+    // portal marks its anchor as its overlay's reading parent, and two marks
+    // on one anchor leave the menu with no parent for screen readers
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

@@ -20,6 +20,7 @@ class LabelledKey extends StatelessWidget {
     required this.lit,
     required this.sunk,
     this.on = false,
+    this.iconOnly = false,
     this.trailing,
     this.corners = Tokens.keyCorners,
   }) : assert((icon == null) != (mark == null));
@@ -32,6 +33,10 @@ class LabelledKey extends StatelessWidget {
 
   /// Its setting is in use (the filter bar shows, a menu is open): garnet.
   final bool on;
+
+  /// The word is left off and only its icon shows, as a toolbar's key does;
+  /// [label] still names it for a screen reader and a tip.
+  final bool iconOnly;
   final Widget? trailing;
   final BorderRadius corners;
 
@@ -46,7 +51,12 @@ class LabelledKey extends StatelessWidget {
       corners: corners,
       child: Container(
         height: Tokens.controlHeight,
-        padding: const EdgeInsets.symmetric(horizontal: Tokens.space3),
+        // a bare icon is a square, as the layout key beside it is
+        padding: EdgeInsets.symmetric(
+          horizontal: iconOnly && trailing == null
+              ? (Tokens.controlHeight - Tokens.iconSize) / 2
+              : Tokens.space3,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -54,8 +64,10 @@ class LabelledKey extends StatelessWidget {
               AppIcon(icon, size: Tokens.iconSize, color: ink)
             else
               ?mark,
-            const SizedBox(width: Tokens.space2),
-            CapCenteredText(label, style: AppText.label(ink)),
+            if (!iconOnly) ...[
+              const SizedBox(width: Tokens.space2),
+              CapCenteredText(label, style: AppText.label(ink)),
+            ],
             if (trailing != null) ...[
               const SizedBox(width: Tokens.space2),
               trailing,

@@ -54,7 +54,6 @@ import 'package:konsou/screens/library/filters_on_line.dart';
 import 'package:konsou/library/library_display.dart';
 import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/components/step_slider.dart';
-import 'package:konsou/screens/library/library_view_key.dart';
 import 'package:konsou/screens/library/library_list_header.dart';
 import 'package:konsou/screens/library/list_columns.dart';
 import 'package:konsou/screens/library/quick_panel.dart';
@@ -294,7 +293,7 @@ void main() {
   }
 
   Future<void> openDisplay(WidgetTester tester) async {
-    await tester.tap(find.text('Display'));
+    await tester.tap(find.bySemanticsLabel('Display'));
     await tester.pump();
     await tester.pump();
   }
@@ -432,7 +431,7 @@ void main() {
     Finder dropdown(String label) => find.bySemanticsLabel(RegExp('^$label, '));
 
     Future<void> openBar(WidgetTester tester) async {
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(LibraryFilterKey));
       await tester.pump();
       await tester.pump();
       expect(find.byType(LibraryFilterBar), findsOneWidget);
@@ -483,12 +482,12 @@ void main() {
       );
       expect(lineClear, findsOneWidget);
       // the key counts the filters even with the bar hidden
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(LibraryFilterKey));
       await tester.pump();
       expect(find.bySemanticsLabel(RegExp('^Filter, 1 on')), findsOneWidget);
       // the bar opens under the line, so its Clear all works with the bar
       // open, and leaves it open
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(LibraryFilterKey));
       await tester.pump();
       expect(
         tester.getTopLeft(find.byType(LibraryFilterBar)).dy,
@@ -539,7 +538,7 @@ void main() {
         tester.getTopLeft(find.text('Save preset')).dy,
         lessThan(at('Airing').top),
       );
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(LibraryFilterKey));
       await tester.pump();
       await pumpScreen(tester, mixed, size: const Size(600, 800));
       await openBar(tester);
@@ -559,7 +558,7 @@ void main() {
       expect(tester.getTopLeft(find.text('Alpha')), before);
       await showList(tester);
       final row = tester.getTopLeft(find.text('Alpha'));
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(LibraryFilterKey));
       await tester.pump();
       await openBar(tester);
       expect(tester.getTopLeft(find.text('Alpha')), row);
@@ -600,7 +599,7 @@ void main() {
       },
     );
 
-    testWidgets('opening the bar unfolds the list top, as Find does', (
+    testWidgets('Shift F opens the bar under the top, wherever the rows are', (
       tester,
     ) async {
       final many = [
@@ -610,14 +609,10 @@ void main() {
       await showList(tester);
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
       await tester.pump();
-      final top = find.byType(LibraryTop);
-      expect(tester.widget<LibraryTop>(top).fold.value, 1);
-      // the heading has folded away, so Shift F opens it
       await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       await tester.pump();
-      expect(tester.widget<LibraryTop>(top).folds, isFalse);
       expect(
         tester.getTopLeft(find.byType(LibraryFilterBar)).dy,
         LibraryTop.headingHeight,
@@ -631,7 +626,7 @@ void main() {
       await tester.tap(find.text('Movie'));
       await tester.pump();
       await closePanel(tester);
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(LibraryFilterKey));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
     }
@@ -773,7 +768,7 @@ void main() {
         final name = formatFilterField(field);
         expect(inBar(name), findsOneWidget, reason: name);
       }
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(LibraryFilterKey));
       await tester.pump();
       await tester.tap(find.bySemanticsLabel(RegExp('^Filter Your score')));
       await tester.pump();
@@ -956,7 +951,7 @@ void main() {
       await closePanel(tester);
       expect(find.text('Nothing here matches.'), findsOneWidget);
       // the bar lies over the message until it is closed
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(LibraryFilterKey));
       await tester.pump();
       await tester.tap(find.text('Clear filters'));
       await tester.pump();
@@ -1018,7 +1013,7 @@ void main() {
           await closePanel(tester);
         }
         // the next pump keeps the same providers, so the bar is closed here
-        await tester.tap(find.text('Filter'));
+        await tester.tap(find.byType(LibraryFilterKey));
         await tester.pump();
       }
     });
@@ -1444,30 +1439,13 @@ void main() {
     testWidgets('the wheel scrolls the rows under the open filter bar, which '
         'stays open', (tester) async {
       await pumpScreen(tester, many);
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(LibraryFilterKey));
       await tester.pump();
       await tester.pump();
       final before = firstCardTop(tester);
       await wheel(tester, const Offset(550, 700));
       expect(firstCardTop(tester), lessThan(before));
       expect(find.byType(LibraryFilterBar), findsOneWidget);
-    });
-
-    testWidgets('in list view an open Display holds the fold while the rows '
-        'scroll, and lets it go once closed', (tester) async {
-      await pumpScreen(tester, many);
-      await showList(tester);
-      await openDisplay(tester);
-      final display = tester.getRect(find.text('Display'));
-      await wheel(tester, const Offset(550, 700));
-      expect(find.byType(ListDisplayPanel), findsOneWidget);
-      // the key Display hangs from has not moved
-      expect(tester.getRect(find.text('Display')), display);
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump();
-      expect(tester.getRect(find.text('Display')).top, lessThan(display.top));
     });
 
     testWidgets('a click on the rows closes Display and goes no further', (
@@ -1491,7 +1469,7 @@ void main() {
     ) async {
       await pumpScreen(tester, sample);
       await openDisplay(tester);
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(LibraryFilterKey));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(GridDisplayPanel), findsNothing);
@@ -1524,7 +1502,7 @@ void main() {
     testWidgets('a click inside a filter dropdown leaves the bar open, and a '
         'click on the rows then closes only the dropdown', (tester) async {
       await pumpScreen(tester, sample);
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(LibraryFilterKey));
       await tester.pump();
       await tester.pump();
       final type = find.descendant(
@@ -1686,40 +1664,7 @@ void main() {
     expect(find.byType(FindField), findsOneWidget);
   });
 
-  testWidgets(
-    'scrolling folds the list heading into its header bar, and back',
-    (tester) async {
-      final many = [
-        for (var i = 0; i < 60; i++) row('r$i', 'watching', name: 'Title $i'),
-      ];
-      await pumpScreen(tester, many);
-      await showList(tester);
-      final short = find.byWidgetPredicate(
-        (widget) => widget is LibraryStatusSwitcher && widget.compact,
-      );
-      final bar = find.byType(LibraryListHeader);
-      double trackTop() =>
-          MediaQuery.paddingOf(tester.element(find.byType(Scrollable).first))
-              .top;
-      expect(short, findsNothing);
-      expect(tester.getTopLeft(bar).dy, LibraryTop.headingHeight);
-      expect(trackTop(), LibraryTop.pinnedHeight(list: true));
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
-      await tester.pump();
-      expect(short, findsOneWidget);
-      // the whole top slid up; the bar kept its height
-      expect(tester.getTopLeft(bar).dy, 0);
-      expect(tester.getSize(bar).height, Tokens.controlHeight);
-      expect(trackTop(), LibraryTop.pinnedHeight(list: true));
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
-      await tester.pump();
-      expect(short, findsNothing);
-      expect(tester.getTopLeft(bar).dy, LibraryTop.headingHeight);
-      expect(trackTop(), LibraryTop.pinnedHeight(list: true));
-    },
-  );
-
-  testWidgets('halfway through the fold nothing in the top is smaller', (
+  testWidgets('the top stays where it is as either layout scrolls', (
     tester,
   ) async {
     final many = [
@@ -1727,78 +1672,42 @@ void main() {
     ];
     await pumpScreen(tester, many);
     await showList(tester);
-    final parts = [
-      find.byType(HeadingSwitcher),
-      find.byType(LibraryViewKey),
-      find.byType(LibraryListHeader),
-    ];
-    final sizes = [for (final part in parts) tester.getSize(part.first)];
-    final barTop = tester.getTopLeft(find.byType(LibraryListHeader)).dy;
-    final position = tester
+    final bar = find.byType(LibraryListHeader);
+    final top = find.byType(LibraryTop);
+    double trackTop() =>
+        MediaQuery.paddingOf(tester.element(find.byType(Scrollable).first)).top;
+    final height = LibraryTop.height(list: true);
+    expect(tester.getTopLeft(bar).dy, LibraryTop.headingHeight);
+    expect(tester.getSize(top).height, height);
+    expect(trackTop(), height);
+    Color? fill() =>
+        (tester
+                    .widget<DecoratedBox>(
+                      find
+                          .descendant(
+                            of: top,
+                            matching: find.byType(DecoratedBox),
+                          )
+                          .first,
+                    )
+                    .decoration
+                as BoxDecoration)
+            .color;
+    expect(tester.widget<LibraryTop>(top).covering.value, isFalse);
+    expect(fill(), isNull);
+    // one pixel under it and the fill is solid, not on its way
+    tester
         .state<ScrollableState>(find.byType(Scrollable).first)
-        .position;
-    position.jumpTo(LibraryTop.headingHeight / 2);
+        .position
+        .jumpTo(1);
     await tester.pump();
-    for (final (i, part) in parts.indexed) {
-      expect(tester.getSize(part.first), sizes[i]);
-    }
-    // the top moves with the rows
-    expect(
-      tester.getTopLeft(find.byType(LibraryListHeader)).dy,
-      barTop - LibraryTop.headingHeight / 2,
-    );
-    // no row is under it yet, so its fill is only half in
-    final fill = tester.widget<Opacity>(
-      find
-          .descendant(
-            of: find.byType(LibraryTop),
-            matching: find.byType(Opacity),
-          )
-          .first,
-    );
-    expect(fill.opacity, 0.5);
-  });
-
-  testWidgets('scrolling rebuilds none of the parts in the top', (
-    tester,
-  ) async {
-    final many = [
-      for (var i = 0; i < 60; i++) row('r$i', 'watching', name: 'Title $i'),
-    ];
-    await pumpScreen(tester, many);
-    await showList(tester);
-    final position = tester
-        .state<ScrollableState>(find.byType(Scrollable).first)
-        .position;
-    final rebuilt = <Type>[];
-    debugOnRebuildDirtyWidget = (element, _) {
-      if (element.widget is LibraryTop ||
-          element.findAncestorWidgetOfExactType<LibraryTop>() != null) {
-        rebuilt.add(element.widget.runtimeType);
-      }
-    };
-    Future<List<Type>> scrollThrough(List<double> stops) async {
-      rebuilt.clear();
-      for (final stop in stops) {
-        position.jumpTo(stop);
-        await tester.pump();
-      }
-      return [...rebuilt];
-    }
-
-    final folding = await scrollThrough([1, 20, 40, 59, 60, 30, 0]);
-    await scrollThrough([120]);
-    final pastIt = await scrollThrough([400, 800, 200]);
-    debugOnRebuildDirtyWidget = null;
-    for (final part in [
-      LibraryTop,
-      LibraryListHeader,
-      LibraryStatusSwitcher,
-      HeadingSwitcher,
-    ]) {
-      expect(folding, isNot(contains(part)));
-    }
-    expect(pastIt, isEmpty);
+    expect(fill(), Tokens.chassisTop);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+    await tester.pump();
+    expect(tester.getTopLeft(bar).dy, LibraryTop.headingHeight);
+    expect(tester.getSize(top).height, height);
+    expect(trackTop(), height);
+    expect(tester.widget<LibraryTop>(top).covering.value, isTrue);
   });
 
   for (final layout in ['grid', 'list']) {
@@ -1815,8 +1724,7 @@ void main() {
         final position = tester
             .state<ScrollableState>(find.byType(Scrollable).first)
             .position;
-        // in list view this is beside the open heading
-        final top = LibraryTop.pinnedHeight(list: layout == 'list');
+        final top = LibraryTop.height(list: layout == 'list');
         // the scrollbar fades in once it has the list's length
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
@@ -1825,7 +1733,6 @@ void main() {
           kind: PointerDeviceKind.mouse,
         );
         await tester.pump();
-        // one pixel keeps the list inside its fold, then on past it
         await drag.moveBy(const Offset(0, 1));
         await tester.pump();
         final perPixel = position.pixels;
@@ -1835,53 +1742,13 @@ void main() {
         await drag.up();
         await tester.pump();
         // the thumb follows the pointer at one rate, so it never jumps off
-        // it as the top folds; a click on the track would page once
+        // it; a click on the track would page once
         expect(perPixel, greaterThan(0));
-        if (layout == 'list') {
-          expect(perPixel, lessThan(LibraryTop.headingHeight));
-        }
         expect(after, closeTo(perPixel, perPixel * 0.02));
       },
       variant: TargetPlatformVariant.only(TargetPlatform.windows),
     );
   }
-
-  testWidgets('Find unfolds the top, so its field is never hidden', (
-    tester,
-  ) async {
-    final many = [
-      for (var i = 0; i < 60; i++) row('r$i', 'watching', name: 'Title $i'),
-    ];
-    await pumpScreen(tester, many, keys: true);
-    await showList(tester);
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
-    await tester.pump();
-    final top = find.byType(LibraryTop);
-    final bar = find.byType(LibraryListHeader);
-    expect(tester.widget<LibraryTop>(top).fold.value, 1);
-    expect(tester.getTopLeft(bar).dy, 0);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    await tester.pump();
-    expect(tester.widget<LibraryTop>(top).folds, isFalse);
-    expect(tester.widget<LibraryTop>(top).covering.value, isTrue);
-    expect(tester.getTopLeft(bar).dy, LibraryTop.headingHeight);
-  });
-
-  testWidgets('the grid heading never folds', (tester) async {
-    final many = [
-      for (var i = 0; i < 60; i++) row('r$i', 'watching', name: 'Title $i'),
-    ];
-    await pumpScreen(tester, many);
-    final top = find.byType(LibraryTop);
-    final rest = tester.getSize(top).height;
-    await tester.drag(find.byType(GridView), const Offset(0, -600));
-    await tester.pump();
-    expect(tester.widget<LibraryTop>(top).folds, isFalse);
-    expect(tester.widget<LibraryTop>(top).covering.value, isTrue);
-    expect(tester.getSize(top).height, rest);
-  });
 
   testWidgets('a new status starts the list at the top', (tester) async {
     final many = [
@@ -1892,12 +1759,9 @@ void main() {
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
     await tester.pump();
     expect(find.text('Title 0'), findsNothing);
-    // the heading has folded; its short title opens the same menu
     await tester.tap(
       find.descendant(
-        of: find.byWidgetPredicate(
-          (widget) => widget is LibraryStatusSwitcher && widget.compact,
-        ),
+        of: find.byType(HeadingSwitcher),
         matching: find.byType(Pressable),
       ),
     );

@@ -41,7 +41,6 @@ class LibraryRowList extends StatelessWidget {
     this.showStatus = true,
     this.keptIds = const {},
     this.topInset = 0,
-    this.pinned = 0,
     this.restart,
   });
 
@@ -77,9 +76,8 @@ class LibraryRowList extends StatelessWidget {
   final Set<String> keptIds;
 
   /// Room above the first row for the page's top, which the rows scroll
-  /// under once it has folded to [pinned] high.
+  /// under.
   final double topInset;
-  final double pinned;
   final ValueChanged<LibraryRow> onOpen;
 
   @override
@@ -113,7 +111,6 @@ class LibraryRowList extends StatelessWidget {
             rowHeight: columns.rowExtent,
             gridDisplay: gridDisplay,
             topInset: topInset,
-            pinned: pinned,
             restart: restart,
             itemBuilder: _item,
           )

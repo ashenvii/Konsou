@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/screens/library/library_filter_key.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/design/tokens.dart';
@@ -95,7 +96,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    await tester.tap(find.text('Filter'));
+    await tester.tap(find.byType(LibraryFilterKey));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     return key;

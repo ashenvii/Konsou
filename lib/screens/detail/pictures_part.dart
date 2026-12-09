@@ -35,6 +35,7 @@ class _PicturesPartState extends State<PicturesPart>
     return FadingPortal(
       controller: portal,
       visible: portalOpen,
+      ownLayer: true,
       overlay: (context) => PictureViewer(
         malId: widget.malId,
         pictures: pictures,

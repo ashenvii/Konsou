@@ -10,12 +10,13 @@ import '../design/tokens.dart';
 ///
 /// With [blocksSemantics] the page under the dim is out of the semantics tree
 /// too, so a screen reader cannot reach what it cannot see. Only for a layer
-/// that is an overlay of its own, such as Quick search's. Never for a popover
-/// shown through an `OverlayPortal` (the quick panel, the sheet): its
-/// semantics hang under the row that opened it, and a block there leaves the
-/// panel's nodes without a parent in the update sent to the engine, which
-/// Windows' accessibility bridge refuses (one error per frame, a stale tree
-/// for a screen reader). See notes/research/semantics-under-motion.md.
+/// that is an overlay of its own: Quick search's, or an `AppPopover` with
+/// `ownLayer: true` (the quick panel). Never for a popover shown through an
+/// `OverlayPortal` (the sheet, for now): its semantics hang under the row
+/// that opened it, and a block there leaves the panel's nodes without a
+/// parent in the update sent to the engine, which Windows' accessibility
+/// bridge refuses (one error per frame, a stale tree for a screen reader).
+/// See notes/research/semantics-under-motion.md.
 class PageDim extends StatelessWidget {
   const PageDim({
     super.key,

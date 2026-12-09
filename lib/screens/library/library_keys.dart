@@ -60,6 +60,13 @@ KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
       key == LogicalKeyboardKey.numpadAdd ||
       (key == LogicalKeyboardKey.equal && keys.isShiftPressed);
   if (status == null && !addEpisode) return KeyEventResult.ignored;
+  // inside the open panel + is the panel's own, never a second edit of its row
+  var inPanel = false;
+  focusContext?.visitAncestorElements((e) {
+    if (e.widget is QuickPanel) inPanel = true;
+    return !inPanel;
+  });
+  if (addEpisode && inPanel) return KeyEventResult.ignored;
 
   final entryId =
       ref.read(libraryHoveredRowProvider) ?? RowMarker.ofFocus()?.entryId;

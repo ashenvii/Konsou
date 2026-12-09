@@ -42,7 +42,17 @@ class AppPopover extends StatefulWidget {
     this.backdrop,
     this.tapGroup,
     this.onOpenChanged,
+    this.ownLayer = false,
   });
+
+  /// Draws the popover as an entry of the page's [Overlay] instead of through
+  /// an [OverlayPortal]. A portal's semantics hang under its anchor, so a
+  /// [PageDim] with `blocksSemantics` inside it leaves the panel's nodes with
+  /// no parent (Windows refuses that update). An entry is a sibling of the
+  /// page, so the dim can hide the page from a screen reader and keep the
+  /// panel. What the popover reads from above its anchor (an inherited
+  /// widget) is not there: pass it in, or re-provide it inside.
+  final bool ownLayer;
 
   final PopoverBuilder builder;
   final PopoverBuilder popoverBuilder;
@@ -83,6 +93,9 @@ class _AppPopoverState extends State<AppPopover>
   // the scope this one told it was open, until it closes
   ScrollThroughPopovers? _told;
 
+  // the entry of an [AppPopover.ownLayer], while it is in the overlay
+  OverlayEntry? _entry;
+
   @override
   bool get isOpen => portalOpen;
 
@@ -109,11 +122,89 @@ class _AppPopoverState extends State<AppPopover>
         _page?.addListener(_pageScrolled);
       }
     }
-    openPortal(() {
+    void place() {
       _anchor = anchor;
       _lift = lift ?? anchor;
-    });
+    }
+
+    if (widget.ownLayer) {
+      setState(() {
+        place();
+        portalOpen = true;
+      });
+      _showEntry();
+    } else {
+      openPortal(place);
+    }
     widget.onOpenChanged?.call(true, this);
+  }
+
+  void _showEntry() {
+    final entry = _entry;
+    if (entry != null) {
+      _rebuildEntry();
+      return;
+    }
+    final scope = ScrollThroughPopovers.maybeOf(context);
+    final made = _entry = OverlayEntry(
+      builder: (context) => _layer(context, scope),
+    );
+    Overlay.of(context).insert(made);
+  }
+
+  // the entry builds under the overlay, not under this widget, so a change
+  // here reaches it by asking; never while the frame is being built
+  void _rebuildEntry() {
+    final entry = _entry;
+    if (entry == null) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (_entry == entry) entry.markNeedsBuild();
+      });
+    } else {
+      entry.markNeedsBuild();
+    }
+  }
+
+  void _entryGone() {
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      final entry = _entry;
+      if (entry != null && !portalOpen) {
+        entry.remove();
+        entry.dispose();
+        _entry = null;
+      }
+    });
+  }
+
+  Widget _layer(BuildContext context, ScrollThroughPopovers? scope) {
+    return Presence(
+      visible: portalOpen,
+      spring: true,
+      onGone: _entryGone,
+      child: _panel(context, scope),
+    );
+  }
+
+  Widget _panel(BuildContext context, ScrollThroughPopovers? scope) {
+    return _PopoverLayer(
+      anchor: _anchor,
+      gap: widget.gap,
+      place: widget.place,
+      scope: scope,
+      open: portalOpen,
+      tapGroup: widget.tapGroup ?? this,
+      // built inside the popover's Presence, so it reads the popover's own
+      // spring
+      backdrop: switch (widget.backdrop) {
+        final backdrop? => (context) => backdrop(context, this, _lift),
+        null => null,
+      },
+      onAnchorHover: widget.onAnchorHover,
+      onClose: close,
+      child: widget.popoverBuilder(context, this),
+    );
   }
 
   void _untell() {
@@ -144,12 +235,19 @@ class _AppPopoverState extends State<AppPopover>
     if (portalOpen) widget.onOpenChanged?.call(false, this);
     _untell();
     closePortal();
+    _rebuildEntry();
   }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didUpdateWidget(AppPopover old) {
+    super.didUpdateWidget(old);
+    if (portalOpen) _rebuildEntry();
   }
 
   // the anchor was measured against the old window and the page has moved
@@ -163,33 +261,21 @@ class _AppPopoverState extends State<AppPopover>
     WidgetsBinding.instance.removeObserver(this);
     if (portalOpen) widget.onOpenChanged?.call(false, this);
     _untell();
+    _entry?.remove();
+    _entry?.dispose();
+    _entry = null;
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (widget.ownLayer) return widget.builder(context, this);
     final scope = ScrollThroughPopovers.maybeOf(context);
     return FadingPortal(
       controller: portal,
       visible: portalOpen,
       spring: true,
-      overlay: (context) => _PopoverLayer(
-        anchor: _anchor,
-        gap: widget.gap,
-        place: widget.place,
-        scope: scope,
-        open: portalOpen,
-        tapGroup: widget.tapGroup ?? this,
-        // built inside the popover's Presence, so it reads the popover's
-        // own spring
-        backdrop: switch (widget.backdrop) {
-          final backdrop? => (context) => backdrop(context, this, _lift),
-          null => null,
-        },
-        onAnchorHover: widget.onAnchorHover,
-        onClose: close,
-        child: widget.popoverBuilder(context, this),
-      ),
+      overlay: (context) => _panel(context, scope),
       child: widget.builder(context, this),
     );
   }

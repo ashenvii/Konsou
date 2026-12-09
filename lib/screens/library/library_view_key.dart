@@ -4,13 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
 import '../../components/app_popover.dart';
-import '../../components/cap_centered_text.dart';
+import '../../components/labelled_key.dart';
 import '../../components/flat_key.dart';
 import '../../components/hover_tip.dart';
 import '../../components/popover_placement.dart';
-import '../../components/menu_chevron.dart';
 import '../../components/pressable.dart';
-import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icon.dart';
 import '../../icons/app_icons.dart';
@@ -143,31 +141,13 @@ class _DisplayKey extends StatelessWidget {
         label: 'Display',
         expanded: off ? null : open,
         onPressed: onPressed,
-        builder: (context, state) => FlatKey(
+        builder: (context, state) => LabelledKey(
+          icon: AppIcons.display,
+          label: 'Display',
           lit: !off && (state.hovered || state.focused),
           sunk: state.pressed,
-          child: Container(
-            height: Tokens.controlHeight,
-            padding: const EdgeInsets.symmetric(horizontal: Tokens.space2),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CapCenteredText(
-                  'Display',
-                  style: AppText.label(
-                    off
-                        ? Tokens.inkMuted
-                        : (state.hovered || open ? Tokens.ink : Tokens.inkSoft),
-                  ),
-                ),
-
-                MenuChevron(
-                  color: off ? Tokens.inkMuted : Tokens.pop,
-                  open: open,
-                ),
-              ],
-            ),
-          ),
+          on: open,
+          iconOnly: true,
         ),
       ),
     );

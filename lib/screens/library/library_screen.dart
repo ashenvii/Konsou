@@ -17,7 +17,6 @@ import 'library_filter_layer.dart';
 import 'library_heading.dart';
 import 'filters_on_line.dart';
 import 'library_filter_bar.dart';
-import 'library_status_switcher.dart';
 import 'library_top.dart';
 import 'list_columns.dart';
 
@@ -32,17 +31,13 @@ class LibraryScreen extends ConsumerStatefulWidget {
 }
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
-  // how far list view's top has folded, and whether rows lie under the top.
-  // Each changes only when it moves, so a scroll past the fold rebuilds nothing
-  final _fold = ValueNotifier<double>(0);
+  // whether rows lie under the top. It changes only when the page leaves or
+  // returns to its top, so a scroll rebuilds nothing
   final _covering = ValueNotifier<bool>(false);
   String? _shownKey;
 
-  // how many of the top's popovers are open, and where the rows are
-  // scrolled to. While one is open the top holds its fold, so the key it
-  // hangs from never moves out from under it
+  // how many of the top's popovers are open
   int _menusOpen = 0;
-  double _pixels = 0;
 
   void _menuOpen(bool open) {
     if (open) {
@@ -52,15 +47,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     // counted down after the frame: the click that closed a dropdown must
     // still find it open when the filter bar and the heading hear it, in
     // whatever order they do, and the close can come mid-build
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      _menusOpen--;
-      if (mounted && _menusOpen == 0) _showScrolled(_pixels);
-    });
+    SchedulerBinding.instance.addPostFrameCallback((_) => _menusOpen--);
   }
 
   @override
   void dispose() {
-    _fold.dispose();
     _covering.dispose();
     super.dispose();
   }
@@ -72,18 +63,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     return false;
   }
 
-  void _showScrolled(double pixels) {
-    _pixels = pixels;
-    if (_menusOpen > 0) {
-      _covering.value = pixels > 0;
-      return;
-    }
-    _fold.value = (pixels / LibraryTop.foldTravel(line: _line)).clamp(0.0, 1.0);
-    _covering.value = pixels > 0;
-  }
-
-  // how tall the line of filters that are on is now, as it slides
-  double _line = 0;
+  void _showScrolled(double pixels) => _covering.value = pixels > 0;
 
   @override
   Widget build(BuildContext context) {
@@ -111,7 +91,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     required double width,
     required double line,
   }) {
-    _line = line;
     final loadedRows = ref.watch(libraryShownRowsProvider);
     final failed = ref.watch(
       libraryRowsProvider.select((rows) => rows.hasError),
@@ -144,10 +123,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         : filterRowsByFind(loadedRows, matches);
     final all = found == null ? null : filterRows(found, filter);
     final counts = all == null ? null : countTabs(all);
-    final rest = LibraryTop.restHeight(list: bar, line: line);
-    final pinned = LibraryTop.pinnedHeight(list: bar, line: line);
-    // an open Find or filter bar unfolds it, so neither is ever hidden
-    final folds = bar && all != null && find == null && !filtersOpen;
+    final rest = LibraryTop.height(list: bar, line: line);
 
     // a new status, sort, view or search starts at the top, unfolded, with
     // its rows faded in. A new filter starts at the top too, but keeps the
@@ -162,18 +138,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     }
 
     final filterChoice = ref.read(libraryFilterChoiceProvider.notifier);
-    // the folded top's short title opens the same status menu
-    final title = FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: LibraryStatusSwitcher(
-        compact: true,
-        selected: tab,
-        counts: counts,
-        onSelect: ref.read(libraryTabChoiceProvider.notifier).select,
-      ),
-    );
-
     // the console's chassis behind the page, lighter at the top
     return DitheredGradient(
       top: Tokens.chassisTop,
@@ -189,7 +153,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               // thumb's strip through
               child: MediaQuery(
                 data: MediaQuery.of(context).copyWith(
-                  padding: MediaQuery.paddingOf(context).copyWith(top: pinned),
+                  padding: MediaQuery.paddingOf(context).copyWith(top: rest),
                 ),
                 child: LibraryContent(
                   all: all,
@@ -206,7 +170,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   columns: columns,
                   gridDisplay: gridDisplay,
                   rest: rest,
-                  pinned: pinned,
                   onOpen: widget.onOpen,
                 ),
               ),
@@ -218,8 +181,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             right: 0,
             child: _topScope(
               child: LibraryTop(
-                fold: _fold,
-                folds: folds,
                 covering: _covering,
                 heading: LibraryHeading(
                   width: width,
@@ -233,7 +194,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   gridDisplay: gridDisplay,
                   menusOpen: () => _menusOpen,
                 ),
-                title: title,
                 lineHeight: line,
                 // in the filter bar's tap group: the bar opens under the line,
                 // and its chips and Clear all work without closing the bar
@@ -248,8 +208,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                         ),
                       ),
                 captions: bar
-                    ? (lead) => LibraryCaptions(
-                        lead: lead,
+                    ? LibraryCaptions(
                         sort: sort,
                         columns: columns,
                         tab: tab,

@@ -2,7 +2,9 @@
 /// A dim is made in one place, which can hide the page behind it from the
 /// semantics tree, but only for a layer that is an overlay of its own: a block
 /// inside an OverlayPortal popover leaves the popover's nodes without a parent
-/// in the update sent to the engine, and Windows refuses it. A decorative copy
+/// in the update sent to the engine, and Windows refuses it. A popover that
+/// blocks the page is an `AppPopover(ownLayer: true)`, drawn as an entry of
+/// the overlay instead of through a portal. A decorative copy
 /// of a card must stay out of the tree. The tree itself is checked by
 /// test/components/page_dim_semantics_test.dart and the spy tests
 /// (quick_panel_semantics_test.dart, quick_search_layer_test.dart).
@@ -10,9 +12,20 @@ library;
 
 const _pageDim = 'lib/components/page_dim.dart';
 
-/// Where a PageDim may block the page behind it: a layer that is not shown
-/// through an OverlayPortal, and proved with the spy test.
-const _mayBlockPage = {'lib/app/quick_search_layer.dart'};
+/// Where a PageDim may block the page behind it without saying so: a layer
+/// that is not shown through an OverlayPortal, proved with the spy test.
+const _mayBlockPage = {
+  'lib/app/quick_search_layer.dart',
+  'lib/app/toast_layer.dart',
+  // drawn only through a FadingPortal with ownLayer, see _needOwnLayer
+  'lib/components/app_sheet.dart',
+  'lib/components/picture_overlay.dart',
+};
+
+/// What is drawn by [_mayBlockPage] files, and so must be shown through a
+/// portal that gives it a layer of its own: a file that builds one of these
+/// must say `ownLayer: true`.
+const _needOwnLayer = ['YourEntrySheet(', 'PictureViewer(', 'CoverViewer('];
 
 /// Problems found in [files], a map of path (forward slashes) to source.
 List<String> semanticsProblems(Map<String, String> files) {
@@ -37,10 +50,21 @@ List<String> semanticsProblems(Map<String, String> files) {
     }
     if (!_mayBlockPage.contains(path) &&
         path != _pageDim &&
-        source.contains('blocksSemantics: true')) {
+        source.contains('blocksSemantics: true') &&
+        !source.contains('ownLayer: true')) {
       problems.add(
         '$path: blocksSemantics breaks a popover shown through an '
-        'OverlayPortal (its nodes lose their parent); see PageDim',
+        'OverlayPortal (its nodes lose their parent); give the AppPopover '
+        'ownLayer: true, or see PageDim',
+      );
+    }
+    if (path != _pageDim &&
+        _needOwnLayer.any(source.contains) &&
+        !source.contains('ownLayer: true') &&
+        !_defines(source)) {
+      problems.add(
+        '$path shows a modal that blocks the page through a portal without '
+        'ownLayer: true; its nodes would lose their parent (see PageDim)',
       );
     }
     // a card copy drawn over the dim is decoration, not a second row
@@ -59,3 +83,8 @@ List<String> semanticsProblems(Map<String, String> files) {
   }
   return problems;
 }
+
+// the file that declares the widget names it too
+bool _defines(String source) => _needOwnLayer.any(
+  (name) => source.contains('class ${name.replaceFirst('(', '')} '),
+);

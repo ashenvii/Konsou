@@ -2,9 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import '../../components/app_menu.dart';
 import '../../components/heading_switcher.dart';
-import '../../components/menu_switcher.dart';
-import '../../design/text_styles.dart';
-import '../../design/tokens.dart';
 import '../../library/count_format.dart';
 import '../../library/library_view.dart';
 
@@ -26,12 +23,7 @@ class LibraryStatusSwitcher extends StatelessWidget {
     required this.selected,
     required this.counts,
     required this.onSelect,
-    this.compact = false,
   });
-
-  /// The folded top's short title: the status and its count, no "Library",
-  /// at label size. Opens the same menu.
-  final bool compact;
 
   final LibraryTab selected;
   final Map<LibraryTab, int>? counts;
@@ -56,15 +48,6 @@ class LibraryStatusSwitcher extends StatelessWidget {
         ),
     ];
     const footnote = 'Alt + 1 to 7 switches without opening';
-    if (compact) {
-      return MenuSwitcher(
-        current: _libraryTabLabel(selected),
-        count: countOf(selected),
-        entries: entries,
-        footnote: footnote,
-        style: AppText.label(Tokens.ink, bold: true),
-      );
-    }
     return HeadingSwitcher(
       title: 'Library',
       current: _libraryTabLabel(selected),

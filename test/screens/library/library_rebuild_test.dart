@@ -129,6 +129,10 @@ void main() {
     tester.view.physicalSize = const Size(1100, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    // a route builds its page once and the overlay hands back the same
+    // widget, so an entry added over it (the quick panel's) rebuilds nothing
+    // under it; the entry here does the same
+    final screen = LibraryScreen(onOpen: (_) {});
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -147,11 +151,7 @@ void main() {
               libraryOpen: false,
               child: TapRegionSurface(
                 child: Overlay(
-                  initialEntries: [
-                    OverlayEntry(
-                      builder: (context) => LibraryScreen(onOpen: (_) {}),
-                    ),
-                  ],
+                  initialEntries: [OverlayEntry(builder: (context) => screen)],
                 ),
               ),
             ),

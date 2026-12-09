@@ -35,7 +35,6 @@ class LibraryContent extends ConsumerStatefulWidget {
     required this.columns,
     required this.gridDisplay,
     required this.rest,
-    required this.pinned,
     required this.onOpen,
   });
 
@@ -59,11 +58,9 @@ class LibraryContent extends ConsumerStatefulWidget {
   final ListColumns columns;
   final GridDisplay gridDisplay;
 
-  /// The top's height, unfolded: the room over the first row.
+  /// The top's height: the room over the first row, and where the scrollbar
+  /// starts.
   final double rest;
-
-  /// The top's height, folded: where the scrollbar starts.
-  final double pinned;
   final ValueChanged<LibraryRow> onOpen;
 
   @override
@@ -215,7 +212,6 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
               widget.gridDisplay,
               widget.tab == LibraryTab.all,
               message ? 0.0 : widget.rest,
-              widget.pinned,
               widget.onOpen,
             );
             if (inputs != _listInputs) {
@@ -234,7 +230,6 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
                 showStatus: widget.tab == LibraryTab.all,
                 keptIds: held.kept,
                 topInset: message ? 0 : widget.rest,
-                pinned: widget.pinned,
                 onOpen: widget.onOpen,
               );
             }

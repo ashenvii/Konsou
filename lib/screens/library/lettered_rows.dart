@@ -28,7 +28,6 @@ class LetteredRows extends ConsumerStatefulWidget {
     this.rowHeight = Tokens.listRowHeight + ListColumns.rowGap,
     this.gridDisplay = const GridDisplay(),
     this.topInset = 0,
-    this.pinned = 0,
     this.restart,
   });
 
@@ -51,10 +50,9 @@ class LetteredRows extends ConsumerStatefulWidget {
   /// What a grid card shows and how many go across.
   final GridDisplay gridDisplay;
 
-  /// Room above the first heading for the page's top, which folds to
-  /// [pinned] high as the rows scroll under it.
+  /// Room above the first heading for the page's top, which the rows scroll
+  /// under.
   final double topInset;
-  final double pinned;
 
   @override
   ConsumerState<LetteredRows> createState() => _LetteredRowsState();
@@ -75,12 +73,9 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
     final target = widget.letters
         .skip(from < 0 ? 0 : from)
         .firstWhere(_offsets.containsKey, orElse: () => _offsets.keys.last);
-    // the letter lands just under the folded top
+    // the letter lands just under the top
     controller.jumpTo(
-      min(
-        _offsets[target]! + widget.topInset - widget.pinned,
-        controller.position.maxScrollExtent,
-      ),
+      min(_offsets[target]!, controller.position.maxScrollExtent),
     );
   }
 

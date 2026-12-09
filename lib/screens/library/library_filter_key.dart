@@ -8,7 +8,7 @@ import '../../components/pressable.dart';
 import '../../icons/app_icons.dart';
 
 /// The Library's Filter key: shows or hides the filter bar, as Shift F does,
-/// lit while the bar shows, with how many filters are on. A hover tip under
+/// an icon alone, lit while the bar shows, with how many filters are on. A hover tip under
 /// it names its shortcut.
 class LibraryFilterKey extends StatelessWidget {
   const LibraryFilterKey({
@@ -38,6 +38,7 @@ class LibraryFilterKey extends StatelessWidget {
           lit: state.hovered || state.focused,
           sunk: state.pressed,
           on: open,
+          iconOnly: true,
           trailing: count > 0 ? CountBadge(count) : null,
         ),
       ),

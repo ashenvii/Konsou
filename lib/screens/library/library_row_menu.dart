@@ -130,8 +130,15 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
     final region = widget.insideRegion;
     Widget inside(Widget child) =>
         region == null ? child : TapRegion(groupId: region, child: child);
+    final marker = RowMarker(
+      entryId: row.entryId,
+      openMenu: () {},
+      child: const SizedBox.shrink(),
+    );
     return AppPopover(
       key: ValueKey(row.entryId),
+      // its own layer, so the page behind it is out of a screen reader's tree
+      ownLayer: true,
       gap: beside ? Tokens.besideGap : Tokens.space1,
       place: beside ? placeBesideCover : placePopover,
       onOpenChanged: widget.onOpenChanged,
@@ -143,7 +150,11 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
               Positioned.fill(
                 child: FadeTransition(
                   opacity: shown,
-                  child: PageDim(onClose: handle.close, closeOnWheel: true),
+                  child: PageDim(
+                    onClose: handle.close,
+                    closeOnWheel: true,
+                    blocksSemantics: true,
+                  ),
                 ),
               ),
               // the same card or row, above the dim; a click on it closes too.
@@ -207,43 +218,48 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
         ),
       ),
       popoverBuilder: (context, handle) => inside(
-        _OpenMark(
-          open: handle.isOpen,
-          // a panel over the Library gives way when Quick search opens; one
-          // inside Quick search is part of it
-          onSearchOpened: region == null ? handle.close : null,
-          child: QuickPanel(
-            row: row,
-            details: _Details(row),
-            onClose: handle.close,
-            onStatus: (status) => editLibraryRow(
-              context,
-              row,
-              (actions) => actions.setStatus(row.entryId, status),
+        // the panel is drawn in an overlay entry, outside the row's tree: the
+        // row's scope is given again so the keys find the row from its focus
+        RowMarker.scope(
+          marker,
+          _OpenMark(
+            open: handle.isOpen,
+            // a panel over the Library gives way when Quick search opens; one
+            // inside Quick search is part of it
+            onSearchOpened: region == null ? handle.close : null,
+            child: QuickPanel(
+              row: row,
+              details: _Details(row),
+              onClose: handle.close,
+              onStatus: (status) => editLibraryRow(
+                context,
+                row,
+                (actions) => actions.setStatus(row.entryId, status),
+              ),
+              onMinus: row.episodesWatched > 0
+                  ? (by) => editLibraryRow(
+                      context,
+                      row,
+                      (actions) => actions.stepEpisodes(row.entryId, -by),
+                    )
+                  : null,
+              onPlus: (by) => editLibraryRow(
+                context,
+                row,
+                (actions) => actions.stepEpisodes(row.entryId, by),
+              ),
+              onSetEpisodes: (count) => editLibraryRow(
+                context,
+                row,
+                (actions) => actions.setEpisodes(row.entryId, count),
+              ),
+              onOpen: () => onOpen(row),
+              // gone from the Library at once, with Undo on the toast
+              onRemove: () => ProviderScope.containerOf(
+                context,
+                listen: false,
+              ).read(entryActionsProvider).removeWithUndo(row.entryIds),
             ),
-            onMinus: row.episodesWatched > 0
-                ? (by) => editLibraryRow(
-                    context,
-                    row,
-                    (actions) => actions.stepEpisodes(row.entryId, -by),
-                  )
-                : null,
-            onPlus: (by) => editLibraryRow(
-              context,
-              row,
-              (actions) => actions.stepEpisodes(row.entryId, by),
-            ),
-            onSetEpisodes: (count) => editLibraryRow(
-              context,
-              row,
-              (actions) => actions.setEpisodes(row.entryId, count),
-            ),
-            onOpen: () => onOpen(row),
-            // gone from the Library at once, with Undo on the toast
-            onRemove: () => ProviderScope.containerOf(
-              context,
-              listen: false,
-            ).read(entryActionsProvider).removeWithUndo(row.entryIds),
           ),
         ),
       ),

@@ -72,6 +72,8 @@ class _AppSheetState extends State<AppSheet> {
           autofocus: true,
           child: PageDim(
             onClose: _close,
+            // an entry of the overlay of its own (FadingPortal.ownLayer)
+            blocksSemantics: true,
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final centred = AppSheet.centres(constraints.maxWidth, width);

@@ -134,6 +134,7 @@ class _PosterState extends State<_Poster> with FadingPortalOwner<_Poster> {
     return FadingPortal(
       controller: portal,
       visible: portalOpen,
+      ownLayer: true,
       overlay: (context) =>
           CoverViewer(malId: widget.malId, onClose: closePortal),
       child: Pressable(

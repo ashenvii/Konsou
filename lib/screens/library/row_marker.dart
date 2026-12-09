@@ -16,6 +16,12 @@ class RowMarker extends ConsumerWidget {
   final VoidCallback openMenu;
   final Widget child;
 
+  /// Marks [child] as inside the row [marker] stands for, so the menu key
+  /// and the status keys find it from the focus. For what a row draws outside
+  /// its own tree, such as its quick panel in an overlay entry.
+  static Widget scope(RowMarker marker, Widget child) =>
+      _RowScope(marker: marker, child: child);
+
   static RowMarker? ofFocus() {
     final context = FocusManager.instance.primaryFocus?.context;
     return context?.getInheritedWidgetOfExactType<_RowScope>()?.marker;

@@ -24,15 +24,22 @@ class PictureOverlay extends StatelessWidget {
     final onKey = this.onKey;
     return CloseOnEscape(
       onClose: onClose,
-      child: Focus(
+      // a scope of its own: as an entry of the overlay it is not under the
+      // page's scope, and the page's focus would keep it
+      child: FocusScope(
         autofocus: true,
-        onKeyEvent: onKey == null ? null : (node, event) => onKey(event),
-        child: PageDim(
-          onClose: onClose,
-          child: LayoutBuilder(
-            builder: (context, constraints) => builder(
-              context,
-              constraints.deflate(const EdgeInsets.all(Tokens.space5)),
+        child: Focus(
+          autofocus: true,
+          onKeyEvent: onKey == null ? null : (node, event) => onKey(event),
+          child: PageDim(
+            onClose: onClose,
+            // an entry of the overlay of its own (FadingPortal.ownLayer)
+            blocksSemantics: true,
+            child: LayoutBuilder(
+              builder: (context, constraints) => builder(
+                context,
+                constraints.deflate(const EdgeInsets.all(Tokens.space5)),
+              ),
             ),
           ),
         ),

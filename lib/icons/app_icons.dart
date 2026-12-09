@@ -114,6 +114,18 @@ abstract final class AppIcons {
     ],
   );
 
+  // a table with its columns: what the view shows, the Display key
+  static const display = IconDef(
+    lines: [
+      ((2, 3), (14, 3)),
+      ((14, 3), (14, 13)),
+      ((14, 13), (2, 13)),
+      ((2, 13), (2, 3)),
+      ((2, 7), (14, 7)),
+      ((6, 7), (6, 13)),
+    ],
+  );
+
   static const chevronDown = IconDef(
     lines: [((3, 6), (8, 11)), ((8, 11), (13, 6))],
   );
@@ -439,6 +451,7 @@ abstract final class AppIcons {
     'grid': grid,
     'list': list,
     'sliders': sliders,
+    'display': display,
     'chevronDown': chevronDown,
     'check': check,
     'menu': menu,
