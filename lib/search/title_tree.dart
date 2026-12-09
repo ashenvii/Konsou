@@ -57,22 +57,28 @@ class TitleTree<K> {
     final exact = <int>{};
     final typosByTitle = _match(query, exact);
     if (typosByTitle == null) return [];
-    final bestByKey = <K, (_Title<K>, TitleHit<K>)>{};
+    // own, typos, whole word, length packed so the sort compares ints
+    final bestByKey = <K, int>{};
     typosByTitle.forEach((index, typos) {
       final title = _titles[index];
-      final hit = TitleHit(
-        title.key,
-        typos: typos,
-        exact: exact.contains(index),
-      );
+      final score =
+          (title.own ? 0 : 1) << 52 |
+          typos << 21 |
+          (exact.contains(index) ? 0 : 1) << 20 |
+          title.length;
       final current = bestByKey[title.key];
-      if (current == null || _compare(title, hit, current.$1, current.$2) < 0) {
-        bestByKey[title.key] = (title, hit);
-      }
+      if (current == null || score < current) bestByKey[title.key] = score;
     });
-    final ranked = bestByKey.values.toList()
-      ..sort((a, b) => _compare(a.$1, a.$2, b.$1, b.$2));
-    return [for (final (_, hit) in ranked) hit];
+    final ranked = bestByKey.entries.toList()
+      ..sort((a, b) => a.value.compareTo(b.value));
+    return [
+      for (final MapEntry(:key, value: score) in ranked)
+        TitleHit(
+          key,
+          typos: score >> 21 & 0x7fffffff,
+          exact: score >> 20 & 1 == 0,
+        ),
+    ];
   }
 
   /// The keys [find] would give, in no order, for a caller that only asks
@@ -180,12 +186,5 @@ class TitleTree<K> {
     }
 
     descend(_root, startTypoRow(letters), null);
-  }
-
-  int _compare(_Title<K> a, TitleHit<K> aHit, _Title<K> b, TitleHit<K> bHit) {
-    if (a.own != b.own) return a.own ? -1 : 1;
-    if (aHit.typos != bHit.typos) return aHit.typos - bHit.typos;
-    if (aHit.exact != bHit.exact) return aHit.exact ? -1 : 1;
-    return a.length - b.length;
   }
 }
