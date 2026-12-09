@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -7,12 +8,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:konsou/app/keys.dart';
+import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/services.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/record_database.dart';
 import 'package:konsou/mal/request_gate.dart';
+import 'package:konsou/search/entry_search.dart';
 import 'package:konsou/library/quick_search.dart';
 
 import '../support/fake_google.dart';
@@ -35,8 +38,46 @@ Map<String, dynamic> _page(
   },
 };
 
+/// Holds armed list reads until the test lets them go, oldest first.
+class _Hold {
+  Completer<void>? _entered;
+  final _held = <Completer<void>>[];
+
+  /// Arms the next call; the future completes when that call has read.
+  Future<void> next() {
+    _entered = Completer<void>();
+    return _entered!.future;
+  }
+
+  void let() => _held.removeAt(0).complete();
+}
+
+/// An entry search whose list reads [_Hold] can stop.
+class _HeldSearch extends EntrySearch {
+  _HeldSearch(super.databases, this.hold);
+
+  final _Hold hold;
+
+  @override
+  Future<List<int>> dropListed(List<int> malIds) async {
+    final result = await super.dropListed(malIds);
+    final entered = hold._entered;
+    if (entered == null) return result;
+    hold._entered = null;
+    final release = Completer<void>();
+    hold._held.add(release);
+    entered.complete();
+    await release.future;
+    return result;
+  }
+}
+
+// one function for every use, so closing finds the menu it opened
+void _closeMenu() {}
+
 void main() {
   late Directory folder;
+  late _Hold hold;
   late Databases databases;
   late ProviderContainer container;
   var requests = <Uri>[];
@@ -75,16 +116,23 @@ void main() {
   }
 
   /// MAL answering every search with [all], a page at a time.
-  Future<void> start(List<Map<String, dynamic>> all, {int code = 200}) async {
+  Future<void> start(
+    List<Map<String, dynamic>> all, {
+    int code = 200,
+    bool holding = false,
+    List<Map<String, dynamic>> Function(String query)? byQuery,
+  }) async {
     folder = Directory.systemTemp.createTempSync('konsou_quick_search_test');
     databases = await openDatabases(folder);
     requests = [];
+    hold = _Hold();
     final client = MockClient((request) async {
       requests.add(request.url);
       final offset = int.parse(request.url.queryParameters['offset'] ?? '0');
       final limit = int.parse(request.url.queryParameters['limit']!);
+      final source = byQuery?.call(request.url.queryParameters['q']!) ?? all;
       return http.Response(
-        jsonEncode({'data': all.skip(offset).take(limit).toList()}),
+        jsonEncode({'data': source.skip(offset).take(limit).toList()}),
         code,
         headers: {'content-type': 'application/json; charset=utf-8'},
       );
@@ -103,7 +151,16 @@ void main() {
       gate: RequestGate(gap: Duration.zero),
     );
     container = ProviderContainer(
-      overrides: [servicesProvider.overrideWithValue(services)],
+      overrides: [
+        servicesProvider.overrideWithValue(services),
+        if (holding)
+          entrySearchProvider.overrideWith((ref) async {
+            ref.watch(libraryRowsProvider);
+            final search = _HeldSearch(databases, hold);
+            await search.refresh();
+            return search;
+          }),
+      ],
     );
   }
 
@@ -198,6 +255,118 @@ void main() {
       expect(state().rows.map((row) => row.name), ['Frieren', 'Frieren Recap']);
     },
   );
+
+  test(
+    'a title added to the list while MAL answers never shows twice',
+    () async {
+      await start([
+        _page(1, 'Frieren'),
+        _page(2, 'Frieren Recap'),
+      ], holding: true);
+      await search().open();
+      final reading = hold.next();
+      search().setQuery('frieren');
+      // the online filter has read the list, and has not written yet
+      await reading;
+      await addEntry('a', 'Frieren', malId: 1);
+      search()
+        ..menuChanged(true, _closeMenu)
+        ..menuChanged(false, _closeMenu);
+      while (state().mine.isEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      hold.let();
+      await settle();
+      expect(state().mine.map((row) => row.name), ['Frieren']);
+      expect(state().online.map((row) => row.name), ['Frieren Recap']);
+      expect(state().rows.map((row) => row.name), ['Frieren', 'Frieren Recap']);
+      expect(state().searching, isFalse);
+    },
+  );
+
+  test('an edit before the new answer leaves the search running', () async {
+    await start([_page(1, 'One Piece')]);
+    await search().open();
+    search().setQuery('one');
+    await settle();
+    search()
+      ..setQuery('one piece')
+      ..menuChanged(true, _closeMenu)
+      ..menuChanged(false, _closeMenu);
+    // the edit is done well inside the pause before the new search
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(requests, hasLength(1));
+    expect(state().searching, isTrue);
+    await settle();
+    expect(state().searching, isFalse);
+  });
+
+  test('an edit that loses its turn leaves the search running', () async {
+    await start(
+      const [],
+      holding: true,
+      byQuery: (query) => [
+        if (query.contains('one')) _page(1, 'One Piece'),
+        if (query.contains('piece')) _page(2, 'One Piece Film'),
+      ],
+    );
+    await search().open();
+    search().setQuery('one');
+    await settle();
+    var reading = hold.next();
+    search()
+      ..setQuery('one piece')
+      ..menuChanged(true, _closeMenu)
+      ..menuChanged(false, _closeMenu);
+    // the edit reads the list first, then the new answer arrives and reads it
+    await reading;
+    expect(requests, hasLength(1));
+    reading = hold.next();
+    await reading;
+    hold.let();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(state().searching, isTrue);
+    hold.let();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(state().searching, isFalse);
+    expect(state().online.map((row) => row.name), [
+      'One Piece',
+      'One Piece Film',
+    ]);
+  });
+
+  test('an edit never drops the rows an answer wrote while it read', () async {
+    await start(
+      const [],
+      holding: true,
+      byQuery: (query) => [
+        if (query.contains('one')) _page(1, 'One Piece'),
+        if (query.contains('piece')) _page(2, 'One Piece Film'),
+      ],
+    );
+    await search().open();
+    search().setQuery('one');
+    await settle();
+    expect(state().online.map((row) => row.name), ['One Piece']);
+    final reading = hold.next();
+    search()
+      ..menuChanged(true, _closeMenu)
+      ..menuChanged(false, _closeMenu);
+    // the edit has read the list, with only the first answer to filter
+    await reading;
+    search().setQuery('one piece');
+    await settle();
+    expect(state().online.map((row) => row.name), [
+      'One Piece',
+      'One Piece Film',
+    ]);
+    hold.let();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(state().online.map((row) => row.name), [
+      'One Piece',
+      'One Piece Film',
+    ]);
+  });
 
   test('a page MAL repeats shows once', () async {
     await start([_page(5, 'Oshi no Ko'), _page(5, 'Oshi no Ko')]);

@@ -27,6 +27,13 @@ class QuickSearch extends _$QuickSearch {
   // a newer search or a close makes an older answer stale
   int _run = 0;
 
+  // the last answer, filtered again whenever the list changes
+  List<Map<String, dynamic>> _pages = const [];
+  int _answeredRun = 0;
+
+  // a filter that ends after a newer one began read an older list
+  int _shown = 0;
+
   EntrySearch? _search;
   Map<String, LibraryEntry> _entries = {};
   TitleLanguage _language = TitleLanguage.romaji;
@@ -106,6 +113,7 @@ class QuickSearch extends _$QuickSearch {
     _debounce?.cancel();
     _closeMenu = null;
     _run++;
+    _dropOnline();
     state = const QuickState();
   }
 
@@ -116,6 +124,7 @@ class QuickSearch extends _$QuickSearch {
     _debounce?.cancel();
     final run = ++_run;
     if (query.isEmpty) {
+      _dropOnline();
       state = state.copyWith(
         query: '',
         mine: const [],
@@ -129,6 +138,7 @@ class QuickSearch extends _$QuickSearch {
     final online =
         query.runes.length >= minQueryLength &&
         ref.read(servicesProvider).matching != null;
+    if (!online) _dropOnline();
     state = state.copyWith(
       query: query,
       mine: _mineRows(query),
@@ -225,25 +235,37 @@ class QuickSearch extends _$QuickSearch {
     if (run != _run) return;
     final pages = found?.results;
     if (pages == null) {
+      _dropOnline();
       state = state.copyWith(online: const [], searching: false, failed: true);
       return;
     }
+    _pages = pages;
+    _answeredRun = run;
+    final online = await _filterOnline(search);
+    if (online == null || run != _run) return;
+    state = state.copyWith(online: online, searching: false, failed: false);
+  }
+
+  void _dropOnline() {
+    _pages = const [];
+    _shown++;
+  }
+
+  // null when a newer filter began while this one waited
+  Future<List<QuickRow>?> _filterOnline(EntrySearch search) async {
+    final shown = ++_shown;
+    final pages = _pages;
     final unlisted = (await search.dropListed([
       for (final page in pages) page['id'] as int,
     ])).toSet();
-    if (run != _run) return;
+    if (shown != _shown) return null;
     // MAL may repeat a page; two rows with one key break the list
     final seen = <int>{};
-    state = state.copyWith(
-      online: [
-        for (final page in pages)
-          if (unlisted.contains(page['id'] as int) &&
-              seen.add(page['id'] as int))
-            quickRowFromPage(page, _language),
-      ],
-      searching: false,
-      failed: false,
-    );
+    return [
+      for (final page in pages)
+        if (unlisted.contains(page['id'] as int) && seen.add(page['id'] as int))
+          quickRowFromPage(page, _language),
+    ];
   }
 
   Future<void> _readList() async {
@@ -269,17 +291,15 @@ class QuickSearch extends _$QuickSearch {
   Future<void> _refreshAfterEdit() async {
     await _readList();
     if (!state.open) return;
-    final stillOnline = (await _search!.dropListed([
-      for (final row in state.online) ?row.malId,
-    ])).toSet();
     _recent = await _recentRows();
+    final online = await _filterOnline(_search!);
+    if (!state.open) return;
     state = state.copyWith(
       recent: _recent,
       mine: state.typing ? _mineRows(state.query) : null,
-      online: [
-        for (final row in state.online)
-          if (stillOnline.contains(row.malId)) row,
-      ],
+      online: online,
+      // the answer shown may be one whose own filter lost its turn
+      searching: online != null && _answeredRun == _run ? false : null,
     );
   }
 }
