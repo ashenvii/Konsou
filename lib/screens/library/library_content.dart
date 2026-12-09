@@ -131,6 +131,10 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
     return false;
   }
 
+  // the list built last and what it was built from
+  Widget? _list;
+  Object? _listInputs;
+
   // the view the rows first showed: it comes in with the skeleton's fade,
   // so it does not fade a second time
   String? _firstView;
@@ -194,17 +198,34 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
           builder: (context, held) {
             final rows = held.rows.rows!;
             final message = widget.loadedRows!.isEmpty || rows.isEmpty;
-            return Padding(
-              // a message has no scroll view to take the room itself
-              padding: EdgeInsets.only(top: message ? widget.rest : 0),
-              child: LibraryRowList(
+            final clearFilters = ref.read(libraryFilterChoiceProvider.notifier);
+            // the same list widget when nothing it shows has changed, so a
+            // rebuild above it (a quick panel opening or closing) does not
+            // build every row on screen again
+            final inputs = (
+              held.rows,
+              held.kept,
+              widget.loadedRows!.isEmpty,
+              widget.finding,
+              widget.filter,
+              clearFilters,
+              widget.layout,
+              widget.sort,
+              widget.columns.display,
+              widget.gridDisplay,
+              widget.tab == LibraryTab.all,
+              message ? 0.0 : widget.rest,
+              widget.pinned,
+              widget.onOpen,
+            );
+            if (inputs != _listInputs) {
+              _listInputs = inputs;
+              _list = LibraryRowList(
                 rows: rows,
                 libraryIsEmpty: widget.loadedRows!.isEmpty,
                 finding: widget.finding,
                 filtered: !widget.filter.isEmpty,
-                onClearFilters: ref
-                    .read(libraryFilterChoiceProvider.notifier)
-                    .clearAll,
+                onClearFilters: clearFilters.clearAll,
                 restart: widget.filter,
                 layout: widget.layout,
                 sort: widget.sort,
@@ -215,7 +236,12 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
                 topInset: message ? 0 : widget.rest,
                 pinned: widget.pinned,
                 onOpen: widget.onOpen,
-              ),
+              );
+            }
+            return Padding(
+              // a message has no scroll view to take the room itself
+              padding: EdgeInsets.only(top: message ? widget.rest : 0),
+              child: _list,
             );
           },
         ),
