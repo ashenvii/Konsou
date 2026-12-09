@@ -1,10 +1,16 @@
+/// The words of what was typed, lowercase, as a search matches them.
+List<String> typedWords(String typed) => [
+  for (final word in typed.toLowerCase().split(RegExp(r'\s+')))
+    if (word.isNotEmpty) word,
+];
+
+/// What separates the words of a title.
+final wordGap = RegExp(r"[\s:'-]+");
+
 /// A name cut into runs, each marked bold where it is the start of a word
 /// the person typed, so the match shows in the name.
 List<({String text, bool bold})> splitTypedMatch(String name, String typed) {
-  final words = [
-    for (final word in typed.toLowerCase().split(RegExp(r'\s+')))
-      if (word.isNotEmpty) word,
-  ];
+  final words = typedWords(typed);
   final runs = <({String text, bool bold})>[];
   for (final part in _wordsAndGaps.allMatches(name)) {
     final text = part[0]!;

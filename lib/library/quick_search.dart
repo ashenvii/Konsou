@@ -2,6 +2,7 @@ import 'entry_status.dart';
 import 'library_row.dart';
 import 'row_labels.dart';
 import 'title_language.dart';
+import 'typed_match.dart';
 
 /// Rows Quick search shows, best first. The list never grows: more than this
 /// is what Browse is for.
@@ -136,14 +137,10 @@ QuickRow quickRowFromPage(Map<String, dynamic> page, TitleLanguage language) {
 /// word of the name, then the loose matches (a typo, a swapped pair); the
 /// shorter name first;
 /// a title on the list wins a tie. Rows that tie on all of it keep their
-/// order. With [limit], only the first [limit] rows are found, without
-/// sorting the rest.
-List<QuickRow> rankQuickRows(String query, List<QuickRow> rows, {int? limit}) {
+/// order.
+List<QuickRow> rankQuickRows(String query, List<QuickRow> rows) {
   final typed = query.trim().toLowerCase();
-  final words = [
-    for (final word in typed.split(_spaces))
-      if (word.isNotEmpty) word,
-  ];
+  final words = typedWords(typed);
   // each name is lowered and split once here, not inside the comparison
   _Ranked rank(int index, QuickRow row) {
     final name = row.name.toLowerCase();
@@ -153,7 +150,7 @@ List<QuickRow> rankQuickRows(String query, List<QuickRow> rows, {int? limit}) {
     } else if (name.startsWith(typed)) {
       kind = 1;
     } else {
-      final starts = name.split(_nameSplit);
+      final starts = name.split(wordGap);
       final every = words.every(
         (word) => starts.any((start) => start.startsWith(word)),
       );
@@ -162,29 +159,10 @@ List<QuickRow> rankQuickRows(String query, List<QuickRow> rows, {int? limit}) {
     return _Ranked(row, index, kind);
   }
 
-  if (limit == null || limit >= rows.length) {
-    final all = [for (final (index, row) in rows.indexed) rank(index, row)]
-      ..sort(_Ranked.compare);
-    return [for (final ranked in all) ranked.row];
-  }
-  final best = <_Ranked>[];
-  for (final (index, row) in rows.indexed) {
-    final candidate = rank(index, row);
-    if (best.length == limit && _Ranked.compare(candidate, best.last) >= 0) {
-      continue;
-    }
-    var at = best.length;
-    while (at > 0 && _Ranked.compare(candidate, best[at - 1]) < 0) {
-      at--;
-    }
-    best.insert(at, candidate);
-    if (best.length > limit) best.removeLast();
-  }
-  return [for (final ranked in best) ranked.row];
+  final ranked = [for (final (index, row) in rows.indexed) rank(index, row)]
+    ..sort(_Ranked.compare);
+  return [for (final one in ranked) one.row];
 }
-
-final _spaces = RegExp(r'\s+');
-final _nameSplit = RegExp(r"[\s:'-]+");
 
 class _Ranked {
   _Ranked(this.row, this.index, this.kind);
@@ -228,7 +206,9 @@ class QuickState {
   final List<QuickRow> online;
 
   /// The first [quickLimit] of [mine] and [online] together, in the order they
-  /// show. Ranked once when either changes, never when it is read.
+  /// show. Ranked once when either changes, never when it is read. Only
+  /// [copyWith] fills it: a state built with [mine] or [online] and no
+  /// [found] shows no rows.
   final List<QuickRow> found;
 
   /// An online search is running. A new word keeps the old rows until its own
@@ -269,7 +249,7 @@ class QuickState {
           ? rankQuickRows(nextQuery, [
               ...nextMine,
               ...nextOnline,
-            ], limit: quickLimit)
+            ]).take(quickLimit).toList()
           : found,
       searching: searching ?? this.searching,
       failed: failed ?? this.failed,
