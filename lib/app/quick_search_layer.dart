@@ -210,7 +210,7 @@ class _Results extends StatelessWidget {
     for (final (index, row) in rows.indexed) {
       children.add(
         ScoreFill(
-          key: ValueKey(row.entryId ?? 'm${row.malId}'),
+          key: ValueKey(row.key),
           malId: row.malId,
           pending: row.isScorePending,
           child: _ResultRow(

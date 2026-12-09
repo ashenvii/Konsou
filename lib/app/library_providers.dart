@@ -187,7 +187,7 @@ Future<Set<String>?> libraryFindMatches(Ref ref) async {
   final query = ref.watch(libraryFindChoiceProvider)?.trim() ?? '';
   if (query.isEmpty) return null;
   final search = await ref.watch(entrySearchProvider.future);
-  return search.findEntries(query).toSet();
+  return search.matchingEntries(query);
 }
 
 /// The entry the pointer is over, for the keys that act on a row.

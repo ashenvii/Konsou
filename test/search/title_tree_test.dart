@@ -14,6 +14,24 @@ void main() {
     for (final hit in tree.find(query)) hit.key,
   ];
 
+  test('the keys without the order are the keys of find', () {
+    final tree = buildTree();
+    for (final query in [
+      'frier',
+      'fr',
+      'frieran',
+      'one',
+      'one peice',
+      'no',
+      'frieren no',
+      'zzz',
+      '',
+      '  ',
+    ]) {
+      expect(tree.findKeys(query), find(tree, query).toSet(), reason: query);
+    }
+  });
+
   test('a half typed word finds titles as you type', () {
     final tree = buildTree();
     expect(find(tree, 'frier'), ['frieren', 'frieren special']);

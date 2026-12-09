@@ -84,6 +84,9 @@ void main() {
       final search = await loadedSearch();
       expect(search.findEntries('beyond journey'), ['frieren']);
       expect(search.findEntries('rick morty'), ['rick']);
+      expect(search.matchingEntries('beyond journey'), {'frieren'});
+      expect(search.matchingEntries('rick morty'), {'rick'});
+      expect(search.matchingEntries('nothing like it'), isEmpty);
     },
   );
 

@@ -199,6 +199,15 @@ void main() {
     },
   );
 
+  test('a page MAL repeats shows once', () async {
+    await start([_page(5, 'Oshi no Ko'), _page(5, 'Oshi no Ko')]);
+    await search().open();
+    search().setQuery('oshi no');
+    await settle();
+    expect(state().online, hasLength(1));
+    expect(state().rows, hasLength(1));
+  });
+
   test('the online results show even when the list matches', () async {
     await start([_page(5, 'Oshi no Ko Season 2')]);
     await addEntry('a', 'Oshi no Ko');

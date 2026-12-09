@@ -54,10 +54,39 @@ class TitleTree<K> {
   /// The last word may be the start of a title word, since it may still be
   /// typed; the others must be whole words. One hit per key, best first.
   List<TitleHit<K>> find(String query) {
-    final typedWords = foldWords(query);
-    if (typedWords.isEmpty) return [];
-    Map<int, int>? typosByTitle;
     final exact = <int>{};
+    final typosByTitle = _match(query, exact);
+    if (typosByTitle == null) return [];
+    final bestByKey = <K, (_Title<K>, TitleHit<K>)>{};
+    typosByTitle.forEach((index, typos) {
+      final title = _titles[index];
+      final hit = TitleHit(
+        title.key,
+        typos: typos,
+        exact: exact.contains(index),
+      );
+      final current = bestByKey[title.key];
+      if (current == null || _compare(title, hit, current.$1, current.$2) < 0) {
+        bestByKey[title.key] = (title, hit);
+      }
+    });
+    final ranked = bestByKey.values.toList()
+      ..sort((a, b) => _compare(a.$1, a.$2, b.$1, b.$2));
+    return [for (final (_, hit) in ranked) hit];
+  }
+
+  /// The keys [find] would give, in no order, for a caller that only asks
+  /// whether a key matches.
+  Set<K> findKeys(String query) => {
+    for (final index in _match(query, <int>{})?.keys ?? const <int>[])
+      _titles[index].key,
+  };
+
+  // null when no title has every typed word; fills [exact] as a side effect
+  Map<int, int>? _match(String query, Set<int> exact) {
+    final typedWords = foldWords(query);
+    if (typedWords.isEmpty) return null;
+    Map<int, int>? typosByTitle;
     for (var i = 0; i < typedWords.length; i++) {
       final typed = typedWords[i];
       final last = i == typedWords.length - 1;
@@ -76,25 +105,9 @@ class TitleTree<K> {
         for (final MapEntry(key: title, value: typos) in best.entries)
           title: typos + (before?[title] ?? 0),
       };
-      if (typosByTitle.isEmpty) return [];
+      if (typosByTitle.isEmpty) return null;
     }
-
-    final bestByKey = <K, (_Title<K>, TitleHit<K>)>{};
-    typosByTitle!.forEach((index, typos) {
-      final title = _titles[index];
-      final hit = TitleHit(
-        title.key,
-        typos: typos,
-        exact: exact.contains(index),
-      );
-      final current = bestByKey[title.key];
-      if (current == null || _compare(title, hit, current.$1, current.$2) < 0) {
-        bestByKey[title.key] = (title, hit);
-      }
-    });
-    final ranked = bestByKey.values.toList()
-      ..sort((a, b) => _compare(a.$1, a.$2, b.$1, b.$2));
-    return [for (final (_, hit) in ranked) hit];
+    return typosByTitle;
   }
 
   /// The query with each word the tree does not know swapped for the closest

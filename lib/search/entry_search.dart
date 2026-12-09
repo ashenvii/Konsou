@@ -23,6 +23,13 @@ class EntrySearch {
       ?hit.key.entryId,
   ];
 
+  /// The ids of the entries [findEntries] would give, in no order, for the
+  /// Library's Find, which only filters its rows.
+  Set<String> matchingEntries(String query) => {
+    for (final key in _tree?.findKeys(query) ?? const <TitleKey>{})
+      ?key.entryId,
+  };
+
   /// What [typed] reads as after each word is corrected from the titles Konsou
   /// has seen, or null when that is what was typed or nothing can be told.
   String? correctedQuery(String typed) {

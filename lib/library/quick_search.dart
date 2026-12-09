@@ -53,6 +53,9 @@ class QuickRow {
   /// shows and edits.
   final LibraryEntry? entry;
 
+  /// What tells this row from every other: the entry's id, or the MAL page's.
+  String get key => entryId ?? 'm$malId';
+
   bool get onList => entryId != null;
   bool get completed => status == EntryStatus.completed;
 
@@ -141,7 +144,7 @@ QuickRow quickRowFromPage(Map<String, dynamic> page, TitleLanguage language) {
 List<QuickRow> rankQuickRows(String query, List<QuickRow> rows) {
   final typed = query.trim().toLowerCase();
   final words = typedWords(typed);
-  // each name is lowered and split once here, not inside the comparison
+  // lowered and split once per name, not inside the sort
   _Ranked rank(int index, QuickRow row) {
     final name = row.name.toLowerCase();
     final int kind;
@@ -171,13 +174,13 @@ class _Ranked {
   final int index;
   final int kind;
 
-  static int compare(_Ranked a, _Ranked b) {
-    final byKind = a.kind.compareTo(b.kind);
+  static int compare(_Ranked first, _Ranked second) {
+    final byKind = first.kind.compareTo(second.kind);
     if (byKind != 0) return byKind;
-    final byLength = a.row.name.length.compareTo(b.row.name.length);
+    final byLength = first.row.name.length.compareTo(second.row.name.length);
     if (byLength != 0) return byLength;
-    if (a.row.onList != b.row.onList) return a.row.onList ? -1 : 1;
-    return a.index.compareTo(b.index);
+    if (first.row.onList != second.row.onList) return first.row.onList ? -1 : 1;
+    return first.index.compareTo(second.index);
   }
 }
 
@@ -239,21 +242,43 @@ class QuickState {
     final nextMine = mine ?? this.mine;
     final nextOnline = online ?? this.online;
     final reranked = query != null || mine != null || online != null;
+    final ranked = reranked
+        ? rankQuickRows(nextQuery, [
+            ...nextMine,
+            ...nextOnline,
+          ]).take(quickLimit).toList()
+        : found;
+    var nextFocus = focus ?? this.focus;
+    if (focus == null && reranked && nextQuery.isNotEmpty) {
+      // the top row stays the top; a row the person moved to keeps it
+      nextFocus = 0;
+      if (this.focus > 0 && this.focus < found.length) {
+        final was = found[this.focus];
+        var at = ranked.indexWhere((row) => row.key == was.key);
+        // a title ticked from the online rows is an entry now, same MAL page
+        if (at < 0 && was.malId != null) {
+          at = ranked.indexWhere((row) => row.malId == was.malId);
+        }
+        final last = ranked.isEmpty ? 0 : ranked.length - 1;
+        nextFocus = at >= 0 ? at : this.focus.clamp(0, last);
+      }
+    }
+    if (focus == null) {
+      final shown = nextQuery.isNotEmpty
+          ? ranked.length
+          : (recent ?? this.recent).length;
+      nextFocus = nextFocus.clamp(0, shown == 0 ? 0 : shown - 1);
+    }
     return QuickState(
       open: open ?? this.open,
       query: nextQuery,
       recent: recent ?? this.recent,
       mine: nextMine,
       online: nextOnline,
-      found: reranked
-          ? rankQuickRows(nextQuery, [
-              ...nextMine,
-              ...nextOnline,
-            ]).take(quickLimit).toList()
-          : found,
+      found: ranked,
       searching: searching ?? this.searching,
       failed: failed ?? this.failed,
-      focus: focus ?? this.focus,
+      focus: nextFocus,
     );
   }
 }

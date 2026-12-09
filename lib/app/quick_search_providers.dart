@@ -232,10 +232,13 @@ class QuickSearch extends _$QuickSearch {
       for (final page in pages) page['id'] as int,
     ])).toSet();
     if (run != _run) return;
+    // MAL may repeat a page; two rows with one key break the list
+    final seen = <int>{};
     state = state.copyWith(
       online: [
         for (final page in pages)
-          if (unlisted.contains(page['id'] as int))
+          if (unlisted.contains(page['id'] as int) &&
+              seen.add(page['id'] as int))
             quickRowFromPage(page, _language),
       ],
       searching: false,

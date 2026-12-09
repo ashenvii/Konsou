@@ -525,7 +525,7 @@ final class LibraryFindMatchesProvider
 }
 
 String _$libraryFindMatchesHash() =>
-    r'843894374a5adf2133c8da7e3f075c101a742062';
+    r'b48d061a07b8434dfd3b605b01d33df9822b4855';
 
 /// The entry the pointer is over, for the keys that act on a row.
 

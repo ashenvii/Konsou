@@ -95,6 +95,102 @@ void main() {
       ];
     }
 
+    QuickRow found(String name, {String? entryId, int? malId}) =>
+        QuickRow(name: name, line: '', entryId: entryId, malId: malId);
+
+    test('a late answer keeps the highlight on the title it was on', () {
+      final mine = [found('Bleach', entryId: 'b')];
+      final online = [found('Bleach Recap', malId: 2)];
+      var state = const QuickState().copyWith(
+        query: 'bleach',
+        mine: mine,
+        online: online,
+        focus: 1,
+      );
+      expect(state.rows[state.focus].name, 'Bleach Recap');
+      // a better match arrives above the highlighted row
+      state = state.copyWith(online: [found('Bleach R', malId: 3), ...online]);
+      expect(
+        [for (final row in state.rows) row.name],
+        ['Bleach', 'Bleach R', 'Bleach Recap'],
+      );
+      expect(state.rows[state.focus].name, 'Bleach Recap');
+    });
+
+    test('a title added from the online rows keeps the highlight', () {
+      var state = const QuickState().copyWith(
+        query: 'bleach',
+        mine: [found('Bleach', entryId: 'b')],
+        online: [found('Bleach Recap', malId: 2)],
+        focus: 1,
+      );
+      expect(state.rows[state.focus].name, 'Bleach Recap');
+      // ticked: an entry now with a new key, and a shorter title above it
+      state = state.copyWith(
+        mine: [
+          found('Bleach', entryId: 'b'),
+          found('Bleach Recap', entryId: 'r', malId: 2),
+        ],
+        online: [found('Bleach 2', malId: 5)],
+      );
+      expect(
+        [for (final row in state.rows) row.name],
+        ['Bleach', 'Bleach 2', 'Bleach Recap'],
+      );
+      expect(state.rows[state.focus].name, 'Bleach Recap');
+    });
+
+    test('two entries on one MAL page keep the highlight on its own row', () {
+      final first = found('Bleach', entryId: 'a', malId: 269);
+      final second = found('Bleach x', entryId: 'b', malId: 269);
+      final third = found('Bleach zz', entryId: 'c');
+      var state = const QuickState().copyWith(
+        query: 'bleach',
+        mine: [first, second, third],
+        focus: 1,
+      );
+      state = state.copyWith(online: [found('Bleach y', malId: 1)]);
+      expect(state.rows[state.focus].name, 'Bleach x');
+    });
+
+    test('without words typed an edit leaves the highlight where it was', () {
+      final recent = [for (var i = 0; i < 4; i++) found('R$i', entryId: 'r$i')];
+      var state = QuickState(recent: recent, focus: 2);
+      state = state.copyWith(online: const []);
+      expect(state.focus, 2);
+    });
+
+    test('fewer recent rows leave the highlight on a row that is there', () {
+      final recent = [for (var i = 0; i < 4; i++) found('R$i', entryId: 'r$i')];
+      var state = QuickState(recent: recent, focus: 3);
+      state = state.copyWith(recent: recent.take(2).toList());
+      expect(state.focus, 1);
+    });
+
+    test('the top row stays the highlighted one when it changes', () {
+      var state = const QuickState().copyWith(
+        query: 'bleach',
+        mine: [found('Bleach Recap', entryId: 'r')],
+      );
+      expect(state.focus, 0);
+      state = state.copyWith(online: [found('Bleach', malId: 3)]);
+      expect(state.focus, 0);
+      expect(state.rows.first.name, 'Bleach');
+    });
+
+    test('a highlighted row that leaves keeps a row under the highlight', () {
+      var state = const QuickState().copyWith(
+        query: 'bleach',
+        mine: [
+          found('Bleach', entryId: 'b'),
+          found('Bleach 2', entryId: 'c'),
+        ],
+        focus: 1,
+      );
+      state = state.copyWith(mine: [found('Bleach', entryId: 'b')]);
+      expect(state.focus, 0);
+    });
+
     test('rows are ranked when the results change, not when they are read', () {
       final rows = [
         for (final name in ['Alpha', 'Beta', 'Alpine'])
@@ -103,13 +199,13 @@ void main() {
       final state = const QuickState().copyWith(query: 'al', mine: rows);
       expect(identical(state.rows, state.rows), isTrue);
       expect(identical(state.copyWith(focus: 1).rows, state.rows), isTrue);
-      expect([for (final r in state.rows) r.name], ['Alpha', 'Alpine', 'Beta']);
+      expect(
+        [for (final row in state.rows) row.name],
+        ['Alpha', 'Alpine', 'Beta'],
+      );
     });
 
-    // measured on the 6,499-entry test list in a test run: "a" took about
-    // 175 ms to find and rank before, about 19 ms now. The budget is loose
-    // on purpose so a slow machine passes, and the old way still fails it;
-    // 2x and 3x the list is the size manga will bring
+    // the old ranking took 155, 277 and 444 ms for "a" at these sizes
     for (final count in [6500, 13000, 20000]) {
       test('a short query on $count titles stays under the budget', () {
         final names = titles(count);
@@ -128,7 +224,7 @@ void main() {
           expect(state.rows.length, lessThanOrEqualTo(quickLimit));
           expect(
             watch.elapsedMilliseconds,
-            lessThan(300),
+            lessThan(200),
             reason: '"$query" took ${watch.elapsedMilliseconds} ms',
           );
         }
