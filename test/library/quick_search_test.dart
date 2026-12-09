@@ -1,8 +1,11 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:konsou/library/quick_search.dart';
 import 'package:konsou/library/title_language.dart';
+import 'package:konsou/search/title_tree.dart';
 
 void main() {
   test('a found title gives its type and year, or its whole date', () {
@@ -41,6 +44,111 @@ void main() {
     );
     final row = quickRowFromEntry(entry);
     expect(row.line, 'TV · 2023');
+  });
+
+  group('the cost of a keystroke', () {
+    final random = Random(7);
+    const pool = [
+      'one',
+      'piece',
+      'naruto',
+      'attack',
+      'on',
+      'titan',
+      'cat',
+      'dragon',
+      'ball',
+      'hero',
+      'academia',
+      'night',
+      'sword',
+      'art',
+      'online',
+      'love',
+      'is',
+      'war',
+      'the',
+      'a',
+      'of',
+      'girl',
+      'boy',
+      'world',
+      'end',
+      'black',
+      'clover',
+      'blue',
+      'lock',
+      'time',
+      'slime',
+      'reincarnated',
+      'as',
+      'an',
+    ];
+    List<String> titles(int count) => [
+      for (var i = 0; i < count; i++)
+        [
+          for (var w = 0; w < 2 + random.nextInt(4); w++)
+            pool[random.nextInt(pool.length)],
+          '$i',
+        ].join(' '),
+    ];
+
+    test('rows are ranked when the results change, not when they are read', () {
+      final rows = [
+        for (final name in ['Alpha', 'Beta', 'Alpine'])
+          QuickRow(name: name, line: '', entryId: name),
+      ];
+      final state = const QuickState().copyWith(query: 'al', mine: rows);
+      expect(identical(state.rows, state.rows), isTrue);
+      expect(identical(state.copyWith(focus: 1).rows, state.rows), isTrue);
+      expect([for (final r in state.rows) r.name], ['Alpha', 'Alpine', 'Beta']);
+    });
+
+    test('the first rows alone are the first rows of the full ranking', () {
+      final rows = [
+        for (final name in titles(600))
+          QuickRow(
+            name: name,
+            line: '',
+            entryId: random.nextBool() ? name : null,
+            malId: 1,
+          ),
+      ];
+      for (final query in ['a', 'on', 'one pi', 'the', 'xyz']) {
+        final full = rankQuickRows(query, rows);
+        final top = rankQuickRows(query, rows, limit: quickLimit);
+        expect(top, full.take(quickLimit).toList(), reason: query);
+      }
+    });
+
+    // measured on the 6,499-entry test list in a test run: "a" took about
+    // 175 ms to find and rank before, about 19 ms now. The budget is loose
+    // on purpose so a slow machine passes, and the old way still fails it;
+    // 2x and 3x the list is the size manga will bring
+    for (final count in [6500, 13000, 20000]) {
+      test('a short query on $count titles stays under the budget', () {
+        final names = titles(count);
+        final tree = TitleTree<int>();
+        for (final (i, name) in names.indexed) {
+          tree.add(i, [name], own: true);
+        }
+        for (final query in ['a', 'o', 'on', 'one', 'one pi']) {
+          final watch = Stopwatch()..start();
+          final hits = tree.find(query);
+          final rows = [
+            for (final hit in hits)
+              QuickRow(name: names[hit.key], line: '', entryId: '${hit.key}'),
+          ];
+          final state = const QuickState().copyWith(query: query, mine: rows);
+          expect(state.rows.length, lessThanOrEqualTo(quickLimit));
+          expect(
+            watch.elapsedMilliseconds,
+            lessThan(150),
+            reason: '"$query" took ${watch.elapsedMilliseconds} ms',
+          );
+        }
+      });
+    }
   });
 
   group('rankQuickRows', () {

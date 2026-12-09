@@ -136,31 +136,71 @@ QuickRow quickRowFromPage(Map<String, dynamic> page, TitleLanguage language) {
 /// word of the name, then the loose matches (a typo, a swapped pair); the
 /// shorter name first;
 /// a title on the list wins a tie. Rows that tie on all of it keep their
-/// order.
-List<QuickRow> rankQuickRows(String query, List<QuickRow> rows) {
+/// order. With [limit], only the first [limit] rows are found, without
+/// sorting the rest.
+List<QuickRow> rankQuickRows(String query, List<QuickRow> rows, {int? limit}) {
   final typed = query.trim().toLowerCase();
   final words = [
-    for (final word in typed.split(RegExp(r'\s+')))
+    for (final word in typed.split(_spaces))
       if (word.isNotEmpty) word,
   ];
-  int kind(QuickRow row) {
+  // each name is lowered and split once here, not inside the comparison
+  _Ranked rank(int index, QuickRow row) {
     final name = row.name.toLowerCase();
-    if (name == typed) return 0;
-    if (name.startsWith(typed)) return 1;
-    final starts = name.split(RegExp(r"[\s:'-]+"));
-    final every = words.every((word) => starts.any((s) => s.startsWith(word)));
-    return every ? 2 : 3;
+    final int kind;
+    if (name == typed) {
+      kind = 0;
+    } else if (name.startsWith(typed)) {
+      kind = 1;
+    } else {
+      final starts = name.split(_nameSplit);
+      final every = words.every(
+        (word) => starts.any((start) => start.startsWith(word)),
+      );
+      kind = every ? 2 : 3;
+    }
+    return _Ranked(row, index, kind);
   }
 
-  final order = {for (final (index, row) in rows.indexed) row: index};
-  return [...rows]..sort((a, b) {
-    final byKind = kind(a).compareTo(kind(b));
+  if (limit == null || limit >= rows.length) {
+    final all = [for (final (index, row) in rows.indexed) rank(index, row)]
+      ..sort(_Ranked.compare);
+    return [for (final ranked in all) ranked.row];
+  }
+  final best = <_Ranked>[];
+  for (final (index, row) in rows.indexed) {
+    final candidate = rank(index, row);
+    if (best.length == limit && _Ranked.compare(candidate, best.last) >= 0) {
+      continue;
+    }
+    var at = best.length;
+    while (at > 0 && _Ranked.compare(candidate, best[at - 1]) < 0) {
+      at--;
+    }
+    best.insert(at, candidate);
+    if (best.length > limit) best.removeLast();
+  }
+  return [for (final ranked in best) ranked.row];
+}
+
+final _spaces = RegExp(r'\s+');
+final _nameSplit = RegExp(r"[\s:'-]+");
+
+class _Ranked {
+  _Ranked(this.row, this.index, this.kind);
+
+  final QuickRow row;
+  final int index;
+  final int kind;
+
+  static int compare(_Ranked a, _Ranked b) {
+    final byKind = a.kind.compareTo(b.kind);
     if (byKind != 0) return byKind;
-    final byLength = a.name.length.compareTo(b.name.length);
+    final byLength = a.row.name.length.compareTo(b.row.name.length);
     if (byLength != 0) return byLength;
-    if (a.onList != b.onList) return a.onList ? -1 : 1;
-    return order[a]!.compareTo(order[b]!);
-  });
+    if (a.row.onList != b.row.onList) return a.row.onList ? -1 : 1;
+    return a.index.compareTo(b.index);
+  }
 }
 
 /// Quick search's state: the words, the results, focus, paging.
@@ -171,6 +211,7 @@ class QuickState {
     this.recent = const [],
     this.mine = const [],
     this.online = const [],
+    this.found = const [],
     this.searching = false,
     this.failed = false,
     this.focus = 0,
@@ -186,6 +227,10 @@ class QuickState {
   final List<QuickRow> mine;
   final List<QuickRow> online;
 
+  /// The first [quickLimit] of [mine] and [online] together, in the order they
+  /// show. Ranked once when either changes, never when it is read.
+  final List<QuickRow> found;
+
   /// An online search is running. A new word keeps the old rows until its own
   /// arrive, so the list never blinks empty; skeleton rows only hold the
   /// space when there is nothing to show yet.
@@ -197,11 +242,8 @@ class QuickState {
 
   bool get typing => query.isNotEmpty;
 
-  /// Every result, list and online together, in the order they show.
-  List<QuickRow> get ranked => rankQuickRows(query, [...mine, ...online]);
-
   /// The rows in order, for moving through them.
-  List<QuickRow> get rows => typing ? ranked.take(quickLimit).toList() : recent;
+  List<QuickRow> get rows => typing ? found : recent;
 
   QuickState copyWith({
     bool? open,
@@ -212,14 +254,26 @@ class QuickState {
     bool? searching,
     bool? failed,
     int? focus,
-  }) => QuickState(
-    open: open ?? this.open,
-    query: query ?? this.query,
-    recent: recent ?? this.recent,
-    mine: mine ?? this.mine,
-    online: online ?? this.online,
-    searching: searching ?? this.searching,
-    failed: failed ?? this.failed,
-    focus: focus ?? this.focus,
-  );
+  }) {
+    final nextQuery = query ?? this.query;
+    final nextMine = mine ?? this.mine;
+    final nextOnline = online ?? this.online;
+    final reranked = query != null || mine != null || online != null;
+    return QuickState(
+      open: open ?? this.open,
+      query: nextQuery,
+      recent: recent ?? this.recent,
+      mine: nextMine,
+      online: nextOnline,
+      found: reranked
+          ? rankQuickRows(nextQuery, [
+              ...nextMine,
+              ...nextOnline,
+            ], limit: quickLimit)
+          : found,
+      searching: searching ?? this.searching,
+      failed: failed ?? this.failed,
+      focus: focus ?? this.focus,
+    );
+  }
 }
