@@ -81,14 +81,12 @@ class StatusChip extends StatelessWidget {
               clipBehavior: Clip.hardEdge,
               decoration: BoxDecoration(
                 color: status == null ? null : Tokens.keyCapFace,
-                borderRadius: BorderRadius.circular(Tokens.checkboxRadius),
+                borderRadius: Tokens.checkboxCorners,
               ),
               // the ring is drawn over the well, so it does not push it in
               foregroundDecoration: status == null
                   ? BoxDecoration(
-                      borderRadius: BorderRadius.circular(
-                        Tokens.checkboxRadius,
-                      ),
+                      borderRadius: Tokens.checkboxCorners,
                       border: Border.all(
                         color: lit ? Tokens.ink : Tokens.checkboxEdge,
                         width: Tokens.checkboxRing,
@@ -109,9 +107,7 @@ class StatusChip extends StatelessWidget {
                           ? null
                           : BoxDecoration(
                               color: Tokens.keyFace,
-                              borderRadius: BorderRadius.circular(
-                                Tokens.checkboxRadius,
-                              ),
+                              borderRadius: Tokens.checkboxCorners,
                             ),
                       child: AppIcon(
                         status == null

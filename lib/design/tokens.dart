@@ -127,6 +127,9 @@ abstract final class Tokens {
   // filled with an ink check when checked
   static const double checkboxSize = 20;
   static const double checkboxRadius = 5;
+  static const BorderRadius checkboxCorners = BorderRadius.all(
+    Radius.circular(checkboxRadius),
+  );
   static const Color checkboxEdge = Color(0xFF6B6569);
   static const double checkboxRing = 1.5;
   static const double checkboxMark = 2;

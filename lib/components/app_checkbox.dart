@@ -94,7 +94,7 @@ class _Box extends StatelessWidget {
       height: Tokens.checkboxSize,
       decoration: BoxDecoration(
         color: filled ? Tokens.pop : null,
-        borderRadius: BorderRadius.circular(Tokens.checkboxRadius),
+        borderRadius: Tokens.checkboxCorners,
         border: Border.all(
           color: filled || lit ? Tokens.pop : Tokens.checkboxEdge,
           width: lit ? Tokens.hoverEdge : Tokens.checkboxRing,
