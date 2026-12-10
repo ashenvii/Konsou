@@ -103,6 +103,7 @@ void main() {
           clientId: 'test-client',
           client: client,
           gate: gate,
+          details: databases.details,
         ),
         detailRequest: DetailRequest(
           clientId: 'test-client',

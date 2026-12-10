@@ -101,6 +101,7 @@ void main() {
           clientId: 'test-client',
           client: client,
           gate: gate,
+          details: databases.details,
         ),
         detailRequest: detailRequest,
         now: () => _now,
@@ -128,7 +129,7 @@ void main() {
             provider: 'mal',
             providerId: 5,
             fetchedAt: 1,
-            json: '{"id": 5, "num_scoring_users": 0}',
+            json: '{"id": 5, "num_scoring_users": 0, "related_anime": []}',
           ),
         );
     await markGone(6, const Duration(days: 10));
@@ -203,7 +204,7 @@ void main() {
               provider: 'mal',
               providerId: 1,
               fetchedAt: 1,
-              json: '{"id": 1, "studios": []}',
+              json: '{"id": 1, "studios": [], "related_anime": []}',
             ),
           );
       final asked = <int>[];
@@ -227,8 +228,11 @@ void main() {
     await addEntry('not linked', 'watching', 3);
     final details = databases.details;
     for (final (id, json) in [
-      (1, '{"id": 1, "num_scoring_users": 0}'),
-      (2, '{"id": 2, "num_scoring_users": 0, "studios": []}'),
+      (1, '{"id": 1, "num_scoring_users": 0, "related_anime": []}'),
+      (
+        2,
+        '{"id": 2, "num_scoring_users": 0, "studios": [], "related_anime": []}',
+      ),
     ]) {
       await details
           .into(details.detail)
@@ -246,11 +250,74 @@ void main() {
     // MAL leaving studios out again must not loop
     await trickleAnswering(
       asked,
-      (malId) => http.Response('{"id": $malId, "num_scoring_users": 0}', 200),
+      (malId) => http.Response(
+        '{"id": $malId, "num_scoring_users": 0, "related_anime": []}',
+        200,
+      ),
     ).run();
 
     expect(asked, [1]);
     final attempts = await details.select(details.matchAttempt).get();
     expect(attempts.single.entryId, 'not linked');
   });
+
+  test('fetches a list title that only a search saved, once a run even if '
+      'MAL sends no related titles, and leaves a title off the list', () async {
+    await addEntry('found by search', 'watching', 1, malId: 1);
+    final details = databases.details;
+    await details
+        .into(details.detail)
+        .insert(
+          DetailCompanion.insert(
+            provider: 'mal',
+            providerId: 1,
+            fetchedAt: 1,
+            json: '{"id": 1, "title": "From a search", "studios": []}',
+          ),
+        );
+    await details
+        .into(details.detail)
+        .insert(
+          DetailCompanion.insert(
+            provider: 'mal',
+            providerId: 77,
+            fetchedAt: 1,
+            json: '{"id": 77, "title": "Only searched", "studios": []}',
+          ),
+        );
+    final asked = <int>[];
+
+    await trickleAnswering(
+      asked,
+      (malId) => http.Response('{"id": $malId, "studios": []}', 200),
+    ).run();
+
+    expect(asked, [1]);
+  });
+
+  test(
+    'a title whose row has its related titles is not fetched again',
+    () async {
+      await addEntry('complete', 'watching', 1, malId: 1);
+      final details = databases.details;
+      await details
+          .into(details.detail)
+          .insert(
+            DetailCompanion.insert(
+              provider: 'mal',
+              providerId: 1,
+              fetchedAt: 1,
+              json: '{"id": 1, "studios": [], "related_anime": []}',
+            ),
+          );
+      final asked = <int>[];
+
+      await trickleAnswering(
+        asked,
+        (malId) => http.Response('{"id": $malId, "related_anime": []}', 200),
+      ).run();
+
+      expect(asked, isEmpty);
+    },
+  );
 }

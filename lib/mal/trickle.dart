@@ -19,7 +19,8 @@ const _savedBeforeStudios =
     "detail.provider_id IS NOT NULL AND json_type(detail.json, '\$.studios') IS NULL";
 
 /// Fetches details in the background, one title at a time, for entries that
-/// have none yet, then matches not-linked entries, then fetches again the
+/// have none yet or only a search row's, which has no related titles, then
+/// matches not-linked entries, then fetches again the
 /// saved titles from before genres and studios were asked for, which the
 /// Library's filters need. It keeps no progress of its own: what is still
 /// missing is what is left. Any other newer field is not its work:
@@ -59,14 +60,15 @@ class Trickle {
   }
 
   Future<({bool finished, bool leftBehind})> _drain({required bool backfill}) {
-    // a backfilled title comes once a run, even if MAL still sent no studios
+    // a title comes once a run, even if MAL still sent no studios or no
+    // related titles
     final tried = <int>{};
     return drainQueue<int>(
       tag: backfill ? 'trickle backfill' : 'trickle',
       isStopped: () => _stopped,
       next: (skip) async {
         final malId = await _nextTitle({...skip, ...tried}, backfill: backfill);
-        if (backfill && malId != null) tried.add(malId);
+        if (malId != null) tried.add(malId);
         return malId;
       },
       work: (malId) async => (await detailRequest.fetch(
@@ -92,7 +94,7 @@ class Trickle {
         AND entry_reference.provider = 'mal'
       LEFT JOIN details.detail ON detail.provider = 'mal'
         AND detail.provider_id = entry_reference.provider_id
-      WHERE ${backfill ? _savedBeforeStudios : 'detail.provider_id IS NULL'}
+      WHERE ${backfill ? _savedBeforeStudios : 'NOT COALESCE(detail.has_relations, 0)'}
         AND entry_reference.provider_id NOT IN (${passOver.join(', ')})
       ORDER BY $trickleOrder
       LIMIT 1

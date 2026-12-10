@@ -160,15 +160,24 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
+  // the answer is saved before it is shown, and each step of the save needs
+  // real time and then a pump to carry on
+  Future<void> settleSearch(WidgetTester tester) async {
+    for (var round = 0; round < 80; round++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+      if (!container.read(quickSearchProvider).searching) return;
+    }
+  }
+
   Future<void> typeIt(WidgetTester tester, String text) async {
     await tester.enterText(find.byType(EditableText), text);
     await tester.pump();
     // the pause before the online search, then the search and its lookups
     await tester.pump(Timings.searchDebounce);
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
-    await tester.pump();
+    await settleSearch(tester);
   }
 
   testWidgets('shows nothing until it is opened', (tester) async {
@@ -199,10 +208,7 @@ void main() {
     expect(find.text('Your list'), findsNothing);
     expect(find.text('Frieren Recap'), findsNothing);
     await tester.pump(Timings.searchDebounce);
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
-    await tester.pump();
+    await settleSearch(tester);
     expect(find.text('Frieren Recap'), findsOneWidget);
     expect(find.text('Frieren Extra 1'), findsOneWidget);
     // only a title on the list says its status
@@ -219,10 +225,7 @@ void main() {
   testWidgets('a click on the closed field opens it', (tester) async {
     await pumpLayer(tester);
     await tester.tap(find.text('Search your list and all anime'));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
-    await tester.pump();
+    await settleSearch(tester);
     expect(container.read(quickSearchProvider).open, isTrue);
   });
 

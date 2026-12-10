@@ -33,6 +33,7 @@ Future<void> main() async {
         clientId: clientId,
         client: client,
         gate: gate,
+        details: databases.details,
       ),
       detailRequest: DetailRequest(
         clientId: clientId,

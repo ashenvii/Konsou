@@ -1,12 +1,10 @@
 import 'package:http/http.dart' as http;
 
+import '../data/details_database.dart';
+import 'detail_request.dart';
 import 'mal_api.dart';
 import 'request_gate.dart';
-
-/// Enough to show a result and to judge it as a match.
-const searchFields =
-    'id,title,main_picture,alternative_titles,media_type,status,num_episodes,'
-    'start_date,mean';
+import 'save_details.dart';
 
 /// MAL refuses a query outside these lengths with a 400.
 const minQueryLength = 3;
@@ -30,23 +28,27 @@ Future<http.Response> getSearch(
     'q': query,
     'limit': '$limit',
     if (offset > 0) 'offset': '$offset',
-    'fields': searchFields,
+    'fields': listFields,
     // MAL hides adult titles from search unless asked; the app shows all
     'nsfw': 'true',
   },
 );
 
-/// Searches MAL by title.
+/// Searches MAL by title and saves every title it finds.
 class SearchRequest {
   SearchRequest({
     required this.clientId,
     required this.client,
     required this.gate,
-  });
+    required this.details,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
 
   final String clientId;
   final http.Client client;
   final RequestGate gate;
+  final DetailsDatabase details;
+  final DateTime Function() _now;
 
   /// The titles MAL found, best first, or null when the search failed. A query
   /// too short for MAL finds nothing without asking; a long one is cut.
@@ -76,11 +78,21 @@ class SearchRequest {
     }
     if (response.statusCode != 200) return null;
     if (readMalBody(response.bodyBytes)?.json case {'data': final List found}) {
-      return [
+      final titles = [
         for (final result in found)
-          if (result is Map && result['node'] is Map<String, dynamic>)
+          if (result is Map &&
+              result['node'] is Map<String, dynamic> &&
+              result['node']['id'] is int)
             result['node'] as Map<String, dynamic>,
       ];
+      await saveDetails(
+        details,
+        titles,
+        fields: listFields,
+        savedAt: _now(),
+        keepFetchedAt: true,
+      );
+      return titles;
     }
     return null;
   }

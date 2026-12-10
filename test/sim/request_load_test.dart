@@ -101,6 +101,7 @@ void main() {
             clientId: 'sim',
             client: client,
             gate: gate,
+            details: databases.details,
           ),
           detailRequest: detailRequest,
           now: () => now,

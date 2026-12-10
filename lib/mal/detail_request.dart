@@ -5,22 +5,32 @@ import '../data/details_database.dart';
 import '../data/record_database.dart';
 import 'mal_api.dart';
 import 'request_gate.dart';
+import 'save_details.dart';
 
-/// The MAL fields a list row, the Library's filters and the franchise scan
-/// need. MAL always sends studios when asked, an empty list for none, so a
-/// saved title without them was fetched before they were asked for.
-const shortDetailFields =
+// MAL always sends studios when asked, an empty list for none, so a saved
+// title without them was fetched before they were asked for
+const _listFields =
     'id,title,main_picture,alternative_titles,start_date,end_date,nsfw,'
     'media_type,status,num_episodes,average_episode_duration,start_season,'
-    'broadcast,mean,num_scoring_users,genres,studios,'
-    'related_anime{media_type,status,start_date,num_episodes}';
+    'broadcast,mean,num_scoring_users,genres,studios';
+
+const _pageFields =
+    'synopsis,rank,popularity,num_list_users,created_at,updated_at,source,'
+    'rating';
+
+/// The MAL fields a list row, the Library's filters and the franchise scan
+/// need, with each related title's format, status, start and episodes.
+const shortDetailFields =
+    '$_listFields,related_anime{media_type,status,start_date,num_episodes}';
 
 /// Every MAL field a title page shows.
 const fullDetailFields =
-    '$shortDetailFields,synopsis,rank,popularity,num_list_users,'
-    'created_at,updated_at,source,rating,pictures,'
+    '$shortDetailFields,$_pageFields,pictures,'
     'background,related_manga,recommendations,statistics,videos,'
     'opening_themes,ending_themes';
+
+/// Every field MAL's search and lists can carry of a title: asking for one they ignore would clear it from a saved row.
+const listFields = '$_listFields,$_pageFields';
 
 /// How a detail fetch went.
 enum FetchOutcome {
@@ -90,16 +100,13 @@ class DetailRequest {
   }) async {
     // a full row is never swapped for a short one
     final keepFull = full || await _holdsFull(malId);
+    final fields = keepFull ? fullDetailFields : shortDetailFields;
     final http.Response response;
     try {
       response = await gate.send(
         lane,
-        () => getDetail(
-          client,
-          clientId: clientId,
-          malId: malId,
-          fields: keepFull ? fullDetailFields : shortDetailFields,
-        ),
+        () =>
+            getDetail(client, clientId: clientId, malId: malId, fields: fields),
         wanted: wanted,
       );
     } on RequestCancelled {
@@ -107,7 +114,7 @@ class DetailRequest {
     } on Exception {
       return FetchOutcome.offline;
     }
-    final checkedAt = _now().millisecondsSinceEpoch;
+    final now = _now();
     if (response.statusCode == 404) {
       await details
           .into(details.gonePage)
@@ -115,40 +122,28 @@ class DetailRequest {
             GonePageCompanion.insert(
               provider: 'mal',
               providerId: malId,
-              checkedAt: checkedAt,
+              checkedAt: now.millisecondsSinceEpoch,
             ),
           );
       return FetchOutcome.gone;
     }
     if (response.statusCode != 200) return FetchOutcome.failed;
-    final json = _readTitle(response.bodyBytes, malId);
+    final title = _readTitle(response.bodyBytes, malId);
     // the title columns read this json, so a bad row would break every list read
-    if (json == null) return FetchOutcome.failed;
-
-    await details.transaction(() async {
-      await details
-          .into(details.detail)
-          .insertOnConflictUpdate(
-            DetailCompanion.insert(
-              provider: 'mal',
-              providerId: malId,
-              fetchedAt: checkedAt,
-              json: json,
-              isFull: Value(keepFull),
-            ),
-          );
-      await (details.delete(details.gonePage)..where(
-            (gone) =>
-                gone.provider.equals('mal') & gone.providerId.equals(malId),
-          ))
-          .go();
-    });
+    if (title == null) return FetchOutcome.failed;
+    await saveDetails(
+      details,
+      [title],
+      fields: fields,
+      savedAt: now,
+      isFull: keepFull,
+    );
     return FetchOutcome.fetched;
   }
 
-  String? _readTitle(List<int> bytes, int malId) =>
-      switch (readMalBody(bytes)) {
-        (:final text, json: {'id': final int id}) when id == malId => text,
+  Map<String, dynamic>? _readTitle(List<int> bytes, int malId) =>
+      switch (readMalBody(bytes)?.json) {
+        final Map<String, dynamic> title when title['id'] == malId => title,
         _ => null,
       };
 

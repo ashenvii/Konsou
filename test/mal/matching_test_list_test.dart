@@ -35,7 +35,10 @@ void main() {
     final client = MockClient((request) async {
       final query = request.url.queryParameters['q'];
       if (query == null) {
-        return http.Response('{"id": ${request.url.pathSegments.last}}', 200);
+        return http.Response(
+          '{"id": ${request.url.pathSegments.last}, "related_anime": []}',
+          200,
+        );
       }
       final saved = searches[query];
       if (saved == null) return http.Response('not saved: $query', 500);
@@ -54,6 +57,7 @@ void main() {
         clientId: 'test-client',
         client: client,
         gate: gate,
+        details: databases.details,
       ),
       detailRequest: detailRequest,
     ).run();
@@ -69,7 +73,8 @@ void main() {
         ON reference.entry_id = entry.entry_id AND reference.provider = 'mal'
       WHERE entry.entry_id NOT IN (
         SELECT entry_id FROM entry_reference WHERE provider = 'mal'
-          AND provider_id NOT IN (SELECT provider_id FROM details.detail))
+          AND provider_id NOT IN (
+            SELECT provider_id FROM details.detail WHERE has_relations))
       ''').get();
     final linked = {
       for (final row in rows)

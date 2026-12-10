@@ -142,7 +142,8 @@ void main() {
             providerId: malId,
             fetchedAt: 1,
             json:
-                '{"num_scoring_users": 0, "studios": [], "main_picture": {"medium": '
+                '{"num_scoring_users": 0, "studios": [], "related_anime": [], '
+                '"main_picture": {"medium": '
                 '"https://cdn.myanimelist.net/images/anime/1/$malId.webp"}}',
           ),
         );

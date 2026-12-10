@@ -60,6 +60,7 @@ class Services {
           clientId: keys.malClientId,
           client: client,
           gate: requestGate,
+          details: databases.details,
         ),
         detailRequest: detailRequest,
       );

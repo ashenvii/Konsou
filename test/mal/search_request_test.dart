@@ -3,12 +3,26 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:konsou/data/databases.dart';
+import 'package:konsou/mal/detail_request.dart';
 import 'package:konsou/mal/request_gate.dart';
 import 'package:konsou/mal/search_request.dart';
 import 'package:konsou/search/title_words.dart';
 
 void main() {
   final asked = <Uri>[];
+  late Directory folder;
+  late Databases databases;
+
+  setUp(() async {
+    folder = Directory.systemTemp.createTempSync('konsou_search_test');
+    databases = await openDatabases(folder);
+  });
+
+  tearDown(() async {
+    await databases.close();
+    folder.deleteSync(recursive: true);
+  });
 
   SearchRequest searchAnswering(http.Response Function() respond) {
     asked.clear();
@@ -20,6 +34,8 @@ void main() {
         return respond();
       }),
       gate: RequestGate(wait: (_) async {}),
+      details: databases.details,
+      now: () => DateTime.utc(2026, 12, 10),
     );
   }
 
@@ -35,7 +51,7 @@ void main() {
     expect(results!.first['id'], 52991);
     expect(readProviderTitles(results.first), contains('Sousou no Frieren'));
     expect(asked.single.queryParameters['q'], 'Sousou no Frieren');
-    expect(asked.single.queryParameters['fields'], searchFields);
+    expect(asked.single.queryParameters['fields'], listFields);
   });
 
   test('asks for adult titles too', () async {
@@ -45,8 +61,56 @@ void main() {
     expect(asked.single.queryParameters['nsfw'], 'true');
   });
 
-  test("asks for MAL's score with each result", () {
-    expect(searchFields.split(','), contains('mean'));
+  test('the list fields carry the score and ask for no related titles', () {
+    final fields = listFields.split(',');
+    expect(fields, contains('mean'));
+    // MAL ignores these in a list; asked for, they would clear a saved row's
+    const ignored = [
+      'related_anime',
+      'related_manga',
+      'recommendations',
+      'statistics',
+      'pictures',
+      'background',
+      'videos',
+      'opening_themes',
+      'ending_themes',
+    ];
+    for (final field in ignored) {
+      expect(listFields, isNot(contains(field)));
+    }
+    for (final field in fields) {
+      expect(fullDetailFields.split(','), contains(field));
+    }
+  });
+
+  test('every title found is saved, and found again is one row', () async {
+    final search = searchAnswering(() => readSample('search_frieren'));
+    await search.search('Frieren', lane: Lane.screen);
+    await search.search('Frieren', lane: Lane.screen);
+
+    final details = databases.details;
+    final rows = await details.select(details.detail).get();
+    expect(rows.map((row) => row.providerId), contains(52991));
+    expect(rows.length, 4);
+    final frieren = rows.firstWhere((row) => row.providerId == 52991);
+    expect(frieren.title, 'Sousou no Frieren');
+    expect(frieren.isFull, isFalse);
+    expect(frieren.hasRelations, isFalse);
+    expect(
+      frieren.fetchedAt,
+      DateTime.utc(2026, 12, 10).millisecondsSinceEpoch,
+    );
+  });
+
+  test('a failed or empty search saves nothing', () async {
+    await searchAnswering(() => readSample('search_nothing'))
+        .search('Scott Pilgrim Takes Off', lane: Lane.trickle);
+    await searchAnswering(() => http.Response('', 500))
+        .search('Scott Pilgrim', lane: Lane.trickle);
+
+    final details = databases.details;
+    expect(await details.select(details.detail).get(), isEmpty);
   });
 
   test('nothing found is an empty list, a failure is null', () async {
