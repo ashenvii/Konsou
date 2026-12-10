@@ -7,20 +7,22 @@ import 'detail_frame.dart';
 
 /// The title, the one big bright line of the page, in the Library's
 /// language, the other main title under it in soft ink, then the Japanese
-/// name on a line of its own the same way. The rest of its names are in the
-/// info column. On a phone width all are centred and the title a size
-/// smaller.
+/// name on a line of its own the same way, with a [tag] over it all when
+/// there is one (the airing tag). The rest of its names are in the info
+/// column. On a phone width all are centred and the title a size smaller.
 class DetailHeader extends StatelessWidget {
   const DetailHeader({
     super.key,
     required this.name,
     this.otherName,
     this.japaneseName,
+    this.tag,
   });
 
   final String name;
   final String? otherName;
   final String? japaneseName;
+  final Widget? tag;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +34,7 @@ class DetailHeader extends StatelessWidget {
           : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (tag != null) ...[tag!, const SizedBox(height: Tokens.space3)],
         Text(
           name,
           maxLines: 2,

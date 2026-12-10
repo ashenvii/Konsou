@@ -24,6 +24,7 @@ import 'package:konsou/screens/detail/detail_back_button.dart';
 import 'package:konsou/screens/detail/detail_frame.dart';
 import 'package:konsou/screens/detail/detail_meta.dart';
 import 'package:konsou/components/page_frame.dart';
+import 'package:konsou/screens/detail/airing_tag.dart';
 import 'package:konsou/screens/detail/detail_band.dart';
 import 'package:konsou/screens/detail/detail_top.dart';
 import 'package:konsou/screens/detail/entry_controls.dart';
@@ -630,6 +631,50 @@ void main() {
           .getRect(find.descendant(of: top, matching: find.byType(DetailMeta)))
           .top,
       greaterThan(tester.getRect(japanese).bottom),
+    );
+  });
+
+  testWidgets('a finished title has no airing tag', (tester) async {
+    await open(tester, title, page: onList, size: const Size(1800, 900));
+    expect(find.byType(AiringTag), findsNothing);
+  });
+
+  testWidgets('a title on the air has the airing tag over its name', (
+    tester,
+  ) async {
+    // three weeks in, so episodes are out and more are to come
+    final start = DateTime.now().subtract(const Duration(days: 21));
+    final day =
+        '${start.year}-${'${start.month}'.padLeft(2, '0')}-'
+        '${'${start.day}'.padLeft(2, '0')}';
+    await open(
+      tester,
+      title,
+      page: DetailPageData(
+        details: frierenDetails(
+          airingStatus: 'currently_airing',
+          startDate: day,
+        ),
+        entry: frierenEntry,
+      ),
+      size: const Size(1800, 900),
+    );
+    final top = find.byType(DetailTop);
+    final tag = find.descendant(of: top, matching: find.byType(AiringTag));
+    expect(tag, findsOneWidget);
+    expect(tester.widget<AiringTag>(tag).rest, startsWith('EP '));
+    expect(
+      tester.getRect(tag).bottom,
+      lessThan(
+        tester
+            .getRect(
+              find.descendant(
+                of: top,
+                matching: find.text('Sousou no Frieren'),
+              ),
+            )
+            .top,
+      ),
     );
   });
 

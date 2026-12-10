@@ -28,9 +28,7 @@ void main() {
     );
     await pumpWidget(
       tester,
-      const Center(
-        child: StatusChip(status: EntryStatus.watching, open: true),
-      ),
+      const Center(child: StatusChip(status: EntryStatus.watching, open: true)),
     );
     await tester.pumpAndSettle();
     final width = tester.getSize(find.byType(StatusChip)).width;

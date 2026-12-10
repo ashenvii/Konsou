@@ -12,6 +12,7 @@ import '../../design/tokens.dart';
 import '../../detail/watch_order.dart';
 import 'detail_band.dart';
 import 'detail_frame.dart';
+import 'airing_tag.dart';
 import 'detail_header.dart';
 import 'detail_meta.dart';
 import 'detail_top.dart';
@@ -125,6 +126,9 @@ class LinkedDetail extends ConsumerWidget {
                     name: name,
                     otherName: details?.otherName,
                     japaneseName: details?.japaneseLine,
+                    tag: details == null
+                        ? null
+                        : AiringTag.of(details, DateTime.now()),
                   ),
             meta: details != null && DetailMeta.hasAny(details)
                 ? DetailMeta(details)

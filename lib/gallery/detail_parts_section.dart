@@ -16,6 +16,7 @@ import '../detail/title_details.dart';
 import '../detail/watch_order.dart';
 import '../library/entry_status.dart';
 import '../components/peek_row.dart';
+import '../screens/detail/airing_tag.dart';
 import '../screens/detail/detail_header.dart';
 import '../screens/detail/detail_band.dart';
 import '../screens/detail/detail_top.dart';
@@ -300,6 +301,7 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
               name: sampleDetails.name,
               otherName: sampleDetails.otherName,
               japaneseName: sampleDetails.japaneseLine,
+              tag: const AiringTag(rest: 'EP 8 · NEXT IN 3 DAYS'),
             ),
             meta: const DetailMeta(sampleDetails),
             controls: _controls(_watched, 28),

@@ -27,7 +27,13 @@ const sampleSynopsis =
     'merely a fraction of her life, which has lasted over a thousand years.';
 
 /// The gallery's sample title with the prose the Overview shows.
-TitleDetails frierenDetails({String? nsfw}) => TitleDetails(
+/// [airingStatus] and [startDate] stand in for the sample's own, for a title
+/// still on the air.
+TitleDetails frierenDetails({
+  String? nsfw,
+  String? airingStatus,
+  String? startDate,
+}) => TitleDetails(
   malId: frierenId,
   name: sampleDetails.name,
   otherName: sampleDetails.otherName,
@@ -37,9 +43,9 @@ TitleDetails frierenDetails({String? nsfw}) => TitleDetails(
   isFull: true,
   fetchedAt: 0,
   mediaType: sampleDetails.mediaType,
-  airingStatus: sampleDetails.airingStatus,
+  airingStatus: airingStatus ?? sampleDetails.airingStatus,
   episodes: sampleDetails.episodes,
-  startDate: sampleDetails.startDate,
+  startDate: startDate ?? sampleDetails.startDate,
   endDate: sampleDetails.endDate,
   season: sampleDetails.season,
   seasonYear: sampleDetails.seasonYear,
