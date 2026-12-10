@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/widgets.dart';
@@ -20,6 +21,8 @@ import '../components/presence.dart';
 import '../components/key_cap.dart';
 import '../components/row_titles.dart';
 import '../components/status_chip.dart';
+import '../components/arrive_in.dart';
+import '../components/skeleton.dart';
 import '../components/skeleton_lines.dart';
 import '../components/smooth_scroll.dart';
 import '../components/row_glide.dart';
@@ -162,7 +165,9 @@ class _Open extends StatelessWidget {
                                   ),
                                 ),
                                 _Footer(
-                                  row: state.focus < state.rows.length
+                                  row:
+                                      !_holding(state) &&
+                                          state.focus < state.rows.length
                                       ? state.rows[state.focus]
                                       : null,
                                 ),
@@ -183,18 +188,71 @@ class _Open extends StatelessWidget {
   }
 }
 
-class _Results extends StatelessWidget {
+/// Whether skeleton rows hold the list: the words typed have no answer yet.
+/// An answer already in, like the list's own titles for a short word, shows
+/// at once with no skeleton.
+bool _holding(QuickState state) =>
+    state.typing && (state.waiting || (state.searching && state.rows.isEmpty));
+
+class _Results extends StatefulWidget {
   const _Results({required this.state, required this.search});
 
   final QuickState state;
   final QuickSearch search;
 
   @override
+  State<_Results> createState() => _ResultsState();
+}
+
+class _ResultsState extends State<_Results> {
+  // the skeleton has been up long enough to be seen, so the rows that
+  // replace it arrive; an answer quicker than the skeleton's wait just shows
+  Timer? _seenTimer;
+  var _seen = false;
+  var _arrive = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_holding(widget.state)) _startSeen();
+  }
+
+  void _startSeen() {
+    _seen = false;
+    _seenTimer?.cancel();
+    _seenTimer = Timer(Tokens.skeletonWait, () => _seen = true);
+  }
+
+  @override
+  void didUpdateWidget(_Results old) {
+    super.didUpdateWidget(old);
+    final was = _holding(old.state);
+    final now = _holding(widget.state);
+    if (!was && now) {
+      _arrive = false;
+      _startSeen();
+    } else if (was && !now) {
+      _seenTimer?.cancel();
+      _arrive = _seen;
+    } else if (!now && old.state.query != widget.state.query) {
+      // a new word answered at once: its rows show, they do not arrive
+      _arrive = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _seenTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
+    final search = widget.search;
     final children = <Widget>[];
-    final rows = state.rows;
-    // the words the rows on screen were found for, which a new word waiting
-    // for its answer has not replaced yet
+    final holding = _holding(state);
+    final rows = holding ? const <QuickRow>[] : state.rows;
     final typed = state.typing ? state.rankedFor : null;
     if (!state.typing) {
       children.add(const _GroupLabel('Recent'));
@@ -206,33 +264,36 @@ class _Results extends StatelessWidget {
     }
     for (final (index, row) in rows.indexed) {
       children.add(
-        ScoreFill(
+        ArriveIn(
           key: ValueKey(row.key),
-          malId: row.malId,
-          pending: row.isScorePending,
-          child: _ResultRow(
-            row: row,
-            typed: typed,
-            focused: index == state.focus,
-            onFocus: () => search.focusRow(index),
-            onOpen: () => search.openRow(row),
-            onTick: () => search.toggleComplete(row),
-            onAdd: (status) => search.setStatus(row, status),
-            onMenu: search.menuChanged,
-            menuAsked: search.menuAsked,
+          arrive: _arrive,
+          order: index,
+          child: ScoreFill(
+            malId: row.malId,
+            pending: row.isScorePending,
+            child: _ResultRow(
+              row: row,
+              typed: typed,
+              focused: index == state.focus,
+              onFocus: () => search.focusRow(index),
+              onOpen: () => search.openRow(row),
+              onTick: () => search.toggleComplete(row),
+              onAdd: (status) => search.setStatus(row, status),
+              onMenu: search.menuChanged,
+              menuAsked: search.menuAsked,
+            ),
           ),
         ),
       );
     }
     if (state.typing) {
-      // old rows stay while a new word is searched; skeletons only hold
-      // the space when there is nothing to show yet
-      if (state.searching && rows.isEmpty) {
+      // until the words typed have their answer, skeleton rows hold the
+      // list, so old rows never stand in for new ones and nothing flashes
+      if (holding) {
         children.addAll(
           List.generate(quickSkeletons, (_) => const _SkeletonRow()),
         );
-      }
-      if (rows.isEmpty && !state.searching) {
+      } else if (rows.isEmpty && !state.searching) {
         children.add(
           _Note(
             state.failed
@@ -541,23 +602,50 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
   }
 }
 
-/// A row of the same shape while a search runs, so nothing pops in.
+/// A row of the same shape while a search runs, so nothing pops in: a faint
+/// ring where the checkbox goes, the cover, the title and its small line
+/// shaped like text, and a faint well where the status goes.
 class _SkeletonRow extends StatelessWidget {
   const _SkeletonRow();
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox(
+    final ghost = BorderRadius.circular(Tokens.checkboxRadius);
+    return SizedBox(
       height: Tokens.quickRowHeight,
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: Tokens.space4),
+        padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
         child: Row(
           children: [
-            SizedBox(width: Tokens.checkboxSize, height: Tokens.checkboxSize),
-            SizedBox(width: Tokens.space3),
-            CoverImage(width: Tokens.quickCoverWidth, loading: true),
-            SizedBox(width: Tokens.space3),
-            Expanded(child: SkeletonLines()),
+            Container(
+              width: Tokens.checkboxSize,
+              height: Tokens.checkboxSize,
+              decoration: BoxDecoration(
+                borderRadius: ghost,
+                border: Border.all(
+                  color: Tokens.panelEdge,
+                  width: Tokens.checkboxRing,
+                ),
+              ),
+            ),
+            const SizedBox(width: Tokens.space3),
+            const CoverImage(width: Tokens.quickCoverWidth, loading: true),
+            const SizedBox(width: Tokens.space3),
+            const Expanded(child: SkeletonLines()),
+            const SizedBox(width: Tokens.space3),
+            SizedBox(
+              width: StatusChip.widest(MediaQuery.textScalerOf(context)),
+              child: const Align(
+                alignment: Alignment.centerRight,
+                child: Skeleton(
+                  width: Tokens.statusChipHeight,
+                  height: Tokens.statusChipHeight,
+                  radius: Tokens.checkboxRadius,
+                ),
+              ),
+            ),
+            // the room the three dots take on a result row
+            const SizedBox(width: Tokens.space2 + Tokens.controlHeight),
           ],
         ),
       ),

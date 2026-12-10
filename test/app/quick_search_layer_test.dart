@@ -18,6 +18,7 @@ import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/quick_search.dart' show quickLimit;
 import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/services.dart';
+import 'package:konsou/components/skeleton_lines.dart';
 import 'package:konsou/components/sweep_button.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/record_database.dart';
@@ -178,6 +179,10 @@ void main() {
     // the pause before the online search, then the search and its lookups
     await tester.pump(Timings.searchDebounce);
     await settleSearch(tester);
+    // the rows that replace the skeleton rise into place: one frame starts
+    // each row's spring, the next lands it
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(seconds: 1));
   }
 
   testWidgets('shows nothing until it is opened', (tester) async {
@@ -419,5 +424,23 @@ void main() {
     expect(find.text('Open details'), findsOneWidget);
     // the toast of the add leaves
     await tester.pump(const Duration(seconds: 30));
+  });
+
+  testWidgets('a new word holds skeleton rows, not the old rows, until its '
+      'answer is in', (tester) async {
+    await pumpLayer(tester);
+    await openIt(tester);
+    await typeIt(tester, 'frieren');
+    expect(find.text('Frieren Recap'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), 'frieren r');
+    await tester.pump();
+    expect(find.text('Frieren Recap'), findsNothing);
+    expect(find.byType(SkeletonLines), findsWidgets);
+    await tester.pump(Timings.searchDebounce);
+    await settleSearch(tester);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(SkeletonLines), findsNothing);
+    expect(find.text('Frieren Recap', findRichText: true), findsOneWidget);
   });
 }

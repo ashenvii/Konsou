@@ -51,7 +51,7 @@ class _CoverImageState extends State<CoverImage> {
     // the file is looked up again at a new size: keep the one drawn meanwhile
     final file = widget.file ?? (widget.loading && _drawn ? _lastFile : null);
     final blank = widget.loading && !_drawn
-        ? Skeleton(width: width, height: height)
+        ? Skeleton(width: width, height: height, radius: 0)
         : ColoredBox(
             color: Tokens.surface,
             child: SizedBox(width: width, height: height),

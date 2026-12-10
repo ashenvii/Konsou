@@ -137,6 +137,12 @@ abstract final class Tokens {
   // status icon that opens to the word beside it
   static const double statusChipHeight = 28;
   static const double statusIconSize = 16;
+  // a skeleton is shaped like the text it stands for: three quarters of the
+  // text's size, rounded, and dims to half at the bottom of its breath
+  static const double skeletonRadius = 4;
+  static const double skeletonTextShare = 0.75;
+  static const double skeletonDim = 0.5;
+  static const double arriveRise = 6;
   static const double focusRing = 2;
   static const double hoverEdge = 2;
   static const double shadowBlur = 24;
@@ -341,7 +347,12 @@ abstract final class Tokens {
   // (owner, 2026-11-30, moved here from the files that held them): a sweep
   // across a button or a skeleton, how long a hover waits, how long a key is
   // held, how long a toast stays
-  static const Duration skeletonSweep = Duration(milliseconds: 1200);
+  // a skeleton breathes, every one in step, and waits before it shows so a
+  // quick answer never flashes it (owner, 2026-12-10, option E)
+  static const Duration skeletonBreath = Duration(milliseconds: 1600);
+  static const Duration skeletonWait = Duration(milliseconds: 150);
+  // rows that replace a skeleton rise into place, the top row first
+  static const Duration arriveStagger = Duration(milliseconds: 30);
   static const Duration buttonSweep = Duration(milliseconds: 720);
   static const Duration buttonSweepFirst = Duration(milliseconds: 600);
   static const Duration buttonSweepGap = Duration(seconds: 6);

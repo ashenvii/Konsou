@@ -58,6 +58,7 @@ class _GridSkeleton extends StatelessWidget {
               Skeleton(
                 width: layout.cardWidth,
                 height: CoverImage.heightFor(layout.cardWidth),
+                radius: 0,
               ),
               const SizedBox(height: Tokens.space2),
               const SkeletonLines(gap: Tokens.space1),
@@ -94,12 +95,14 @@ class _ListSkeleton extends StatelessWidget {
                 child: Skeleton(
                   width: Tokens.checkboxSize,
                   height: Tokens.checkboxSize,
+                  radius: Tokens.checkboxRadius,
                 ),
               ),
             ),
             Skeleton(
               width: columns.coverWidth,
               height: CoverImage.heightFor(columns.coverWidth),
+              radius: 0,
             ),
             const SizedBox(width: Tokens.space3),
             const Expanded(child: SkeletonLines()),
