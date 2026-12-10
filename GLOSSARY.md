@@ -76,6 +76,10 @@ _Avoid_: Orphan, unmatched, broken link
 Konsou pairing a not-linked entry with a provider page by itself. When it is not sure, the user picks from what it found.
 _Avoid_: Find on MAL, link manually, re-link
 
+**Search row**:
+A title saved from a MAL search answer: its names, scores, facts and synopsis, but not its related titles. It joins a franchise only once those are fetched.
+_Avoid_: Stub, partial row
+
 **Suggestion**:
 A provider page Konsou offers for a not-linked entry when it is not sure of a match. The user picks one or declines them.
 _Avoid_: Candidate, result
