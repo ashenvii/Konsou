@@ -276,9 +276,21 @@ abstract final class Tokens {
   // height (Light B, owner, 2026-12-03)
   static const double detailPosterWidth = 200;
   static const double heroBlur = 60;
-  static const double heroBrightness = 0.42;
-  static const double heroSaturate = 1.25;
+  static const double heroBrightness = 0.35;
+  static const double heroSaturate = 1.2;
   static const double heroFadeFrom = 0.35;
+  // over it, one of MAL's pictures as a soft banner across the top: this
+  // tall, blurred, darkened and saturated this much, solid down to this share
+  // of its height and gone at its foot; the poster and title stand this much
+  // lower to show it, less on a phone width (Detail top, round 10, owner,
+  // 2026-12-11)
+  static const double heroBannerHeight = 270;
+  static const double heroBannerBlur = 40;
+  static const double heroBannerBrightness = 0.6;
+  static const double heroBannerSaturate = 1.15;
+  static const double heroBannerFadeFrom = 0.28;
+  static const double heroBannerDrop = 56;
+  static const double heroBannerDropPhone = 28;
   // the widest a column of running text gets, about 90 characters
   static const double detailTextWidth = 720;
   // a row of covers that peeks: no cover narrower than this, and the next

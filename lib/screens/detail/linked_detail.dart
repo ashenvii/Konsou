@@ -118,6 +118,7 @@ class LinkedDetail extends ConsumerWidget {
           DetailTop(
             malId: malId,
             entryId: entryId,
+            bannerUrl: details?.pictures.firstOrNull,
             hidden: data.isHidden,
             loading: details == null && fetching,
             header: name.isEmpty

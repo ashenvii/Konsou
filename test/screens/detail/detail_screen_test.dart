@@ -26,6 +26,7 @@ import 'package:konsou/screens/detail/detail_meta.dart';
 import 'package:konsou/components/page_frame.dart';
 import 'package:konsou/screens/detail/airing_tag.dart';
 import 'package:konsou/screens/detail/detail_band.dart';
+import 'package:konsou/screens/detail/hero_ground.dart';
 import 'package:konsou/screens/detail/detail_top.dart';
 import 'package:konsou/screens/detail/entry_controls.dart';
 import 'package:konsou/screens/detail/jump_bar.dart';
@@ -554,7 +555,11 @@ void main() {
         (w) => w is Pressable && w.label == 'Open the cover full size',
       ),
     );
-    expect(poster.top - top.top, DetailTop.titleTop);
+    // a step lower than the floating back button, and the banner's drop
+    expect(
+      poster.top - top.top,
+      DetailTop.titleTop + DetailTop.bannerDrop(phone: false),
+    );
     expect(
       find.descendant(
         of: find.byType(DetailBackButton),
@@ -632,6 +637,64 @@ void main() {
           .top,
       greaterThan(tester.getRect(japanese).bottom),
     );
+  });
+
+  testWidgets('the banner is the first of MAL\'s pictures, or the cover', (
+    tester,
+  ) async {
+    await open(tester, title, page: onList, size: const Size(1800, 900));
+    expect(
+      tester.widget<HeroGround>(find.byType(HeroGround)).bannerUrl,
+      frierenDetails().pictures.first,
+    );
+  });
+
+  testWidgets('pulled down past the top, the light and banner grow up into '
+      'the space, and settle back', (tester) async {
+    await open(tester, title, page: onList, size: const Size(1800, 900));
+    // open() stills animations; this test needs the bounce to move
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures();
+    double scaleOf(String key) => tester
+        .widget<Transform>(
+          find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byType(Transform),
+          ),
+        )
+        .transform
+        .getMaxScaleOnAxis();
+    expect(scaleOf('hero-banner'), 1);
+    final pull = await tester.startGesture(
+      tester.getCenter(find.byType(DetailTop)),
+    );
+    await pull.moveBy(const Offset(0, 120));
+    await tester.pump();
+    expect(scaleOf('hero-banner'), greaterThan(1));
+    expect(scaleOf('hero-light'), greaterThan(1));
+    // the grown banner's top reaches the page's top, with no bare gap
+    final banner = tester.getRect(
+      find.descendant(
+        of: find.byKey(const Key('hero-banner')),
+        matching: find.byType(ShaderMask),
+      ),
+    );
+    final page = tester.getRect(find.byType(DetailFrame));
+    expect(banner.top, lessThanOrEqualTo(page.top + 0.5));
+    // and nothing between it and the page clips it to the top's own box
+    for (final stack in [
+      find.descendant(
+        of: find.byType(HeroGround),
+        matching: find.byType(Stack),
+      ),
+      find.descendant(of: find.byType(DetailTop), matching: find.byType(Stack)),
+    ]) {
+      expect(tester.widget<Stack>(stack.first).clipBehavior, Clip.none);
+    }
+    await pull.up();
+    await tester.pumpAndSettle();
+    expect(scaleOf('hero-banner'), 1);
+    expect(scaleOf('hero-light'), 1);
   });
 
   testWidgets('a finished title has no airing tag', (tester) async {

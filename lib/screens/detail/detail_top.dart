@@ -14,7 +14,8 @@ import 'hero_ground.dart';
 /// The top of the Detail page: the cover as a poster at the left,
 /// and beside it, standing on the poster's foot, the [header], then the
 /// [meta] line and the user's [controls]. Behind it all, the
-/// page lit by the cover ([HeroGround]). A click on the poster opens the
+/// page lit by the cover with one of MAL's pictures as a banner across it
+/// ([HeroGround]); the top stands a step lower to show the banner. A click on the poster opens the
 /// cover full size. The back button floats above. On a phone width the
 /// poster sits on top, centred, and the rest centred under it.
 class DetailTop extends StatelessWidget {
@@ -23,6 +24,7 @@ class DetailTop extends StatelessWidget {
     required this.malId,
     required this.header,
     this.entryId,
+    this.bannerUrl,
     this.meta,
     this.controls,
     this.hidden = false,
@@ -36,6 +38,10 @@ class DetailTop extends StatelessWidget {
   /// poster.
   final String? entryId;
 
+  /// One of MAL's pictures of the title, for the banner; the cover stands in
+  /// without one.
+  final String? bannerUrl;
+
   final Widget? meta;
   final Widget? controls;
 
@@ -48,6 +54,11 @@ class DetailTop extends StatelessWidget {
   /// Where the top's content starts, from the top of the page: a step below
   /// the back button floating over it.
   static const titleTop = PageFrame.edge + Tokens.controlHeight + Tokens.space3;
+
+  /// How much lower the content starts when the banner shows, so it reads as
+  /// a band above the poster.
+  static double bannerDrop({required bool phone}) =>
+      phone ? Tokens.heroBannerDropPhone : Tokens.heroBannerDrop;
 
   // the gaps between the parts, from the one scale
   static const _metaGap = Tokens.space3;
@@ -76,12 +87,17 @@ class DetailTop extends StatelessWidget {
       ),
     );
     return Stack(
+      // a bounce past the page's top grows the ground up out of this box
+      clipBehavior: Clip.none,
       children: [
-        if (pictures) Positioned.fill(child: HeroGround(malId: malId)),
+        if (pictures)
+          Positioned.fill(
+            child: HeroGround(malId: malId, bannerUrl: bannerUrl),
+          ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             PageFrame.edge,
-            titleTop,
+            titleTop + (pictures ? bannerDrop(phone: phone) : 0),
             PageFrame.edge,
             Tokens.space5 + Tokens.space1,
           ),
