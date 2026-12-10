@@ -113,13 +113,15 @@ class CardDetails extends StatelessWidget {
     final heading = AppText.heading.wrapped;
     final textScaler = MediaQuery.textScalerOf(context);
     final status = this.status;
-    final tag = StatusChip(status: status);
+    final tag = StatusChip(status: status, open: true);
     return LayoutBuilder(
       builder: (context, constraints) {
         // beside the name while the whole name still fits there; a long name
         // keeps the width and the tag goes under it
         final beside =
-            constraints.maxWidth - Tokens.space3 - Tokens.statusChipWidth;
+            constraints.maxWidth -
+            Tokens.space3 -
+            StatusChip.openWidth(status, textScaler);
         final fitsBeside =
             beside > 0 &&
             !measureText(

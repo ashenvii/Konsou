@@ -130,11 +130,10 @@ abstract final class Tokens {
   static const Color checkboxEdge = Color(0xFF6B6569);
   static const double checkboxRing = 1.5;
   static const double checkboxMark = 2;
-  // the status chip at the right of a Quick search row (owner, 2026-12-10)
-  static const double statusChipWidth = 96;
-  static const double statusChipHeight = 24;
-  static const double chipDash = 4;
-  static const double chipGap = 3;
+  // the status chip (owner, 2026-12-10, option F): a square well with the
+  // status icon that opens to the word beside it
+  static const double statusChipHeight = 28;
+  static const double statusIconSize = 16;
   static const double focusRing = 2;
   static const double hoverEdge = 2;
   static const double shadowBlur = 24;

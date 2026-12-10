@@ -1,91 +1,147 @@
+import 'dart:math' show max;
+
 import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
+import '../icons/app_icon.dart';
+import '../icons/app_icons.dart';
 import '../library/entry_status.dart';
 import 'cap_centered.dart';
-import 'dashes.dart';
-import 'one_line_text.dart';
+import 'measure_text.dart';
 import 'pressable.dart';
+import 'spring_to.dart';
+import 'status_mark.dart';
 
-/// The chip that ends a Quick search row: a filled chip with the status word
-/// for a title on the list, a dashed "+ Add" for one that is not. A click on
-/// it is told to [onPressed], which opens the status menu; without one the
-/// chip only shows.
+/// Where a title stands, as a square well with the status icon. While [open]
+/// (the highlighted row, the pointer on it, or a card that always says it)
+/// the chip opens on a spring to the status word beside the icon. A title not
+/// on the list has a ringed well with a plus and the word "Add". A click is
+/// told to [onPressed], which opens the status menu; without one the chip
+/// only shows.
 class StatusChip extends StatelessWidget {
   const StatusChip({
     super.key,
     required this.status,
-    this.highlighted = false,
+    this.open = false,
     this.onPressed,
   });
 
   /// Null for a title that is not on the list.
   final EntryStatus? status;
 
-  /// Whether the row is the one under the highlight; "+ Add" lights with it.
-  final bool highlighted;
+  /// Whether the word shows beside the icon.
+  final bool open;
   final VoidCallback? onPressed;
+
+  static String _word(EntryStatus? status) => status?.label ?? 'Add';
+
+  static TextStyle _style(Color color) => AppText.caption(color);
+
+  /// How wide the chip is when open, for [status] at [textScaler].
+  static double openWidth(EntryStatus? status, TextScaler textScaler) =>
+      Tokens.statusChipHeight +
+      Tokens.space2 +
+      measureText(
+        _word(status),
+        _style(Tokens.ink),
+        textScaler: textScaler,
+      ).width.ceilToDouble() +
+      Tokens.space3;
+
+  /// The widest an open chip gets, so a slot can hold any status.
+  static double widest(TextScaler textScaler) => [
+    null,
+    ...EntryStatus.values,
+  ].map((status) => openWidth(status, textScaler)).reduce(max);
 
   @override
   Widget build(BuildContext context) {
     final status = this.status;
+    final textScaler = MediaQuery.textScalerOf(context);
+    final full = openWidth(status, textScaler);
     return Pressable(
       onPressed: onPressed,
-      label: status?.label ?? 'Add',
+      label: _word(status),
       builder: (context, state) {
-        final lit = highlighted || (onPressed != null && state.hovered);
-        final style = AppText.caption(
-          status != null || lit ? Tokens.ink : Tokens.inkMuted,
-        );
-        // the capitals, not the line box, sit on the middle of the chip
-        final words = Center(
-          child: CapCentered(
-            style: style,
-            child: OneLineText(status?.label ?? '+ Add', style: style),
-          ),
-        );
-        return SizedBox(
-          width: Tokens.statusChipWidth,
-          height: Tokens.statusChipHeight,
-          child: status != null
-              ? ColoredBox(color: Tokens.keyCapFace, child: words)
-              : CustomPaint(
-                  painter: _DashedEdge(lit ? Tokens.ink : Tokens.checkboxEdge),
-                  child: words,
+        final hovered = onPressed != null && state.hovered;
+        final shown = open || hovered;
+        final lit = shown && status == null;
+        final ink = status != null || lit ? Tokens.ink : Tokens.inkMuted;
+        final style = _style(ink);
+        return SpringTo(
+          value: shown ? 1 : 0,
+          builder: (context, t, child) {
+            final share = t.clamp(0.0, 1.0);
+            return Container(
+              width:
+                  Tokens.statusChipHeight +
+                  (full - Tokens.statusChipHeight) * share,
+              height: Tokens.statusChipHeight,
+              clipBehavior: Clip.hardEdge,
+              decoration: BoxDecoration(
+                color: status == null ? null : Tokens.keyCapFace,
+                borderRadius: BorderRadius.circular(Tokens.checkboxRadius),
+              ),
+              // the ring is drawn over the well, so it does not push it in
+              foregroundDecoration: status == null
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(
+                        Tokens.checkboxRadius,
+                      ),
+                      border: Border.all(
+                        color: lit ? Tokens.ink : Tokens.checkboxEdge,
+                        width: Tokens.checkboxRing,
+                      ),
+                    )
+                  : null,
+              child: OverflowBox(
+                alignment: Alignment.centerLeft,
+                minWidth: full,
+                maxWidth: full,
+                child: Row(
+                  children: [
+                    Container(
+                      width: Tokens.statusChipHeight,
+                      height: Tokens.statusChipHeight,
+                      alignment: Alignment.center,
+                      decoration: status == null
+                          ? null
+                          : BoxDecoration(
+                              color: Tokens.keyFace,
+                              borderRadius: BorderRadius.circular(
+                                Tokens.checkboxRadius,
+                              ),
+                            ),
+                      child: AppIcon(
+                        status == null
+                            ? AppIcons.plus
+                            : StatusMark.iconFor(status),
+                        size: Tokens.statusIconSize,
+                        color: ink,
+                      ),
+                    ),
+                    const SizedBox(width: Tokens.space2),
+                    Opacity(
+                      opacity: share,
+                      // the capitals, not the line box, sit on the middle
+                      child: CapCentered(
+                        style: style,
+                        child: Text(
+                          _word(status),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: style,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
+              ),
+            );
+          },
         );
       },
     );
   }
-}
-
-class _DashedEdge extends CustomPainter {
-  const _DashedEdge(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const half = Tokens.checkboxRing / 2;
-    final edge = Path()
-      ..addRect(
-        Rect.fromLTWH(
-          half,
-          half,
-          size.width - Tokens.checkboxRing,
-          size.height - Tokens.checkboxRing,
-        ),
-      );
-    canvas.drawPath(
-      dashedPath(edge, Tokens.chipDash, Tokens.chipGap),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = Tokens.checkboxRing
-        ..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_DashedEdge old) => old.color != color;
 }

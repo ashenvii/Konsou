@@ -128,7 +128,13 @@ class _LibraryListRowState extends State<LibraryListRow> {
                       width: ListColumns.status,
                       child: Align(
                         alignment: Alignment.centerLeft,
-                        child: StatusChip(status: row.status),
+                        child: StatusChip(
+                          status: row.status,
+                          open:
+                              widget.menuShown ||
+                              state.hovered ||
+                              state.focused,
+                        ),
                       ),
                     ),
                   if (has(TitleProperty.episodes)) _EpisodeCell(row),

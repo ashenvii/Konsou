@@ -1,36 +1,68 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/status_chip.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/entry_status.dart';
+import 'package:konsou/screens/library/list_columns.dart';
 
 import '../support/pump_widget.dart';
+import '../support/render_png.dart' show loadAppFonts;
 
 void main() {
-  testWidgets('a title on the list shows its status in the chip', (
+  testWidgets('closed it is the square well alone', (tester) async {
+    await pumpWidget(
+      tester,
+      const Center(child: StatusChip(status: EntryStatus.watching)),
+    );
+    final size = tester.getSize(find.byType(StatusChip));
+    expect(size.width, Tokens.statusChipHeight);
+    expect(size.height, Tokens.statusChipHeight);
+  });
+
+  testWidgets('open it springs out to the word beside the icon', (
     tester,
   ) async {
     await pumpWidget(
       tester,
-      StatusChip(
-        status: EntryStatus.watching,
-        highlighted: false,
-        onPressed: () {},
+      const Center(child: StatusChip(status: EntryStatus.watching)),
+    );
+    await pumpWidget(
+      tester,
+      const Center(
+        child: StatusChip(status: EntryStatus.watching, open: true),
       ),
     );
+    await tester.pumpAndSettle();
+    final width = tester.getSize(find.byType(StatusChip)).width;
+    expect(
+      width,
+      StatusChip.openWidth(EntryStatus.watching, TextScaler.noScaling),
+    );
+    expect(width, greaterThan(Tokens.statusChipHeight));
     expect(find.text(EntryStatus.watching.label), findsOneWidget);
-    expect(find.text('+ Add'), findsNothing);
   });
 
-  testWidgets('+ Add is the same size and a tap on it is told', (tester) async {
+  testWidgets('a title not on the list says Add and a tap is told', (
+    tester,
+  ) async {
     var taps = 0;
     await pumpWidget(
       tester,
-      StatusChip(status: null, highlighted: false, onPressed: () => taps++),
+      Center(child: StatusChip(status: null, onPressed: () => taps++)),
     );
-    final size = tester.getSize(find.byType(StatusChip));
-    expect(size.width, Tokens.statusChipWidth);
-    expect(size.height, Tokens.statusChipHeight);
+    expect(find.text('Add'), findsOneWidget);
     await tester.tap(find.byType(StatusChip));
     expect(taps, 1);
+  });
+
+  testWidgets('the widest open chip fits the Library status column', (
+    tester,
+  ) async {
+    // the real fonts: the column is sized for them
+    await loadAppFonts();
+    expect(
+      StatusChip.widest(TextScaler.noScaling),
+      lessThanOrEqualTo(ListColumns.status),
+    );
   });
 }

@@ -397,7 +397,6 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     // the panel of a title on the list, told it is not on it yet
     expect(find.text('Open details'), findsOneWidget);
-    expect(find.text('Not on your list'), findsOneWidget);
     expect(find.text('Remove from list'), findsOneWidget);
     expect(find.text('Episode'), findsOneWidget);
     // picking a status adds the title; the panel stays up, now on the list
@@ -418,7 +417,6 @@ void main() {
     );
     expect(added, isNotEmpty);
     expect(find.text('Open details'), findsOneWidget);
-    expect(find.text('Not on your list'), findsNothing);
     // the toast of the add leaves
     await tester.pump(const Duration(seconds: 30));
   });

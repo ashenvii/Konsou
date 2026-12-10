@@ -40,8 +40,8 @@ class ListColumns {
   /// The checkbox's cell, the cover and the gap after it.
   double get lead => Tokens.touchTarget + coverWidth + Tokens.space3;
 
-  /// The status icon and the longest status word, "Not interested".
-  static const status = Tokens.space5 * 5;
+  /// The status chip open on the longest status word, "Not interested".
+  static const status = Tokens.space5 * 6;
 
   /// The season cap's slot, then a count display of four places a side.
   // wide enough for "12 / 24 seasons" at the value size

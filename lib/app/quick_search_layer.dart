@@ -4,7 +4,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/group_heading.dart';
-import '../components/one_line_text.dart';
 import '../components/message.dart';
 import '../components/page_dim.dart';
 import '../components/app_checkbox.dart';
@@ -20,6 +19,7 @@ import '../components/layer_fade.dart';
 import '../components/presence.dart';
 import '../components/key_cap.dart';
 import '../components/row_titles.dart';
+import '../components/status_chip.dart';
 import '../components/skeleton_lines.dart';
 import '../components/smooth_scroll.dart';
 import '../components/row_glide.dart';
@@ -484,7 +484,9 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
       onContextMenu: handle == null ? null : (_) => _openPanel(),
       children: [
         AppCheckbox(
-          value: row.completed ? CheckValue.checked : CheckValue.empty,
+          value: status == EntryStatus.completed
+              ? CheckValue.checked
+              : CheckValue.empty,
           onChanged: (_) => widget.onTick(),
         ),
         const SizedBox(width: Tokens.space3),
@@ -498,24 +500,25 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
           child: RowTitles(
             name: row.name,
             line: row.line,
-            nameColor: row.onList ? Tokens.ink : Tokens.inkSoft,
+            withScore: true,
+            malScore: row.malScore ?? row.entry?.malScore,
             typed: widget.typed,
           ),
         ),
         const SizedBox(width: Tokens.space3),
-        // the one thing the list adds: a title on it says its status, a
-        // title not on it says nothing
-        if (status != null)
-          SizedBox(
-            width: Tokens.space5 * 4,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: OneLineText(
-                status.label,
-                style: AppText.caption(Tokens.ink),
-              ),
+        // every row ends in a status well that opens to its word on the
+        // highlighted row; a title not on the list has a ringed plus
+        SizedBox(
+          width: StatusChip.widest(MediaQuery.textScalerOf(context)),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: StatusChip(
+              status: status,
+              open: widget.focused,
+              onPressed: _openPanel,
             ),
           ),
+        ),
         if (handle != null) ...[
           const SizedBox(width: Tokens.space2),
           // the panel's key shows on the highlighted row (always on touch)
