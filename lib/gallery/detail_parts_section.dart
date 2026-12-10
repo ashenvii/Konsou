@@ -299,6 +299,7 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
             header: DetailHeader(
               name: sampleDetails.name,
               otherName: sampleDetails.otherName,
+              japaneseName: sampleDetails.japaneseLine,
             ),
             meta: const DetailMeta(sampleDetails),
             controls: _controls(_watched, 28),

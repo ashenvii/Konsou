@@ -6,18 +6,26 @@ import '../../design/tokens.dart';
 import 'detail_frame.dart';
 
 /// The title, the one big bright line of the page, in the Library's
-/// language, and the other main title under it in soft ink. The rest of its
-/// names are in the info column. On a phone width both are centred and the
-/// title a size smaller.
+/// language, the other main title under it in soft ink, then the Japanese
+/// name on a line of its own the same way. The rest of its names are in the
+/// info column. On a phone width all are centred and the title a size
+/// smaller.
 class DetailHeader extends StatelessWidget {
-  const DetailHeader({super.key, required this.name, this.otherName});
+  const DetailHeader({
+    super.key,
+    required this.name,
+    this.otherName,
+    this.japaneseName,
+  });
 
   final String name;
   final String? otherName;
+  final String? japaneseName;
 
   @override
   Widget build(BuildContext context) {
     final phone = DetailFrame.isPhone(context);
+    final align = phone ? TextAlign.center : null;
     return Column(
       crossAxisAlignment: phone
           ? CrossAxisAlignment.center
@@ -28,7 +36,7 @@ class DetailHeader extends StatelessWidget {
           name,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          textAlign: phone ? TextAlign.center : null,
+          textAlign: align,
           style: AppText.label(
             Tokens.ink,
             bold: true,
@@ -40,7 +48,15 @@ class DetailHeader extends StatelessWidget {
           OneLineText(
             otherName!,
             style: AppText.label(Tokens.inkSoft),
-            align: phone ? TextAlign.center : null,
+            align: align,
+          ),
+        ],
+        if (japaneseName != null) ...[
+          const SizedBox(height: Tokens.space1),
+          OneLineText(
+            japaneseName!,
+            style: AppText.label(Tokens.inkSoft),
+            align: align,
           ),
         ],
       ],

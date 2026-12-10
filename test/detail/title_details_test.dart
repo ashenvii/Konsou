@@ -116,6 +116,31 @@ void main() {
     expect(japanese.englishName, "Frieren: Beyond Journey's End");
   });
 
+  test('the Japanese line shows a name the two above it do not', () async {
+    await save('frieren_full', full: true);
+    final romaji = await read();
+    expect(romaji.japaneseLine, '葬送のフリーレン');
+    expect((await read(TitleLanguage.english)).japaneseLine, '葬送のフリーレン');
+    // in Japanese the title already is the Japanese name
+    expect((await read(TitleLanguage.japanese)).japaneseLine, isNull);
+  });
+
+  test('no Japanese line with no Japanese name, or with it second', () {
+    TitleDetails named({String? other, String? japanese}) => TitleDetails(
+      malId: 1,
+      name: 'Ping Pong the Animation',
+      otherName: other,
+      japaneseName: japanese,
+      isFull: true,
+      fetchedAt: 0,
+    );
+    expect(named().japaneseLine, isNull);
+    expect(named(japanese: '').japaneseLine, isNull);
+    // no English name, so the Japanese name is already the other name
+    expect(named(other: 'ピンポン', japanese: 'ピンポン').japaneseLine, isNull);
+    expect(named(japanese: 'ピンポン').japaneseLine, 'ピンポン');
+  });
+
   test('the overview facts', () async {
     await save('frieren_full', full: true);
     final details = await read();

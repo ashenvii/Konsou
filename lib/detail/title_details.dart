@@ -110,6 +110,14 @@ class TitleDetails {
   /// MAL's Japanese name for the title, in Japanese script.
   final String? japaneseName;
 
+  /// The Japanese name for its own line under [name] and [otherName], or
+  /// null when MAL has none or one of those two already is it.
+  String? get japaneseLine {
+    final japanese = japaneseName;
+    if (japanese == null || japanese.isEmpty) return null;
+    return japanese == name || japanese == otherName ? null : japanese;
+  }
+
   /// The other names MAL knows the title by.
   final List<String> synonyms;
 

@@ -121,7 +121,11 @@ class LinkedDetail extends ConsumerWidget {
             loading: details == null && fetching,
             header: name.isEmpty
                 ? (fetching ? const SkeletonLines() : const SizedBox.shrink())
-                : DetailHeader(name: name, otherName: details?.otherName),
+                : DetailHeader(
+                    name: name,
+                    otherName: details?.otherName,
+                    japaneseName: details?.japaneseLine,
+                  ),
             meta: details != null && DetailMeta.hasAny(details)
                 ? DetailMeta(details)
                 : null,

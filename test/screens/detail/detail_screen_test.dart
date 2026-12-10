@@ -606,6 +606,48 @@ void main() {
     );
   });
 
+  testWidgets('the Japanese name is a soft line of its own under the other', (
+    tester,
+  ) async {
+    await open(tester, title, page: onList, size: const Size(1800, 900));
+    final top = find.byType(DetailTop);
+    Finder inTop(String text) =>
+        find.descendant(of: top, matching: find.text(text));
+    final japanese = inTop('葬送のフリーレン');
+    final other = inTop("Frieren: Beyond Journey's End");
+    expect(japanese, findsOneWidget);
+    expect(tester.widget<Text>(japanese).style?.color, Tokens.inkSoft);
+    expect(
+      tester.widget<Text>(japanese).style?.fontSize,
+      tester.widget<Text>(other).style?.fontSize,
+    );
+    expect(
+      tester.getRect(japanese).top,
+      greaterThan(tester.getRect(other).bottom),
+    );
+    expect(
+      tester
+          .getRect(find.descendant(of: top, matching: find.byType(DetailMeta)))
+          .top,
+      greaterThan(tester.getRect(japanese).bottom),
+    );
+  });
+
+  testWidgets('on a phone width the Japanese name is centred too', (
+    tester,
+  ) async {
+    await open(tester, title, page: onList, size: const Size(390, 800));
+    final page = tester.getRect(find.byType(DetailTop));
+    final japanese = tester.getRect(
+      find.descendant(
+        of: find.byType(DetailTop),
+        matching: find.text('葬送のフリーレン'),
+      ),
+    );
+    expect(japanese.center.dx, closeTo(page.center.dx, 1));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the band is four numbers in a row under the top', (
     tester,
   ) async {
