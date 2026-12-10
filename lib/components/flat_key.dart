@@ -36,7 +36,11 @@ class FlatKey extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final alpha = sunk ? sunkAlpha : (lit ? litAlpha : 0.0);
-    final duration = chooseMotionDuration(context, Tokens.motionOpen);
+    // the wash comes in quickly and leaves slowly
+    final duration = chooseMotionDuration(
+      context,
+      alpha > 0 ? Tokens.motionHoverIn : Tokens.motionHoverOut,
+    );
     // the shrink is a spring, so a press let go halfway turns straight back
     return SpringTo(
       value: sunk && shrink ? Tokens.pressScale : 1,

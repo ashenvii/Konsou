@@ -1680,34 +1680,41 @@ void main() {
     expect(tester.getTopLeft(bar).dy, LibraryTop.headingHeight);
     expect(tester.getSize(top).height, height);
     expect(trackTop(), height);
-    Color? fill() =>
-        (tester
-                    .widget<DecoratedBox>(
-                      find
-                          .descendant(
-                            of: top,
-                            matching: find.byType(DecoratedBox),
-                          )
-                          .first,
-                    )
-                    .decoration
-                as BoxDecoration)
-            .color;
-    expect(tester.widget<LibraryTop>(top).covering.value, isFalse);
-    expect(fill(), isNull);
-    // one pixel under it and the fill is solid, not on its way
-    tester
+    // the scrim's solid colour as drawn, its alpha the share it is in
+    double scrim() =>
+        ((tester
+                        .widget<DecoratedBox>(
+                          find
+                              .descendant(
+                                of: top,
+                                matching: find.byType(DecoratedBox),
+                              )
+                              .first,
+                        )
+                        .decoration
+                    as BoxDecoration)
+                .gradient!
+                .colors
+                .first)
+            .a;
+    expect(tester.widget<LibraryTop>(top).lift.value, 0);
+    expect(scrim(), 0);
+    // it comes in with the first pixels under it, whole by Tokens.topRamp
+    final position = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
-        .position
-        .jumpTo(1);
+        .position;
+    position.jumpTo(Tokens.topRamp / 2);
     await tester.pump();
-    expect(fill(), Tokens.chassisTop);
+    expect(scrim(), closeTo(0.5 * Tokens.chassisTop.a, 0.01));
+    position.jumpTo(Tokens.topRamp);
+    await tester.pump();
+    expect(scrim(), Tokens.chassisTop.a);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
     await tester.pump();
     expect(tester.getTopLeft(bar).dy, LibraryTop.headingHeight);
     expect(tester.getSize(top).height, height);
     expect(trackTop(), height);
-    expect(tester.widget<LibraryTop>(top).covering.value, isTrue);
+    expect(tester.widget<LibraryTop>(top).lift.value, 1);
   });
 
   for (final layout in ['grid', 'list']) {

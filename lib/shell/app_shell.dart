@@ -11,19 +11,9 @@ import 'window_config.dart';
 import 'title_bar.dart';
 import 'window_memory.dart';
 
-/// The console's title bar: a raised strip, lit along its top and cut off from
-/// the page by a dark line.
-const titleBarFill = BoxDecoration(
-  gradient: LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Tokens.barTop, Tokens.barBottom],
-  ),
-  border: Border(
-    top: BorderSide(color: Tokens.edgeLight),
-    bottom: BorderSide(color: Tokens.wellFill),
-  ),
-);
+/// The title bar: one flat tone with the rail beside it, so the two read as one
+/// frame around the page (owner, 2026-12-10, D2 of the shell scratch page).
+const titleBarFill = BoxDecoration(color: Tokens.railFill);
 
 /// The window frame around every page: title bar, rail, page and overlays.
 class AppShell extends StatefulWidget {
@@ -236,7 +226,7 @@ class _AppShellState extends State<AppShell> with WindowListener {
                   Positioned.fill(
                     child: Row(
                       children: [
-                        // the faceplate: a flat strip on the window's edge
+                        // the rail: a flat strip on the window's edge, the title bar's tone
                         ColoredBox(
                           color: Tokens.railFill,
                           child: SizedBox(
@@ -249,22 +239,6 @@ class _AppShellState extends State<AppShell> with WindowListener {
                         Expanded(child: TapRegionSurface(child: widget.child)),
                       ],
                     ),
-                  ),
-                  // the faceplate's edge: a dark cut, then a faint lit lip on
-                  // the page side
-                  const Positioned(
-                    left: Tokens.railWidth - 1,
-                    top: 0,
-                    bottom: 0,
-                    width: 1,
-                    child: ColoredBox(color: Tokens.wellFill),
-                  ),
-                  const Positioned(
-                    left: Tokens.railWidth,
-                    top: 0,
-                    bottom: 0,
-                    width: 1,
-                    child: ColoredBox(color: Tokens.edgeLight),
                   ),
                   if (widget.overlay != null)
                     Positioned.fill(child: widget.overlay!(Tokens.railWidth)),

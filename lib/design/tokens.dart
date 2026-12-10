@@ -210,6 +210,12 @@ abstract final class Tokens {
   // 2026-11-29): an on or off chip, as Properties are
   static const double chipHeight = 28;
 
+  // the Library top's scrim (owner, 2026-12-10, F3 of the shell scratch page):
+  // solid chassis over the heading, fading out topFadeHeight below it, and
+  // brought in over the first topRamp pixels the rows scroll under it
+  static const double topRamp = 24;
+  static const double topFadeHeight = 18;
+
   // the list's Row height in Display, short and tall around listRowHeight
   static const double listRowShort = 56;
   static const double listRowTall = 96;
@@ -299,6 +305,10 @@ abstract final class Tokens {
   static const Duration motionOpen = Duration(milliseconds: 120);
   static const Duration motionClose = Duration(milliseconds: 80);
   static const Duration motionTip = Duration(milliseconds: 100);
+  // a flat tool's wash comes in quickly and leaves slowly (owner, 2026-12-10,
+  // H2 of the shell scratch page)
+  static const Duration motionHoverIn = Duration(milliseconds: 80);
+  static const Duration motionHoverOut = Duration(milliseconds: 200);
   // springs, by Apple's two numbers (owner wants the Apple feel, 2026-12-03):
   // response is about the seconds to arrive, damping 1 settles with no
   // bounce. Apple's own default for moving things is 1 and 0.3 to 0.4; a

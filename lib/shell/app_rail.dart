@@ -4,7 +4,9 @@ import 'package:flutter/widgets.dart';
 
 import '../components/flat_key.dart';
 import '../components/hover_tip.dart';
+import '../components/motion.dart';
 import '../components/pressable.dart';
+import '../components/spring_to.dart';
 import '../design/tokens.dart';
 import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
@@ -55,32 +57,84 @@ const settingsDestination = RailDestination(
 );
 
 /// The left rail of pages: a flat icon key each, its name in a tip on hover.
-class AppRail extends StatelessWidget {
+/// The lit edge on the window side is one mark that glides to the page showing
+/// on the app spring (owner, 2026-12-10, G2 of the shell scratch page).
+class AppRail extends StatefulWidget {
   const AppRail({super.key, required this.location, required this.onSelect});
 
   final String location;
   final ValueChanged<String> onSelect;
 
-  bool _isActive(String path) =>
-      path == libraryPath ? location == libraryPath : location.startsWith(path);
+  @override
+  State<AppRail> createState() => _AppRailState();
+}
+
+class _AppRailState extends State<AppRail> {
+  static const _pitch = Tokens.railItemSize + Tokens.space2;
+
+  // the place of the last page that was showing, where the mark rests while
+  // none of the rail's pages is
+  int _resting = 0;
+
+  bool _isActive(String path) => path == libraryPath
+      ? widget.location == libraryPath
+      : widget.location.startsWith(path);
+
+  /// Top of the key in slot [slot]: the pages from the top, Settings last at
+  /// the foot of the [height] tall rail.
+  double _keyTop(int slot, double height) => slot == railDestinations.length
+      ? height - Tokens.space2 - _pitch
+      : Tokens.space2 + slot * _pitch;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Tokens.space2),
-      child: Column(
+    final places = [...railDestinations, settingsDestination];
+    final showing = places.indexWhere((place) => _isActive(place.path));
+    if (showing >= 0) _resting = showing;
+    return LayoutBuilder(
+      builder: (context, constraints) => Stack(
         children: [
-          for (final destination in railDestinations)
-            _RailItem(
-              destination,
-              active: _isActive(destination.path),
-              onSelect: onSelect,
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Tokens.space2),
+            child: Column(
+              children: [
+                for (final destination in railDestinations)
+                  _RailItem(
+                    destination,
+                    active: _isActive(destination.path),
+                    onSelect: widget.onSelect,
+                  ),
+                const Spacer(),
+                _RailItem(
+                  settingsDestination,
+                  active: _isActive(settingsDestination.path),
+                  onSelect: widget.onSelect,
+                ),
+              ],
             ),
-          const Spacer(),
-          _RailItem(
-            settingsDestination,
-            active: _isActive(settingsDestination.path),
-            onSelect: onSelect,
+          ),
+          // the lit edge on the window side, glowing a little
+          SpringTo(
+            value: _keyTop(_resting, constraints.maxHeight) + Tokens.space1,
+            builder: (context, top, child) =>
+                Positioned(right: 0, top: top, child: child!),
+            child: AnimatedOpacity(
+              opacity: showing >= 0 ? 1 : 0,
+              duration: chooseMotionDuration(context, Tokens.motionOpen),
+              child: const SizedBox(
+                width: Tokens.litEdge,
+                height: Tokens.railItemSize - 2 * Tokens.space1,
+                child: DecoratedBox(
+                  key: Key('rail-lit-edge'),
+                  decoration: BoxDecoration(
+                    color: Tokens.pop,
+                    boxShadow: [
+                      BoxShadow(color: Tokens.pop, blurRadius: Tokens.lampGlow),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -113,49 +167,25 @@ class _RailItem extends StatelessWidget {
             builder: (context, state) => SizedBox(
               width: Tokens.railWidth,
               height: Tokens.railItemSize,
-              child: Stack(
-                children: [
-                  Center(
-                    child: FlatKey(
-                      lit: state.hovered || state.focused,
-                      sunk: state.pressed,
-                      child: SizedBox.square(
-                        dimension: Tokens.controlHeight,
-                        child: Center(
-                          child: active
-                              ? _LitIcon(destination.icon)
-                              : AppIcon(
-                                  destination.icon,
-                                  size: Tokens.iconSize,
-                                  color: state.hovered
-                                      ? Tokens.ink
-                                      : Tokens.inkSoft,
-                                ),
-                        ),
-                      ),
+              child: Center(
+                child: FlatKey(
+                  lit: state.hovered || state.focused,
+                  sunk: state.pressed,
+                  child: SizedBox.square(
+                    dimension: Tokens.controlHeight,
+                    child: Center(
+                      child: active
+                          ? _LitIcon(destination.icon)
+                          : AppIcon(
+                              destination.icon,
+                              size: Tokens.iconSize,
+                              color: state.hovered
+                                  ? Tokens.ink
+                                  : Tokens.inkSoft,
+                            ),
                     ),
                   ),
-                  // the lit edge on the window side, glowing a little
-                  if (active)
-                    const Positioned(
-                      right: 0,
-                      top: Tokens.space1,
-                      bottom: Tokens.space1,
-                      width: Tokens.litEdge,
-                      child: DecoratedBox(
-                        key: Key('rail-lit-edge'),
-                        decoration: BoxDecoration(
-                          color: Tokens.pop,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Tokens.pop,
-                              blurRadius: Tokens.lampGlow,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
+                ),
               ),
             ),
           ),

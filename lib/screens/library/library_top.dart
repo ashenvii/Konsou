@@ -7,15 +7,16 @@ import 'filters_on_line.dart';
 
 /// The Library's top: the heading row, and in list view the header bar under
 /// it. It stays where it is in both layouts; the rows scroll up under it. At
-/// the top of the page they sit on the page with no box; once the rows lie
-/// under it ([covering]) a solid chassis fill goes in behind. Under the heading,
+/// the top of the page they sit on the page with no box; as the rows go under
+/// it ([lift]) a chassis scrim comes in behind, solid over the top and fading
+/// out just below it, so no row shows through the heading. Under the heading,
 /// the filters that are on ([line], [lineHeight] tall, which slides) show in
 /// a line of their own. The filter bar is not part of it: it lies over the
 /// rows.
 class LibraryTop extends StatelessWidget {
   const LibraryTop({
     super.key,
-    required this.covering,
+    required this.lift,
     required this.heading,
     this.captions,
     this.line,
@@ -26,8 +27,8 @@ class LibraryTop extends StatelessWidget {
   final Widget? line;
   final double lineHeight;
 
-  /// Rows lie under it (the page is scrolled), so its fill is solid.
-  final ValueListenable<bool> covering;
+  /// How far the scrim is in, 0 with the page at its top to 1.
+  final ValueListenable<double> lift;
   final Widget heading;
 
   /// List view's header bar.
@@ -43,61 +44,76 @@ class LibraryTop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final list = captions != null;
+    final total = height(list: list, line: lineHeight);
     return SizedBox(
-      height: height(list: list, line: lineHeight),
-      child: ClipRect(
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: ValueListenableBuilder(
-                valueListenable: covering,
-                // solid the moment the first row slides under it: a fill that
-                // came in over a fraction of a second would let rows show
-                // through the heading and captions while it did. At the top
-                // of the page it is the page's own colour, so nothing jumps
-                builder: (context, covered, _) => DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: covered ? Tokens.chassisTop : null,
-                    border: covered && !list
-                        ? const Border(bottom: BorderSide(color: Tokens.line))
-                        : null,
+      height: total,
+      child: Stack(
+        // the scrim's fade hangs below the top, over the first row
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: total + Tokens.topFadeHeight,
+            child: ValueListenableBuilder(
+              valueListenable: lift,
+              builder: (context, lift, _) => DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Tokens.chassisTop.withValues(alpha: lift),
+                      Tokens.chassisTop.withValues(alpha: lift),
+                      Tokens.chassisTop.withValues(alpha: 0),
+                    ],
+                    stops: [0, total / (total + Tokens.topFadeHeight), 1],
                   ),
                 ),
               ),
             ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: headingHeight,
-              child: RepaintBoundary(child: heading),
-            ),
-            if (line != null)
-              Positioned(
-                top: headingHeight,
-                left: PageFrame.content.left,
-                right: PageFrame.content.right,
-                height: lineHeight,
-                // it slides in from under the heading, cut at its edge
-                child: ClipRect(
-                  child: OverflowBox(
-                    alignment: Alignment.bottomLeft,
-                    minHeight: FiltersOnLine.height,
-                    maxHeight: FiltersOnLine.height,
-                    child: RepaintBoundary(child: line),
+          ),
+          Positioned.fill(
+            child: ClipRect(
+              child: Stack(
+                children: [
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: headingHeight,
+                    child: RepaintBoundary(child: heading),
                   ),
-                ),
+                  if (line != null)
+                    Positioned(
+                      top: headingHeight,
+                      left: PageFrame.content.left,
+                      right: PageFrame.content.right,
+                      height: lineHeight,
+                      // it slides in from under the heading, cut at its edge
+                      child: ClipRect(
+                        child: OverflowBox(
+                          alignment: Alignment.bottomLeft,
+                          minHeight: FiltersOnLine.height,
+                          maxHeight: FiltersOnLine.height,
+                          child: RepaintBoundary(child: line),
+                        ),
+                      ),
+                    ),
+                  if (captions case final captions?)
+                    Positioned(
+                      left: PageFrame.content.left,
+                      right: PageFrame.content.right,
+                      top: headingHeight + lineHeight,
+                      height: Tokens.controlHeight,
+                      child: RepaintBoundary(child: captions),
+                    ),
+                ],
               ),
-            if (captions case final captions?)
-              Positioned(
-                left: PageFrame.content.left,
-                right: PageFrame.content.right,
-                top: headingHeight + lineHeight,
-                height: Tokens.controlHeight,
-                child: RepaintBoundary(child: captions),
-              ),
-          ],
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }

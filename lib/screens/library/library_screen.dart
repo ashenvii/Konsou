@@ -31,9 +31,10 @@ class LibraryScreen extends ConsumerStatefulWidget {
 }
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
-  // whether rows lie under the top. It changes only when the page leaves or
-  // returns to its top, so a scroll rebuilds nothing
-  final _covering = ValueNotifier<bool>(false);
+  // how far the scrim of the top is in, 0 to 1 over the first pixels the rows
+  // scroll under it. It stops changing past that, so a long scroll rebuilds
+  // nothing
+  final _lift = ValueNotifier<double>(0);
   String? _shownKey;
 
   // how many of the top's popovers are open
@@ -52,7 +53,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   @override
   void dispose() {
-    _covering.dispose();
+    _lift.dispose();
     super.dispose();
   }
 
@@ -63,7 +64,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     return false;
   }
 
-  void _showScrolled(double pixels) => _covering.value = pixels > 0;
+  void _showScrolled(double pixels) =>
+      _lift.value = (pixels / Tokens.topRamp).clamp(0.0, 1.0);
 
   @override
   Widget build(BuildContext context) {
@@ -181,7 +183,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             right: 0,
             child: _topScope(
               child: LibraryTop(
-                covering: _covering,
+                lift: _lift,
                 heading: LibraryHeading(
                   width: width,
                   tab: tab,
