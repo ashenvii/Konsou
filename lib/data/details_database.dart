@@ -9,7 +9,7 @@ class DetailsDatabase extends _$DetailsDatabase {
 
   // details.db is safe to delete, so an upgrade only adds what is new
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -28,6 +28,14 @@ class DetailsDatabase extends _$DetailsDatabase {
           'ALTER TABLE scan_schedule DROP COLUMN quiet_streak',
         );
       }
+      if (from < 6) {
+        await _addMissingColumn(
+          'has_relations',
+          "BOOLEAN GENERATED ALWAYS AS (json_type(json, '\$.related_anime') "
+              'IS NOT NULL) VIRTUAL',
+        );
+      }
+      if (from < 7) await customStatement('DROP TABLE IF EXISTS search_cache');
     },
   );
 

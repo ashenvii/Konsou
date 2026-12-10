@@ -60,6 +60,23 @@ void main() {
     );
   }
 
+  test(
+    'a title known only from a search shows as loading its details',
+    () async {
+      await addTitle(
+        databases,
+        1,
+        '2019-01-01',
+        relations: [relate(2, 'sequel')],
+      );
+      await addSearchRow(databases, 2, '2020-01-01');
+      final order = await load(1);
+
+      final sequel = order.rows.firstWhere((row) => row.malId == 2);
+      expect(sequel.isLoadingDetails, isTrue);
+    },
+  );
+
   test('stories in release order, each extra by its own date', () async {
     await addChain();
     final order = await load(2);

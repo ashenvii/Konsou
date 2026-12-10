@@ -17,7 +17,7 @@ class SavedTitle {
   final int fetchedAt;
 }
 
-/// Every saved title's facts by MAL id, or only [malId]'s.
+/// Every saved title's facts by MAL id, or only [malId]'s; a row without related titles (a search row) is left out.
 Future<Map<int, SavedTitle>> readSavedTitles(
   RecordDatabase record, {
   int? malId,
@@ -32,7 +32,8 @@ Future<Map<int, SavedTitle>> readSavedTitles(
              json_extract(relation.value, '\$.relation_type') AS relation_type
       FROM details.detail
       LEFT JOIN json_each(detail.json, '\$.related_anime') AS relation
-      WHERE detail.provider = 'mal' AND (? IS NULL OR detail.provider_id = ?)
+      WHERE detail.provider = 'mal' AND detail.has_relations
+        AND (? IS NULL OR detail.provider_id = ?)
       ''',
         variables: [Variable(malId), Variable(malId)],
       )

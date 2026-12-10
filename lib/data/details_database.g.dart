@@ -233,6 +233,23 @@ class DetailTable extends Table with TableInfo<DetailTable, Detail> {
     $customConstraints:
         'GENERATED ALWAYS AS (json_extract(json, \'\$.mean\')) VIRTUAL',
   );
+  static const VerificationMeta _hasRelationsMeta = const VerificationMeta(
+    'hasRelations',
+  );
+  late final GeneratedColumn<bool> hasRelations = GeneratedColumn<bool>(
+    'has_relations',
+    aliasedName,
+    true,
+    generatedAs: GeneratedAs(
+      const CustomExpression(
+        'json_type(json, \'\$.related_anime\') IS NOT NULL',
+      ),
+      false,
+    ),
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    $customConstraints: 'GENERATED ALWAYS AS (json_type(json, \'\$.related_anime\') IS NOT NULL) VIRTUAL',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     provider,
@@ -251,6 +268,7 @@ class DetailTable extends Table with TableInfo<DetailTable, Detail> {
     coverLargeUrl,
     nsfw,
     malScore,
+    hasRelations,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -383,6 +401,15 @@ class DetailTable extends Table with TableInfo<DetailTable, Detail> {
         malScore.isAcceptableOrUnknown(data['mal_score']!, _malScoreMeta),
       );
     }
+    if (data.containsKey('has_relations')) {
+      context.handle(
+        _hasRelationsMeta,
+        hasRelations.isAcceptableOrUnknown(
+          data['has_relations']!,
+          _hasRelationsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -456,6 +483,10 @@ class DetailTable extends Table with TableInfo<DetailTable, Detail> {
         DriftSqlType.double,
         data['${effectivePrefix}mal_score'],
       ),
+      hasRelations: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_relations'],
+      ),
     );
   }
 
@@ -495,6 +526,10 @@ class Detail extends DataClass implements Insertable<Detail> {
 
   /// mal leaves mean out when too few users have scored the title
   final double? malScore;
+
+  /// a search cannot carry related titles; without this key the row says nothing
+  /// about a franchise, and an empty list means the title has none
+  final bool? hasRelations;
   const Detail({
     required this.provider,
     required this.providerId,
@@ -512,6 +547,7 @@ class Detail extends DataClass implements Insertable<Detail> {
     this.coverLargeUrl,
     this.nsfw,
     this.malScore,
+    this.hasRelations,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -556,6 +592,7 @@ class Detail extends DataClass implements Insertable<Detail> {
       coverLargeUrl: serializer.fromJson<String?>(json['cover_large_url']),
       nsfw: serializer.fromJson<String?>(json['nsfw']),
       malScore: serializer.fromJson<double?>(json['mal_score']),
+      hasRelations: serializer.fromJson<bool?>(json['has_relations']),
     );
   }
   @override
@@ -578,6 +615,7 @@ class Detail extends DataClass implements Insertable<Detail> {
       'cover_large_url': serializer.toJson<String?>(coverLargeUrl),
       'nsfw': serializer.toJson<String?>(nsfw),
       'mal_score': serializer.toJson<double?>(malScore),
+      'has_relations': serializer.toJson<bool?>(hasRelations),
     };
   }
 
@@ -598,6 +636,7 @@ class Detail extends DataClass implements Insertable<Detail> {
     Value<String?> coverLargeUrl = const Value.absent(),
     Value<String?> nsfw = const Value.absent(),
     Value<double?> malScore = const Value.absent(),
+    Value<bool?> hasRelations = const Value.absent(),
   }) => Detail(
     provider: provider ?? this.provider,
     providerId: providerId ?? this.providerId,
@@ -621,6 +660,7 @@ class Detail extends DataClass implements Insertable<Detail> {
         : this.coverLargeUrl,
     nsfw: nsfw.present ? nsfw.value : this.nsfw,
     malScore: malScore.present ? malScore.value : this.malScore,
+    hasRelations: hasRelations.present ? hasRelations.value : this.hasRelations,
   );
   @override
   String toString() {
@@ -640,7 +680,8 @@ class Detail extends DataClass implements Insertable<Detail> {
           ..write('coverMediumUrl: $coverMediumUrl, ')
           ..write('coverLargeUrl: $coverLargeUrl, ')
           ..write('nsfw: $nsfw, ')
-          ..write('malScore: $malScore')
+          ..write('malScore: $malScore, ')
+          ..write('hasRelations: $hasRelations')
           ..write(')'))
         .toString();
   }
@@ -663,6 +704,7 @@ class Detail extends DataClass implements Insertable<Detail> {
     coverLargeUrl,
     nsfw,
     malScore,
+    hasRelations,
   );
   @override
   bool operator ==(Object other) =>
@@ -683,7 +725,8 @@ class Detail extends DataClass implements Insertable<Detail> {
           other.coverMediumUrl == this.coverMediumUrl &&
           other.coverLargeUrl == this.coverLargeUrl &&
           other.nsfw == this.nsfw &&
-          other.malScore == this.malScore);
+          other.malScore == this.malScore &&
+          other.hasRelations == this.hasRelations);
 }
 
 class DetailCompanion extends UpdateCompanion<Detail> {
@@ -2436,328 +2479,6 @@ class MatchAttemptCompanion extends UpdateCompanion<MatchAttempt> {
   }
 }
 
-class SearchCache extends Table with TableInfo<SearchCache, SearchCacheRow> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  SearchCache(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _queryHashMeta = const VerificationMeta(
-    'queryHash',
-  );
-  late final GeneratedColumn<String> queryHash = GeneratedColumn<String>(
-    'query_hash',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
-  static const VerificationMeta _queryTextMeta = const VerificationMeta(
-    'queryText',
-  );
-  late final GeneratedColumn<String> queryText = GeneratedColumn<String>(
-    'query_text',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _resultsMeta = const VerificationMeta(
-    'results',
-  );
-  late final GeneratedColumn<String> results = GeneratedColumn<String>(
-    'results',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _cachedAtMeta = const VerificationMeta(
-    'cachedAt',
-  );
-  late final GeneratedColumn<int> cachedAt = GeneratedColumn<int>(
-    'cached_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    queryHash,
-    queryText,
-    results,
-    cachedAt,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'search_cache';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<SearchCacheRow> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('query_hash')) {
-      context.handle(
-        _queryHashMeta,
-        queryHash.isAcceptableOrUnknown(data['query_hash']!, _queryHashMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_queryHashMeta);
-    }
-    if (data.containsKey('query_text')) {
-      context.handle(
-        _queryTextMeta,
-        queryText.isAcceptableOrUnknown(data['query_text']!, _queryTextMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_queryTextMeta);
-    }
-    if (data.containsKey('results')) {
-      context.handle(
-        _resultsMeta,
-        results.isAcceptableOrUnknown(data['results']!, _resultsMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_resultsMeta);
-    }
-    if (data.containsKey('cached_at')) {
-      context.handle(
-        _cachedAtMeta,
-        cachedAt.isAcceptableOrUnknown(data['cached_at']!, _cachedAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_cachedAtMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {queryHash};
-  @override
-  SearchCacheRow map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return SearchCacheRow(
-      queryHash: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}query_hash'],
-      )!,
-      queryText: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}query_text'],
-      )!,
-      results: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}results'],
-      )!,
-      cachedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}cached_at'],
-      )!,
-    );
-  }
-
-  @override
-  SearchCache createAlias(String alias) {
-    return SearchCache(attachedDatabase, alias);
-  }
-
-  @override
-  bool get dontWriteConstraints => true;
-}
-
-class SearchCacheRow extends DataClass implements Insertable<SearchCacheRow> {
-  final String queryHash;
-  final String queryText;
-  final String results;
-  final int cachedAt;
-  const SearchCacheRow({
-    required this.queryHash,
-    required this.queryText,
-    required this.results,
-    required this.cachedAt,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['query_hash'] = Variable<String>(queryHash);
-    map['query_text'] = Variable<String>(queryText);
-    map['results'] = Variable<String>(results);
-    map['cached_at'] = Variable<int>(cachedAt);
-    return map;
-  }
-
-  SearchCacheCompanion toCompanion(bool nullToAbsent) {
-    return SearchCacheCompanion(
-      queryHash: Value(queryHash),
-      queryText: Value(queryText),
-      results: Value(results),
-      cachedAt: Value(cachedAt),
-    );
-  }
-
-  factory SearchCacheRow.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return SearchCacheRow(
-      queryHash: serializer.fromJson<String>(json['query_hash']),
-      queryText: serializer.fromJson<String>(json['query_text']),
-      results: serializer.fromJson<String>(json['results']),
-      cachedAt: serializer.fromJson<int>(json['cached_at']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'query_hash': serializer.toJson<String>(queryHash),
-      'query_text': serializer.toJson<String>(queryText),
-      'results': serializer.toJson<String>(results),
-      'cached_at': serializer.toJson<int>(cachedAt),
-    };
-  }
-
-  SearchCacheRow copyWith({
-    String? queryHash,
-    String? queryText,
-    String? results,
-    int? cachedAt,
-  }) => SearchCacheRow(
-    queryHash: queryHash ?? this.queryHash,
-    queryText: queryText ?? this.queryText,
-    results: results ?? this.results,
-    cachedAt: cachedAt ?? this.cachedAt,
-  );
-  SearchCacheRow copyWithCompanion(SearchCacheCompanion data) {
-    return SearchCacheRow(
-      queryHash: data.queryHash.present ? data.queryHash.value : this.queryHash,
-      queryText: data.queryText.present ? data.queryText.value : this.queryText,
-      results: data.results.present ? data.results.value : this.results,
-      cachedAt: data.cachedAt.present ? data.cachedAt.value : this.cachedAt,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('SearchCacheRow(')
-          ..write('queryHash: $queryHash, ')
-          ..write('queryText: $queryText, ')
-          ..write('results: $results, ')
-          ..write('cachedAt: $cachedAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(queryHash, queryText, results, cachedAt);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is SearchCacheRow &&
-          other.queryHash == this.queryHash &&
-          other.queryText == this.queryText &&
-          other.results == this.results &&
-          other.cachedAt == this.cachedAt);
-}
-
-class SearchCacheCompanion extends UpdateCompanion<SearchCacheRow> {
-  final Value<String> queryHash;
-  final Value<String> queryText;
-  final Value<String> results;
-  final Value<int> cachedAt;
-  final Value<int> rowid;
-  const SearchCacheCompanion({
-    this.queryHash = const Value.absent(),
-    this.queryText = const Value.absent(),
-    this.results = const Value.absent(),
-    this.cachedAt = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  SearchCacheCompanion.insert({
-    required String queryHash,
-    required String queryText,
-    required String results,
-    required int cachedAt,
-    this.rowid = const Value.absent(),
-  }) : queryHash = Value(queryHash),
-       queryText = Value(queryText),
-       results = Value(results),
-       cachedAt = Value(cachedAt);
-  static Insertable<SearchCacheRow> custom({
-    Expression<String>? queryHash,
-    Expression<String>? queryText,
-    Expression<String>? results,
-    Expression<int>? cachedAt,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (queryHash != null) 'query_hash': queryHash,
-      if (queryText != null) 'query_text': queryText,
-      if (results != null) 'results': results,
-      if (cachedAt != null) 'cached_at': cachedAt,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  SearchCacheCompanion copyWith({
-    Value<String>? queryHash,
-    Value<String>? queryText,
-    Value<String>? results,
-    Value<int>? cachedAt,
-    Value<int>? rowid,
-  }) {
-    return SearchCacheCompanion(
-      queryHash: queryHash ?? this.queryHash,
-      queryText: queryText ?? this.queryText,
-      results: results ?? this.results,
-      cachedAt: cachedAt ?? this.cachedAt,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (queryHash.present) {
-      map['query_hash'] = Variable<String>(queryHash.value);
-    }
-    if (queryText.present) {
-      map['query_text'] = Variable<String>(queryText.value);
-    }
-    if (results.present) {
-      map['results'] = Variable<String>(results.value);
-    }
-    if (cachedAt.present) {
-      map['cached_at'] = Variable<int>(cachedAt.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('SearchCacheCompanion(')
-          ..write('queryHash: $queryHash, ')
-          ..write('queryText: $queryText, ')
-          ..write('results: $results, ')
-          ..write('cachedAt: $cachedAt, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class CoverTable extends Table with TableInfo<CoverTable, Cover> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -3296,7 +3017,6 @@ abstract class _$DetailsDatabase extends GeneratedDatabase {
   );
   late final MatchSuggestionTable matchSuggestion = MatchSuggestionTable(this);
   late final MatchAttemptTable matchAttempt = MatchAttemptTable(this);
-  late final SearchCache searchCache = SearchCache(this);
   late final CoverTable cover = CoverTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -3311,7 +3031,6 @@ abstract class _$DetailsDatabase extends GeneratedDatabase {
     idxScanDue,
     matchSuggestion,
     matchAttempt,
-    searchCache,
     cover,
   ];
 }
@@ -3421,6 +3140,11 @@ class $DetailTableFilterComposer
     column: $table.malScore,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<bool> get hasRelations => $composableBuilder(
+    column: $table.hasRelations,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $DetailTableOrderingComposer
@@ -3511,6 +3235,11 @@ class $DetailTableOrderingComposer
     column: $table.malScore,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get hasRelations => $composableBuilder(
+    column: $table.hasRelations,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $DetailTableAnnotationComposer
@@ -3581,6 +3310,11 @@ class $DetailTableAnnotationComposer
 
   GeneratedColumn<double> get malScore =>
       $composableBuilder(column: $table.malScore, builder: (column) => column);
+
+  GeneratedColumn<bool> get hasRelations => $composableBuilder(
+    column: $table.hasRelations,
+    builder: (column) => column,
+  );
 }
 
 class $DetailTableTableManager
@@ -4651,194 +4385,6 @@ typedef $MatchAttemptTableProcessedTableManager =
       MatchAttempt,
       PrefetchHooks Function()
     >;
-typedef $SearchCacheCreateCompanionBuilder = SearchCacheCompanion Function({
-  required String queryHash,
-  required String queryText,
-  required String results,
-  required int cachedAt,
-  Value<int> rowid,
-});
-typedef $SearchCacheUpdateCompanionBuilder = SearchCacheCompanion Function({
-  Value<String> queryHash,
-  Value<String> queryText,
-  Value<String> results,
-  Value<int> cachedAt,
-  Value<int> rowid,
-});
-
-class $SearchCacheFilterComposer
-    extends Composer<_$DetailsDatabase, SearchCache> {
-  $SearchCacheFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get queryHash => $composableBuilder(
-    column: $table.queryHash,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get queryText => $composableBuilder(
-    column: $table.queryText,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get results => $composableBuilder(
-    column: $table.results,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get cachedAt => $composableBuilder(
-    column: $table.cachedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $SearchCacheOrderingComposer
-    extends Composer<_$DetailsDatabase, SearchCache> {
-  $SearchCacheOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get queryHash => $composableBuilder(
-    column: $table.queryHash,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get queryText => $composableBuilder(
-    column: $table.queryText,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get results => $composableBuilder(
-    column: $table.results,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get cachedAt => $composableBuilder(
-    column: $table.cachedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $SearchCacheAnnotationComposer
-    extends Composer<_$DetailsDatabase, SearchCache> {
-  $SearchCacheAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get queryHash =>
-      $composableBuilder(column: $table.queryHash, builder: (column) => column);
-
-  GeneratedColumn<String> get queryText =>
-      $composableBuilder(column: $table.queryText, builder: (column) => column);
-
-  GeneratedColumn<String> get results =>
-      $composableBuilder(column: $table.results, builder: (column) => column);
-
-  GeneratedColumn<int> get cachedAt =>
-      $composableBuilder(column: $table.cachedAt, builder: (column) => column);
-}
-
-class $SearchCacheTableManager
-    extends
-        RootTableManager<
-          _$DetailsDatabase,
-          SearchCache,
-          SearchCacheRow,
-          $SearchCacheFilterComposer,
-          $SearchCacheOrderingComposer,
-          $SearchCacheAnnotationComposer,
-          $SearchCacheCreateCompanionBuilder,
-          $SearchCacheUpdateCompanionBuilder,
-          (
-            SearchCacheRow,
-            BaseReferences<_$DetailsDatabase, SearchCache, SearchCacheRow>,
-          ),
-          SearchCacheRow,
-          PrefetchHooks Function()
-        > {
-  $SearchCacheTableManager(_$DetailsDatabase db, SearchCache table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $SearchCacheFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $SearchCacheOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $SearchCacheAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> queryHash = const Value.absent(),
-                Value<String> queryText = const Value.absent(),
-                Value<String> results = const Value.absent(),
-                Value<int> cachedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => SearchCacheCompanion(
-                queryHash: queryHash,
-                queryText: queryText,
-                results: results,
-                cachedAt: cachedAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String queryHash,
-                required String queryText,
-                required String results,
-                required int cachedAt,
-                Value<int> rowid = const Value.absent(),
-              }) => SearchCacheCompanion.insert(
-                queryHash: queryHash,
-                queryText: queryText,
-                results: results,
-                cachedAt: cachedAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<SearchCache, SearchCacheRow>(table),
-                  BaseReferences<
-                    _$DetailsDatabase,
-                    SearchCache,
-                    SearchCacheRow
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $SearchCacheProcessedTableManager =
-    ProcessedTableManager<
-      _$DetailsDatabase,
-      SearchCache,
-      SearchCacheRow,
-      $SearchCacheFilterComposer,
-      $SearchCacheOrderingComposer,
-      $SearchCacheAnnotationComposer,
-      $SearchCacheCreateCompanionBuilder,
-      $SearchCacheUpdateCompanionBuilder,
-      (
-        SearchCacheRow,
-        BaseReferences<_$DetailsDatabase, SearchCache, SearchCacheRow>,
-      ),
-      SearchCacheRow,
-      PrefetchHooks Function()
-    >;
 typedef $CoverTableCreateCompanionBuilder = CoverCompanion Function({
   required String provider,
   required int providerId,
@@ -5115,7 +4661,5 @@ class $DetailsDatabaseManager {
       $MatchSuggestionTableTableManager(_db, _db.matchSuggestion);
   $MatchAttemptTableTableManager get matchAttempt =>
       $MatchAttemptTableTableManager(_db, _db.matchAttempt);
-  $SearchCacheTableManager get searchCache =>
-      $SearchCacheTableManager(_db, _db.searchCache);
   $CoverTableTableManager get cover => $CoverTableTableManager(_db, _db.cover);
 }

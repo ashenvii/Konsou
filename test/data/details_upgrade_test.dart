@@ -116,6 +116,12 @@ void main() {
         'PRIMARY KEY (provider, provider_id))',
       )
       ..execute("INSERT INTO scan_schedule VALUES ('mal', 9, 1, 2, 3)")
+      ..execute('''
+        CREATE TABLE detail (
+          provider TEXT NOT NULL, provider_id INTEGER NOT NULL,
+          fetched_at INTEGER NOT NULL, json TEXT NOT NULL,
+          is_full BOOLEAN NOT NULL DEFAULT FALSE,
+          PRIMARY KEY (provider, provider_id))''')
       ..execute('PRAGMA user_version = 4')
       ..close();
 
@@ -123,5 +129,71 @@ void main() {
     addTearDown(details.close);
     final row = await details.select(details.scanSchedule).getSingle();
     expect((row.providerId, row.lastCheckAt, row.nextCheckAt), (9, 1, 2));
+  });
+
+  test('a version 5 details file gets the has relations column and keeps '
+      'its rows', () async {
+    final folder = Directory.systemTemp.createTempSync('konsou_upgrade');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final file = File('${folder.path}${Platform.pathSeparator}details.db');
+    sqlite3.open(file.path)
+      ..execute('''
+        CREATE TABLE detail (
+          provider TEXT NOT NULL, provider_id INTEGER NOT NULL,
+          fetched_at INTEGER NOT NULL, json TEXT NOT NULL,
+          is_full BOOLEAN NOT NULL DEFAULT FALSE,
+          PRIMARY KEY (provider, provider_id))''')
+      ..execute(
+        "INSERT INTO detail (provider, provider_id, fetched_at, json) VALUES "
+        "('mal', 5, 1, '{\"related_anime\": []}'), "
+        "('mal', 6, 1, '{\"title\": \"a search row\"}')",
+      )
+      ..execute('PRAGMA user_version = 5')
+      ..close();
+
+    final details = DetailsDatabase(NativeDatabase(file));
+    addTearDown(details.close);
+    final rows = await details
+        .customSelect('SELECT provider_id, has_relations FROM detail')
+        .get();
+    expect(
+      {
+        for (final row in rows)
+          row.read<int>('provider_id'): row.read<bool>('has_relations'),
+      },
+      {5: true, 6: false},
+    );
+  });
+
+  test('a version 6 details file loses the unused search cache table and '
+      'keeps its rows', () async {
+    final folder = Directory.systemTemp.createTempSync('konsou_upgrade');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final file = File('${folder.path}${Platform.pathSeparator}details.db');
+    sqlite3.open(file.path)
+      ..execute(
+        'CREATE TABLE search_cache (query_hash TEXT NOT NULL PRIMARY KEY, '
+        'query_text TEXT NOT NULL, results TEXT NOT NULL, '
+        'cached_at INTEGER NOT NULL)',
+      )
+      ..execute(
+        'CREATE TABLE gone_page (provider TEXT NOT NULL, '
+        'provider_id INTEGER NOT NULL, checked_at INTEGER NOT NULL, '
+        'PRIMARY KEY (provider, provider_id))',
+      )
+      ..execute("INSERT INTO gone_page VALUES ('mal', 7, 1)")
+      ..execute('PRAGMA user_version = 6')
+      ..close();
+
+    final details = DetailsDatabase(NativeDatabase(file));
+    addTearDown(details.close);
+    final tables = await details
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .get();
+    expect(
+      tables.map((row) => row.read<String>('name')),
+      isNot(contains('search_cache')),
+    );
+    expect(await details.select(details.gonePage).get(), hasLength(1));
   });
 }

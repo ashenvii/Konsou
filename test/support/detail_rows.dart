@@ -41,6 +41,32 @@ Future<void> addTitle(
       ),
     );
 
+/// Saves a title the way a MAL search answers: everything but the related
+/// titles, which a search cannot carry.
+Future<void> addSearchRow(
+  Databases databases,
+  int malId,
+  String? start, {
+  int fetchedAt = 1,
+}) => databases.details
+    .into(databases.details.detail)
+    .insert(
+      DetailCompanion.insert(
+        provider: 'mal',
+        providerId: malId,
+        fetchedAt: fetchedAt,
+        json: jsonEncode({
+          'id': malId,
+          'title': 'Title $malId',
+          'media_type': 'tv',
+          'start_date': start,
+          'status': 'finished_airing',
+          'num_episodes': 12,
+          'synopsis': 'A synopsis.',
+        }),
+      ),
+    );
+
 /// A relation as MAL lists it. [node] adds what the short field list carries
 /// about the other title.
 Map<String, Object?> relate(
