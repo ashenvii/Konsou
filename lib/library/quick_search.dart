@@ -27,6 +27,7 @@ class QuickRow {
     this.episodes,
     this.airing,
     this.isScorePending = false,
+    this.malScore,
     this.entry,
     this.pictureUrl,
     this.keyOverride,
@@ -50,6 +51,9 @@ class QuickRow {
 
   /// Details saved, but MAL's score not asked for yet.
   final bool isScorePending;
+
+  /// MAL's mean score from the search answer, for a title found online.
+  final double? malScore;
 
   /// The entry itself, for a title on the list: what the Library's panel
   /// shows and edits.
@@ -76,6 +80,7 @@ class QuickRow {
     episodes: episodes,
     airing: airing,
     isScorePending: isScorePending,
+    malScore: malScore,
     entry: entry,
     pictureUrl: pictureUrl,
     keyOverride: key,
@@ -94,6 +99,7 @@ class QuickRow {
     episodes: episodes,
     airing: airing,
     isScorePending: isScorePending,
+    malScore: malScore,
     entry: entry?.withProgress(status, episodesWatched),
     pictureUrl: pictureUrl,
     keyOverride: keyOverride,
@@ -127,6 +133,7 @@ LibraryRow panelRowOf(QuickRow row) {
     episodes: row.episodes,
     airingStatus: row.airing,
     isNotAired: row.airing == 'not_yet_aired',
+    malScore: row.malScore,
   );
   return LibraryRow(
     current: entry,
@@ -186,6 +193,7 @@ QuickRow quickRowFromPage(Map<String, dynamic> page, TitleLanguage language) {
     malId: page['id'] as int,
     episodes: episodes,
     airing: airing,
+    malScore: (page['mean'] as num?)?.toDouble(),
     pictureUrl: pictureUrl,
   );
 }
@@ -248,6 +256,7 @@ class QuickState {
     this.mine = const [],
     this.online = const [],
     this.found = const [],
+    this.rankedFor = '',
     this.searching = false,
     this.failed = false,
     this.focus = 0,
@@ -264,14 +273,22 @@ class QuickState {
   final List<QuickRow> online;
 
   /// The first [quickLimit] of [mine] and [online] together, in the order they
-  /// show. Ranked once when either changes, never when it is read. Only
+  /// show. Ranked once when either changes, never when it is read nor when
+  /// only the words change, so the rows on screen stay still. Only
   /// [copyWith] fills it: a state built with [mine] or [online] and no
   /// [found] shows no rows.
   final List<QuickRow> found;
 
-  /// An online search is running. A new word keeps the old rows until its own
-  /// arrive, so the list never blinks empty; skeleton rows only hold the
-  /// space when there is nothing to show yet.
+  /// The words [found] was ranked for: [query] once a new word's rows are in.
+  final String rankedFor;
+
+  /// Rows that belong to an older word, still on screen while the new one
+  /// waits for its answer.
+  bool get waiting => typing && rankedFor != query;
+
+  /// An online search is running. A new word keeps the old rows until the
+  /// list's and MAL's arrive together, so the list never blinks empty or pops
+  /// in; skeleton rows only hold the space when there is nothing to show yet.
   final bool searching;
   final bool failed;
 
@@ -296,7 +313,7 @@ class QuickState {
     final nextQuery = query ?? this.query;
     final nextMine = mine ?? this.mine;
     final nextOnline = online ?? this.online;
-    final reranked = query != null || mine != null || online != null;
+    final reranked = mine != null || online != null;
     final ranked = reranked
         ? rankQuickRows(nextQuery, [
             ...nextMine,
@@ -331,6 +348,7 @@ class QuickState {
       mine: nextMine,
       online: nextOnline,
       found: ranked,
+      rankedFor: reranked ? nextQuery : rankedFor,
       searching: searching ?? this.searching,
       failed: failed ?? this.failed,
       focus: nextFocus,

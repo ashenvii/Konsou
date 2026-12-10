@@ -54,6 +54,22 @@ void main() {
     expect(found({}).pictureUrl, isNull);
   });
 
+  test('a found title brings MAL\'s score to its panel row', () {
+    final row = quickRowFromPage({
+      'id': 1,
+      'title': 'x',
+      'mean': 8.5,
+    }, TitleLanguage.romaji);
+    final noScore = quickRowFromPage({
+      'id': 2,
+      'title': 'y',
+    }, TitleLanguage.romaji);
+
+    expect(panelRowOf(row).current.malScore, 8.5);
+    expect(panelRowOf(row.withKey('m1')).current.malScore, 8.5);
+    expect(panelRowOf(noScore).current.malScore, isNull);
+  });
+
   test('a title on the list gives its type and year', () {
     const entry = LibraryEntry(
       entryId: 'e1',

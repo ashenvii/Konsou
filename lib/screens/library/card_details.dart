@@ -7,8 +7,7 @@ import '../../components/measure_text.dart';
 import '../../components/one_line_text.dart';
 import '../../components/skeleton_lines.dart';
 import '../../components/skeleton_swap.dart';
-import '../../components/status_mark.dart';
-import '../../components/tag.dart';
+import '../../components/status_chip.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../detail/title_details.dart';
@@ -24,9 +23,6 @@ import 'list_columns.dart';
 /// Detail. The synopsis waits for the full fetch, as skeletons while it runs
 /// and as one muted line when it cannot; a title with no MAL page says so in
 /// its place.
-/// The tag of a title that is not on the list yet.
-const notOnListLabel = 'Not on your list';
-
 class CardDetails extends StatelessWidget {
   const CardDetails({
     super.key,
@@ -117,23 +113,13 @@ class CardDetails extends StatelessWidget {
     final heading = AppText.heading.wrapped;
     final textScaler = MediaQuery.textScalerOf(context);
     final status = this.status;
-    final tagText = status?.label ?? notOnListLabel;
-    final tag = status == null
-        ? Tag(tagText, color: Tokens.inkMuted)
-        : Tag(
-            tagText,
-            color: Tokens.ink,
-            icon: StatusMark.iconFor(status),
-            tinted: true,
-          );
+    final tag = StatusChip(status: status);
     return LayoutBuilder(
       builder: (context, constraints) {
         // beside the name while the whole name still fits there; a long name
         // keeps the width and the tag goes under it
         final beside =
-            constraints.maxWidth -
-            Tokens.space3 -
-            Tag.widthWithIcon(tagText, textScaler);
+            constraints.maxWidth - Tokens.space3 - Tokens.statusChipWidth;
         final fitsBeside =
             beside > 0 &&
             !measureText(
@@ -164,7 +150,7 @@ class CardDetails extends StatelessWidget {
                   Transform.translate(
                     offset: Offset(
                       0,
-                      (firstLine - Tag.heightWithIcon(textScaler)) / 2,
+                      (firstLine - Tokens.statusChipHeight) / 2,
                     ),
                     child: tag,
                   ),

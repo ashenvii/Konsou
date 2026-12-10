@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import 'edge_stretch.dart';
 import 'wheel_curve.dart';
 
 /// Whether a wheel glide is running anywhere. Hover holds still while it
@@ -35,21 +36,25 @@ abstract final class WheelGlides {
 /// A scroll controller whose wheel notches glide: each notch is the
 /// platform's own step, eased in and out ([WheelCurve]), and a notch
 /// mid-glide moves the target while keeping the speed.
+///
+/// With physics that let a list pass its ends, the wheel also stretches it
+/// past them and eases it back ([EdgeStretch]).
 class SmoothScrollController extends ScrollController {
-  SmoothScrollController({this.edgeNudge = 0});
-
-  /// How far a wheel push at an end moves the list past it before it settles
-  /// back, so the end is felt as on a phone. Needs bouncing physics. None
-  /// when zero.
-  final double edgeNudge;
+  SmoothScrollController();
 
   /// Give this to a [Listener]'s `onPointerSignal` around the list: the list
-  /// itself ignores a wheel push that has nowhere to go, so the end is told
-  /// here.
+  /// itself ignores a wheel push at an end it rests on, so the end is told
+  /// here. A list inside another takes the push first.
   void onWheel(PointerSignalEvent event) {
     if (event is! PointerScrollEvent || !hasClients) return;
     final position = this.position;
-    if (position is _GlidingPosition) position.nudgeAtEnd(event.scrollDelta.dy);
+    final delta = event.scrollDelta.dy;
+    if (position is _GlidingPosition && position.restsAgainst(delta)) {
+      GestureBinding.instance.pointerSignalResolver.register(
+        event,
+        (_) => position.pushAtEnd(delta),
+      );
+    }
   }
 
   @override
@@ -64,7 +69,6 @@ class SmoothScrollController extends ScrollController {
     keepScrollOffset: keepScrollOffset,
     oldPosition: oldPosition,
     debugLabel: debugLabel,
-    edgeNudge: edgeNudge,
   );
 }
 
@@ -76,10 +80,16 @@ class _GlidingPosition extends ScrollPositionWithSingleContext {
     super.keepScrollOffset,
     super.oldPosition,
     super.debugLabel,
-    this.edgeNudge = 0,
   });
 
-  final double edgeNudge;
+  // the physics let the list pass its ends: they ask nothing back for a
+  // place far past the start
+  bool get bounces =>
+      physics.applyBoundaryConditions(
+        this,
+        minScrollExtent - viewportDimension - 1,
+      ) ==
+      0;
 
   Ticker? _ticker;
   WheelCurve? _curve;
@@ -104,13 +114,22 @@ class _GlidingPosition extends ScrollPositionWithSingleContext {
       context.notificationContext!,
     );
     if (delta == 0 || (still ?? false)) return super.pointerScroll(delta);
+    // past an end, the list hands a push outward to the bounce: a glide from
+    // there would aim back inside and pull against the push
+    if (_pushesOut(delta)) return _pushStretch(delta);
+    // a push back in leaves the stretch where it is and glides from there
+    _stopStretch();
     // the glide rests on a whole device pixel, so glows, masks and the pinned
     // bar's edge are drawn the same way at every stop
     _ratio =
         MediaQuery.maybeDevicePixelRatioOf(context.notificationContext!) ?? 1;
     final curve = _curve;
     final from = _gliding && curve != null ? curve.target : pixels;
-    final target = _snap(from + delta).clamp(minScrollExtent, maxScrollExtent);
+    // a bouncing glide may aim one notch past an end: where it crosses, its
+    // speed carries on into the bounce
+    final reach = bounces ? delta.abs() : 0.0;
+    final target = _snap(from + delta)
+        .clamp(minScrollExtent - reach, maxScrollExtent + reach);
     if (target == from) return;
     updateUserScrollDirection(
       delta > 0 ? ScrollDirection.reverse : ScrollDirection.forward,
@@ -131,54 +150,139 @@ class _GlidingPosition extends ScrollPositionWithSingleContext {
   // engine sometimes begins a frame 5 ms after the last instead of 16.7, and
   // a glide timed by the clock moved a quarter step on it, a visible stutter
   // amid even ones. Counted in frames, every shown frame moves alike
-  void _tick(Duration elapsed) {
-    final curve = _curve;
-    if (curve == null) return _finish();
+  double _framesSince(Duration elapsed, Duration last) {
     final rate = View.maybeOf(context.notificationContext!)
         ?.display
         .refreshRate;
     final frame = 1 / (rate != null && rate > 0 ? rate : 60);
-    final since = (elapsed - _lastFrame).inMicroseconds / 1e6;
+    if (elapsed <= Duration.zero) return 0;
+    final since = (elapsed - last).inMicroseconds / 1e6;
+    return math.max(1, (since / frame).round()) * frame;
+  }
+
+  void _tick(Duration elapsed) {
+    final curve = _curve;
+    if (curve == null) return _finish();
+    _now += _framesSince(elapsed, _lastFrame);
     _lastFrame = elapsed;
-    if (elapsed > Duration.zero) {
-      _now += math.max(1, (since / frame).round()) * frame;
+    if (bounces) {
+      // where a glide aimed past an end crosses it, the stretch takes over at
+      // the glide's speed
+      final place = curve.valueAt(_now);
+      final speed = curve.velocityAt(_now);
+      final past = speed < 0
+          ? minScrollExtent - place
+          : place - maxScrollExtent;
+      final aimedPast = speed < 0
+          ? curve.target < minScrollExtent
+          : curve.target > maxScrollExtent;
+      if (past > 0 && aimedPast && _now < curve.end) {
+        _stop();
+        setPixels(_snap(place));
+        return _startStretch(
+          speed.sign,
+          (edge) => edge.throwOut(0, speed, past),
+        );
+      }
+    } else {
+      // the list got shorter or longer under the glide: land inside it
+      final inside = curve.target.clamp(minScrollExtent, maxScrollExtent);
+      if (inside != curve.target) curve.retarget(_now, inside);
     }
-    // the list got shorter or longer under the glide: land inside it
-    final inside = curve.target.clamp(minScrollExtent, maxScrollExtent);
-    if (inside != curve.target) curve.retarget(_now, inside);
     if (_now >= curve.end) {
       setPixels(curve.target);
       return _finish();
     }
     // rounded inside the ends: an end off a whole device pixel rounds past
     // itself, which read as running into the wall and stopped every glide
-    // away from it on its first frame, leaving the page stuck there
+    // away from it on its first frame, leaving the page stuck there. A
+    // bouncing list coming back from past an end glides in from there
+    final place = _snap(curve.valueAt(_now));
     final overscroll = setPixels(
-      _snap(curve.valueAt(_now)).clamp(minScrollExtent, maxScrollExtent),
+      bounces ? place : place.clamp(minScrollExtent, maxScrollExtent),
     );
     if (overscroll != 0) _finish();
   }
 
-  void nudgeAtEnd(double delta) {
-    if (_pushesPastEnd(delta)) _nudge(delta);
+  /// Whether a wheel push of [delta] runs into an end the list rests on,
+  /// which the list itself ignores. Past the end, the list takes the push
+  /// itself ([pointerScroll]).
+  bool restsAgainst(double delta) {
+    final still = MediaQuery.maybeDisableAnimationsOf(
+      context.notificationContext!,
+    );
+    if ((still ?? false) || !_pushesOut(delta)) return false;
+    return delta < 0 ? pixels == minScrollExtent : pixels == maxScrollExtent;
   }
 
-  bool _pushesPastEnd(double delta) =>
-      edgeNudge > 0 &&
+  /// A wheel push at an end the list rests on.
+  void pushAtEnd(double delta) {
+    if (restsAgainst(delta)) _pushStretch(delta);
+  }
+
+  bool _pushesOut(double delta) =>
+      bounces &&
       !_gliding &&
       maxScrollExtent > minScrollExtent &&
-      (delta < 0
-          ? pixels <= minScrollExtent && pixels > minScrollExtent - edgeNudge
-          : pixels >= maxScrollExtent && pixels < maxScrollExtent + edgeNudge);
+      (delta < 0 ? pixels <= minScrollExtent : pixels >= maxScrollExtent);
 
-  // past the end by a little, then the physics settles it back
-  void _nudge(double delta) {
+  // the stretch past an end, and which end: -1 the start, 1 the end
+  EdgeStretch? _edge;
+  double _side = 0;
+  Ticker? _edgeTicker;
+  double _edgeNow = 0;
+  Duration _edgeLastFrame = Duration.zero;
+
+  bool get _stretching => _edgeTicker?.isActive ?? false;
+
+  void _pushStretch(double delta) {
+    final edge = _edge;
+    if (_stretching && edge != null && delta.sign == _side) {
+      updateUserScrollDirection(
+        delta > 0 ? ScrollDirection.reverse : ScrollDirection.forward,
+      );
+      return edge.push(_edgeNow, delta.abs());
+    }
+    _startStretch(delta.sign, (edge) => edge.push(0, delta.abs()));
+  }
+
+  void _startStretch(double side, void Function(EdgeStretch edge) begin) {
+    _ratio =
+        MediaQuery.maybeDevicePixelRatioOf(context.notificationContext!) ?? 1;
+    _stopStretch();
+    final edge = EdgeStretch(extent: viewportDimension);
+    _edge = edge;
+    _side = side;
+    _edgeNow = 0;
+    _edgeLastFrame = Duration.zero;
+    begin(edge);
     updateUserScrollDirection(
-      delta > 0 ? ScrollDirection.reverse : ScrollDirection.forward,
+      side > 0 ? ScrollDirection.reverse : ScrollDirection.forward,
     );
-    beginActivity(_GlideActivity(this, () => 0));
-    setPixels(pixels + delta.sign * edgeNudge);
-    goBallistic(0);
+    beginActivity(
+      _GlideActivity(this, () => _side * (_edge?.velocityAt(_edgeNow) ?? 0)),
+    );
+    (_edgeTicker ??= context.vsync.createTicker(_stretchTick)).start();
+  }
+
+  void _stretchTick(Duration elapsed) {
+    final edge = _edge;
+    if (edge == null) return _stopStretch();
+    _edgeNow += _framesSince(elapsed, _edgeLastFrame);
+    _edgeLastFrame = elapsed;
+    edge.settle(_edgeNow);
+    final end = _side < 0 ? minScrollExtent : maxScrollExtent;
+    if (edge.isDoneAt(_edgeNow)) {
+      setPixels(end);
+      _stopStretch();
+      return goIdle();
+    }
+    setPixels(end + _side * _snap(edge.valueAt(_edgeNow)));
+  }
+
+  void _stopStretch() {
+    _edgeTicker?.stop();
+    _edge = null;
   }
 
   void _finish() {
@@ -194,14 +298,18 @@ class _GlidingPosition extends ScrollPositionWithSingleContext {
 
   @override
   void beginActivity(ScrollActivity? newActivity) {
-    // a drag, a jump or an animation takes over from the glide
-    if (_gliding && newActivity is! _GlideActivity) _stop();
+    // a drag, a jump or an animation takes over from the glide or stretch
+    if (newActivity is! _GlideActivity) {
+      if (_gliding) _stop();
+      if (_stretching) _stopStretch();
+    }
     super.beginActivity(newActivity);
   }
 
   @override
   void dispose() {
     _ticker?.dispose();
+    _edgeTicker?.dispose();
     super.dispose();
   }
 }

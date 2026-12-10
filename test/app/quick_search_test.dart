@@ -121,6 +121,7 @@ void main() {
     int code = 200,
     bool holding = false,
     List<Map<String, dynamic>> Function(String query)? byQuery,
+    Duration answerAfter = Duration.zero,
   }) async {
     folder = Directory.systemTemp.createTempSync('konsou_quick_search_test');
     databases = await openDatabases(folder);
@@ -128,6 +129,7 @@ void main() {
     hold = _Hold();
     final client = MockClient((request) async {
       requests.add(request.url);
+      await Future<void>.delayed(answerAfter);
       final offset = int.parse(request.url.queryParameters['offset'] ?? '0');
       final limit = int.parse(request.url.queryParameters['limit']!);
       final source = byQuery?.call(request.url.queryParameters['q']!) ?? all;
@@ -233,28 +235,26 @@ void main() {
     search().close();
     final opening = search().open();
     search().setQuery('bleach');
-    expect(state().mine, hasLength(1));
     await opening;
+    await settle();
     expect(state().mine, hasLength(1));
     expect(state().query, 'bleach');
   });
 
-  test(
-    'the list and online rank together, and online never repeats it',
-    () async {
-      await start([_page(1, 'Frieren'), _page(2, 'Frieren Recap')]);
-      await addEntry('a', 'Frieren', malId: 1);
-      await search().open();
-      search().setQuery('frieren');
-      // the list answers at once, before the online search has run
-      expect(state().mine.map((row) => row.name), ['Frieren']);
-      expect(state().searching, isTrue);
-      await settle();
-      expect(state().searching, isFalse);
-      expect(state().online.map((row) => row.name), ['Frieren Recap']);
-      expect(state().rows.map((row) => row.name), ['Frieren', 'Frieren Recap']);
-    },
-  );
+  test('the list and online arrive together, rank together, and online never '
+      'repeats the list', () async {
+    await start([_page(1, 'Frieren'), _page(2, 'Frieren Recap')]);
+    await addEntry('a', 'Frieren', malId: 1);
+    await search().open();
+    search().setQuery('frieren');
+    // the list waits for MAL, so nothing pops in after it
+    expect(state().rows, isEmpty);
+    expect(state().searching, isTrue);
+    await settle();
+    expect(state().searching, isFalse);
+    expect(state().online.map((row) => row.name), ['Frieren Recap']);
+    expect(state().rows.map((row) => row.name), ['Frieren', 'Frieren Recap']);
+  });
 
   test(
     'a title added to the list while MAL answers never shows twice',
@@ -272,7 +272,8 @@ void main() {
       search()
         ..menuChanged(true, _closeMenu)
         ..menuChanged(false, _closeMenu);
-      while (state().mine.isEmpty) {
+      // the edit's own filter shows the answer, both groups at once
+      while (state().searching) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
       hold.let();
@@ -456,6 +457,55 @@ void main() {
     final record = databases.record;
     expect(await record.select(record.entry).get(), isEmpty);
     expect(state().online, hasLength(1));
+  });
+
+  test('a new word keeps the rows on screen still until its answer', () async {
+    await start([_page(1, 'One Piece'), _page(2, 'One Punch Man')]);
+    await search().open();
+    search().setQuery('one');
+    await settle();
+    final shown = state().rows.map((row) => row.name).toList();
+    expect(shown, isNotEmpty);
+    search().setQuery('one pu');
+    expect(state().rows.map((row) => row.name), shown);
+    expect(state().searching, isTrue);
+    await settle();
+    expect(state().searching, isFalse);
+  });
+
+  test('Enter waits for the new word\'s rows', () async {
+    await start([_page(1, 'One Piece')]);
+    final opened = <QuickRow>[];
+    search().onOpenRow = opened.add;
+    await search().open();
+    search().setQuery('one');
+    await settle();
+    search().setQuery('one pi');
+    search().activate();
+    expect(opened, isEmpty);
+    await settle();
+    search().activate();
+    expect(opened.single.name, 'One Piece');
+  });
+
+  test('a slow MAL keeps the list rows waiting only so long', () async {
+    await start([
+      _page(2, 'Frieren Recap'),
+    ], answerAfter: const Duration(seconds: 3));
+    await addEntry('a', 'Frieren', malId: 1);
+    await search().open();
+    search().setQuery('frieren');
+    await Future<void>.delayed(
+      Timings.searchDebounce +
+          Timings.searchListWait +
+          const Duration(milliseconds: 200),
+    );
+    expect(state().rows.map((row) => row.name), ['Frieren']);
+    expect(state().searching, isTrue);
+    while (state().searching) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(state().rows.map((row) => row.name), ['Frieren', 'Frieren Recap']);
   });
 
   test('an older word answered late never replaces the newer one', () async {

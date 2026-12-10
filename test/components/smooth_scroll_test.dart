@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,9 +12,9 @@ void main() {
   Future<void> pumpList(
     WidgetTester tester, {
     bool still = false,
-    double nudge = 0,
+    bool bounces = false,
   }) async {
-    controller = SmoothScrollController(edgeNudge: nudge);
+    controller = SmoothScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       Directionality(
@@ -23,7 +25,9 @@ void main() {
             onPointerSignal: controller.onWheel,
             child: ListView.builder(
               controller: controller,
-              physics: nudge > 0 ? const BouncingScrollPhysics() : null,
+              physics: bounces
+                  ? const BouncingScrollPhysics()
+                  : const ClampingScrollPhysics(),
               itemExtent: 50,
               itemCount: 200,
               itemBuilder: (context, index) => Text('$index'),
@@ -291,35 +295,104 @@ void main() {
     expect(controller.offset, 200);
   });
 
-  testWidgets('a wheel push at the top moves past it and settles back', (
+  Future<List<double>> frames(WidgetTester tester, int count) async {
+    final places = <double>[];
+    for (var i = 0; i < count; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      places.add(controller.offset);
+    }
+    return places;
+  }
+
+  testWidgets('a wheel push at the top eases past it and settles back', (
     tester,
   ) async {
-    await pumpList(tester, nudge: 18);
+    await pumpList(tester, bounces: true);
     await wheel(tester, -100);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
-    expect(controller.offset, lessThan(0));
-    expect(controller.offset, greaterThanOrEqualTo(-18));
+    final places = await frames(tester, 8);
+    final deepest = places.reduce(math.min);
+    expect(deepest, lessThan(-5));
+    // it eases out, never jumping to the far point in one frame
+    expect(places.first, greaterThan(deepest));
     await tester.pumpAndSettle();
     expect(controller.offset, 0);
   });
 
-  testWidgets('a wheel push at the bottom moves past it and settles back', (
+  testWidgets('a wheel push at the bottom eases past it and settles back', (
     tester,
   ) async {
-    await pumpList(tester, nudge: 18);
+    await pumpList(tester, bounces: true);
     controller.jumpTo(controller.position.maxScrollExtent);
     await tester.pump();
     final end = controller.offset;
     await wheel(tester, 100);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
-    expect(controller.offset, greaterThan(end));
+    final places = await frames(tester, 8);
+    expect(places.reduce(math.max), greaterThan(end + 5));
     await tester.pumpAndSettle();
     expect(controller.offset, end);
   });
 
-  testWidgets('with no nudge the end is a wall', (tester) async {
+  testWidgets('a notch while it bounces pushes further, never back', (
+    tester,
+  ) async {
+    // the old nudge snapped back to the end on the second notch
+    await pumpList(tester, bounces: true);
+    await wheel(tester, -100);
+    final first = await frames(tester, 4);
+    await wheel(tester, -100);
+    final second = await frames(tester, 6);
+    expect(second.first, lessThan(first.last + 0.01));
+    expect(second.reduce(math.min), lessThan(first.reduce(math.min)));
+    await tester.pumpAndSettle();
+    // a notch on a bounce still going out adds to its speed, as a second
+    // finger push would
+    await wheel(tester, -100);
+    await tester.pump(const Duration(milliseconds: 16));
+    final going = controller.position.activity!.velocity;
+    expect(going, lessThan(0));
+    await wheel(tester, -100);
+    expect(controller.position.activity!.velocity, lessThan(going));
+    expect(controller.offset, 0);
+  });
+
+  testWidgets('a glide that runs into an end carries on past it', (
+    tester,
+  ) async {
+    await pumpList(tester, bounces: true);
+    controller.jumpTo(150);
+    await tester.pump();
+    await wheel(tester, -100);
+    await tester.pump(const Duration(milliseconds: 48));
+    await wheel(tester, -100);
+    final places = await frames(tester, 40);
+    final crossing = places.indexWhere((place) => place < 0);
+    expect(crossing, greaterThan(0));
+    // thrown past the end by its speed, never past a tenth of the list, and
+    // back at it within half a second
+    expect(places.reduce(math.min), inInclusiveRange(-60, -30));
+    expect(places[crossing + 30], 0);
+    expect(places.reduce(math.min), lessThan(-5));
+    await tester.pumpAndSettle();
+    expect(controller.offset, 0);
+  });
+
+  testWidgets('a glide away from past an end leaves from there, no jump', (
+    tester,
+  ) async {
+    await pumpList(tester, bounces: true);
+    await wheel(tester, -100);
+    final past = (await frames(tester, 4)).last;
+    expect(past, lessThan(0));
+    await wheel(tester, 100);
+    final places = await frames(tester, 2);
+    // the first frame moves on from where it was, not to the end at once
+    expect(places.first, lessThan(past + 30));
+    await tester.pumpAndSettle();
+    // a notch moves the list its step from where it was
+    expect(controller.offset, closeTo(past + 100, 1));
+  });
+
+  testWidgets('without bounce the end is a wall', (tester) async {
     await pumpList(tester);
     await wheel(tester, -100);
     await tester.pump(const Duration(milliseconds: 16));

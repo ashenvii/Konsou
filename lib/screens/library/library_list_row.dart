@@ -10,6 +10,7 @@ import '../../components/season_cap.dart';
 import '../../components/row_glide.dart';
 import '../../components/one_line_text.dart';
 import '../../components/skeleton_lines.dart';
+import '../../components/status_chip.dart';
 import '../../components/skeleton_swap.dart';
 import '../../components/touch_target.dart';
 import '../../design/text_styles.dart';
@@ -127,10 +128,7 @@ class _LibraryListRowState extends State<LibraryListRow> {
                       width: ListColumns.status,
                       child: Align(
                         alignment: Alignment.centerLeft,
-                        child: OneLineText(
-                          row.status.label,
-                          style: AppText.label(Tokens.inkSoft),
-                        ),
+                        child: StatusChip(status: row.status),
                       ),
                     ),
                   if (has(TitleProperty.episodes)) _EpisodeCell(row),

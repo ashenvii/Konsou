@@ -99,7 +99,7 @@ void main() {
     expect(find.text('Season 2 of 3 · TV · 2023'), findsOneWidget);
   });
 
-  testWidgets('the tag sits on the name\'s first line', (tester) async {
+  testWidgets('the status chip sits on the name\'s first line', (tester) async {
     await pump(tester, null, DetailFetch.idle, name: 'Sousou no Frieren');
     final tag = tester.getCenter(find.text('Watching')).dy;
     final name = tester.getRect(find.text('Sousou no Frieren'));

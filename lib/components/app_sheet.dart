@@ -11,6 +11,7 @@ import 'floating_panel.dart';
 import 'hairline.dart';
 import 'page_dim.dart';
 import 'pressable.dart';
+import 'smooth_scroll.dart';
 
 /// A sheet over the dimmed page for editing one thing: [SheetPanel] centred
 /// under the top when the window has room, else up from the bottom, full
@@ -181,9 +182,12 @@ class SheetPanel extends StatelessWidget {
               top,
               const Hairline(color: Tokens.panelEdge),
               Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(Tokens.space4),
-                  child: child,
+                child: SmoothScroll(
+                  builder: (context, controller) => SingleChildScrollView(
+                    controller: controller,
+                    padding: const EdgeInsets.all(Tokens.space4),
+                    child: child,
+                  ),
                 ),
               ),
             ],

@@ -203,12 +203,14 @@ void main() {
     await openIt(tester);
     await tester.enterText(find.byType(EditableText), 'frieren');
     await tester.pump();
-    // the list answers at once; skeleton rows hold the space for the rest
-    expect(find.text('Frieren'), findsOneWidget);
-    expect(find.text('Your list'), findsNothing);
+    // skeleton rows hold the space; the list waits for MAL so both arrive
+    // together
+    expect(find.text('Frieren'), findsNothing);
     expect(find.text('Frieren Recap'), findsNothing);
     await tester.pump(Timings.searchDebounce);
     await settleSearch(tester);
+    expect(find.text('Frieren'), findsOneWidget);
+    expect(find.text('Your list'), findsNothing);
     expect(find.text('Frieren Recap'), findsOneWidget);
     expect(find.text('Frieren Extra 1'), findsOneWidget);
     // only a title on the list says its status

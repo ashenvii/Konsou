@@ -58,7 +58,7 @@ class Tag extends StatelessWidget {
       ),
       color: tinted ? Tokens.popWash : Tokens.surface,
       child: icon == null
-          ? Text(text, maxLines: 1, softWrap: false, style: style)
+          ? CapCenteredText(text, style: style)
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [

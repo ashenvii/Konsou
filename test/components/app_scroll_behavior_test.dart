@@ -1,7 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/app_scroll_behavior.dart';
+import 'package:konsou/components/smooth_scroll.dart';
 import 'package:konsou/design/tokens.dart';
 
 void main() {
@@ -71,15 +75,58 @@ void main() {
     }
   });
 
-  testWidgets('a desktop list stops at its end', (tester) async {
+  testWidgets('a desktop list that glides stretches past its end under the '
+      'wheel, and a list inside another takes the push first', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    final outer = SmoothScrollController();
+    final inner = SmoothScrollController();
+    addTearDown(outer.dispose);
+    addTearDown(inner.dispose);
     try {
-      await pumpList(tester);
-      final state = tester.state<ScrollableState>(find.byType(Scrollable));
-      expect(
-        state.position.physics.toString(),
-        contains('ClampingScrollPhysics'),
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(400, 300)),
+            child: ScrollConfiguration(
+              behavior: const AppScrollBehavior(),
+              child: ListView(
+                controller: outer,
+                children: [
+                  SizedBox(
+                    height: 200,
+                    child: ListView(
+                      controller: inner,
+                      children: [
+                        for (var i = 0; i < 20; i++)
+                          SizedBox(height: 40, child: Text('$i')),
+                      ],
+                    ),
+                  ),
+                  for (var i = 0; i < 20; i++)
+                    SizedBox(height: 40, child: Text('$i')),
+                ],
+              ),
+            ),
+          ),
+        ),
       );
+      expect(
+        outer.position.physics.toString(),
+        contains('BouncingScrollPhysics'),
+      );
+      final pointer = TestPointer(1, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(pointer.hover(const Offset(100, 100)));
+      await tester.sendEventToBinding(pointer.scroll(const Offset(0, -100)));
+      var innerPast = 0.0;
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        innerPast = math.min(innerPast, inner.offset);
+        expect(outer.offset, 0);
+      }
+      expect(innerPast, lessThan(0));
+      await tester.pumpAndSettle();
+      expect(inner.offset, 0);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }

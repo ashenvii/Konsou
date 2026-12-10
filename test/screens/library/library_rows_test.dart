@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/components/status_chip.dart';
 import 'package:konsou/screens/library/card_details.dart';
 import 'package:konsou/components/card_foot.dart';
 import 'package:konsou/components/count_display.dart';
@@ -390,7 +391,7 @@ void main() {
       }
       double left(Finder finder) => tester.getTopLeft(finder).dx;
       expect(left(find.text('Anime name')), left(find.text('Frieren')));
-      expect(left(find.text('Status')), left(find.text('Watching')));
+      expect(left(find.text('Status')), left(find.byType(StatusChip).first));
       expect(
         left(find.text('Episodes')),
         left(find.byType(CountDisplay).first),

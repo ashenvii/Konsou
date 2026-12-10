@@ -23,6 +23,12 @@ abstract final class Timings {
   // and not once per letter
   static const Duration searchDebounce = Duration(milliseconds: 350);
 
+  // how long Quick search holds the list's rows for MAL's after the debounce,
+  // so they arrive together; past it the list shows alone, since a slow or
+  // backing-off MAL must not keep an offline-first list waiting. MAL answers
+  // a 10-row search in about 0.7 s (measured 2026-12-10)
+  static const Duration searchListWait = Duration(milliseconds: 1000);
+
   // Quick search reads the list again this long after it opens, once its
   // panel has grown, so the read never lands inside the opening spring
   static const Duration quickOpenSettle = Duration(milliseconds: 400);

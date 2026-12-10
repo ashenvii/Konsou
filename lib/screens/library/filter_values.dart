@@ -6,6 +6,7 @@ import '../../components/one_line_text.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../library/library_filter.dart';
+import '../../components/smooth_scroll.dart';
 
 /// How many values a filter lists before it gets a find box.
 const _findBoxAbove = 8;
@@ -102,7 +103,12 @@ class _FilterValuesState extends State<FilterValues> {
                     style: AppText.label(Tokens.inkSoft),
                   ),
                 )
-              : SingleChildScrollView(child: rows),
+              : SmoothScroll(
+                  builder: (context, controller) => SingleChildScrollView(
+                    controller: controller,
+                    child: rows,
+                  ),
+                ),
         ),
       ],
     );

@@ -47,7 +47,7 @@ class QuickSearchLayer extends ConsumerStatefulWidget {
 }
 
 class _QuickSearchLayerState extends ConsumerState<QuickSearchLayer> {
-  final _scroll = SmoothScrollController(edgeNudge: Tokens.edgeNudge);
+  final _scroll = SmoothScrollController();
 
   @override
   void dispose() {
@@ -143,26 +143,20 @@ class _Open extends StatelessWidget {
                               children: [
                                 Flexible(
                                   fit: FlexFit.loose,
-                                  child: Listener(
-                                    onPointerSignal: scroll.onWheel,
-                                    child: SingleChildScrollView(
-                                      controller: scroll,
-                                      physics: const BouncingScrollPhysics(
-                                        parent: AlwaysScrollableScrollPhysics(),
+                                  child: SingleChildScrollView(
+                                    controller: scroll,
+                                    // the scrollbar lies over the right edge, so
+                                    // the rows end before it and the status marks
+                                    // stay clear of the thumb
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(
+                                        right:
+                                            Tokens.scrollbarWidth +
+                                            Tokens.space1,
                                       ),
-                                      // the scrollbar lies over the right edge, so
-                                      // the rows end before it and the status marks
-                                      // stay clear of the thumb
-                                      child: Padding(
-                                        padding: const EdgeInsets.only(
-                                          right:
-                                              Tokens.scrollbarWidth +
-                                              Tokens.space1,
-                                        ),
-                                        child: _Results(
-                                          state: state,
-                                          search: search,
-                                        ),
+                                      child: _Results(
+                                        state: state,
+                                        search: search,
                                       ),
                                     ),
                                   ),
@@ -199,7 +193,9 @@ class _Results extends StatelessWidget {
   Widget build(BuildContext context) {
     final children = <Widget>[];
     final rows = state.rows;
-    final typed = state.typing ? state.query : null;
+    // the words the rows on screen were found for, which a new word waiting
+    // for its answer has not replaced yet
+    final typed = state.typing ? state.rankedFor : null;
     if (!state.typing) {
       children.add(const _GroupLabel('Recent'));
       if (state.recent.isEmpty) {

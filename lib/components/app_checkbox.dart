@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
@@ -9,9 +7,9 @@ import 'pressable.dart';
 /// A checkbox's three states.
 enum CheckValue { empty, checked, excluded }
 
-/// A well that lights. Empty is a sunk well with a ring, checked is lit pop
-/// with a dark check, excluded is the empty well with a red minus. With
-/// [allowExclude] off it only switches between empty and checked.
+/// A flat rounded box. Empty is a ring, checked is pop with an ink check,
+/// excluded is the empty ring with a red minus. With [allowExclude] off it
+/// only switches between empty and checked.
 class AppCheckbox extends StatelessWidget {
   const AppCheckbox({
     super.key,
@@ -42,9 +40,13 @@ class AppCheckbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Excluded is not "unchecked": say it, since only a red minus shows it.
+    // Excluded is not "unchecked" or "checked": say it, since only a minus
+    // shows it.
     return Semantics(
-      value: value == CheckValue.excluded ? 'excluded' : null,
+      value: switch (value) {
+        CheckValue.excluded => 'excluded',
+        _ => null,
+      },
       child: MouseRegion(
         onEnter: (_) => onHover?.call(true),
         onExit: (_) => onHover?.call(false),
@@ -81,108 +83,26 @@ class _Box extends StatelessWidget {
   final bool hovered;
   final bool pressed;
 
-  // where the top shade of a sunk well ends, as a share of its height
-  static const _shadeRest = 0.2;
-  static const _shadePressed = 0.4;
-
   @override
   Widget build(BuildContext context) {
-    final checked = value == CheckValue.checked;
+    final filled = value == CheckValue.checked;
     // an unchecked box under the pointer, or pressed, gets a pop ring
-    final lit = !checked && (hovered || pressed);
+    final lit = !filled && (hovered || pressed);
     return AnimatedContainer(
       duration: chooseMotionDuration(context, Tokens.motionSegment),
       width: Tokens.checkboxSize,
       height: Tokens.checkboxSize,
       decoration: BoxDecoration(
-        color: checked ? Tokens.pop : Tokens.wellFill,
-        borderRadius: Tokens.wellCorners,
-        boxShadow: [
-          if (checked)
-            BoxShadow(
-              color: Tokens.pop.withValues(alpha: 0.55),
-              blurRadius: Tokens.lampGlow,
-            )
-          else
-            BoxShadow(
-              color: lit ? Tokens.pop : Tokens.checkboxEdge,
-              spreadRadius: lit ? Tokens.hoverEdge : Tokens.checkboxRing,
-            ),
-        ],
-      ),
-      // a sunk well is shaded at the top, a lit one at the foot; drawn from a
-      // picture made once, as a gradient on every row costs several passes
-      child: TweenAnimationBuilder<Offset>(
-        tween: Tween(
-          end: Offset(pressed ? _shadePressed : _shadeRest, checked ? 1 : 0),
-        ),
-        duration: chooseMotionDuration(context, Tokens.motionSegment),
-        child: CustomPaint(painter: _MarkPainter(value)),
-        builder: (context, shade, child) => CustomPaint(
-          foregroundPainter: _ShadePainter(top: shade.dx, foot: shade.dy),
-          child: child,
+        color: filled ? Tokens.pop : null,
+        borderRadius: BorderRadius.circular(Tokens.checkboxRadius),
+        border: Border.all(
+          color: filled || lit ? Tokens.pop : Tokens.checkboxEdge,
+          width: lit ? Tokens.hoverEdge : Tokens.checkboxRing,
         ),
       ),
+      child: CustomPaint(painter: _MarkPainter(value)),
     );
   }
-}
-
-// the dark ramp of a sunk well's top, one pixel wide: Tokens.keyShadow fading
-// to nothing from the first row to the last
-const _rampRows = 64;
-final ui.Image _ramp = () {
-  final recorder = ui.PictureRecorder();
-  Canvas(recorder).drawRect(
-    Rect.fromLTWH(0, 0, 1, _rampRows.toDouble()),
-    Paint()
-      ..shader = ui.Gradient.linear(
-        Offset.zero,
-        Offset(0, _rampRows.toDouble()),
-        [Tokens.keyShadow, Tokens.keyShadow.withValues(alpha: 0)],
-      ),
-  );
-  final picture = recorder.endRecording();
-  final image = picture.toImageSync(1, _rampRows);
-  picture.dispose();
-  return image;
-}();
-
-/// The shading over a well: the ramp over its top [top] share of the height
-/// (an empty well), and a flat band at its foot (a checked one), each drawn at
-/// its own weight so a change between them is a crossfade.
-class _ShadePainter extends CustomPainter {
-  _ShadePainter({required this.top, required this.foot});
-
-  final double top;
-  final double foot;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.clipRRect(Tokens.wellCorners.toRRect(Offset.zero & size));
-    final restWeight = 1 - foot;
-    if (restWeight > 0) {
-      canvas.drawImageRect(
-        _ramp,
-        Rect.fromLTWH(0, 0, 1, _rampRows.toDouble()),
-        Rect.fromLTWH(0, 0, size.width, size.height * top),
-        Paint()
-          ..filterQuality = FilterQuality.low
-          ..color = Color.fromRGBO(0, 0, 0, restWeight),
-      );
-    }
-    if (foot > 0) {
-      final inset = Tokens.displayInset / Tokens.checkboxSize * size.height;
-      canvas.drawRect(
-        Rect.fromLTRB(0, size.height - inset, size.width, size.height),
-        Paint()..color = Tokens.keyShadow.withValues(alpha: 0.28 * foot),
-      );
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_ShadePainter old) => old.top != top || old.foot != foot;
 }
 
 class _MarkPainter extends CustomPainter {
@@ -193,24 +113,27 @@ class _MarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (value == CheckValue.empty) return;
-    final checked = value == CheckValue.checked;
     final mark = Paint()
-      ..color = checked ? Tokens.onPop : Tokens.red
+      ..color = value == CheckValue.excluded ? Tokens.red : Tokens.ink
       ..style = PaintingStyle.stroke
       ..strokeWidth = Tokens.checkboxMark
-      ..strokeCap = StrokeCap.square
-      ..strokeJoin = StrokeJoin.miter;
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
     // drawn for a box of checkboxSize; this scales it with the box
     final u = size.width / Tokens.checkboxSize;
-    if (checked) {
+    if (value == CheckValue.checked) {
       final path = Path()
-        ..moveTo(5 * u, 12.5 * u)
-        ..lineTo(9.5 * u, 17 * u)
-        ..lineTo(19 * u, 7 * u);
+        ..moveTo(5.5 * u, 10.5 * u)
+        ..lineTo(8.5 * u, 13.5 * u)
+        ..lineTo(14.5 * u, 6.5 * u);
       canvas.drawPath(path, mark);
     } else {
       final y = size.height / 2;
-      canvas.drawLine(Offset(6 * u, y), Offset(size.width - 6 * u, y), mark);
+      canvas.drawLine(
+        Offset(5.5 * u, y),
+        Offset(size.width - 5.5 * u, y),
+        mark,
+      );
     }
   }
 

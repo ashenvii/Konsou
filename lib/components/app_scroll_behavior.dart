@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
+import 'smooth_scroll.dart';
 
 /// How every scrolling area in the app scrolls. It replaces the platform's
 /// own scrollbar, so there is one scrollbar everywhere: a square muted ink thumb
@@ -9,31 +10,28 @@ import '../design/tokens.dart';
 class AppScrollBehavior extends ScrollBehavior {
   const AppScrollBehavior();
 
-  // phones all scroll the way an iPhone does: the page rubber-bands at its
-  // ends and flings on Apple's decay. Desktop stays clamped at its ends
+  // every list scrolls the way an iPhone does: the page rubber-bands at its
+  // ends and flings on Apple's decay. On the desktop the wheel stretches it
+  // past its ends too (owner, 2026-12-10: "at all scrolls no matter where")
   @override
-  ScrollPhysics getScrollPhysics(BuildContext context) {
-    switch (getPlatform(context)) {
-      case TargetPlatform.android:
-      case TargetPlatform.iOS:
-      case TargetPlatform.fuchsia:
-        return const BouncingScrollPhysics(
-          parent: AlwaysScrollableScrollPhysics(),
-        );
-      case TargetPlatform.windows:
-      case TargetPlatform.linux:
-      case TargetPlatform.macOS:
-        return const ClampingScrollPhysics();
-    }
-  }
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
 
-  // bouncing replaces android's glow and stretch, so none is drawn on top
+  // bouncing replaces android's glow and stretch, so none is drawn on top.
+  // A wheel push at an end the list rests on never reaches the list, so it
+  // is caught here for a list that glides
   @override
   Widget buildOverscrollIndicator(
     BuildContext context,
     Widget child,
     ScrollableDetails details,
-  ) => child;
+  ) => switch (details.controller) {
+    final SmoothScrollController controller => Listener(
+      onPointerSignal: controller.onWheel,
+      child: child,
+    ),
+    _ => child,
+  };
 
   @override
   Widget buildScrollbar(

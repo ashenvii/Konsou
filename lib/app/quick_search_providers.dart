@@ -23,6 +23,7 @@ part 'quick_search_providers.g.dart';
 @Riverpod(keepAlive: true)
 class QuickSearch extends _$QuickSearch {
   Timer? _debounce;
+  Timer? _listWait;
 
   // a newer search or a close makes an older answer stale
   int _run = 0;
@@ -42,6 +43,7 @@ class QuickSearch extends _$QuickSearch {
   QuickState build() {
     ref.onDispose(() {
       _debounce?.cancel();
+      _listWait?.cancel();
       menuAsked.dispose();
     });
     return const QuickState();
@@ -111,6 +113,7 @@ class QuickSearch extends _$QuickSearch {
 
   void close() {
     _debounce?.cancel();
+    _listWait?.cancel();
     _closeMenu = null;
     _run++;
     _dropOnline();
@@ -123,6 +126,7 @@ class QuickSearch extends _$QuickSearch {
   void setQuery(String text) {
     final query = text.trim();
     _debounce?.cancel();
+    _listWait?.cancel();
     final run = ++_run;
     if (query.isEmpty) {
       _dropOnline();
@@ -139,20 +143,32 @@ class QuickSearch extends _$QuickSearch {
     final online =
         query.runes.length >= minQueryLength &&
         ref.read(servicesProvider).matching != null;
-    if (!online) _dropOnline();
-    state = state.copyWith(
-      query: query,
-      mine: _mineRows(query),
-      // the last online rows stay until the new ones arrive, so the screen
-      // does not blink empty between two words
-      online: online ? null : const [],
-      searching: online,
-      failed: false,
-      focus: 0,
-    );
-    if (online) {
-      _debounce = Timer(Timings.searchDebounce, () => _fetch(query, run));
+    if (!online) {
+      _dropOnline();
+      state = state.copyWith(
+        query: query,
+        mine: _mineRows(query),
+        online: const [],
+        searching: false,
+        failed: false,
+        focus: 0,
+      );
+      return;
     }
+    // the list's rows wait for MAL's, and the rows on screen stay still
+    // until both are in, so nothing pops in or jumps (owner, 2026-12-10)
+    state = state.copyWith(query: query, searching: true, failed: false);
+    _debounce = Timer(Timings.searchDebounce, () => _fetch(query, run));
+    _listWait = Timer(
+      Timings.searchDebounce + Timings.searchListWait,
+      () => _showListAlone(query, run),
+    );
+  }
+
+  // MAL is slow: the list's rows show without it, and MAL's follow
+  void _showListAlone(String query, int run) {
+    if (run != _run || !state.waiting) return;
+    state = state.copyWith(mine: _mineRows(query), online: const [], focus: 0);
   }
 
   void moveFocus(int step) {
@@ -165,14 +181,16 @@ class QuickSearch extends _$QuickSearch {
     if (index != state.focus) state = state.copyWith(focus: index);
   }
 
-  /// Enter on the highlighted row.
+  /// Enter on the highlighted row, once the rows are the typed word's.
   void activate() {
+    if (state.waiting) return;
     final rows = state.rows;
     if (state.focus < rows.length) openRow(rows[state.focus]);
   }
 
   /// Ctrl+Enter on the highlighted row: the checkbox, from the keys.
   void completeFocused() {
+    if (state.waiting) return;
     final rows = state.rows;
     if (state.focus < rows.length) toggleComplete(rows[state.focus]);
   }
@@ -231,7 +249,15 @@ class QuickSearch extends _$QuickSearch {
     final matching = ref.read(servicesProvider).matching;
     final search = _search;
     if (matching == null || search == null) {
-      if (run == _run) state = state.copyWith(searching: false);
+      if (run == _run) {
+        _listWait?.cancel();
+        state = state.copyWith(
+          mine: _mineRows(query),
+          online: const [],
+          searching: false,
+          focus: 0,
+        );
+      }
       return;
     }
     final found = await matching.searchPages(
@@ -240,17 +266,30 @@ class QuickSearch extends _$QuickSearch {
       limit: quickFetch,
     );
     if (run != _run) return;
+    _listWait?.cancel();
     final pages = found?.results;
     if (pages == null) {
       _dropOnline();
-      state = state.copyWith(online: const [], searching: false, failed: true);
+      state = state.copyWith(
+        mine: _mineRows(query),
+        online: const [],
+        searching: false,
+        failed: true,
+        focus: 0,
+      );
       return;
     }
     _pages = pages;
     _answeredRun = run;
     final online = await _filterOnline(search);
     if (online == null || run != _run) return;
-    state = state.copyWith(online: online, searching: false, failed: false);
+    state = state.copyWith(
+      mine: _mineRows(query),
+      online: online,
+      searching: false,
+      failed: false,
+      focus: 0,
+    );
   }
 
   void _dropOnline() {
@@ -311,10 +350,14 @@ class QuickSearch extends _$QuickSearch {
     _recent = await _recentRows();
     final online = await _filterOnline(_search!);
     if (!state.open) return;
+    // rows still waiting for a new word's answer from MAL stay as they are;
+    // the answer brings the list's and MAL's together. An answer already in,
+    // whose own filter lost its turn to this one, shows from here
+    final held = state.waiting && _answeredRun != _run;
     state = state.copyWith(
       recent: _recent,
-      mine: state.typing ? _mineRows(state.query) : null,
-      online: online,
+      mine: state.typing && !held ? _mineRows(state.query) : null,
+      online: held ? null : online,
       // the answer shown may be one whose own filter lost its turn
       searching: online != null && _answeredRun == _run ? false : null,
     );
