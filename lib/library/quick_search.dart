@@ -71,38 +71,35 @@ class QuickRow {
   String get key => keyOverride ?? entryId ?? 'm$malId';
 
   /// The same row under [key].
-  QuickRow withKey(String key) => QuickRow(
-    name: name,
-    line: line,
-    entryId: entryId,
-    malId: malId,
-    status: status,
-    episodes: episodes,
-    airing: airing,
-    isScorePending: isScorePending,
-    malScore: malScore,
-    entry: entry,
-    pictureUrl: pictureUrl,
-    keyOverride: key,
-  );
+  QuickRow withKey(String key) => _copy(keyOverride: key);
 
   bool get onList => entryId != null;
   bool get completed => status == EntryStatus.completed;
 
   /// The same row with an edit not saved yet showing.
-  QuickRow withProgress(EntryStatus status, int episodesWatched) => QuickRow(
+  QuickRow withProgress(EntryStatus status, int episodesWatched) => _copy(
+    status: status,
+    entry: entry?.withProgress(status, episodesWatched),
+  );
+
+  /// The same row with whatever is given in place of its own.
+  QuickRow _copy({
+    EntryStatus? status,
+    LibraryEntry? entry,
+    String? keyOverride,
+  }) => QuickRow(
     name: name,
     line: line,
     entryId: entryId,
     malId: malId,
-    status: status,
+    status: status ?? this.status,
     episodes: episodes,
     airing: airing,
     isScorePending: isScorePending,
     malScore: malScore,
-    entry: entry?.withProgress(status, episodesWatched),
+    entry: entry ?? this.entry,
     pictureUrl: pictureUrl,
-    keyOverride: keyOverride,
+    keyOverride: keyOverride ?? this.keyOverride,
   );
 
   /// The row as the Library's panel takes it, for a title on the list.

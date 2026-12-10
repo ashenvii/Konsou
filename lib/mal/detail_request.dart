@@ -5,6 +5,7 @@ import '../data/details_database.dart';
 import '../data/record_database.dart';
 import 'mal_api.dart';
 import 'request_gate.dart';
+import 'saving_request.dart';
 import 'save_details.dart';
 
 // MAL always sends studios when asked, an empty list for none, so a saved
@@ -77,20 +78,14 @@ Future<http.Response> getDetail(
 );
 
 /// Fetches a title's details from MAL through the gate and saves them.
-class DetailRequest {
+class DetailRequest extends SavingRequest {
   DetailRequest({
-    required this.clientId,
-    required this.client,
-    required this.gate,
-    required this.details,
-    DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
-
-  final String clientId;
-  final http.Client client;
-  final RequestGate gate;
-  final DetailsDatabase details;
-  final DateTime Function() _now;
+    required super.clientId,
+    required super.client,
+    required super.gate,
+    required super.details,
+    super.now,
+  });
 
   Future<FetchOutcome> fetch(
     int malId, {
@@ -114,7 +109,7 @@ class DetailRequest {
     } on Exception {
       return FetchOutcome.offline;
     }
-    final now = _now();
+    final now = this.now();
     if (response.statusCode == 404) {
       await details
           .into(details.gonePage)

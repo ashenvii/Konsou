@@ -12,13 +12,14 @@ Widget host({required bool still, required Widget child}) => Directionality(
 );
 
 double opacity(WidgetTester tester) => tester
-    .widget<Opacity>(
+    .widget<FadeTransition>(
       find.descendant(
         of: find.byType(ArriveIn),
-        matching: find.byType(Opacity),
+        matching: find.byType(FadeTransition),
       ),
     )
-    .opacity;
+    .opacity
+    .value;
 
 void main() {
   testWidgets('a row that did not replace a skeleton just shows', (

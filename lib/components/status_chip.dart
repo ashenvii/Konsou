@@ -118,16 +118,16 @@ class StatusChip extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: Tokens.space2),
-                    Opacity(
-                      opacity: share,
-                      // the capitals, not the line box, sit on the middle
-                      child: CapCentered(
-                        style: style,
-                        child: Text(
-                          _word(status),
-                          maxLines: 1,
-                          softWrap: false,
-                          style: style,
+                    // the capitals, not the line box, sit on the middle; the
+                    // word fades in its own ink, so no layer is made
+                    CapCentered(
+                      style: style,
+                      child: Text(
+                        _word(status),
+                        maxLines: 1,
+                        softWrap: false,
+                        style: style.copyWith(
+                          color: ink.withValues(alpha: ink.a * share),
                         ),
                       ),
                     ),

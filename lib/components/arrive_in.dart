@@ -53,19 +53,26 @@ class _ArriveInState extends State<ArriveIn>
     super.dispose();
   }
 
+  // the spring may run past 1; the fade stops there
+  late final _fade = _controller.drive(const _Clamped());
+
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _controller,
-    builder: (context, child) {
-      final t = _controller.value;
-      return Opacity(
-        opacity: t.clamp(0.0, 1.0),
-        child: Transform.translate(
-          offset: Offset(0, Tokens.arriveRise * (1 - t)),
-          child: child,
-        ),
-      );
-    },
-    child: widget.child,
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _fade,
+    child: AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(0, Tokens.arriveRise * (1 - _controller.value)),
+        child: child,
+      ),
+      child: widget.child,
+    ),
   );
+}
+
+class _Clamped extends Animatable<double> {
+  const _Clamped();
+
+  @override
+  double transform(double t) => t.clamp(0.0, 1.0);
 }

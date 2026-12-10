@@ -9,8 +9,14 @@ import 'package:konsou/shell/app_rail.dart';
 import '../support/pump_widget.dart';
 
 void main() {
-  Future<List<String>> pumpRail(WidgetTester tester, String location) async {
+  // the page showing; the Overlay keeps its first entry, so a new location
+  // reaches the rail through this rather than through a new tree
+  final location = ValueNotifier(libraryPath);
+  tearDown(() => location.value = libraryPath);
+
+  Future<List<String>> pumpRail(WidgetTester tester, String path) async {
     final picked = <String>[];
+    location.value = path;
     await pumpWidget(
       tester,
       SizedBox(
@@ -23,7 +29,11 @@ void main() {
                 alignment: Alignment.topLeft,
                 child: SizedBox(
                   width: Tokens.railWidth,
-                  child: AppRail(location: location, onSelect: picked.add),
+                  child: ValueListenableBuilder(
+                    valueListenable: location,
+                    builder: (context, path, _) =>
+                        AppRail(location: path, onSelect: picked.add),
+                  ),
                 ),
               ),
             ),

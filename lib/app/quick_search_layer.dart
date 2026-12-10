@@ -610,7 +610,6 @@ class _SkeletonRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ghost = BorderRadius.circular(Tokens.checkboxRadius);
     return SizedBox(
       height: Tokens.quickRowHeight,
       child: Padding(
@@ -621,7 +620,7 @@ class _SkeletonRow extends StatelessWidget {
               width: Tokens.checkboxSize,
               height: Tokens.checkboxSize,
               decoration: BoxDecoration(
-                borderRadius: ghost,
+                borderRadius: Tokens.checkboxCorners,
                 border: Border.all(
                   color: Tokens.panelEdge,
                   width: Tokens.checkboxRing,

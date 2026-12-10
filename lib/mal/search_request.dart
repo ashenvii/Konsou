@@ -1,9 +1,9 @@
 import 'package:http/http.dart' as http;
 
-import '../data/details_database.dart';
 import 'detail_request.dart';
 import 'mal_api.dart';
 import 'request_gate.dart';
+import 'saving_request.dart';
 import 'save_details.dart';
 
 /// MAL refuses a query outside these lengths with a 400.
@@ -35,20 +35,14 @@ Future<http.Response> getSearch(
 );
 
 /// Searches MAL by title and saves every title it finds.
-class SearchRequest {
+class SearchRequest extends SavingRequest {
   SearchRequest({
-    required this.clientId,
-    required this.client,
-    required this.gate,
-    required this.details,
-    DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
-
-  final String clientId;
-  final http.Client client;
-  final RequestGate gate;
-  final DetailsDatabase details;
-  final DateTime Function() _now;
+    required super.clientId,
+    required super.client,
+    required super.gate,
+    required super.details,
+    super.now,
+  });
 
   /// The titles MAL found, best first, or null when the search failed. A query
   /// too short for MAL finds nothing without asking; a long one is cut.
@@ -89,7 +83,7 @@ class SearchRequest {
         details,
         titles,
         fields: listFields,
-        savedAt: _now(),
+        savedAt: now(),
         keepFetchedAt: true,
       );
       return titles;
