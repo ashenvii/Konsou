@@ -94,3 +94,12 @@ CREATE TABLE cover (
   shown_at     INTEGER NOT NULL,    -- the pool drops the least recently shown first
   PRIMARY KEY (provider, provider_id, size)
 ) AS Cover;
+
+-- the colour taken from a title's large cover, worked out on the device once
+CREATE TABLE cover_tone (
+  provider     TEXT NOT NULL,
+  provider_id  INTEGER NOT NULL,
+  url          TEXT NOT NULL,       -- the cover it came from; a new one is read again
+  tone         INTEGER,             -- 0xRRGGBB, null when the cover has too little colour
+  PRIMARY KEY (provider, provider_id)
+) AS SavedTone;

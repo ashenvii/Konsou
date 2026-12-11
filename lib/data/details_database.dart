@@ -9,7 +9,7 @@ class DetailsDatabase extends _$DetailsDatabase {
 
   // details.db is safe to delete, so an upgrade only adds what is new
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -36,6 +36,7 @@ class DetailsDatabase extends _$DetailsDatabase {
         );
       }
       if (from < 7) await customStatement('DROP TABLE IF EXISTS search_cache');
+      if (from < 8) await migrator.createTable(coverTone);
     },
   );
 

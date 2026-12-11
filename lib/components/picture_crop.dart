@@ -26,33 +26,55 @@ class PictureLook {
 
   /// Reads [file]'s size and rows. Null when it is not a picture.
   static Future<PictureLook?> read(File file) async {
-    ui.ImmutableBuffer? buffer;
-    ui.ImageDescriptor? descriptor;
-    ui.Codec? codec;
-    ui.Image? image;
-    try {
-      buffer = await ui.ImmutableBuffer.fromFilePath(file.path);
-      descriptor = await ui.ImageDescriptor.encoded(buffer);
-      final width = descriptor.width;
-      final height = descriptor.height;
-      codec = await descriptor.instantiateCodec(targetWidth: sampleWidth);
-      image = (await codec.getNextFrame()).image;
-      final data = await image.toByteData();
-      if (data == null) return null;
-      return PictureLook(
-        file: file,
-        width: width,
-        height: height,
-        rows: rowDetail(data.buffer.asUint8List(), image.width, image.height),
-      );
-    } on Exception {
-      return null;
-    } finally {
-      image?.dispose();
-      codec?.dispose();
-      descriptor?.dispose();
-      buffer?.dispose();
-    }
+    final picture = await shrinkPicture(file, width: sampleWidth);
+    if (picture == null) return null;
+    return PictureLook(
+      file: file,
+      width: picture.width,
+      height: picture.height,
+      rows: rowDetail(
+        picture.rgba,
+        sampleWidth,
+        picture.rgba.length ~/ 4 ~/ sampleWidth,
+      ),
+    );
+  }
+}
+
+/// [file] decoded to a small copy [width] wide, and [height] tall or to its
+/// own shape, by the engine away from the UI thread: the picture's full size
+/// and the copy's RGBA pixels. Null when it is not a picture.
+Future<({int width, int height, Uint8List rgba})?> shrinkPicture(
+  File file, {
+  required int width,
+  int? height,
+}) async {
+  ui.ImmutableBuffer? buffer;
+  ui.ImageDescriptor? descriptor;
+  ui.Codec? codec;
+  ui.Image? image;
+  try {
+    buffer = await ui.ImmutableBuffer.fromFilePath(file.path);
+    descriptor = await ui.ImageDescriptor.encoded(buffer);
+    codec = await descriptor.instantiateCodec(
+      targetWidth: width,
+      targetHeight: height,
+    );
+    image = (await codec.getNextFrame()).image;
+    final data = await image.toByteData();
+    if (data == null) return null;
+    return (
+      width: descriptor.width,
+      height: descriptor.height,
+      rgba: data.buffer.asUint8List(),
+    );
+  } on Exception {
+    return null;
+  } finally {
+    image?.dispose();
+    codec?.dispose();
+    descriptor?.dispose();
+    buffer?.dispose();
   }
 }
 

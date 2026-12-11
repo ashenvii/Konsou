@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/painting.dart' show Color;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../covers/cover_size.dart';
@@ -128,3 +129,16 @@ Future<File?> largeCover(Ref ref, int malId) async {
 @riverpod
 Future<PictureLook?> pictureLook(Ref ref, String path) =>
     PictureLook.read(File(path));
+
+/// The colour a title's cover gives its Detail page, worked out once and
+/// saved. Null with no cover or one with too little colour; loading while it
+/// is worked out for the first time.
+@riverpod
+Future<Color?> coverTone(Ref ref, int malId) async {
+  final store = ref.watch(coverStoreProvider);
+  // waits for the large cover, so a fresh one is read once it is saved
+  final cover = await ref.watch(largeCoverProvider(malId).future);
+  if (store == null || cover == null) return null;
+  final tone = await store.readCoverTone(malId);
+  return tone == null ? null : Color(tone).withAlpha(0xFF);
+}

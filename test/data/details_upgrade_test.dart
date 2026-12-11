@@ -196,4 +196,28 @@ void main() {
     );
     expect(await details.select(details.gonePage).get(), hasLength(1));
   });
+
+  test('a version 7 details file gets the cover tone table', () async {
+    final folder = Directory.systemTemp.createTempSync('konsou_upgrade');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final path = '${folder.path}${Platform.pathSeparator}details.db';
+    sqlite3.open(path)
+      ..execute(
+        'CREATE TABLE match_attempt (entry_id TEXT PRIMARY KEY, '
+        'searched_at INTEGER NOT NULL)',
+      )
+      ..execute("INSERT INTO match_attempt VALUES ('e1', 1)")
+      ..execute('PRAGMA user_version = 7')
+      ..close();
+
+    final upgraded = DetailsDatabase(NativeDatabase(File(path)));
+    addTearDown(upgraded.close);
+    await upgraded
+        .into(upgraded.coverTone)
+        .insert(
+          CoverToneCompanion.insert(provider: 'mal', providerId: 1, url: 'u'),
+        );
+    expect(await upgraded.select(upgraded.coverTone).get(), hasLength(1));
+    expect(await upgraded.select(upgraded.matchAttempt).get(), hasLength(1));
+  });
 }

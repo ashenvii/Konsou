@@ -705,3 +705,91 @@ final class PictureLookFamily extends $Family
   @override
   String toString() => r'pictureLookProvider';
 }
+
+/// The colour a title's cover gives its Detail page, worked out once and
+/// saved. Null with no cover or one with too little colour; loading while it
+/// is worked out for the first time.
+
+@ProviderFor(coverTone)
+final coverToneProvider = CoverToneFamily._();
+
+/// The colour a title's cover gives its Detail page, worked out once and
+/// saved. Null with no cover or one with too little colour; loading while it
+/// is worked out for the first time.
+
+final class CoverToneProvider
+    extends $FunctionalProvider<AsyncValue<Color?>, Color?, FutureOr<Color?>>
+    with $FutureModifier<Color?>, $FutureProvider<Color?> {
+  /// The colour a title's cover gives its Detail page, worked out once and
+  /// saved. Null with no cover or one with too little colour; loading while it
+  /// is worked out for the first time.
+  CoverToneProvider._({
+    required CoverToneFamily super.from,
+    required int super.argument,
+  }) : super(
+         retry: null,
+         name: r'coverToneProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$coverToneHash();
+
+  @override
+  String toString() {
+    return r'coverToneProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<Color?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<Color?> create(Ref ref) {
+    final argument = this.argument as int;
+    return coverTone(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is CoverToneProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$coverToneHash() => r'eeca360d52f2d23933b4003423afbd47ead2c349';
+
+/// The colour a title's cover gives its Detail page, worked out once and
+/// saved. Null with no cover or one with too little colour; loading while it
+/// is worked out for the first time.
+
+final class CoverToneFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<Color?>, int> {
+  CoverToneFamily._()
+    : super(
+        retry: null,
+        name: r'coverToneProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The colour a title's cover gives its Detail page, worked out once and
+  /// saved. Null with no cover or one with too little colour; loading while it
+  /// is worked out for the first time.
+
+  CoverToneProvider call(int malId) =>
+      CoverToneProvider._(argument: malId, from: this);
+
+  @override
+  String toString() => r'coverToneProvider';
+}

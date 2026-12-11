@@ -3000,6 +3000,326 @@ class CoverCompanion extends UpdateCompanion<Cover> {
   }
 }
 
+class CoverTone extends Table with TableInfo<CoverTone, SavedTone> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  CoverTone(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _providerMeta = const VerificationMeta(
+    'provider',
+  );
+  late final GeneratedColumn<String> provider = GeneratedColumn<String>(
+    'provider',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _providerIdMeta = const VerificationMeta(
+    'providerId',
+  );
+  late final GeneratedColumn<int> providerId = GeneratedColumn<int>(
+    'provider_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _urlMeta = const VerificationMeta('url');
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _toneMeta = const VerificationMeta('tone');
+  late final GeneratedColumn<int> tone = GeneratedColumn<int>(
+    'tone',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [provider, providerId, url, tone];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cover_tone';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SavedTone> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('provider')) {
+      context.handle(
+        _providerMeta,
+        provider.isAcceptableOrUnknown(data['provider']!, _providerMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_providerMeta);
+    }
+    if (data.containsKey('provider_id')) {
+      context.handle(
+        _providerIdMeta,
+        providerId.isAcceptableOrUnknown(data['provider_id']!, _providerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_providerIdMeta);
+    }
+    if (data.containsKey('url')) {
+      context.handle(
+        _urlMeta,
+        url.isAcceptableOrUnknown(data['url']!, _urlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_urlMeta);
+    }
+    if (data.containsKey('tone')) {
+      context.handle(
+        _toneMeta,
+        tone.isAcceptableOrUnknown(data['tone']!, _toneMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {provider, providerId};
+  @override
+  SavedTone map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SavedTone(
+      provider: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider'],
+      )!,
+      providerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}provider_id'],
+      )!,
+      url: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}url'],
+      )!,
+      tone: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tone'],
+      ),
+    );
+  }
+
+  @override
+  CoverTone createAlias(String alias) {
+    return CoverTone(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'PRIMARY KEY(provider, provider_id)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class SavedTone extends DataClass implements Insertable<SavedTone> {
+  final String provider;
+  final int providerId;
+  final String url;
+
+  /// the cover it came from; a new one is read again
+  final int? tone;
+  const SavedTone({
+    required this.provider,
+    required this.providerId,
+    required this.url,
+    this.tone,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['provider'] = Variable<String>(provider);
+    map['provider_id'] = Variable<int>(providerId);
+    map['url'] = Variable<String>(url);
+    if (!nullToAbsent || tone != null) {
+      map['tone'] = Variable<int>(tone);
+    }
+    return map;
+  }
+
+  CoverToneCompanion toCompanion(bool nullToAbsent) {
+    return CoverToneCompanion(
+      provider: Value(provider),
+      providerId: Value(providerId),
+      url: Value(url),
+      tone: tone == null && nullToAbsent ? const Value.absent() : Value(tone),
+    );
+  }
+
+  factory SavedTone.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SavedTone(
+      provider: serializer.fromJson<String>(json['provider']),
+      providerId: serializer.fromJson<int>(json['provider_id']),
+      url: serializer.fromJson<String>(json['url']),
+      tone: serializer.fromJson<int?>(json['tone']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'provider': serializer.toJson<String>(provider),
+      'provider_id': serializer.toJson<int>(providerId),
+      'url': serializer.toJson<String>(url),
+      'tone': serializer.toJson<int?>(tone),
+    };
+  }
+
+  SavedTone copyWith({
+    String? provider,
+    int? providerId,
+    String? url,
+    Value<int?> tone = const Value.absent(),
+  }) => SavedTone(
+    provider: provider ?? this.provider,
+    providerId: providerId ?? this.providerId,
+    url: url ?? this.url,
+    tone: tone.present ? tone.value : this.tone,
+  );
+  SavedTone copyWithCompanion(CoverToneCompanion data) {
+    return SavedTone(
+      provider: data.provider.present ? data.provider.value : this.provider,
+      providerId: data.providerId.present
+          ? data.providerId.value
+          : this.providerId,
+      url: data.url.present ? data.url.value : this.url,
+      tone: data.tone.present ? data.tone.value : this.tone,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedTone(')
+          ..write('provider: $provider, ')
+          ..write('providerId: $providerId, ')
+          ..write('url: $url, ')
+          ..write('tone: $tone')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(provider, providerId, url, tone);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SavedTone &&
+          other.provider == this.provider &&
+          other.providerId == this.providerId &&
+          other.url == this.url &&
+          other.tone == this.tone);
+}
+
+class CoverToneCompanion extends UpdateCompanion<SavedTone> {
+  final Value<String> provider;
+  final Value<int> providerId;
+  final Value<String> url;
+  final Value<int?> tone;
+  final Value<int> rowid;
+  const CoverToneCompanion({
+    this.provider = const Value.absent(),
+    this.providerId = const Value.absent(),
+    this.url = const Value.absent(),
+    this.tone = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CoverToneCompanion.insert({
+    required String provider,
+    required int providerId,
+    required String url,
+    this.tone = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : provider = Value(provider),
+       providerId = Value(providerId),
+       url = Value(url);
+  static Insertable<SavedTone> custom({
+    Expression<String>? provider,
+    Expression<int>? providerId,
+    Expression<String>? url,
+    Expression<int>? tone,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (provider != null) 'provider': provider,
+      if (providerId != null) 'provider_id': providerId,
+      if (url != null) 'url': url,
+      if (tone != null) 'tone': tone,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CoverToneCompanion copyWith({
+    Value<String>? provider,
+    Value<int>? providerId,
+    Value<String>? url,
+    Value<int?>? tone,
+    Value<int>? rowid,
+  }) {
+    return CoverToneCompanion(
+      provider: provider ?? this.provider,
+      providerId: providerId ?? this.providerId,
+      url: url ?? this.url,
+      tone: tone ?? this.tone,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (provider.present) {
+      map['provider'] = Variable<String>(provider.value);
+    }
+    if (providerId.present) {
+      map['provider_id'] = Variable<int>(providerId.value);
+    }
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (tone.present) {
+      map['tone'] = Variable<int>(tone.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CoverToneCompanion(')
+          ..write('provider: $provider, ')
+          ..write('providerId: $providerId, ')
+          ..write('url: $url, ')
+          ..write('tone: $tone, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$DetailsDatabase extends GeneratedDatabase {
   _$DetailsDatabase(QueryExecutor e) : super(e);
   $DetailsDatabaseManager get managers => $DetailsDatabaseManager(this);
@@ -3018,6 +3338,7 @@ abstract class _$DetailsDatabase extends GeneratedDatabase {
   late final MatchSuggestionTable matchSuggestion = MatchSuggestionTable(this);
   late final MatchAttemptTable matchAttempt = MatchAttemptTable(this);
   late final CoverTable cover = CoverTable(this);
+  late final CoverTone coverTone = CoverTone(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3032,6 +3353,7 @@ abstract class _$DetailsDatabase extends GeneratedDatabase {
     matchSuggestion,
     matchAttempt,
     cover,
+    coverTone,
   ];
 }
 
@@ -4645,6 +4967,189 @@ typedef $CoverTableProcessedTableManager =
       Cover,
       PrefetchHooks Function()
     >;
+typedef $CoverToneCreateCompanionBuilder = CoverToneCompanion Function({
+  required String provider,
+  required int providerId,
+  required String url,
+  Value<int?> tone,
+  Value<int> rowid,
+});
+typedef $CoverToneUpdateCompanionBuilder = CoverToneCompanion Function({
+  Value<String> provider,
+  Value<int> providerId,
+  Value<String> url,
+  Value<int?> tone,
+  Value<int> rowid,
+});
+
+class $CoverToneFilterComposer extends Composer<_$DetailsDatabase, CoverTone> {
+  $CoverToneFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get provider => $composableBuilder(
+    column: $table.provider,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get providerId => $composableBuilder(
+    column: $table.providerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tone => $composableBuilder(
+    column: $table.tone,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $CoverToneOrderingComposer
+    extends Composer<_$DetailsDatabase, CoverTone> {
+  $CoverToneOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get provider => $composableBuilder(
+    column: $table.provider,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get providerId => $composableBuilder(
+    column: $table.providerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tone => $composableBuilder(
+    column: $table.tone,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $CoverToneAnnotationComposer
+    extends Composer<_$DetailsDatabase, CoverTone> {
+  $CoverToneAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get provider =>
+      $composableBuilder(column: $table.provider, builder: (column) => column);
+
+  GeneratedColumn<int> get providerId => $composableBuilder(
+    column: $table.providerId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<int> get tone =>
+      $composableBuilder(column: $table.tone, builder: (column) => column);
+}
+
+class $CoverToneTableManager
+    extends
+        RootTableManager<
+          _$DetailsDatabase,
+          CoverTone,
+          SavedTone,
+          $CoverToneFilterComposer,
+          $CoverToneOrderingComposer,
+          $CoverToneAnnotationComposer,
+          $CoverToneCreateCompanionBuilder,
+          $CoverToneUpdateCompanionBuilder,
+          (SavedTone, BaseReferences<_$DetailsDatabase, CoverTone, SavedTone>),
+          SavedTone,
+          PrefetchHooks Function()
+        > {
+  $CoverToneTableManager(_$DetailsDatabase db, CoverTone table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $CoverToneFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $CoverToneOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $CoverToneAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> provider = const Value.absent(),
+                Value<int> providerId = const Value.absent(),
+                Value<String> url = const Value.absent(),
+                Value<int?> tone = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CoverToneCompanion(
+                provider: provider,
+                providerId: providerId,
+                url: url,
+                tone: tone,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String provider,
+                required int providerId,
+                required String url,
+                Value<int?> tone = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CoverToneCompanion.insert(
+                provider: provider,
+                providerId: providerId,
+                url: url,
+                tone: tone,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<CoverTone, SavedTone>(table),
+                  BaseReferences<_$DetailsDatabase, CoverTone, SavedTone>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $CoverToneProcessedTableManager =
+    ProcessedTableManager<
+      _$DetailsDatabase,
+      CoverTone,
+      SavedTone,
+      $CoverToneFilterComposer,
+      $CoverToneOrderingComposer,
+      $CoverToneAnnotationComposer,
+      $CoverToneCreateCompanionBuilder,
+      $CoverToneUpdateCompanionBuilder,
+      (SavedTone, BaseReferences<_$DetailsDatabase, CoverTone, SavedTone>),
+      SavedTone,
+      PrefetchHooks Function()
+    >;
 
 class $DetailsDatabaseManager {
   final _$DetailsDatabase _db;
@@ -4662,4 +5167,6 @@ class $DetailsDatabaseManager {
   $MatchAttemptTableTableManager get matchAttempt =>
       $MatchAttemptTableTableManager(_db, _db.matchAttempt);
   $CoverTableTableManager get cover => $CoverTableTableManager(_db, _db.cover);
+  $CoverToneTableManager get coverTone =>
+      $CoverToneTableManager(_db, _db.coverTone);
 }
