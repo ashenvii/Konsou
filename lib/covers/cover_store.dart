@@ -174,19 +174,23 @@ class CoverStore {
   }
 
   /// The tone of [malId]'s large cover, as 0xRRGGBB: read from the saved
-  /// one, or worked out from the file once and saved. Null with no large
-  /// cover kept, or a cover with too little colour.
-  Future<int?> readCoverTone(int malId) async {
+  /// one, or worked out from the file once and saved, which [fresh] tells.
+  /// The tone is null with no large cover kept, or a cover with too little
+  /// colour.
+  Future<({int? tone, bool fresh})> readCoverTone(int malId) async {
+    const none = (tone: null, fresh: false);
     final cover = await _readRow(malId, CoverSize.large);
-    if (cover == null) return null;
+    if (cover == null) return none;
     final filter = _details.select(_details.coverTone)
       ..where(
         (row) => row.provider.equals('mal') & row.providerId.equals(malId),
       );
     final saved = await filter.getSingleOrNull();
-    if (saved != null && saved.url == cover.url) return saved.tone;
+    if (saved != null && saved.url == cover.url) {
+      return (tone: saved.tone, fresh: false);
+    }
     final file = _fileOf(cover.fileName);
-    if (!await file.exists()) return null;
+    if (!await file.exists()) return none;
     final tone = await readTone(file);
     await _details
         .into(_details.coverTone)
@@ -198,7 +202,7 @@ class CoverStore {
             tone: Value(tone),
           ),
         );
-    return tone;
+    return (tone: tone, fresh: true);
   }
 
   Future<Map<(int, CoverSize), File>> readKept() async {

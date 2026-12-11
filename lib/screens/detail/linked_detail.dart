@@ -146,7 +146,7 @@ class LinkedDetail extends ConsumerWidget {
                 : null,
           ),
           if (details != null && DetailBand.hasAny(details))
-            DetailBand(details: details),
+            DetailBand(details: details, toneOf: data.isHidden ? null : malId),
           // the one place under the top for a line to note; the earlier
           // seasons banner goes here too
           if (details != null && note != null)

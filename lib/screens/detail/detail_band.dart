@@ -7,15 +7,21 @@ import '../../detail/title_details.dart';
 import '../../icons/score_star.dart';
 import '../../library/row_labels.dart';
 import 'detail_frame.dart';
+import 'tone_light.dart';
 
 /// MyAnimeList's numbers as one band under the top, full width: the score,
 /// rank, popularity and the share who finish it, side by side with a line
 /// between. A number it has none of is left out. With none it draws nothing.
-/// On a phone width they go two by two.
+/// On a phone width they go two by two. The cover's tone washes its top,
+/// carrying the top's light into it.
 class DetailBand extends StatelessWidget {
-  const DetailBand({super.key, required this.details});
+  const DetailBand({super.key, required this.details, this.toneOf});
 
   final TitleDetails details;
+
+  /// The title whose cover tone washes the band; null for none, as in
+  /// Streamer mode on an adult title.
+  final int? toneOf;
 
   static bool hasAny(TitleDetails details) =>
       details.score != null ||
@@ -42,40 +48,60 @@ class DetailBand extends StatelessWidget {
         cells.sublist(i, (i + across).clamp(0, cells.length)),
     ];
     const line = BorderSide(color: Tokens.line);
+    final band = Column(
+      children: [
+        for (final (r, row) in rows.indexed)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: r == 0 ? null : const Border(top: line),
+            ),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < across; i++)
+                    Expanded(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          border: i == 0 ? null : const Border(left: line),
+                        ),
+                        // a lone last cell keeps its column's width
+                        child: i < row.length
+                            ? row[i]
+                            : const SizedBox.shrink(),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+    final toneOf = this.toneOf;
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: Tokens.railFill,
         border: Border(bottom: line),
       ),
-      child: Column(
-        children: [
-          for (final (r, row) in rows.indexed)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: r == 0 ? null : const Border(top: line),
-              ),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var i = 0; i < across; i++)
-                      Expanded(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            border: i == 0 ? null : const Border(left: line),
-                          ),
-                          // a lone last cell keeps its column's width
-                          child: i < row.length
-                              ? row[i]
-                              : const SizedBox.shrink(),
-                        ),
-                      ),
-                  ],
+      child: toneOf == null
+          ? band
+          : ToneLight(
+              malId: toneOf,
+              child: band,
+              builder: (context, tone, strength, band) => DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: ToneLight.fade(tone, Tokens.toneWash * strength),
+                    stops: [
+                      for (final at in ToneLight.stops) at * Tokens.toneWashTo,
+                    ],
+                  ),
                 ),
+                child: band,
               ),
             ),
-        ],
-      ),
     );
   }
 }

@@ -10,12 +10,14 @@ import '../../design/tokens.dart';
 import 'cover_viewer.dart';
 import 'detail_frame.dart';
 import 'hero_ground.dart';
+import 'tone_light.dart';
 
 /// The top of the Detail page: the cover as a poster at the left,
 /// and beside it, standing on the poster's foot, the [header], then the
 /// [meta] line and the user's [controls]. Behind it all, the
 /// page lit by the cover with one of MAL's pictures as a banner across it
-/// ([HeroGround]); the top stands a step lower to show the banner. A click on the poster opens the
+/// ([HeroGround]), and the cover's tone glowing behind the poster; the top
+/// stands a step lower to show the banner. A click on the poster opens the
 /// cover full size. The back button floats above. On a phone width the
 /// poster sits on top, centred, and the rest centred under it.
 class DetailTop extends StatelessWidget {
@@ -86,6 +88,9 @@ class DetailTop extends StatelessWidget {
         ],
       ),
     );
+    final poster = pictures
+        ? _Poster(malId: malId, entryId: entryId, loading: loading)
+        : const SizedBox.shrink();
     return Stack(
       // a bounce past the page's top grows the ground up out of this box
       clipBehavior: Clip.none,
@@ -94,41 +99,45 @@ class DetailTop extends StatelessWidget {
           Positioned.fill(
             child: HeroGround(malId: malId, bannerUrl: bannerUrl),
           ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            PageFrame.edge,
-            titleTop + (pictures ? bannerDrop(phone: phone) : 0),
-            PageFrame.edge,
-            Tokens.space5 + Tokens.space1,
+        // the poster's glow ends at the top's foot
+        ClipRect(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              PageFrame.edge,
+              titleTop + (pictures ? bannerDrop(phone: phone) : 0),
+              PageFrame.edge,
+              Tokens.space5 + Tokens.space1,
+            ),
+            child: phone
+                ? Column(
+                    children: [
+                      if (pictures) ...[
+                        poster,
+                        const SizedBox(height: _posterGap),
+                      ],
+                      text,
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      if (pictures) ...[
+                        poster,
+                        const SizedBox(width: _posterGap),
+                      ],
+                      Flexible(child: text),
+                    ],
+                  ),
           ),
-          child: phone
-              ? Column(
-                  children: [
-                    if (pictures) ...[
-                      _Poster(malId: malId, entryId: entryId, loading: loading),
-                      const SizedBox(height: _posterGap),
-                    ],
-                    text,
-                  ],
-                )
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    if (pictures) ...[
-                      _Poster(malId: malId, entryId: entryId, loading: loading),
-                      const SizedBox(width: _posterGap),
-                    ],
-                    Flexible(child: text),
-                  ],
-                ),
         ),
       ],
     );
   }
 }
 
-/// The cover with rounded corners, lifted off the picture behind by a shadow. A
-/// click opens it full size in a [CoverViewer].
+/// The cover with rounded corners, lifted off the picture behind by a shadow,
+/// with the cover's tone glowing behind it as light off the art. A click
+/// opens it full size in a [CoverViewer].
 class _Poster extends StatefulWidget {
   const _Poster({
     required this.malId,
@@ -146,7 +155,27 @@ class _Poster extends StatefulWidget {
 
 class _PosterState extends State<_Poster> with FadingPortalOwner<_Poster> {
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Positioned(
+        left: -ToneGlow.reach,
+        top: -ToneGlow.reach,
+        right: -ToneGlow.reach,
+        bottom: -ToneGlow.reach,
+        child: IgnorePointer(
+          child: ToneLight(
+            malId: widget.malId,
+            builder: (context, tone, strength, _) =>
+                ToneGlow(tone: tone, strength: strength),
+          ),
+        ),
+      ),
+      _framed(),
+    ],
+  );
+
+  Widget _framed() {
     return FadingPortal(
       controller: portal,
       visible: portalOpen,

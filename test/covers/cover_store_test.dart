@@ -321,9 +321,9 @@ void main() {
       await saveDetail(10, _json());
       final store = toneStore();
       await store.fetchCover(10, CoverSize.large, lane: Lane.page);
-      expect(await store.readCoverTone(10), 0xC03030);
+      expect(await store.readCoverTone(10), (tone: 0xC03030, fresh: true));
       tone = 0x3030C0;
-      expect(await store.readCoverTone(10), 0xC03030);
+      expect(await store.readCoverTone(10), (tone: 0xC03030, fresh: false));
       expect(read, ['10-large.webp']);
     });
 
@@ -332,8 +332,8 @@ void main() {
       await saveDetail(10, _json());
       final store = toneStore();
       await store.fetchCover(10, CoverSize.large, lane: Lane.page);
-      expect(await store.readCoverTone(10), isNull);
-      expect(await store.readCoverTone(10), isNull);
+      expect(await store.readCoverTone(10), (tone: null, fresh: true));
+      expect(await store.readCoverTone(10), (tone: null, fresh: false));
       expect(read, hasLength(1));
     });
 
@@ -345,7 +345,7 @@ void main() {
       await saveDetail(10, _json(large: '$_largeUrl?2'));
       await store.fetchCover(10, CoverSize.large, lane: Lane.page);
       tone = 0x3030C0;
-      expect(await store.readCoverTone(10), 0x3030C0);
+      expect(await store.readCoverTone(10), (tone: 0x3030C0, fresh: true));
       expect(read, hasLength(2));
     });
 
@@ -353,7 +353,7 @@ void main() {
       await saveDetail(10, _json());
       final store = toneStore();
       await store.fetchCover(10, CoverSize.medium, lane: Lane.screen);
-      expect(await store.readCoverTone(10), isNull);
+      expect(await store.readCoverTone(10), (tone: null, fresh: false));
       expect(read, isEmpty);
     });
   });

@@ -1,11 +1,11 @@
 import 'dart:io';
 
-import 'package:flutter/painting.dart' show Color;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../covers/cover_size.dart';
 import '../components/picture_crop.dart';
 import '../covers/cover_store.dart';
+import '../covers/cover_tone.dart';
 import '../mal/detail_request.dart';
 import '../mal/request_gate.dart';
 import 'services.dart';
@@ -130,15 +130,17 @@ Future<File?> largeCover(Ref ref, int malId) async {
 Future<PictureLook?> pictureLook(Ref ref, String path) =>
     PictureLook.read(File(path));
 
-/// The colour a title's cover gives its Detail page, worked out once and
-/// saved. Null with no cover or one with too little colour; loading while it
-/// is worked out for the first time.
+/// The tone a title's cover gives its Detail page, worked out once and
+/// saved. Null with no cover, or one too grey to tint the page; loading while
+/// it is read.
 @riverpod
-Future<Color?> coverTone(Ref ref, int malId) async {
+Future<PageTone?> coverTone(Ref ref, int malId) async {
   final store = ref.watch(coverStoreProvider);
   // waits for the large cover, so a fresh one is read once it is saved
   final cover = await ref.watch(largeCoverProvider(malId).future);
   if (store == null || cover == null) return null;
-  final tone = await store.readCoverTone(malId);
-  return tone == null ? null : Color(tone).withAlpha(0xFF);
+  final (:tone, :fresh) = await store.readCoverTone(malId);
+  final page = tone == null ? null : CoverTone.forPage(tone);
+  if (page == null) return null;
+  return (color: page.color, nearPop: page.nearPop, fresh: fresh);
 }

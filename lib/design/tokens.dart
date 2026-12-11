@@ -277,7 +277,7 @@ abstract final class Tokens {
   static const double detailPosterWidth = 200;
   static const double heroBlur = 60;
   static const double heroBrightness = 0.35;
-  static const double heroSaturate = 1.2;
+  static const double heroSaturate = 1;
   static const double heroFadeFrom = 0.35;
   // over it, one of MAL's pictures as a soft banner across the top: this
   // tall, blurred, darkened and saturated this much, solid down to this share
@@ -287,10 +287,25 @@ abstract final class Tokens {
   static const double heroBannerHeight = 270;
   static const double heroBannerBlur = 40;
   static const double heroBannerBrightness = 0.6;
-  static const double heroBannerSaturate = 1.15;
+  static const double heroBannerSaturate = 1;
   static const double heroBannerFadeFrom = 0.28;
   static const double heroBannerDrop = 56;
   static const double heroBannerDropPhone = 28;
+  // the cover's tone on the Detail page (the council, owner, 2026-12-11):
+  // drawn at one lightness and at most this chroma (OKLCH); a tone under the
+  // least chroma is grey and gets no tint. It glows behind the poster at this
+  // alpha in its middle, reaching this share of the poster's width past its
+  // edge, and washes the facts band from this alpha at its top to nothing at
+  // this share of its height. A tone this close to garnet's hue is drawn at
+  // half, so it never competes with the keys
+  static const double toneLightness = 0.62;
+  static const double toneMaxChroma = 0.09;
+  static const double toneMinChroma = 0.035;
+  static const double toneGlow = 0.16;
+  static const double toneGlowReach = 0.8;
+  static const double toneWash = 0.06;
+  static const double toneWashTo = 0.5;
+  static const double toneNearPopDegrees = 25;
   // the widest a column of running text gets, about 90 characters
   static const double detailTextWidth = 720;
   // a row of covers that peeks: no cover narrower than this, and the next

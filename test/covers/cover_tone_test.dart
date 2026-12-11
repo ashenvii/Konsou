@@ -62,6 +62,18 @@ void main() {
       expect(tone, 0x2444C4);
     });
 
+    test('one hue counts together however light or dark', () {
+      // a dark and a light red, each too small alone, outnumber the blue
+      final tone = CoverTone.pick(
+        _pixels([
+          (0x800000, _share(0.04)),
+          (0xFF8080, _share(0.04)),
+          (0x2050D0, _share(0.06)),
+        ]),
+      );
+      expect(tone, 0xC04040);
+    });
+
     test('a grey cover has no tone', () {
       expect(CoverTone.pick(_pixels([])), isNull);
     });
@@ -115,6 +127,53 @@ void main() {
 
       expect(await CoverTone.read(file), 0xE07020);
       expect(await CoverTone.read(File('${folder.path}/missing.png')), isNull);
+    });
+  });
+
+  group('the tone on the page', () {
+    // how light a colour looks, from 0 to 1
+    double light(Color c) => c.computeLuminance();
+    // how far apart its channels are, from 0 to 1
+    double vivid(Color c) {
+      final channels = [c.r, c.g, c.b];
+      return channels.reduce((a, b) => a > b ? a : b) -
+          channels.reduce((a, b) => a < b ? a : b);
+    }
+
+    test('a navy cover and a pale pink one tint the page alike', () {
+      final navy = CoverTone.forPage(0x1A2A5C)!.color;
+      final pink = CoverTone.forPage(0xF4C2D0)!.color;
+      expect((light(navy) - light(pink)).abs(), lessThan(0.04));
+    });
+
+    test('a loud cover is quietened; a dull one stays dull', () {
+      final loud = CoverTone.forPage(0xFFE000)!.color;
+      final dull = CoverTone.forPage(0x9C8A70)!.color;
+      expect(vivid(loud), lessThan(vivid(const Color(0xFFFFE000)) / 2));
+      expect(vivid(dull), lessThan(vivid(loud)));
+    });
+
+    test('keeps the cover\'s hue', () {
+      final blue = CoverTone.forPage(0x2EB4FB)!.color;
+      expect(blue.b, greaterThan(blue.r));
+      final green = CoverTone.forPage(0x4D9039)!.color;
+      expect(green.g, greaterThan(green.r));
+      expect(green.g, greaterThan(green.b));
+    });
+
+    test('a tone too grey to read as colour tints nothing', () {
+      expect(CoverTone.forPage(0x8A8076), isNull);
+      expect(CoverTone.forPage(0x808080), isNull);
+    });
+
+    test('a red or pink near garnet is marked, a blue is not', () {
+      expect(CoverTone.forPage(0xC8324A)!.nearPop, isTrue);
+      expect(CoverTone.forPage(0x740612)!.nearPop, isTrue);
+      // a pink just short of a full turn is near too
+      expect(CoverTone.forPage(0xD04080)!.nearPop, isTrue);
+      expect(CoverTone.forPage(0xB03090)!.nearPop, isFalse);
+      expect(CoverTone.forPage(0x2EB4FB)!.nearPop, isFalse);
+      expect(CoverTone.forPage(0x4D9039)!.nearPop, isFalse);
     });
   });
 }

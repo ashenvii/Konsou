@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -27,6 +29,8 @@ import 'package:konsou/components/page_frame.dart';
 import 'package:konsou/screens/detail/airing_tag.dart';
 import 'package:konsou/screens/detail/detail_band.dart';
 import 'package:konsou/screens/detail/hero_ground.dart';
+import 'package:konsou/screens/detail/tone_light.dart';
+import 'package:konsou/covers/cover_tone.dart';
 import 'package:konsou/screens/detail/detail_top.dart';
 import 'package:konsou/screens/detail/entry_controls.dart';
 import 'package:konsou/screens/detail/jump_bar.dart';
@@ -77,6 +81,7 @@ void main() {
     Size size = const Size(1200, 800),
     double textScale = 1,
     EntryActions? actions,
+    Future<PageTone?>? tone,
   }) async {
     tester.view
       ..physicalSize = size
@@ -92,7 +97,7 @@ void main() {
     final router = buildRouter();
     addTearDown(router.dispose);
     await tester.pumpWidget(
-      detailApp(router, page: page, order: order, actions: actions),
+      detailApp(router, page: page, order: order, actions: actions, tone: tone),
     );
     await tester.pump(Timings.windowRestoreSettle);
     router.push(path);
@@ -695,6 +700,133 @@ void main() {
     await tester.pumpAndSettle();
     expect(scaleOf('hero-banner'), 1);
     expect(scaleOf('hero-light'), 1);
+  });
+
+  group('the cover\'s tone', () {
+    const blue = Color(0xFF4E8EB6);
+    PageTone saved(Color color, {bool nearPop = false}) =>
+        (color: color, nearPop: nearPop, fresh: false);
+    final poster = find.byWidgetPredicate(
+      (w) => w is Pressable && w.label == 'Open the cover full size',
+    );
+    double glow(WidgetTester tester) =>
+        tester.widget<ToneGlow>(find.byType(ToneGlow)).strength;
+    // the wash on the facts band, as its first colour
+    Color? wash(WidgetTester tester) {
+      final boxes = tester.widgetList<DecoratedBox>(
+        find.descendant(
+          of: find.byType(DetailBand),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      for (final box in boxes) {
+        final gradient = (box.decoration as BoxDecoration).gradient;
+        if (gradient is LinearGradient) return gradient.colors.first;
+      }
+      return null;
+    }
+
+    testWidgets('glows behind the poster and washes the top of the band', (
+      tester,
+    ) async {
+      await open(tester, title, page: onList, tone: Future.value(saved(blue)));
+      expect(glow(tester), 1);
+      final light = tester.getRect(find.byType(ToneGlow));
+      expect(light.center, tester.getRect(poster).center);
+      expect(
+        light.width - tester.getRect(poster).width,
+        2 * Tokens.toneGlowReach * Tokens.detailPosterWidth,
+      );
+      expect(wash(tester), blue.withValues(alpha: Tokens.toneWash));
+    });
+
+    testWidgets('the glow ends at the foot of the top', (tester) async {
+      await open(tester, title, page: onList, tone: Future.value(saved(blue)));
+      final clip = find.ancestor(
+        of: find.byType(ToneGlow),
+        matching: find.byType(ClipRect),
+      );
+      expect(
+        tester.getRect(clip.first).bottom,
+        tester.getRect(find.byType(DetailTop)).bottom,
+      );
+    });
+
+    testWidgets('a tone near garnet is drawn at half', (tester) async {
+      await open(
+        tester,
+        title,
+        page: onList,
+        tone: Future.value(saved(const Color(0xFFB6706B), nearPop: true)),
+      );
+      expect(glow(tester), 0.5);
+      expect(
+        wash(tester),
+        const Color(0xFFB6706B).withValues(alpha: Tokens.toneWash / 2),
+      );
+    });
+
+    testWidgets('a grey cover tints nothing', (tester) async {
+      await open(tester, title, page: onList, tone: Future.value(null));
+      expect(find.byType(ToneGlow), findsNothing);
+      expect(wash(tester), isNull);
+    });
+
+    testWidgets('an adult title in Streamer mode has no tone', (tester) async {
+      await open(
+        tester,
+        title,
+        page: DetailPageData(
+          details: frierenDetails(nsfw: 'black'),
+          isHidden: true,
+        ),
+        tone: Future.value(saved(blue)),
+      );
+      expect(find.byType(ToneGlow), findsNothing);
+      expect(wash(tester), isNull);
+    });
+
+    testWidgets('a saved tone is there at once; one worked out just now '
+        'fades in, unless motion is reduced', (tester) async {
+      for (final (fresh, still, rises) in [
+        (false, false, false),
+        (true, false, true),
+        (true, true, false),
+      ]) {
+        final tone = Completer<PageTone?>();
+        await open(tester, title, page: onList, tone: tone.future);
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(disableAnimations: still);
+        await tester.pump();
+        tone.complete((color: blue, nearPop: false, fresh: fresh));
+        // the tone lands, the spring starts, and runs a short way
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        final early = glow(tester);
+        expect(early < 1, rises, reason: 'fresh $fresh, still $still');
+        if (rises) expect(early, greaterThan(0));
+        await tester.pumpAndSettle();
+        expect(glow(tester), 1);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+
+    testWidgets('on a phone width the glow sits behind the centred poster', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        title,
+        page: onList,
+        size: const Size(390, 844),
+        tone: Future.value(saved(blue)),
+      );
+      expect(
+        tester.getRect(find.byType(ToneGlow)).center,
+        tester.getRect(poster).center,
+      );
+    });
   });
 
   testWidgets('a finished title has no airing tag', (tester) async {
