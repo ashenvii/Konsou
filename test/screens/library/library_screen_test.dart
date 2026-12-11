@@ -1674,12 +1674,13 @@ void main() {
     await showList(tester);
     final bar = find.byType(LibraryListHeader);
     final top = find.byType(LibraryTop);
+    // the scrollbar's track runs the page's full height, under the top
     double trackTop() =>
         MediaQuery.paddingOf(tester.element(find.byType(Scrollable).first)).top;
     final height = LibraryTop.height(list: true);
     expect(tester.getTopLeft(bar).dy, LibraryTop.headingHeight);
     expect(tester.getSize(top).height, height);
-    expect(trackTop(), height);
+    expect(trackTop(), 0);
     // the scrim's solid colour as drawn, its alpha the share it is in
     double scrim() =>
         ((tester
@@ -1713,14 +1714,14 @@ void main() {
     await tester.pump();
     expect(tester.getTopLeft(bar).dy, LibraryTop.headingHeight);
     expect(tester.getSize(top).height, height);
-    expect(trackTop(), height);
+    expect(trackTop(), 0);
     expect(tester.widget<LibraryTop>(top).lift.value, 1);
   });
 
   for (final layout in ['grid', 'list']) {
     testWidgets(
-      'in $layout view the scrollbar starts under the top, so its thumb can '
-      'be dragged from the top of the page',
+      'in $layout view the scrollbar runs the full height, and its thumb '
+      'follows the pointer at one rate',
       (tester) async {
         final many = [
           for (var i = 0; i < 300; i++)
@@ -1731,21 +1732,25 @@ void main() {
         final position = tester
             .state<ScrollableState>(find.byType(Scrollable).first)
             .position;
-        final top = LibraryTop.height(list: layout == 'list');
+        // the thumb rests in the middle of the track when half way down, wherever
+        // the track starts, so it can be taken there, clear of the top
+        position.jumpTo(position.maxScrollExtent / 2);
         // the scrollbar fades in once it has the list's length
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
+        final middle = tester.getSize(find.byType(LibraryScreen)).height / 2;
         final drag = await tester.startGesture(
-          Offset(1100 - Tokens.scrollbarWidth / 2, top + 4),
+          Offset(1100 - Tokens.scrollbarWidth / 2, middle),
           kind: PointerDeviceKind.mouse,
         );
         await tester.pump();
+        final start = position.pixels;
         await drag.moveBy(const Offset(0, 1));
         await tester.pump();
-        final perPixel = position.pixels;
+        final perPixel = position.pixels - start;
         await drag.moveBy(const Offset(0, 40));
         await tester.pump();
-        final after = (position.pixels - perPixel) / 40;
+        final after = (position.pixels - start - perPixel) / 40;
         await drag.up();
         await tester.pump();
         // the thumb follows the pointer at one rate, so it never jumps off

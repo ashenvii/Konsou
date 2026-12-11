@@ -149,31 +149,24 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           Positioned.fill(
             child: NotificationListener<ScrollNotification>(
               onNotification: _onScroll,
-              // the scrollbar's track starts under the folded top and never
-              // moves: a track that followed the fold threw a dragged thumb
-              // off the pointer. Over the unfolded list top, the top lets the
-              // thumb's strip through
-              child: MediaQuery(
-                data: MediaQuery.of(context).copyWith(
-                  padding: MediaQuery.paddingOf(context).copyWith(top: rest),
-                ),
-                child: LibraryContent(
-                  all: all,
-                  loadedRows: loadedRows,
-                  failed: failed,
-                  tab: tab,
-                  sort: sort,
-                  layout: layout,
-                  kept: kept,
-                  panelOpen: panelOpen,
-                  finding: matches != null,
-                  filter: filter,
-                  viewKey: key,
-                  columns: columns,
-                  gridDisplay: gridDisplay,
-                  rest: rest,
-                  onOpen: widget.onOpen,
-                ),
+              // the scrollbar runs the page's full height, so its thumb goes
+              // under the top's scrim as the rows do (owner, 2026-12-11)
+              child: LibraryContent(
+                all: all,
+                loadedRows: loadedRows,
+                failed: failed,
+                tab: tab,
+                sort: sort,
+                layout: layout,
+                kept: kept,
+                panelOpen: panelOpen,
+                finding: matches != null,
+                filter: filter,
+                viewKey: key,
+                columns: columns,
+                gridDisplay: gridDisplay,
+                rest: rest,
+                onOpen: widget.onOpen,
               ),
             ),
           ),
