@@ -111,6 +111,23 @@ void main() {
     expect([for (final row in order.rows) row.malScore], [8.5, null]);
   });
 
+  test('keeps only the sequels both titles confirm', () async {
+    await addChain();
+    // a one-sided sequel claim is not a story link
+    await addTitle(
+      databases,
+      4,
+      '2021-01-01',
+      airing: 'currently_airing',
+      relations: [relate(2, 'sequel'), relate(1, 'prequel')],
+    );
+    final order = await load(1);
+
+    expect(order.sequels[1], [2]);
+    expect(order.sequels[2], [3]);
+    expect(order.sequels[4], isNull);
+  });
+
   test('a series on the air counts the episodes out so far', () async {
     await addTitle(
       databases,
@@ -130,6 +147,7 @@ void main() {
 
     // weekly since 2020, so every episode is out by now
     expect([for (final row in order.rows) row.airedEpisodes], [null, 24]);
+    expect([for (final row in order.rows) row.isAiring], [false, true]);
   });
 
   test('a title not aired yet says so and has no episode count', () async {

@@ -549,6 +549,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
               ? CheckValue.checked
               : CheckValue.empty,
           onChanged: (_) => widget.onTick(),
+          completes: true,
         ),
         const SizedBox(width: Tokens.space3),
         CoverView(

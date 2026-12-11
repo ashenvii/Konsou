@@ -151,6 +151,7 @@ typedef TitleFacts = ({
   bool scorePending,
   String? airingStatus,
   int? airedEpisodes,
+  String? broadcastTime,
 });
 
 /// The facts of the saved titles among [malIds], the aired count as of [now].
@@ -186,6 +187,7 @@ Future<Map<int, TitleFacts>> readTitleFacts(
         now: now,
         zeroBeforeAiring: false,
       ),
+      broadcastTime: row.read<String?>('broadcast_time'),
     ),
 };
 

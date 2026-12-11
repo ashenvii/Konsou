@@ -15,13 +15,22 @@ import 'package:konsou/screens/detail/overview_part.dart';
 import '../../support/pump_widget.dart';
 
 void main() {
-  test('info rows leave out what MAL did not give', () {
-    final rows = listInfoRows(sampleDetails);
-    // what the top already shows is not said again
-    expect(rows.map((r) => r.$1), isNot(contains('Type')));
-    expect(rows.map((r) => r.$1), isNot(contains('Genres')));
-    expect(rows.first.$1, 'Aired');
-    expect(rows.map((r) => r.$1), contains('Broadcast'));
+  test("the facts run in MAL's order and leave out what it did not give", () {
+    final rows = listFacts(sampleDetails);
+    final labels = rows.map((r) => r.$1).toList();
+    expect(labels.first, 'Type');
+    expect(labels.indexOf('Episodes'), lessThan(labels.indexOf('Aired')));
+    expect(labels.indexOf('Aired'), lessThan(labels.indexOf('Studios')));
+    expect(labels, contains('Status'));
+    // the genres are tags, not a row
+    expect(labels, isNot(contains('Genres')));
+    expect(
+      listFacts(
+        const TitleDetails(malId: 1, name: 'A', isFull: true, fetchedAt: 0),
+      ),
+      isEmpty,
+    );
+    expect(labels, contains('Broadcast'));
     expect(
       rows.firstWhere((r) => r.$1 == 'Broadcast').$2,
       'Fridays at 23:00 JST',
@@ -194,21 +203,12 @@ void main() {
       expect(find.text('Made in 2023.'), findsOneWidget);
     });
 
-    testWidgets('the facts wait behind More', (tester) async {
-      await pumpOverview(tester, words(5), source: 'manga');
-      expect(find.text('Origin'), findsNothing);
-      await tester.tap(find.text('More'));
-      await tester.pump();
-      expect(find.text('Origin'), findsOneWidget);
-      expect(find.text('Manga'), findsOneWidget);
-    });
-
-    testWidgets('with no synopsis the facts show, with no More', (
+    testWidgets('the facts are not in it, so a short synopsis has no More', (
       tester,
     ) async {
-      await pumpOverview(tester, null, source: 'manga');
-      expect(find.text('Manga'), findsOneWidget);
+      await pumpOverview(tester, words(5), source: 'manga');
       expect(find.text('More'), findsNothing);
+      expect(find.text('Manga'), findsNothing);
     });
 
     testWidgets("the user's note shows under the synopsis", (tester) async {

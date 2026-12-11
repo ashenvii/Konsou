@@ -9,7 +9,9 @@ enum CheckValue { empty, checked, excluded }
 
 /// A flat rounded box. Empty is a ring, checked is pop with an ink check,
 /// excluded is the empty ring with a red minus. With [allowExclude] off it
-/// only switches between empty and checked.
+/// only switches between empty and checked. A box whose check means
+/// Completed ([completes]) checks in live green with a dark check
+/// (DECISIONS "Airing is live green"); only that colour changes.
 class AppCheckbox extends StatelessWidget {
   const AppCheckbox({
     super.key,
@@ -18,9 +20,11 @@ class AppCheckbox extends StatelessWidget {
     this.allowExclude = false,
     this.onHover,
     this.zone,
+    this.completes = false,
   });
 
   final CheckValue value;
+  final bool completes;
   final ValueChanged<CheckValue>? onChanged;
   final bool allowExclude;
 
@@ -56,6 +60,7 @@ class AppCheckbox extends StatelessWidget {
           builder: (context, state) {
             final box = _Box(
               value: value,
+              completes: completes,
               hovered: state.hovered,
               pressed: state.pressed,
             );
@@ -75,11 +80,13 @@ class AppCheckbox extends StatelessWidget {
 class _Box extends StatelessWidget {
   const _Box({
     required this.value,
+    required this.completes,
     required this.hovered,
     required this.pressed,
   });
 
   final CheckValue value;
+  final bool completes;
   final bool hovered;
   final bool pressed;
 
@@ -88,33 +95,40 @@ class _Box extends StatelessWidget {
     final filled = value == CheckValue.checked;
     // an unchecked box under the pointer, or pressed, gets a pop ring
     final lit = !filled && (hovered || pressed);
+    final fill = completes ? Tokens.live : Tokens.pop;
     return AnimatedContainer(
       duration: chooseMotionDuration(context, Tokens.motionSegment),
       width: Tokens.checkboxSize,
       height: Tokens.checkboxSize,
       decoration: BoxDecoration(
-        color: filled ? Tokens.pop : null,
+        color: filled ? fill : null,
         borderRadius: Tokens.checkboxCorners,
         border: Border.all(
-          color: filled || lit ? Tokens.pop : Tokens.checkboxEdge,
+          color: filled ? fill : (lit ? Tokens.pop : Tokens.checkboxEdge),
           width: lit ? Tokens.hoverEdge : Tokens.checkboxRing,
         ),
       ),
-      child: CustomPaint(painter: _MarkPainter(value)),
+      child: CustomPaint(
+        painter: _MarkPainter(
+          value,
+          completes && filled ? Tokens.onLive : Tokens.ink,
+        ),
+      ),
     );
   }
 }
 
 class _MarkPainter extends CustomPainter {
-  _MarkPainter(this.value);
+  _MarkPainter(this.value, this.ink);
 
   final CheckValue value;
+  final Color ink;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (value == CheckValue.empty) return;
     final mark = Paint()
-      ..color = value == CheckValue.excluded ? Tokens.red : Tokens.ink
+      ..color = value == CheckValue.excluded ? Tokens.red : ink
       ..style = PaintingStyle.stroke
       ..strokeWidth = Tokens.checkboxMark
       ..strokeCap = StrokeCap.round
@@ -138,5 +152,5 @@ class _MarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MarkPainter old) => old.value != value;
+  bool shouldRepaint(_MarkPainter old) => old.value != value || old.ink != ink;
 }

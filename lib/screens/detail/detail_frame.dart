@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
@@ -22,9 +25,12 @@ class DetailPart {
 
 /// The Detail page as one scroll: the [top], then the jump bar, which sticks
 /// to the top once it gets there and takes over the back button, then the
-/// [parts]. Until the bar is at the top, the back button floats over the top
-/// on its own. With one part or none there is no bar, only the floating back
-/// button: a bar of one name jumps nowhere.
+/// [parts]. On a wide window the [facts] stand in a column at the left of
+/// the parts and stay in view under the bar as the parts scroll by, until
+/// the parts end; on a phone width they come first. Until the bar is at the
+/// top, the back button floats over the top on its own. With one part or
+/// none there is no bar, only the floating back button: a bar of one name
+/// jumps nowhere.
 class DetailFrame extends StatefulWidget {
   const DetailFrame({
     super.key,
@@ -32,6 +38,7 @@ class DetailFrame extends StatefulWidget {
     required this.onBack,
     required this.top,
     this.parts = const [],
+    this.facts,
     this.malId,
     this.hideCover = false,
     this.status,
@@ -43,6 +50,9 @@ class DetailFrame extends StatefulWidget {
   final VoidCallback onBack;
   final Widget top;
   final List<DetailPart> parts;
+
+  /// The title's facts, beside the parts.
+  final Widget? facts;
 
   /// The title whose cover shows small in the bar once it is at the top.
   final int? malId;
@@ -192,6 +202,36 @@ class _DetailFrameState extends State<DetailFrame> {
     );
   }
 
+  Widget _body(List<DetailPart> parts, List<GlobalKey> keys) {
+    final facts = widget.facts;
+    final column = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (facts != null && _phone) ...[
+          facts,
+          const SizedBox(height: _factsGap),
+        ],
+        for (final (i, part) in parts.indexed)
+          KeyedSubtree(key: keys[i], child: part.child),
+        ?widget.footer,
+      ],
+    );
+    if (facts == null || _phone) return column;
+    return _SideColumns(
+      scroll: _controller,
+      // under the stuck bar, a step down, where the parts start; with no
+      // bar, a step under the page's top
+      pinTop: (_hasBar ? _stuckHeight : PageFrame.edge) + Tokens.space5,
+      children: [
+        SizedBox(width: Tokens.detailFactsWidth, child: facts),
+        column,
+      ],
+    );
+  }
+
+  // between the facts and the parts, beside or above them
+  static const _factsGap = Tokens.space5 + Tokens.space2;
+
   Widget _page(List<DetailPart> parts, List<GlobalKey> keys) {
     return Stack(
       children: [
@@ -236,14 +276,7 @@ class _DetailFrameState extends State<DetailFrame> {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: PageFrame.content.copyWith(top: Tokens.space5),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final (i, part) in parts.indexed)
-                          KeyedSubtree(key: keys[i], child: part.child),
-                        ?widget.footer,
-                      ],
-                    ),
+                    child: _body(parts, keys),
                   ),
                 ),
               ],
@@ -324,4 +357,133 @@ class _BarDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_BarDelegate old) => true;
+}
+
+/// The facts column at the left and the parts beside it, [_SideColumns.gap]
+/// apart, as tall as the taller. The facts are drawn held at [pinTop] under
+/// the viewport's top while the parts scroll past, never above their own
+/// place nor past the parts' foot.
+class _SideColumns extends MultiChildRenderObjectWidget {
+  const _SideColumns({
+    required this.scroll,
+    required this.pinTop,
+    required super.children,
+  });
+
+  static const gap = _DetailFrameState._factsGap;
+
+  final ScrollController scroll;
+  final double pinTop;
+
+  @override
+  _RenderSideColumns createRenderObject(BuildContext context) =>
+      _RenderSideColumns(scroll: scroll, pinTop: pinTop);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSideColumns renderObject,
+  ) {
+    renderObject
+      ..scroll = scroll
+      ..pinTop = pinTop;
+  }
+}
+
+class _SideParentData extends ContainerBoxParentData<RenderBox> {}
+
+// laid out only by the page's sliver, never measured for its intrinsic size
+class _RenderSideColumns extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _SideParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _SideParentData> {
+  _RenderSideColumns({required this._scroll, required this._pinTop});
+
+  ScrollController _scroll;
+  set scroll(ScrollController value) {
+    if (value == _scroll) return;
+    if (attached) _scroll.removeListener(_onScroll);
+    _scroll = value;
+    if (attached) _scroll.addListener(_onScroll);
+  }
+
+  double _pinTop;
+  set pinTop(double value) {
+    if (value == _pinTop) return;
+    _pinTop = value;
+    markNeedsPaint();
+  }
+
+  RenderBox get _side => firstChild!;
+  RenderBox get _main => lastChild!;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _SideParentData) {
+      child.parentData = _SideParentData();
+    }
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _scroll.addListener(_onScroll);
+  }
+
+  @override
+  void detach() {
+    _scroll.removeListener(_onScroll);
+    super.detach();
+  }
+
+  // the facts move with the scroll, so their place is found again on paint
+  void _onScroll() {
+    if (!attached) return;
+    markNeedsPaint();
+    markNeedsSemanticsUpdate();
+  }
+
+  // where the facts are drawn: held at the pin while the parts pass under
+  // it; facts too tall for the window scroll until their foot is in view
+  // and are held by it there
+  void _place() {
+    final viewport = RenderAbstractViewport.maybeOf(this);
+    if (viewport is! RenderBox) return;
+    final top = localToGlobal(Offset.zero, ancestor: viewport).dy;
+    final height = _side.size.height;
+    final window = (viewport as RenderBox).size.height;
+    final held = height <= window - _pinTop
+        ? _pinTop
+        : window - Tokens.space5 - height;
+    final room = math.max(0.0, size.height - height);
+    (_side.parentData! as _SideParentData).offset = Offset(
+      0,
+      (held - top).clamp(0.0, room),
+    );
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    _side.layout(BoxConstraints(maxWidth: width), parentUsesSize: true);
+    final left = _side.size.width + _SideColumns.gap;
+    _main.layout(
+      BoxConstraints.tightFor(width: math.max(0.0, width - left)),
+      parentUsesSize: true,
+    );
+    (_main.parentData! as _SideParentData).offset = Offset(left, 0);
+    size = constraints.constrain(
+      Size(width, math.max(_side.size.height, _main.size.height)),
+    );
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    _place();
+    defaultPaint(context, offset);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }

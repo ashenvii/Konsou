@@ -1,0 +1,529 @@
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/cover_view.dart';
+import '../../app/detail_providers.dart';
+import '../../app/library_providers.dart';
+import '../../app/providers.dart';
+import '../../components/app_checkbox.dart';
+import '../../components/app_menu.dart';
+import '../../components/app_popover.dart';
+import '../../components/hold_row.dart';
+import '../../components/key_cap.dart';
+import '../../components/pressable.dart';
+import '../../components/row_glide.dart';
+import '../../components/row_titles.dart';
+import '../../components/status_chip.dart';
+import '../../components/status_menu_entries.dart';
+import '../../components/tag.dart';
+import '../../components/toggle_chip.dart';
+import '../../design/text_styles.dart';
+import '../../design/tokens.dart';
+import '../../detail/franchise_order.dart';
+import '../../detail/watch_order.dart';
+import '../../library/aired_episodes.dart';
+import '../../library/count_format.dart';
+import '../../library/earlier_titles.dart';
+import '../../library/entry_status.dart';
+import '../../library/row_labels.dart';
+import 'airing_tag.dart';
+import 'detail_frame.dart';
+import 'detail_section.dart';
+import 'section_note.dart';
+
+/// The franchise as one list in Quick search's rows, in MAL's story order or
+/// by release date, picked at the heading and kept between runs. Extras say
+/// so and can be hidden, the story title after this one says it is next,
+/// titles not aired yet wait at the end, and a title on the air carries its
+/// airing tag. A long franchise shows the rows round this title until Show
+/// more (DECISIONS "Detail Franchise: one list").
+class FranchiseSection extends ConsumerStatefulWidget {
+  const FranchiseSection({
+    super.key,
+    required this.order,
+    required this.onOpen,
+  });
+
+  final WatchOrder order;
+  final ValueChanged<WatchOrderRow> onOpen;
+
+  /// The rows shown before Show more.
+  static const shownRows = 8;
+
+  @override
+  ConsumerState<FranchiseSection> createState() => _FranchiseSectionState();
+}
+
+class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final order = widget.order;
+    final view =
+        ref.watch(franchiseViewChoiceProvider).value ??
+        (order: FranchiseOrder.story, hideExtras: false);
+    final choice = ref.read(franchiseViewChoiceProvider.notifier);
+    final story = hasStory(order);
+    final by = story ? view.order : FranchiseOrder.release;
+    final list = listFranchise(
+      order,
+      by: by,
+      hideExtras: story && view.hideExtras,
+    );
+    final nextUp = findNextUp(order);
+    final many = list.length > FranchiseSection.shownRows;
+    final folded = many && !_all;
+    final here = math.max(0, list.indexWhere((row) => row.isOpenTitle));
+    final start = folded
+        ? math.max(
+            0,
+            math.min(here - 1, list.length - FranchiseSection.shownRows),
+          )
+        : 0;
+    final shown = folded
+        ? list.sublist(start, start + FranchiseSection.shownRows)
+        : list;
+    final airing = order.rows.where((row) => row.isAiring).length;
+    final stepsBack = countStepsBack(order);
+    final now = DateTime.now();
+
+    final rows = <Widget>[];
+    // the row before the window decides whether its first row starts the
+    // extras
+    var lastExtra = start > 0 && list[start - 1].isExtra;
+    var upcoming = false;
+    for (final row in shown) {
+      final number = list.indexOf(row) + 1;
+      // the extras follow the story with a little room between
+      if (by == FranchiseOrder.story &&
+          row.isExtra &&
+          !lastExtra &&
+          number > 1 &&
+          !row.isNotAired) {
+        rows.add(const _Rule(height: Tokens.space3));
+      }
+      lastExtra = row.isExtra;
+      if (row.isNotAired && !upcoming) {
+        upcoming = true;
+        rows.add(const _Upcoming());
+      }
+      rows.add(
+        _FranchiseRow(
+          key: ValueKey(row.malId),
+          row: row,
+          number: number,
+          showExtra: story && row.isExtra,
+          nextUp: row.malId == nextUp,
+          now: now,
+          onOpen: () => widget.onOpen(row),
+        ),
+      );
+    }
+
+    return DetailSection(
+      title: 'Franchise',
+      count: joinParts([
+        formatCountOf(order.rows.length, 'title'),
+        if (airing > 0) '$airing airing',
+      ]),
+      aside: story
+          ? Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: Tokens.space2,
+              runSpacing: Tokens.space2,
+              alignment: WrapAlignment.end,
+              children: [
+                ToggleChip(
+                  label: 'Hide extras',
+                  on: view.hideExtras,
+                  onPressed: choice.toggleHideExtras,
+                ),
+                const SizedBox(width: Tokens.space2),
+                ToggleChip(
+                  label: "MAL's story order",
+                  on: by == FranchiseOrder.story,
+                  onPressed: () => choice.pickOrder(FranchiseOrder.story),
+                ),
+                ToggleChip(
+                  label: 'Release date',
+                  on: by == FranchiseOrder.release,
+                  onPressed: () => choice.pickOrder(FranchiseOrder.release),
+                ),
+              ],
+            )
+          : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: Tokens.space3),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: SectionNote(
+                story
+                    ? (by == FranchiseOrder.story
+                          ? describeStepsBack(stepsBack)
+                          : describeRelease(stepsBack))
+                    : 'No sequel or prequel on MyAnimeList. Shown by release '
+                          'date.',
+              ),
+            ),
+          ),
+          const _Rule(height: 0),
+          RowGlideScope(child: Column(children: rows)),
+          if (many)
+            _ShowMore(
+              all: _all,
+              hidden: list.length - shown.length,
+              onPressed: () => setState(() => _all = !_all),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A hairline under some room, as between the rows.
+class _Rule extends StatelessWidget {
+  const _Rule({required this.height});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: height + 1,
+    alignment: Alignment.bottomCenter,
+    child: const ColoredBox(
+      color: Tokens.line,
+      child: SizedBox(height: 1, width: double.infinity),
+    ),
+  );
+}
+
+/// The label over the titles not aired yet.
+class _Upcoming extends StatelessWidget {
+  const _Upcoming();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(
+      Tokens.space4,
+      Tokens.space3,
+      Tokens.space4,
+      Tokens.space1,
+    ),
+    decoration: const BoxDecoration(
+      border: Border(bottom: BorderSide(color: Tokens.line)),
+    ),
+    child: Semantics(
+      header: true,
+      child: Text(
+        'UPCOMING',
+        style: AppText.caption(Tokens.inkMuted, bold: true),
+      ),
+    ),
+  );
+}
+
+class _ShowMore extends StatelessWidget {
+  const _ShowMore({
+    required this.all,
+    required this.hidden,
+    required this.onPressed,
+  });
+
+  final bool all;
+  final int hidden;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    label: all ? 'Show less' : 'Show more',
+    onPressed: onPressed,
+    builder: (context, state) => RowGlide(
+      on: state.hovered || state.focused,
+      child: SizedBox(
+        height: Tokens.touchTarget,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  all ? 'Show less' : 'Show more',
+                  style: AppText.label(Tokens.ink, bold: true),
+                ),
+              ),
+              if (!all)
+                Text('$hidden more', style: AppText.caption(Tokens.inkMuted)),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// One title of the franchise, as a Quick search row: its place, the
+/// Completed check, the cover, the name over its small line, the airing tag
+/// for a title on the air, then the status well, which opens the status menu
+/// as a right click does. A click opens the title's page; the open title is
+/// this page, tinted pop with a pop edge.
+class _FranchiseRow extends ConsumerWidget {
+  const _FranchiseRow({
+    super.key,
+    required this.row,
+    required this.number,
+    required this.showExtra,
+    required this.nextUp,
+    required this.now,
+    required this.onOpen,
+  });
+
+  final WatchOrderRow row;
+  final int number;
+  final bool showExtra;
+  final bool nextUp;
+  final DateTime now;
+  final VoidCallback onOpen;
+
+  EarlierTitle get _title => EarlierTitle(
+    malId: row.malId,
+    entryId: row.entryId,
+    name: row.name,
+    isExtra: row.isExtra,
+    mediaType: row.mediaType,
+    startDate: row.startDate,
+    episodes: row.episodes,
+  );
+
+  String? get _airing => row.isNotAired ? 'not_yet_aired' : null;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (row.isLoadingDetails || row.isScorePending) {
+      ref.watch(detailOnScreenProvider(row.malId, lane: Lane.page));
+    }
+    final entryId = row.entryId;
+    final completed = row.status == EntryStatus.completed;
+    final textScaler = MediaQuery.textScalerOf(context);
+    return AppPopover(
+      builder: (context, handle) => Pressable(
+        label: formatTitle(row.name),
+        // the open title is this page
+        onPressed: row.isOpenTitle ? null : onOpen,
+        builder: (context, state) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onSecondaryTapDown: (details) =>
+              handle.openAt(details.globalPosition),
+          onLongPressStart: (details) => handle.openAt(details.globalPosition),
+          child: RowGlide(
+            on: state.hovered || state.focused || handle.isOpen,
+            child: _frame(
+              context,
+              ref,
+              lit: state.hovered || state.focused || handle.isOpen,
+              completed: completed,
+              textScaler: textScaler,
+              onStatus: handle.open,
+            ),
+          ),
+        ),
+      ),
+      popoverBuilder: (context, handle) {
+        void close(VoidCallback action) {
+          action();
+          handle.close();
+        }
+
+        final actions = ref.read(entryActionsProvider);
+        return AppMenu(
+          entries: [
+            ...statusMenuEntries(
+              current: row.status,
+              onPick: (status) => close(
+                () => actions.setOrAdd(_title, status, airing: _airing),
+              ),
+            ),
+            if (!row.isOpenTitle)
+              MenuEntry(
+                label: 'Open details',
+                dividerAbove: true,
+                onPressed: () => close(onOpen),
+              ),
+            if (entryId != null)
+              MenuEntry(
+                label: holdToRemoveLabel,
+                destructive: true,
+                hold: true,
+                dividerAbove: true,
+                holdHint: holdToRemoveHint,
+                onPressed: () => close(() => actions.remove([entryId])),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  // the room a row keeps for its number, check, cover and a short name, past
+  // the status chip
+  static const _roomForName = Tokens.space5 * 14;
+
+  Widget _frame(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool lit,
+    required bool completed,
+    required TextScaler textScaler,
+    required VoidCallback onStatus,
+  }) {
+    final phone = DetailFrame.isPhone(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // on a phone, or in a row too short for the chip, the well stays a
+        // square and the airing tag goes under the name, so the name keeps
+        // its room
+        final compact =
+            phone ||
+            constraints.maxWidth < StatusChip.widest(textScaler) + _roomForName;
+        return _content(
+          ref,
+          compact: compact,
+          lit: lit,
+          completed: completed,
+          textScaler: textScaler,
+          onStatus: onStatus,
+        );
+      },
+    );
+  }
+
+  Widget _content(
+    WidgetRef ref, {
+    required bool compact,
+    required bool lit,
+    required bool completed,
+    required TextScaler textScaler,
+    required VoidCallback onStatus,
+  }) {
+    final next = row.nextEpisode;
+    final open = row.isOpenTitle;
+    final airing = row.isAiring
+        ? AiringTag(
+            rest: AiringTag.describe(
+              aired: row.airedEpisodes,
+              daysToNext: next == null ? null : countDaysUntil(next, now),
+            ),
+          )
+        : null;
+    final titles = RowTitles(
+      name: formatTitle(row.name),
+      wrapName: true,
+      nameTrailing: [
+        if (nextUp) const Tag('NEXT UP', color: Tokens.onPop, fill: Tokens.pop),
+        if (showExtra) const KeyCaps('Extra'),
+      ],
+      line: joinParts([
+        if (row.isNotAired) 'Not aired yet',
+        formatTypeWhen(row.mediaType, row.startDate, notAired: row.isNotAired),
+        if ((row.episodes ?? 0) > 0) formatEpisodes(row.episodes!),
+      ]),
+    );
+    return Container(
+      constraints: const BoxConstraints(minHeight: Tokens.quickRowHeight),
+      // the open row's edge takes from its padding, so every row's content
+      // starts at the same place
+      padding: EdgeInsets.fromLTRB(
+        Tokens.space4 - (open ? Tokens.hoverEdge : 0),
+        Tokens.space2,
+        Tokens.space4,
+        Tokens.space2,
+      ),
+      decoration: BoxDecoration(
+        color: open ? Tokens.popWash : null,
+        border: Border(
+          left: open
+              ? const BorderSide(color: Tokens.pop, width: Tokens.hoverEdge)
+              : BorderSide.none,
+          bottom: const BorderSide(color: Tokens.line),
+        ),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: Tokens.space5,
+            child: Text(
+              '$number',
+              textAlign: TextAlign.right,
+              style: AppText.tally(
+                open
+                    ? Tokens.pop
+                    : (row.isAiring ? Tokens.live : Tokens.inkMuted),
+                size: Tokens.text1,
+              ),
+            ),
+          ),
+          const SizedBox(width: Tokens.space3),
+          AppCheckbox(
+            value: completed ? CheckValue.checked : CheckValue.empty,
+            completes: true,
+            onChanged: (_) {
+              final actions = ref.read(entryActionsProvider);
+              final entryId = row.entryId;
+              entryId != null && completed
+                  ? actions.uncheck(entryId)
+                  : actions.setOrAdd(
+                      _title,
+                      EntryStatus.completed,
+                      airing: _airing,
+                    );
+            },
+          ),
+          const SizedBox(width: Tokens.space3),
+          CoverView(
+            malId: row.malId,
+            width: Tokens.quickCoverWidth,
+            loading: row.isLoadingDetails,
+            lane: Lane.page,
+          ),
+          const SizedBox(width: Tokens.space3),
+          Expanded(
+            child: compact && airing != null
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      titles,
+                      const SizedBox(height: Tokens.space2),
+                      airing,
+                    ],
+                  )
+                : titles,
+          ),
+          if (!compact && airing != null) ...[
+            const SizedBox(width: Tokens.space3),
+            // shares the room with the name, so a narrow box shortens it
+            Flexible(child: airing),
+          ],
+          const SizedBox(width: Tokens.space3),
+          SizedBox(
+            width: compact
+                ? Tokens.statusChipHeight
+                : StatusChip.widest(textScaler),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: StatusChip(
+                status: row.status,
+                open: !compact && (lit || open),
+                onPressed: onStatus,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

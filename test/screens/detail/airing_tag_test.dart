@@ -54,11 +54,12 @@ void main() {
     );
   });
 
-  testWidgets('a lit lamp, AIRING in ink, the rest soft, on the pop wash', (
-    tester,
-  ) async {
+  testWidgets('a pulsing live lamp, AIRING in ink, the rest soft, on the '
+      'live wash', (tester) async {
     await pumpWidget(tester, const AiringTag(rest: 'EP 8 · NEXT IN 3 DAYS'));
-    expect(tester.widget<Lamp>(find.byType(Lamp)).lit, Tokens.pop);
+    final lamp = tester.widget<Lamp>(find.byType(Lamp));
+    expect(lamp.lit, Tokens.live);
+    expect(lamp.pulse, isTrue);
     expect(tester.widget<Text>(find.text('AIRING')).style?.color, Tokens.ink);
     expect(
       tester.widget<Text>(find.text(' · EP 8 · NEXT IN 3 DAYS')).style?.color,
@@ -66,7 +67,7 @@ void main() {
     );
     expect(
       tester.widget<Container>(find.byType(Container)).color,
-      Tokens.popWash,
+      Tokens.liveWash,
     );
   });
 

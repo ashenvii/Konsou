@@ -14,7 +14,7 @@ import 'tone_light.dart';
 
 /// The top of the Detail page: the cover as a poster at the left,
 /// and beside it, standing on the poster's foot, the [header], then the
-/// [meta] line and the user's [controls]. Behind it all, the
+/// user's [controls]. Behind it all, the
 /// page lit by the cover with one of MAL's pictures as a banner across it
 /// ([HeroGround]), and the cover's tone glowing behind the poster; the top
 /// stands a step lower to show the banner. A click on the poster opens the
@@ -27,7 +27,6 @@ class DetailTop extends StatelessWidget {
     required this.header,
     this.entryId,
     this.bannerUrl,
-    this.meta,
     this.controls,
     this.hidden = false,
     this.loading = false,
@@ -44,7 +43,6 @@ class DetailTop extends StatelessWidget {
   /// without one.
   final String? bannerUrl;
 
-  final Widget? meta;
   final Widget? controls;
 
   /// Streamer mode on an adult title: no pictures.
@@ -63,7 +61,6 @@ class DetailTop extends StatelessWidget {
       phone ? Tokens.heroBannerDropPhone : Tokens.heroBannerDrop;
 
   // the gaps between the parts, from the one scale
-  static const _metaGap = Tokens.space3;
   static const _controlsGap = Tokens.space4 + Tokens.space1;
   static const _posterGap = Tokens.space5 + Tokens.space2;
 
@@ -80,7 +77,6 @@ class DetailTop extends StatelessWidget {
             : CrossAxisAlignment.start,
         children: [
           header,
-          if (meta != null) ...[const SizedBox(height: _metaGap), meta!],
           if (controls != null) ...[
             const SizedBox(height: _controlsGap),
             controls!,
@@ -92,7 +88,6 @@ class DetailTop extends StatelessWidget {
         ? _Poster(malId: malId, entryId: entryId, loading: loading)
         : const SizedBox.shrink();
     return Stack(
-      // a bounce past the page's top grows the ground up out of this box
       clipBehavior: Clip.none,
       children: [
         if (pictures)

@@ -93,4 +93,30 @@ void main() {
     await tester.tap(find.byType(AppCheckbox));
     expect(find.byType(AppCheckbox), findsOneWidget);
   });
+
+  testWidgets('a box that completes checks in live green, others in pop', (
+    tester,
+  ) async {
+    Color? fillOfBox() {
+      final box = tester.widget<AnimatedContainer>(
+        find.byType(AnimatedContainer),
+      );
+      return (box.decoration! as BoxDecoration).color;
+    }
+
+    await pumpWidget(
+      tester,
+      AppCheckbox(
+        value: CheckValue.checked,
+        completes: true,
+        onChanged: (_) {},
+      ),
+    );
+    expect(fillOfBox(), Tokens.live);
+    await pumpWidget(
+      tester,
+      AppCheckbox(value: CheckValue.checked, onChanged: (_) {}),
+    );
+    expect(fillOfBox(), Tokens.pop);
+  });
 }

@@ -262,6 +262,7 @@ class _TitleRow extends StatelessWidget {
               AppCheckbox(
                 value: ticked ? CheckValue.checked : CheckValue.empty,
                 onChanged: (value) => onChanged(value == CheckValue.checked),
+                completes: true,
               ),
               const SizedBox(width: Tokens.space3),
               if (cover != null) ...[

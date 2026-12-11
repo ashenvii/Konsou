@@ -5,8 +5,7 @@ abstract final class Tokens {
   // colors
   // black and garnet, picked by the owner 2026-11-22 from a live rig. Pop is
   // the owner's D83B55 lightened a notch to pass 4.5:1 on every fill; red is
-  // a true red (orange read wrong), the usual dark-mode system red. Done and
-  // live are ink and shape, so there is no second hue.
+  // a true red (orange read wrong), the usual dark-mode system red.
   static const Color ground = Color(0xFF09090B);
   static const Color ink = Color(0xFFF6F4F5);
   static const Color inkSoft = Color(0xFFCFC9CC);
@@ -17,6 +16,15 @@ abstract final class Tokens {
   static const Color onPop = Color(0xFF1A0509);
   // the ordinary star gold, for MyAnimeList's score only (owner, 2026-11-21)
   static const Color star = Color(0xFFF2B33D);
+  // the second hue, for what is live and what is done (owner, 2026-12-11,
+  // DECISIONS "Airing is live green"): a title on the air, the Completed
+  // check and Stats' Completed slice. The mint measured from the owner's
+  // screenshots (notes/design/tokens.md); confirm it against the console icon
+  static const Color live = Color(0xFF3DD6A0);
+  // the airing tag's ground, live at 16%
+  static const Color liveWash = Color(0x293DD6A0);
+  // a check on a live fill: ink is too light on the green
+  static const Color onLive = Color(0xFF09090B);
   static const Color red = Color(0xFFFF453A);
   // fill of secondary buttons, fields and panels
   static const Color surface = Color(0xFF131315);
@@ -82,6 +90,9 @@ abstract final class Tokens {
   // glow blur: LED digits, lamps and the lit edge, the open cover
   static const double ledGlow = 6;
   static const double lampGlow = 8;
+  // a pulsing lamp's ring grows to this many lamp widths as it fades, once
+  // per lampPulse (DECISIONS "Airing is live green")
+  static const double lampPulseReach = 1.7;
   static const double openGlow = 14;
 
   // space
@@ -308,6 +319,22 @@ abstract final class Tokens {
   static const double toneNearPopDegrees = 25;
   // the widest a column of running text gets, about 90 characters
   static const double detailTextWidth = 720;
+  // Detail body (DECISIONS "Detail body, layout A"): the title's facts in a
+  // column detailFactsWidth wide at the left, beside the sections
+  static const double detailFactsWidth = 260;
+  // Detail Stats (DECISIONS "Detail Stats, round 34"): it fills the column;
+  // under statsWidth the ring stacks over its legend; the ring is
+  // statsRingSize across, its band statsRingStroke thick with statsRingGap
+  // between arcs, the user's own arc statsRingYours thick; each legend line
+  // has a statsKeyBar wide bar of its colour and a statsShareBar high bar of
+  // its share
+  static const double statsWidth = 520;
+  static const double statsRingSize = 160;
+  static const double statsRingStroke = 14;
+  static const double statsRingYours = 20;
+  static const double statsRingGap = 2;
+  static const double statsKeyBar = 4;
+  static const double statsShareBar = 6;
   // a row of covers that peeks: no cover narrower than this, and the next
   // cover shows this share of its width on the right
   static const double peekItemMinWidth = 112;
@@ -332,6 +359,9 @@ abstract final class Tokens {
   static const Duration motionOpen = Duration(milliseconds: 120);
   static const Duration motionClose = Duration(milliseconds: 80);
   static const Duration motionTip = Duration(milliseconds: 100);
+  // one breath of a pulsing lamp: a title on the air (DECISIONS "Airing is
+  // live green")
+  static const Duration lampPulse = Duration(seconds: 2);
   // a flat tool's wash comes in quickly and leaves slowly (owner, 2026-12-10,
   // H2 of the shell scratch page)
   static const Duration motionHoverIn = Duration(milliseconds: 80);

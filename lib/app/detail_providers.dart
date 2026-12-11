@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../components/countdown.dart';
 import '../data/databases.dart';
 import '../design/timings.dart';
+import '../detail/franchise_order.dart';
 import '../detail/provider_page.dart';
 import '../detail/streamer_mode.dart';
 import '../detail/title_details.dart';
@@ -158,6 +160,60 @@ void _reloadOnNewData(Ref ref, Services services) {
     reload.dispose();
     listener.cancel();
   });
+}
+
+const _franchiseOrderKey = 'detail.franchise.order';
+const _franchiseHideExtrasKey = 'detail.franchise.hideExtras';
+
+/// How the Franchise list runs, and whether it leaves the extras out.
+typedef FranchiseView = ({FranchiseOrder order, bool hideExtras});
+
+const _storyWithExtras = (order: FranchiseOrder.story, hideExtras: false);
+
+/// The Franchise list's order and Hide extras, kept between runs for every
+/// title (DECISIONS "Detail Franchise: one list").
+@Riverpod(keepAlive: true)
+class FranchiseViewChoice extends _$FranchiseViewChoice {
+  @override
+  Future<FranchiseView> build() async {
+    try {
+      final saved = await SharedPreferences.getInstance();
+      return (
+        order:
+            FranchiseOrder.values.asNameMap()[saved.getString(
+              _franchiseOrderKey,
+            )] ??
+            FranchiseOrder.story,
+        hideExtras: saved.getBool(_franchiseHideExtrasKey) ?? false,
+      );
+    } on Exception {
+      return _storyWithExtras;
+    }
+  }
+
+  Future<void> pickOrder(FranchiseOrder order) async {
+    // the saved choice is read first, so it never lands over this pick
+    final now = await future;
+    state = AsyncData((order: order, hideExtras: now.hideExtras));
+    try {
+      final saved = await SharedPreferences.getInstance();
+      await saved.setString(_franchiseOrderKey, order.name);
+    } on Exception {
+      // not remembered, but it still applies
+    }
+  }
+
+  Future<void> toggleHideExtras() async {
+    final now = await future;
+    final hide = !now.hideExtras;
+    state = AsyncData((order: now.order, hideExtras: hide));
+    try {
+      final saved = await SharedPreferences.getInstance();
+      await saved.setBool(_franchiseHideExtrasKey, hide);
+    } on Exception {
+      // not remembered, but it still applies
+    }
+  }
 }
 
 /// The watch order of the franchise a title belongs to.

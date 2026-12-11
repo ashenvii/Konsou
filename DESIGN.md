@@ -101,7 +101,7 @@ A neutral near-black ground with warm-white inks and one garnet pop. Black and g
 - **Pop Garnet** (#E0526A): the chosen state, the primary button, your score and the rail badge. A garnet icon with no fill marks the selected item; in the rail a garnet mark sits on its edge. Text on a pop fill is **On Pop** (#1A0509).
 
 ### Secondary
-- None. Done and live things are shown by shape in Ink (a filled check, a filled square), not by a second hue.
+- **Live Green** (#3DD6A0): what is on the air now and what is done. A title on the air carries the airing tag, a pulsing green lamp with "AIRING" on a green wash (#3DD6A0 at 16%); a check that means Completed fills green with a near-black check (#09090B); Stats' Completed slice is green. Filter checks and every other choice stay pop. Added 2026-12-11; the value is to be matched to the console icon's live colour.
 
 ### Tertiary
 - **Star Gold** (#F2B33D): the star beside MyAnimeList's score, so it reads as the ordinary rating star and apart from the user's own garnet one. Nothing else uses it.
@@ -142,7 +142,7 @@ A neutral near-black ground with warm-white inks and one garnet pop. Black and g
 
 ## Layout
 
-A 4-point rhythm (4, 8, 12, 16, 24). The top bar is 44, with 36 keys; the Windows rail 48 with 36 square flat keys. Controls are 36 tall; on touch every pressable is hit over at least 48 by 48 while keeping its drawn size. The Library grid is auto-fill with a 168 minimum card on Auto (150 in a window under 400), or Card size's count across at any width; list rows are 72 (56 short, 96 tall) with an 8 gap under each. The Library header's grid and list switch and the top search sit on the window's centre line, not the page's. Responsive changes are structural (rail on desktop, bottom bar on phones), never fluid type.
+A 4-point rhythm (4, 8, 12, 16, 24). The top bar is 44, with 36 keys; the Windows rail 48 with 36 square flat keys. Controls are 36 tall; on touch every pressable is hit over at least 48 by 48 while keeping its drawn size. The Library grid is auto-fill with a 168 minimum card on Auto (150 in a window under 400), or Card size's count across at any width; list rows are 72 (56 short, 96 tall) with an 8 gap under each. The Library header's grid and list switch and the top search sit on the window's centre line, not the page's. The Detail body is two columns on a wide window: the title's facts in a 260 column at the left that stays in view as the page scrolls, and the sections beside it, each under its name and a hairline, 28 apart; on a phone width the facts come first in the one column. Responsive changes are structural (rail on desktop, bottom bar on phones), never fluid type.
 
 **Android target (parked until the desktop app is complete, owner 2026-11-13; desktop components and icons are built to be reused on it):** a bottom navigation bar with labels on compact width, a rail on expanded width, edge-to-edge with window insets, system Back always honored, snackbars for transient feedback. Desktop is never weakened by this.
 

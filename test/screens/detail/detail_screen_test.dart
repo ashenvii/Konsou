@@ -19,12 +19,12 @@ import 'package:konsou/components/toast_view.dart';
 import 'package:konsou/components/tag.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/watch_order.dart';
-import 'package:konsou/detail/watch_order_words.dart';
+
 import 'package:konsou/gallery/detail_parts_section.dart';
 import 'package:konsou/screens/detail/cover_viewer.dart';
 import 'package:konsou/screens/detail/detail_back_button.dart';
 import 'package:konsou/screens/detail/detail_frame.dart';
-import 'package:konsou/screens/detail/detail_meta.dart';
+import 'package:konsou/screens/detail/detail_facts.dart';
 import 'package:konsou/components/page_frame.dart';
 import 'package:konsou/screens/detail/airing_tag.dart';
 import 'package:konsou/screens/detail/detail_band.dart';
@@ -37,7 +37,7 @@ import 'package:konsou/screens/detail/jump_bar.dart';
 import 'package:konsou/screens/detail/overview_part.dart';
 import 'package:konsou/screens/detail/page_picker.dart';
 import 'package:konsou/screens/detail/picture_viewer.dart';
-import 'package:konsou/screens/detail/watch_order_card.dart';
+import 'package:konsou/screens/detail/franchise_section.dart';
 import 'package:konsou/screens/detail/your_entry_sheet.dart';
 import 'package:konsou/shell/app_shell.dart';
 import 'package:konsou/shell/window_config.dart';
@@ -145,12 +145,11 @@ void main() {
   ) async {
     await open(tester, title, page: onList, order: sampleWatchOrder);
 
-    expect(bar(tester).labels, containsAllInOrder(['Overview', 'Watch order']));
+    expect(bar(tester).labels, containsAllInOrder(['Overview', 'Franchise']));
     expect(bar(tester).labels, isNot(contains('Your entry')));
     expect(find.bySemanticsLabel(RegExp(r' of 28 episodes$')), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^Your score')), findsOneWidget);
-    expect(find.text(watchOrderSummary(sampleWatchOrder)), findsOneWidget);
-    expect(find.byType(WatchOrderCard), findsWidgets);
+    expect(find.byType(FranchiseSection), findsOneWidget);
     // the note reads under the synopsis
     expect(
       find.descendant(
@@ -599,21 +598,14 @@ void main() {
     final name = text(find.text('Sousou no Frieren'));
     expect(name.style?.fontSize, Tokens.text5);
     expect(name.style?.color, Tokens.ink);
-    // the genres are tags
-    expect(
-      find.descendant(of: find.byType(Tag), matching: find.text('Adventure')),
-      findsOneWidget,
-    );
-    // the order down the top: names, meta, then the controls
+    // the facts are in their column, not the top
+    expect(find.descendant(of: top, matching: find.byType(Tag)), findsNothing);
+    // the order down the top: names, then the controls
     Rect at(Finder finder) =>
         tester.getRect(find.descendant(of: top, matching: finder).first);
     expect(
-      at(find.byType(DetailMeta)).top,
-      greaterThan(at(find.text('Sousou no Frieren')).bottom),
-    );
-    expect(
       at(find.byType(EntryControls)).top,
-      greaterThan(at(find.byType(DetailMeta)).bottom),
+      greaterThan(at(find.text('Sousou no Frieren')).bottom),
     );
   });
 
@@ -638,7 +630,9 @@ void main() {
     );
     expect(
       tester
-          .getRect(find.descendant(of: top, matching: find.byType(DetailMeta)))
+          .getRect(
+            find.descendant(of: top, matching: find.byType(EntryControls)),
+          )
           .top,
       greaterThan(tester.getRect(japanese).bottom),
     );
@@ -654,52 +648,34 @@ void main() {
     );
   });
 
-  testWidgets('pulled down past the top, the light and banner grow up into '
-      'the space, and settle back', (tester) async {
+  testWidgets('pulled down past the top, the ground moves with the page and '
+      'never changes size', (tester) async {
     await open(tester, title, page: onList, size: const Size(1800, 900));
     // open() stills animations; this test needs the bounce to move
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures();
-    double scaleOf(String key) => tester
-        .widget<Transform>(
-          find.descendant(
-            of: find.byKey(Key(key)),
-            matching: find.byType(Transform),
-          ),
-        )
-        .transform
-        .getMaxScaleOnAxis();
-    expect(scaleOf('hero-banner'), 1);
+    final ground = find.byType(HeroGround);
+    final poster = find.byWidgetPredicate(
+      (w) => w is Pressable && w.label == 'Open the cover full size',
+    );
+    final before = tester.getRect(ground);
+    final posterBefore = tester.getTopLeft(poster);
     final pull = await tester.startGesture(
       tester.getCenter(find.byType(DetailTop)),
     );
     await pull.moveBy(const Offset(0, 120));
     await tester.pump();
-    expect(scaleOf('hero-banner'), greaterThan(1));
-    expect(scaleOf('hero-light'), greaterThan(1));
-    // the grown banner's top reaches the page's top, with no bare gap
-    final banner = tester.getRect(
-      find.descendant(
-        of: find.byKey(const Key('hero-banner')),
-        matching: find.byType(ShaderMask),
-      ),
+    final during = tester.getRect(ground);
+    expect(during.size, before.size);
+    // it drops with the page, as the poster does, and is not held still
+    expect(during.top, greaterThan(before.top));
+    expect(
+      during.top - before.top,
+      closeTo(tester.getTopLeft(poster).dy - posterBefore.dy, 0.5),
     );
-    final page = tester.getRect(find.byType(DetailFrame));
-    expect(banner.top, lessThanOrEqualTo(page.top + 0.5));
-    // and nothing between it and the page clips it to the top's own box
-    for (final stack in [
-      find.descendant(
-        of: find.byType(HeroGround),
-        matching: find.byType(Stack),
-      ),
-      find.descendant(of: find.byType(DetailTop), matching: find.byType(Stack)),
-    ]) {
-      expect(tester.widget<Stack>(stack.first).clipBehavior, Clip.none);
-    }
     await pull.up();
     await tester.pumpAndSettle();
-    expect(scaleOf('hero-banner'), 1);
-    expect(scaleOf('hero-light'), 1);
+    expect(tester.getRect(ground), before);
   });
 
   group('the cover\'s tone', () {
@@ -917,12 +893,152 @@ void main() {
       findsNothing,
     );
     expect(
-      find.descendant(
-        of: find.byType(DetailMeta),
-        matching: find.textContaining('28 episodes'),
-      ),
+      find.descendant(of: find.byType(DetailFacts), matching: find.text('28')),
       findsOneWidget,
     );
+  });
+
+  group('the facts column', () {
+    ScrollPosition page(WidgetTester tester) => tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(DetailFrame),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position;
+
+    testWidgets('on a wide window it stands at the left of the parts', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        title,
+        page: onList,
+        order: sampleWatchOrder,
+        size: const Size(1600, 900),
+      );
+      final facts = tester.getRect(find.byType(DetailFacts));
+      final overview = tester.getRect(find.byType(OverviewPart));
+      expect(facts.width, Tokens.detailFactsWidth);
+      expect(overview.left, greaterThan(facts.right));
+      expect(facts.top, closeTo(overview.top, 1));
+      // the first fact's line starts where the column does
+      expect(
+        tester
+            .getRect(
+              find.descendant(
+                of: find.byType(DetailFacts),
+                matching: find.text('Type'),
+              ),
+            )
+            .top,
+        facts.top,
+      );
+      for (final said in ['Type', 'Episodes', 'Studios', 'Madhouse']) {
+        expect(
+          find.descendant(
+            of: find.byType(DetailFacts),
+            matching: find.text(said),
+          ),
+          findsOneWidget,
+        );
+      }
+      expect(
+        find.descendant(
+          of: find.byType(DetailFacts),
+          matching: find.text('Adventure'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('it stays in view under the bar as the parts scroll by', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        title,
+        page: onList,
+        order: sampleWatchOrder,
+        size: const Size(1600, 1000),
+      );
+      final start = tester.getRect(find.byType(DetailFacts)).top;
+      final position = page(tester);
+      position.jumpTo(start + 300);
+      await tester.pumpAndSettle();
+      final bar = tester.getRect(find.byType(JumpBar));
+      final held = tester.getRect(find.byType(DetailFacts));
+      expect(held.top, closeTo(bar.bottom + Tokens.space5, 1));
+      // never past the parts' foot
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      final foot = tester.getRect(find.text('Data from MyAnimeList'));
+      expect(
+        tester.getRect(find.byType(DetailFacts)).bottom,
+        lessThanOrEqualTo(foot.bottom + 1),
+      );
+    });
+
+    testWidgets('facts taller than the window are held by their foot', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        title,
+        page: onList,
+        order: sampleWatchOrder,
+        size: const Size(1600, 420),
+      );
+      final facts = find.byType(DetailFacts);
+      final window = tester.getRect(find.byType(DetailFrame));
+      final position = page(tester);
+      // the body is built once it is near
+      position.jumpTo(600);
+      await tester.pumpAndSettle();
+      final rect = tester.getRect(facts);
+      expect(rect.height, greaterThan(window.height));
+      position.jumpTo(position.pixels + rect.bottom);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(facts).bottom,
+        closeTo(window.bottom - Tokens.space5, 1),
+      );
+    });
+
+    testWidgets('on a phone width it comes first, over the parts', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        title,
+        page: onList,
+        order: sampleWatchOrder,
+        size: const Size(420, 900),
+      );
+      final position = page(tester);
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
+      final facts = find.byType(DetailFacts);
+      await tester.scrollUntilVisible(
+        facts,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(DetailFrame),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      final overview = tester.getRect(find.byType(OverviewPart));
+      expect(overview.top, greaterThan(tester.getRect(facts).bottom));
+      expect(tester.getRect(facts).left, closeTo(overview.left, 1));
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('the cover is a poster at the left, the title beside it', (
@@ -1052,14 +1168,14 @@ void main() {
 
   group('every window size', () {
     // a phone, the smallest window Konsou allows and a 4K screen, with the
-    // text at normal size and at 150%; nothing may spill over
+    // text at normal size, 150% and 200%; nothing may spill over
     for (final size in [
       // a 390 phone's page, beside the desktop rail the test shell keeps
       const Size(390 + Tokens.railWidth, 844),
       WindowConfig.minSize,
       const Size(3840, 2160),
     ]) {
-      for (final textScale in [1.0, 1.5]) {
+      for (final textScale in [1.0, 1.5, 2.0]) {
         testWidgets('${size.width.round()} wide, text at $textScale', (
           tester,
         ) async {

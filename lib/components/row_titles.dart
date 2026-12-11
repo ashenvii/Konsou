@@ -19,6 +19,8 @@ class RowTitles extends StatelessWidget {
     this.malScore,
     this.yourScore,
     this.typed,
+    this.wrapName = false,
+    this.nameTrailing = const [],
   });
 
   final String name;
@@ -28,6 +30,11 @@ class RowTitles extends StatelessWidget {
   final double? malScore;
   final int? yourScore;
   final String? typed;
+
+  /// The name runs onto more lines rather than ending in an ellipsis, with
+  /// [nameTrailing] after it, as a Franchise row shows a long title whole.
+  final bool wrapName;
+  final List<Widget> nameTrailing;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -49,6 +56,16 @@ class RowTitles extends StatelessWidget {
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.ellipsis,
+        )
+      else if (wrapName)
+        Wrap(
+          spacing: Tokens.space2,
+          runSpacing: Tokens.space1,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(name, style: AppText.label(nameColor).wrapped),
+            ...nameTrailing,
+          ],
         )
       else
         OneLineText(name, style: AppText.label(nameColor)),

@@ -111,6 +111,61 @@ abstract class _$DetailPage extends $AsyncNotifier<DetailPageData> {
   }
 }
 
+/// The Franchise list's order and Hide extras, kept between runs for every
+/// title (DECISIONS "Detail Franchise: one list").
+
+@ProviderFor(FranchiseViewChoice)
+final franchiseViewChoiceProvider = FranchiseViewChoiceProvider._();
+
+/// The Franchise list's order and Hide extras, kept between runs for every
+/// title (DECISIONS "Detail Franchise: one list").
+final class FranchiseViewChoiceProvider
+    extends $AsyncNotifierProvider<FranchiseViewChoice, FranchiseView> {
+  /// The Franchise list's order and Hide extras, kept between runs for every
+  /// title (DECISIONS "Detail Franchise: one list").
+  FranchiseViewChoiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'franchiseViewChoiceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$franchiseViewChoiceHash();
+
+  @$internal
+  @override
+  FranchiseViewChoice create() => FranchiseViewChoice();
+}
+
+String _$franchiseViewChoiceHash() =>
+    r'0eaa4d3ca0e97579b3956f587384314a6f32909a';
+
+/// The Franchise list's order and Hide extras, kept between runs for every
+/// title (DECISIONS "Detail Franchise: one list").
+
+abstract class _$FranchiseViewChoice extends $AsyncNotifier<FranchiseView> {
+  FutureOr<FranchiseView> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<FranchiseView>, FranchiseView>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<FranchiseView>, FranchiseView>,
+              AsyncValue<FranchiseView>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// The watch order of the franchise a title belongs to.
 
 @ProviderFor(watchOrder)

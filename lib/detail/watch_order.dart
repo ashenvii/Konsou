@@ -18,6 +18,8 @@ class WatchOrderRow extends StripTitle {
     required super.name,
     required this.isExtra,
     this.isOpenTitle = false,
+    this.isAiring = false,
+    this.nextEpisode,
     super.isLoadingDetails,
     super.isScorePending,
     super.isNotAired,
@@ -35,6 +37,12 @@ class WatchOrderRow extends StripTitle {
 
   final bool isOpenTitle;
 
+  /// On the air now.
+  final bool isAiring;
+
+  /// When the next episode airs, when MAL's broadcast time tells.
+  final DateTime? nextEpisode;
+
   // a finished or rewatched title counts in full, whatever its counter says
   int get episodesSeen {
     final seenAll =
@@ -43,11 +51,15 @@ class WatchOrderRow extends StripTitle {
   }
 }
 
-/// A franchise's titles in watch order, with totals across them.
+/// A franchise's titles in release order, with totals across them.
 class WatchOrder {
-  const WatchOrder(this.rows);
+  const WatchOrder(this.rows, [this.sequels = const {}]);
 
   final List<WatchOrderRow> rows;
+
+  /// MAL's sequel links that both titles confirm: each title's id to the ids
+  /// of its sequels. `orderByStory` reads the story order from them.
+  final Map<int, List<int>> sequels;
 
   int get onList => rows.where((row) => row.entryId != null).length;
 
@@ -125,6 +137,8 @@ Future<WatchOrder> loadWatchOrder(
         name: facts[title.id]?.name ?? '',
         isExtra: places[title.id]?.isExtra ?? false,
         isOpenTitle: title.id == malId,
+        isAiring: saved[title.id]?.airingStatus == 'currently_airing',
+        nextEpisode: _findNext(facts[title.id]),
         isNotAired: saved[title.id]?.airingStatus == 'not_yet_aired',
         mediaType: title.mediaType,
         startDate: title.startDate,
@@ -142,5 +156,41 @@ Future<WatchOrder> loadWatchOrder(
       final byDate = compareStartDates(a.startDate, b.startDate);
       return byDate != 0 ? byDate : a.malId.compareTo(b.malId);
     });
-  return WatchOrder(order);
+  return WatchOrder(order, _confirmedSequels(members));
+}
+
+DateTime? _findNext(TitleFacts? facts) {
+  final aired = facts?.airedEpisodes;
+  if (facts == null || aired == null) return null;
+  return findNextEpisode(
+    aired: aired,
+    startDate: facts.startDate,
+    broadcastTime: facts.broadcastTime,
+    total: facts.episodes,
+  );
+}
+
+// a sequel counts only when the other title lists this one back as its
+// prequel or sequel, the rule the grouping uses
+Map<int, List<int>> _confirmedSequels(List<FranchiseTitle> members) {
+  final byId = {for (final title in members) title.id: title};
+  bool linksBack(int from, int to) =>
+      byId[from]?.relations.any(
+        (back) => back.id == to && storyRelations.contains(back.type),
+      ) ??
+      false;
+  final sequels = <int, Set<int>>{};
+  for (final title in members) {
+    for (final relation in title.relations) {
+      if (!linksBack(relation.id, title.id)) continue;
+      if (relation.type == 'sequel') {
+        sequels.putIfAbsent(title.id, () => {}).add(relation.id);
+      } else if (relation.type == 'prequel') {
+        sequels.putIfAbsent(relation.id, () => {}).add(title.id);
+      }
+    }
+  }
+  return {
+    for (final MapEntry(:key, :value) in sequels.entries) key: value.toList(),
+  };
 }

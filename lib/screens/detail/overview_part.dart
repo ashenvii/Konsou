@@ -1,24 +1,20 @@
 import 'package:flutter/widgets.dart';
 
-import '../../components/fact_row.dart';
-import '../../components/hairline.dart';
 import '../../components/held_lines.dart';
 import '../../components/measure_text.dart';
 import '../../components/pressable.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
-import '../../detail/info_labels.dart';
 import '../../detail/title_details.dart';
-import 'detail_frame.dart';
 import 'detail_heading.dart';
 import 'detail_section.dart';
 import 'readable_width.dart';
 
 /// What MAL says about the title: the synopsis cut to three lines in a
 /// column of readable width, then the user's note when there is one. More
-/// opens the rest of the synopsis, the background and the title's facts in
-/// named groups, side by side across the page; Less folds them again. With
-/// no synopsis to fold them into, the background and facts show as they are.
+/// opens the rest of the synopsis and the background; Less folds them
+/// again. With no synopsis to fold it into, the background shows as it is.
+/// The title's facts are in the facts column beside it.
 class OverviewPart extends StatefulWidget {
   const OverviewPart({
     super.key,
@@ -40,7 +36,7 @@ class OverviewPart extends StatefulWidget {
   final String? note;
 
   /// Whether it has anything to show: a synopsis or background, the
-  /// user's note, a fact, or details still on their way.
+  /// user's note, or details still on their way.
   static bool hasAny(
     TitleDetails details, {
     required bool fetching,
@@ -49,8 +45,7 @@ class OverviewPart extends StatefulWidget {
       fetching ||
       details.synopsis != null ||
       details.background != null ||
-      (note != null && note.isNotEmpty) ||
-      groupInfoRows(details).isNotEmpty;
+      (note != null && note.isNotEmpty);
 
   static const lines = 3;
 
@@ -71,7 +66,6 @@ class _OverviewPartState extends State<OverviewPart> {
     final backgroundText = background == null
         ? null
         : Text(background, style: AppText.paragraph(Tokens.inkMuted));
-    final facts = _Facts.groupsOf(details);
 
     // right under the section bar, whose Overview names it: no heading
     return DetailSection(
@@ -87,8 +81,7 @@ class _OverviewPartState extends State<OverviewPart> {
                 maxLines: OverviewPart.lines,
                 maxWidth: constraints.maxWidth.clamp(0, Tokens.detailTextWidth),
               ).cut;
-          final hides =
-              folds && (cut || backgroundText != null || facts.isNotEmpty);
+          final hides = folds && (cut || backgroundText != null);
           final shown = !folds || _open;
           final shut = hides && !_open;
           return Column(
@@ -125,21 +118,8 @@ class _OverviewPartState extends State<OverviewPart> {
                   ],
                 ),
               ),
-              if (facts.isNotEmpty && shown) ...[
-                if (synopsis != null ||
-                    backgroundText != null ||
-                    widget.hidden ||
-                    widget.fetching)
-                  const SizedBox(height: Tokens.space4),
-                _Facts(facts),
-              ],
               if (hides) ...[
-                // under the facts' panel Less needs a step more air
-                SizedBox(
-                  height: _open && facts.isNotEmpty
-                      ? Tokens.space3
-                      : Tokens.space2,
-                ),
+                const SizedBox(height: Tokens.space2),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: _MoreKey(
@@ -171,7 +151,7 @@ class _MoreKey extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Pressable(
-      label: open ? 'Show less' : 'Show the whole synopsis and the facts',
+      label: open ? 'Show less' : 'Show the whole synopsis',
       onPressed: onPressed,
       builder: (context, state) => Text(
         open ? 'Less' : 'More',
@@ -215,88 +195,6 @@ class _YourNote extends StatelessWidget {
             const SizedBox(height: Tokens.space2),
             Text(note, style: AppText.paragraph(Tokens.inkSoft)),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The title's facts in a quiet panel, in named groups as a wiki's infobox
-/// has them: when it airs, where it comes from, and what else it is called.
-/// Each group's name sits on a rule across its column, over labelled rows.
-/// The groups stand side by side where each has room, else one under the
-/// other.
-class _Facts extends StatelessWidget {
-  const _Facts(this.groups);
-
-  final List<(String, Widget)> groups;
-
-  // a group narrower than this wraps its values too often to read
-  static const _groupMinWidth = Tokens.space5 * 10;
-  static const _groupGap = Tokens.space5;
-
-  static List<(String, Widget)> groupsOf(TitleDetails details) => [
-    for (final (name, rows) in groupInfoRows(details))
-      (
-        name,
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (label, value) in rows) FactRow(label, value: value),
-          ],
-        ),
-      ),
-  ];
-
-  Widget _group((String, Widget) group) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      DetailHeading(group.$1, color: Tokens.ink),
-      const SizedBox(height: Tokens.space2),
-      const Hairline(),
-      const SizedBox(height: Tokens.space3),
-      group.$2,
-    ],
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    return ColoredBox(
-      color: Tokens.raised,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Tokens.space5,
-          vertical: Tokens.space4,
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final room = constraints.maxWidth;
-            final across =
-                !DetailFrame.isPhone(context) &&
-                room >=
-                    groups.length * _groupMinWidth +
-                        (groups.length - 1) * _groupGap;
-            if (across) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final (i, group) in groups.indexed) ...[
-                    if (i > 0) const SizedBox(width: _groupGap),
-                    Expanded(child: _group(group)),
-                  ],
-                ],
-              );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, group) in groups.indexed) ...[
-                  if (i > 0) const SizedBox(height: Tokens.space5),
-                  _group(group),
-                ],
-              ],
-            );
-          },
         ),
       ),
     );

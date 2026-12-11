@@ -1,13 +1,14 @@
 import 'package:flutter/widgets.dart';
 
+import '../../components/hairline.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import 'detail_frame.dart';
 
 /// One part of the Detail page under its own heading: the name large, how
-/// many things it holds beside it and a quiet note at the right, with no line
-/// under them, as Apple's section headers have none. Parts sit well apart, so
-/// each reads as its own place.
+/// many things it holds beside it and a quiet note at the right, over a
+/// hairline across the part (DECISIONS "Detail body, layout A"). Parts sit
+/// close, the hairline marking where each begins.
 /// On a phone width the note goes under the name, where it has room.
 class DetailSection extends StatelessWidget {
   const DetailSection({
@@ -34,7 +35,7 @@ class DetailSection extends StatelessWidget {
   final bool last;
 
   /// The space between one part and the next.
-  static const gap = Tokens.space5 * 2 + Tokens.space2;
+  static const gap = Tokens.space5 + Tokens.space1;
 
   @override
   Widget build(BuildContext context) {
@@ -60,18 +61,30 @@ class DetailSection extends StatelessWidget {
               children: [
                 // beside an Expanded aside a Flexible title would
                 // take half the row, leaving the aside short of the
-                // right edge
-                if (phone) Flexible(child: heading!) else heading!,
+                // right edge; with no aside beside them, name and count
+                // give way under very large text in a narrow column
+                if (phone || aside == null)
+                  Flexible(child: heading!)
+                else
+                  heading!,
                 if (count != null) ...[
                   const SizedBox(width: Tokens.space3),
-                  Text(count, style: AppText.caption(Tokens.inkMuted)),
+                  if (aside == null)
+                    Flexible(
+                      child: Text(
+                        count,
+                        style: AppText.caption(Tokens.inkMuted),
+                      ),
+                    )
+                  else
+                    Text(count, style: AppText.caption(Tokens.inkMuted)),
                 ],
-                if (!phone) ...[
+                if (!phone && aside != null) ...[
                   const SizedBox(width: Tokens.space4),
                   Expanded(
                     child: Align(
                       alignment: Alignment.centerRight,
-                      child: aside ?? const SizedBox.shrink(),
+                      child: aside,
                     ),
                   ),
                 ],
@@ -81,7 +94,9 @@ class DetailSection extends StatelessWidget {
               const SizedBox(height: Tokens.space2),
               Align(alignment: Alignment.centerLeft, child: aside),
             ],
-            const SizedBox(height: Tokens.space4),
+            const SizedBox(height: Tokens.space2),
+            const Hairline(),
+            const SizedBox(height: Tokens.space3),
           ],
           child,
         ],

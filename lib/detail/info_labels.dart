@@ -63,41 +63,37 @@ String? _formatSource(String? source) {
   return capitalise(source.replaceAll('_', ' '));
 }
 
-/// The info block's rows, in order, leaving out whatever MAL did not give.
-/// The type, season, studios and genres are tags at the top of the page and
-/// the episodes a fact there, so they are not said again here.
-List<(String, String)> listInfoRows(TitleDetails details) {
+/// MAL's airing status in its own words.
+String? _formatAiring(String? status) => switch (status) {
+  'currently_airing' => 'Currently airing',
+  'finished_airing' => 'Finished airing',
+  'not_yet_aired' => 'Not yet aired',
+  _ => null,
+};
+
+/// The title's facts for the Detail page's facts column, in the order MAL's
+/// own page lists them, then the other names, leaving out whatever MAL did
+/// not give. The genres are tags under them, so they are not a row.
+List<(String, String)> listFacts(TitleDetails details) {
+  final type = details.mediaType;
+  final episodes = details.episodes;
   final rows = <(String, String?)>[
+    ('Type', type == null || type.isEmpty ? null : formatType(type)),
+    ('Episodes', episodes == null || episodes <= 0 ? null : '$episodes'),
+    ('Status', _formatAiring(details.airingStatus)),
     ('Aired', formatAired(details)),
+    ('Season', formatSeason(details)),
     ('Broadcast', _formatBroadcast(details)),
     ('Duration', formatDuration(details)),
+    ('Studios', details.studios.isEmpty ? null : details.studios.join(', ')),
     ('Source', _formatSource(details.source)),
     ('Rating', _formatRating(details.rating)),
+    ('English', details.englishName),
+    ('Japanese', details.japaneseName),
+    ('Others', details.synonyms.isEmpty ? null : details.synonyms.join(', ')),
   ];
   return [
     for (final (label, value) in rows)
-      if (value != null) (label, value),
-  ];
-}
-
-/// The info block's rows in named groups: when it airs, where it comes
-/// from, and what else it is called. A group with nothing in it is left out.
-List<(String, List<(String, String)>)> groupInfoRows(TitleDetails details) {
-  const groups = [
-    ('Airing', {'Aired', 'Broadcast', 'Duration'}),
-    ('Origin', {'Source', 'Rating'}),
-  ];
-  final rows = listInfoRows(details);
-  final names = [
-    if (details.englishName case final name?) ('English', name),
-    if (details.japaneseName case final name?) ('Japanese', name),
-    if (details.synonyms.isNotEmpty) ('Others', details.synonyms.join(', ')),
-  ];
-  return [
-    for (final (name, labels) in groups)
-      if (rows.where((row) => labels.contains(row.$1)).toList()
-          case final inGroup when inGroup.isNotEmpty)
-        (name, inGroup),
-    if (names.isNotEmpty) ('Also known as', names),
+      if (value != null && value.isNotEmpty) (label, value),
   ];
 }

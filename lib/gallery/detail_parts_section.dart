@@ -15,7 +15,6 @@ import '../detail/strip_title.dart';
 import '../detail/title_details.dart';
 import '../detail/watch_order.dart';
 import '../library/entry_status.dart';
-import '../components/peek_row.dart';
 import '../screens/detail/airing_tag.dart';
 import '../screens/detail/detail_header.dart';
 import '../screens/detail/detail_band.dart';
@@ -23,14 +22,13 @@ import '../screens/detail/detail_top.dart';
 import '../screens/detail/entry_controls.dart';
 import '../screens/detail/jump_bar.dart';
 import '../detail/theme_song.dart';
-import '../screens/detail/detail_meta.dart';
+import '../screens/detail/detail_facts.dart';
 import '../screens/detail/music_part.dart';
 import '../screens/detail/overview_part.dart';
 import '../screens/detail/stats_part.dart';
 import '../screens/detail/page_picker.dart';
 import '../screens/detail/recommendations_part.dart';
-import '../detail/watch_order_words.dart';
-import '../screens/detail/watch_order_card.dart';
+import '../screens/detail/franchise_section.dart';
 
 /// Sample title details the gallery draws with.
 const sampleDetails = TitleDetails(
@@ -272,7 +270,7 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
               title: sampleDetails.name,
               labels: const [
                 'Overview',
-                'Watch order',
+                'Franchise',
                 'Stats',
                 'Music',
                 'Trailers',
@@ -294,7 +292,7 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
             ),
             const SizedBox(height: Tokens.space3),
           ],
-          _label('Top: poster, title, meta and controls'),
+          _label('Top: poster, title and controls'),
           DetailTop(
             malId: sampleDetails.malId,
             header: DetailHeader(
@@ -303,11 +301,15 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
               japaneseName: sampleDetails.japaneseLine,
               tag: const AiringTag(rest: 'EP 8 · NEXT IN 3 DAYS'),
             ),
-            meta: const DetailMeta(sampleDetails),
             controls: _controls(_watched, 28),
           ),
           _label('Band: MAL score, rank, popularity, finish rate'),
           const DetailBand(details: sampleDetails),
+          _label('Facts column'),
+          const SizedBox(
+            width: Tokens.detailFactsWidth,
+            child: DetailFacts(sampleDetails),
+          ),
           _label('Star rating and date field'),
           Row(
             children: [
@@ -330,24 +332,8 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
           _controls(4, null),
           const SizedBox(height: Tokens.space3),
           EntryControls(statusEntries: _statusEntries()),
-          _label('Watch order'),
-          Text(
-            watchOrderSummary(sampleWatchOrder),
-            style: AppText.label(Tokens.inkSoft),
-          ),
-          const SizedBox(height: Tokens.space3),
-          PeekRow(
-            count: sampleWatchOrder.rows.length,
-            gap: watchOrderGap,
-            minItemWidth: watchOrderCardMinWidth(context),
-            arrowTop: (width) => watchOrderArrowTop(context, width),
-            itemBuilder: (context, i, width) => WatchOrderCard(
-              row: sampleWatchOrder.rows[i],
-              width: width,
-              number: i + 1,
-              hasNext: i < sampleWatchOrder.rows.length - 1,
-            ),
-          ),
+          _label('Franchise'),
+          FranchiseSection(order: sampleWatchOrder, onOpen: (_) {}),
           _label('Recommendations'),
           RecommendationsPart(titles: sampleRecommended, onOpen: (_) {}),
           _label('Page picker'),
@@ -357,7 +343,7 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
             onNone: () {},
             onSearch: (_) {},
           ),
-          _label('Overview, with the facts box'),
+          _label('Overview'),
           const OverviewPart(
             details: sampleDetails,
             hidden: false,
@@ -377,7 +363,7 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
             ),
           ),
           _label('Stats'),
-          const StatsPart(details: sampleDetails),
+          const StatsPart(details: sampleDetails, yours: EntryStatus.watching),
           _label('Music'),
           const MusicPart(details: sampleDetails),
         ],

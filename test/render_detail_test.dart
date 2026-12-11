@@ -164,6 +164,18 @@ void main() {
       order: sampleWatchOrder,
       scroll: 1100,
     );
+    // the widest and the narrowest window, the facts pinned among the parts
+    for (final (name, width) in [('wide', 1920.0), ('narrow', 960.0)]) {
+      tester.view.physicalSize = Size(width, 900);
+      await shot(
+        name,
+        title,
+        page: onList,
+        order: sampleWatchOrder,
+        scroll: 700,
+      );
+    }
+    tester.view.physicalSize = size;
     // a spring takes frames, not one long step
     Future<void> settle() async {
       for (var i = 0; i < 60; i++) {

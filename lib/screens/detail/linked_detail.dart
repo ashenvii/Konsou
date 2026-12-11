@@ -14,9 +14,10 @@ import 'detail_band.dart';
 import 'detail_frame.dart';
 import 'airing_tag.dart';
 import 'detail_header.dart';
-import 'detail_meta.dart';
+import 'detail_facts.dart';
 import 'detail_top.dart';
 import 'entry_more_key.dart';
+import 'franchise_section.dart';
 import 'live_entry_controls.dart';
 import 'trailers_part.dart';
 import 'pictures_part.dart';
@@ -25,13 +26,13 @@ import 'manga_part.dart';
 import 'overview_part.dart';
 import 'stats_part.dart';
 import 'music_part.dart';
-import 'watch_order_section.dart';
 import 'your_score.dart';
 
 /// The Detail page of a MAL title, on the list or not, as one scroll: the
 /// top with the user's record first and a line for anything to note, then
-/// every part MAL gives and the watch order, each reachable from the jump
-/// bar. The rest of the user's entry is edited in a sheet from ⋯.
+/// the title's facts in a column beside every part MAL gives and the
+/// franchise, each part reachable from the jump bar. The rest of the user's
+/// entry is edited in a sheet from ⋯.
 class LinkedDetail extends ConsumerWidget {
   const LinkedDetail({
     super.key,
@@ -131,9 +132,6 @@ class LinkedDetail extends ConsumerWidget {
                         ? null
                         : AiringTag.of(details, DateTime.now()),
                   ),
-            meta: details != null && DetailMeta.hasAny(details)
-                ? DetailMeta(details)
-                : null,
             controls: hasControls
                 ? LiveEntryControls(
                     entry: entry,
@@ -163,6 +161,9 @@ class LinkedDetail extends ConsumerWidget {
             ),
         ],
       ),
+      facts: details != null && DetailFacts.hasAny(details)
+          ? DetailFacts(details)
+          : null,
       parts: [
         if (details != null &&
             OverviewPart.hasAny(
@@ -181,8 +182,8 @@ class LinkedDetail extends ConsumerWidget {
           ),
         if (order != null && order.rows.isNotEmpty)
           DetailPart(
-            'Watch order',
-            WatchOrderSection(order: order, onOpen: openRow),
+            'Franchise',
+            FranchiseSection(order: order, onOpen: openRow),
           ),
         if (details != null && details.videos.isNotEmpty)
           DetailPart(
@@ -197,7 +198,10 @@ class LinkedDetail extends ConsumerWidget {
         if (details != null && MusicPart.hasAny(details))
           DetailPart('Music', MusicPart(details: details)),
         if (details != null && StatsPart.hasAny(details))
-          DetailPart('Stats', StatsPart(details: details)),
+          DetailPart(
+            'Stats',
+            StatsPart(details: details, yours: entry?.status),
+          ),
         if (recommended != null && recommended.isNotEmpty)
           DetailPart(
             'Recommendations',

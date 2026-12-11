@@ -23,6 +23,7 @@ class Tag extends StatelessWidget {
     this.icon,
     this.iconColor = Tokens.pop,
     this.tinted = false,
+    this.fill,
   });
 
   final String text;
@@ -30,6 +31,10 @@ class Tag extends StatelessWidget {
   final IconDef? icon;
   final Color iconColor;
   final bool tinted;
+
+  /// A ground of its own, such as pop for a tag that must stand out; [color]
+  /// is then the ink that reads on it.
+  final Color? fill;
 
   /// A tag's height with an icon: the icon or its words, whichever is taller
   /// at [textScaler], and a step above and below.
@@ -56,7 +61,7 @@ class Tag extends StatelessWidget {
         horizontal: Tokens.space2,
         vertical: Tokens.space1,
       ),
-      color: tinted ? Tokens.popWash : Tokens.surface,
+      color: fill ?? (tinted ? Tokens.popWash : Tokens.surface),
       child: icon == null
           ? CapCenteredText(text, style: style)
           : Row(

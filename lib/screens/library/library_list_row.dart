@@ -99,6 +99,7 @@ class _LibraryListRowState extends State<LibraryListRow> {
                         widget.onCheck(value == CheckValue.checked),
                     onHover: (over) => setState(() => _overBox = over),
                     zone: Size(Tokens.touchTarget, columns.rowHeight),
+                    completes: true,
                   ),
                   CoverHero(
                     entryId: row.entryId,
