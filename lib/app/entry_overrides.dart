@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../detail/watch_order.dart';
 import '../library/entry_status.dart';
 import '../library/library_row.dart';
 import 'entry_actions.dart';
@@ -72,6 +73,18 @@ List<LibraryRow> withPatches(
       else
         row,
   ];
+}
+
+/// [order] with the patches shown on the titles they belong to.
+WatchOrder withOrderPatches(WatchOrder order, Map<String, EntryPatch> patches) {
+  if (patches.isEmpty) return order;
+  return WatchOrder([
+    for (final row in order.rows)
+      if (patches[row.entryId] case final patch?)
+        row.withProgress(patch.status, patch.episodes)
+      else
+        row,
+  ], order.sequels);
 }
 
 /// Hands [EntryActions] the overrides, and lets one go once the Library has

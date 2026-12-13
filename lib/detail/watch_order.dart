@@ -43,6 +43,29 @@ class WatchOrderRow extends StripTitle {
   /// When the next episode airs, when MAL's broadcast time tells.
   final DateTime? nextEpisode;
 
+  /// The same title with [status] and [episodesWatched], as an edit not
+  /// saved yet shows it.
+  WatchOrderRow withProgress(EntryStatus status, int episodesWatched) =>
+      WatchOrderRow(
+        malId: malId,
+        name: name,
+        isExtra: isExtra,
+        isOpenTitle: isOpenTitle,
+        isAiring: isAiring,
+        nextEpisode: nextEpisode,
+        isLoadingDetails: isLoadingDetails,
+        isScorePending: isScorePending,
+        isNotAired: isNotAired,
+        mediaType: mediaType,
+        startDate: startDate,
+        episodes: episodes,
+        malScore: malScore,
+        airedEpisodes: airedEpisodes,
+        entryId: entryId,
+        status: status,
+        episodesWatched: episodesWatched,
+      );
+
   // a finished or rewatched title counts in full, whatever its counter says
   int get episodesSeen {
     final seenAll =

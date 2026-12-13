@@ -1,9 +1,13 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/app/detail_providers.dart';
+import 'package:konsou/app/entry_overrides.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/components/key_cap.dart';
+import 'package:konsou/components/status_chip.dart';
 import 'package:konsou/detail/watch_order.dart';
+import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/screens/detail/airing_tag.dart';
 import 'package:konsou/screens/detail/franchise_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,6 +18,7 @@ WatchOrderRow _row(
   bool extra = false,
   bool open = false,
   bool airing = false,
+  String? entryId,
 }) => WatchOrderRow(
   malId: id,
   name: 'Title $id',
@@ -22,6 +27,8 @@ WatchOrderRow _row(
   isAiring: airing,
   mediaType: 'tv',
   startDate: start,
+  entryId: entryId,
+  status: entryId == null ? null : EntryStatus.watching,
 );
 
 // ten story titles in a chain, the seventh open and the last on the air, and
@@ -29,7 +36,13 @@ WatchOrderRow _row(
 final _order = WatchOrder(
   [
     for (var i = 1; i <= 10; i++)
-      _row(i, '${2000 + i}-01-01', open: i == 7, airing: i == 10),
+      _row(
+        i,
+        '${2000 + i}-01-01',
+        open: i == 7,
+        airing: i == 10,
+        entryId: i == 6 ? 'e6' : null,
+      ),
     _row(20, '2003-06-01', extra: true),
   ],
   {
@@ -37,14 +50,18 @@ final _order = WatchOrder(
   },
 );
 
-Future<void> _pump(WidgetTester tester) async {
+Future<void> _pump(WidgetTester tester, {ProviderContainer? container}) async {
   tester.view
     ..physicalSize = const Size(1000, 2000)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    ProviderScope(
-      overrides: [coverStoreProvider.overrideWithValue(null)],
+    UncontrolledProviderScope(
+      container:
+          container ??
+          ProviderContainer.test(
+            overrides: [coverStoreProvider.overrideWithValue(null)],
+          ),
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: MediaQuery(
@@ -71,6 +88,49 @@ Future<void> _pump(WidgetTester tester) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('an edit not saved yet shows on its row at once', (tester) async {
+    final container = ProviderContainer.test(
+      overrides: [coverStoreProvider.overrideWithValue(null)],
+    );
+    await _pump(tester, container: container);
+    EntryStatus? shown() => tester
+        .widget<StatusChip>(
+          find.descendant(
+            of: find.byKey(const ValueKey(6)),
+            matching: find.byType(StatusChip),
+          ),
+        )
+        .status;
+    expect(shown(), EntryStatus.watching);
+    container
+        .read(entryOverridesProvider.notifier)
+        .set('e6', EntryStatus.completed, 12);
+    await tester.pump();
+    expect(shown(), EntryStatus.completed);
+  });
+
+  testWidgets('a saved edit reads the list again before its patch goes', (
+    tester,
+  ) async {
+    var reads = 0;
+    final container = ProviderContainer.test(
+      overrides: [
+        coverStoreProvider.overrideWithValue(null),
+        watchOrderProvider(7).overrideWith((ref) async {
+          reads++;
+          return _order;
+        }),
+      ],
+    );
+    await _pump(tester, container: container);
+    final overrides = container.read(entryOverridesProvider.notifier);
+    await tester.runAsync(() => overrides.reread('e6'));
+    expect(reads, 1);
+    // an entry that is not in the franchise leaves the list alone
+    await tester.runAsync(() => overrides.reread('other'));
+    expect(reads, 1);
+  });
 
   testWidgets('shows the rows round this title until Show more', (
     tester,

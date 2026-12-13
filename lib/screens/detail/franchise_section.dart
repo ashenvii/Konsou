@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/cover_view.dart';
 import '../../app/detail_providers.dart';
+import '../../app/entry_overrides.dart';
 import '../../app/library_providers.dart';
 import '../../app/providers.dart';
 import '../../components/app_checkbox.dart';
@@ -58,10 +59,41 @@ class FranchiseSection extends ConsumerStatefulWidget {
 
 class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
   bool _all = false;
+  late final void Function() _dropReread;
+
+  @override
+  void initState() {
+    super.initState();
+    // a saved edit reaches the rows before its patch goes, so a row never
+    // shows the old status in between
+    _dropReread = ref.read(entryOverridesProvider.notifier).addReread(_reread);
+  }
+
+  @override
+  void dispose() {
+    _dropReread();
+    super.dispose();
+  }
+
+  Future<void> _reread(String entryId) async {
+    final rows = widget.order.rows;
+    if (!rows.any((row) => row.entryId == entryId)) return;
+    // the page's own title keys the list it was read for
+    for (final row in rows) {
+      if (row.isOpenTitle) {
+        final list = watchOrderProvider(row.malId);
+        ref.invalidate(list);
+        await ref.read(list.future);
+        return;
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final order = widget.order;
+    // an edit not saved yet shows at once
+    final patches = ref.watch(entryOverridesProvider);
+    final order = withOrderPatches(widget.order, patches);
     final view =
         ref.watch(franchiseViewChoiceProvider).value ??
         (order: FranchiseOrder.story, hideExtras: false);
