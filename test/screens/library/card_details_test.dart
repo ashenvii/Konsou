@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/components/skeleton.dart';
+import 'package:konsou/components/status_chip.dart';
 import 'package:konsou/detail/title_details.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/screens/library/card_details.dart';
@@ -49,6 +50,7 @@ void main() {
     bool notLinked = false,
     String? season,
     String name = 'Card name',
+    EntryStatus? status = EntryStatus.watching,
   }) async {
     // the real fonts: whether the tag fits beside the name depends on them
     await loadAppFonts();
@@ -63,7 +65,7 @@ void main() {
               width: 258,
               child: CardDetails(
                 name: name,
-                status: EntryStatus.watching,
+                status: status,
                 details: details,
                 fetch: fetch,
                 malScore: malScore,
@@ -105,6 +107,15 @@ void main() {
     final name = tester.getRect(find.text('Sousou no Frieren'));
     expect(tag, lessThan(name.center.dy));
     expect(tag, greaterThan(name.top));
+  });
+
+  testWidgets('a title not on the list has no tag, not even an Add', (
+    tester,
+  ) async {
+    await pump(tester, _full, DetailFetch.idle, status: null);
+    expect(find.text('Add'), findsNothing);
+    expect(find.byType(StatusChip), findsNothing);
+    expect(find.text('Sousou no Frieren'), findsOneWidget);
   });
 
   testWidgets('a name cut beside the tag keeps the width, the tag goes under', (

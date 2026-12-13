@@ -113,7 +113,9 @@ class CardDetails extends StatelessWidget {
     final heading = AppText.heading.wrapped;
     final textScaler = MediaQuery.textScalerOf(context);
     final status = this.status;
-    final tag = StatusChip(status: status, open: true);
+    // a title not on the list has no status to show, so no tag: the panel's
+    // own keys add it
+    final tag = status == null ? null : StatusChip(status: status, open: true);
     return LayoutBuilder(
       builder: (context, constraints) {
         // beside the name while the whole name still fits there; a long name
@@ -123,6 +125,7 @@ class CardDetails extends StatelessWidget {
             Tokens.space3 -
             StatusChip.openWidth(status, textScaler);
         final fitsBeside =
+            tag != null &&
             beside > 0 &&
             !measureText(
               shownName,
@@ -160,11 +163,13 @@ class CardDetails extends StatelessWidget {
               )
             else ...[
               HeldLines(shownName, lines: 2, style: heading),
-              const SizedBox(height: Tokens.space2),
-              tag,
-              const SizedBox(height: Tokens.space2),
+              if (tag != null) ...[
+                const SizedBox(height: Tokens.space2),
+                tag,
+                const SizedBox(height: Tokens.space2),
+              ],
             ],
-            if (fitsBeside) const SizedBox(height: Tokens.space1),
+            if (fitsBeside || tag == null) const SizedBox(height: Tokens.space1),
             SizedBox(
               height: MalScoreLine.heightFor(MediaQuery.textScalerOf(context)),
               child: Row(
