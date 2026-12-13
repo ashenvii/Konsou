@@ -14,6 +14,7 @@ import '../library/quick_search.dart';
 import '../library/title_language.dart';
 import '../mal/search_request.dart';
 import '../search/entry_search.dart';
+import 'entry_overrides.dart';
 import 'library_providers.dart';
 import 'providers.dart';
 
@@ -41,7 +42,12 @@ class QuickSearch extends _$QuickSearch {
 
   @override
   QuickState build() {
+    // a count saved from the panel reaches the rows before its patch goes
+    final dropReread = ref
+        .read(entryOverridesProvider.notifier)
+        .addReread(rereadEntry);
     ref.onDispose(() {
+      dropReread();
       _debounce?.cancel();
       _listWait?.cancel();
       menuAsked.dispose();
@@ -344,6 +350,25 @@ class QuickSearch extends _$QuickSearch {
 
   /// After an edit: the rows read again, and a title just added moves from the
   /// online group to the list.
+  /// Reads the list again and puts [entryId]'s saved status and count on the
+  /// rows shown, where they stand: rows keep their order under an open panel.
+  Future<void> rereadEntry(String entryId) async {
+    if (!state.open || _search == null) return;
+    final databases = ref.read(servicesProvider).databases;
+    final entries = await loadLibraryEntries(databases, _language);
+    _entries = {for (final entry in entries) entry.entryId: entry};
+    final entry = _entries[entryId];
+    if (entry == null || !state.open) return;
+    List<QuickRow> swap(List<QuickRow> rows) => [
+      for (final row in rows) row.entryId == entryId ? _rowOf(entry) : row,
+    ];
+    _recent = swap(_recent);
+    state = state.copyWith(
+      recent: swap(state.recent),
+      mine: state.typing ? swap(state.mine) : null,
+    );
+  }
+
   Future<void> _refreshAfterEdit() async {
     await _readList();
     if (!state.open) return;

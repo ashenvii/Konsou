@@ -27,6 +27,21 @@ class EntryOverrides extends _$EntryOverrides {
   @override
   Map<String, EntryPatch> build() => {};
 
+  // screens that keep their own copy of entries, such as Quick search
+  final _rereads = <Future<void> Function(String entryId)>{};
+
+  /// Has [reread] read an entry again once its edit is saved, before its
+  /// patch is let go, so a screen with its own copy never shows the old
+  /// count in between. Gives back what takes it off.
+  void Function() addReread(Future<void> Function(String entryId) reread) {
+    _rereads.add(reread);
+    return () => _rereads.remove(reread);
+  }
+
+  /// Every screen with its own copy reads [entryId] again.
+  Future<void> reread(String entryId) =>
+      Future.wait([for (final reread in _rereads) reread(entryId)]);
+
   /// Shows [status] and [episodes] for the entry; the serial it gets is
   /// given back to [clear].
   int set(String entryId, EntryStatus status, int episodes) {
@@ -79,6 +94,7 @@ class PendingOverrides implements PendingEdits {
   Future<void> settle(String entryId, int serial) async {
     try {
       await _ref.read(libraryRowsProvider.future);
+      if (_ref.mounted) await _overrides.reread(entryId);
     } catch (_) {
       // the patch goes either way: the saved copy is what is true
     }

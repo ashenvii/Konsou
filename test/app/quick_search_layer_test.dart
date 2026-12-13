@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:konsou/app/entry_overrides.dart';
 import 'package:konsou/app/keys.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/quick_search_bar.dart';
@@ -19,6 +20,7 @@ import 'package:konsou/library/quick_search.dart' show quickLimit;
 import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/services.dart';
 import 'package:konsou/components/skeleton_lines.dart';
+import 'package:konsou/components/typed_count.dart';
 import 'package:konsou/components/sweep_button.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/record_database.dart';
@@ -423,6 +425,51 @@ void main() {
     expect(added, isNotEmpty);
     expect(find.text('Open details'), findsOneWidget);
     // the toast of the add leaves
+    await tester.pump(const Duration(seconds: 30));
+  });
+
+  testWidgets('episodes added in the panel keep their count once saved', (
+    tester,
+  ) async {
+    await pumpLayer(tester);
+    await openIt(tester);
+    await typeIt(tester, 'frieren');
+    final mouse = await tester.startGesture(
+      tester.getCenter(find.text('Frieren Recap')),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await mouse.up();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.bySemanticsLabel('Watching').first);
+    Future<void> realTime() async {
+      for (var i = 0; i < 30; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump();
+      }
+    }
+
+    await realTime();
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.bySemanticsLabel('One episode more'));
+      // the first press reads the entry from the file
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+    }
+    String? shown() =>
+        tester.widget<TypedCount>(find.byType(TypedCount)).count.done;
+    expect(shown(), '3');
+    // the presses rest, are saved, and the patch over them is let go
+    await tester.pump(Timings.episodeSettle);
+    await realTime();
+    expect(container.read(entryOverridesProvider), isEmpty);
+    expect(shown(), '3');
     await tester.pump(const Duration(seconds: 30));
   });
 
