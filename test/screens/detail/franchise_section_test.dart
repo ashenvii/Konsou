@@ -115,7 +115,7 @@ void main() {
 
     await tester.tap(find.text('Release date'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('By release date'), findsOneWidget);
+    expect(find.textContaining('Ordered by release date'), findsOneWidget);
     final saved = await SharedPreferences.getInstance();
     expect(saved.getString('detail.franchise.order'), 'release');
     expect(saved.getBool('detail.franchise.hideExtras'), isTrue);

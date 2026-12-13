@@ -33,7 +33,7 @@ import 'detail_frame.dart';
 import 'detail_section.dart';
 import 'section_note.dart';
 
-/// The franchise as one list in Quick search's rows, in MAL's story order or
+/// The franchise as one list in Quick search's rows, in MAL's order or
 /// by release date, picked at the heading and kept between runs. Extras say
 /// so and can be hidden, the story title after this one says it is next,
 /// titles not aired yet wait at the end, and a title on the air carries its
@@ -87,7 +87,6 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
         ? list.sublist(start, start + FranchiseSection.shownRows)
         : list;
     final airing = order.rows.where((row) => row.isAiring).length;
-    final stepsBack = countStepsBack(order);
     final now = DateTime.now();
 
     final rows = <Widget>[];
@@ -103,12 +102,12 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
           !lastExtra &&
           number > 1 &&
           !row.isNotAired) {
-        rows.add(const _Rule(height: Tokens.space3));
+        rows.add(const _GroupLabel('EXTRAS', roomAbove: Tokens.space5));
       }
       lastExtra = row.isExtra;
       if (row.isNotAired && !upcoming) {
         upcoming = true;
-        rows.add(const _Upcoming());
+        rows.add(const _GroupLabel('UPCOMING'));
       }
       rows.add(
         _FranchiseRow(
@@ -143,7 +142,7 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
                 ),
                 const SizedBox(width: Tokens.space2),
                 ToggleChip(
-                  label: "MAL's story order",
+                  label: 'MAL order',
                   on: by == FranchiseOrder.story,
                   onPressed: () => choice.pickOrder(FranchiseOrder.story),
                 ),
@@ -164,11 +163,8 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
               alignment: Alignment.centerLeft,
               child: SectionNote(
                 story
-                    ? (by == FranchiseOrder.story
-                          ? describeStepsBack(stepsBack)
-                          : describeRelease(stepsBack))
-                    : 'No sequel or prequel on MyAnimeList. Shown by release '
-                          'date.',
+                    ? (by == FranchiseOrder.story ? storyNote : releaseNote)
+                    : noStoryNote,
               ),
             ),
           ),
@@ -203,26 +199,30 @@ class _Rule extends StatelessWidget {
   );
 }
 
-/// The label over the titles not aired yet.
-class _Upcoming extends StatelessWidget {
-  const _Upcoming();
+/// The label over a group of rows set apart from the story: the extras, or
+/// the titles not aired yet. [roomAbove] leaves a gap that shows the ground.
+class _GroupLabel extends StatelessWidget {
+  const _GroupLabel(this.text, {this.roomAbove = 0});
+
+  final String text;
+  final double roomAbove;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(
-      Tokens.space4,
-      Tokens.space3,
-      Tokens.space4,
-      Tokens.space1,
-    ),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: Tokens.line)),
-    ),
-    child: Semantics(
-      header: true,
-      child: Text(
-        'UPCOMING',
-        style: AppText.caption(Tokens.inkMuted, bold: true),
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(top: roomAbove),
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(
+        Tokens.space4,
+        Tokens.space3,
+        Tokens.space4,
+        Tokens.space1,
+      ),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Tokens.line)),
+      ),
+      child: Semantics(
+        header: true,
+        child: Text(text, style: AppText.caption(Tokens.inkMuted, bold: true)),
       ),
     ),
   );

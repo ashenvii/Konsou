@@ -72,17 +72,6 @@ void main() {
     );
   });
 
-  test('steps back counts each earlier date in the story order', () {
-    // 2016 to 2012 to 2009: two steps back
-    expect(countStepsBack(order), 2);
-    expect(describeStepsBack(2), startsWith('In 2 places'));
-    expect(describeStepsBack(1), startsWith('In 1 place '));
-    expect(describeStepsBack(0), startsWith('The story order and'));
-    expect(describeRelease(2), contains('steps back in 2 places'));
-    expect(describeRelease(1), contains('in 1 place.'));
-    expect(describeRelease(0), contains('same as the story order'));
-  });
-
   test('next up is the story title after the open one', () {
     expect(findNextUp(order), 4);
     final last = WatchOrder([

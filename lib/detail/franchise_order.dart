@@ -67,23 +67,6 @@ List<WatchOrderRow> listFranchise(
   ];
 }
 
-/// How many times the story order steps back to an earlier start date than
-/// the story title before it: where the two orders disagree. Undated titles
-/// are not counted.
-int countStepsBack(WatchOrder order) {
-  final story = [
-    for (final row in orderByStory(order))
-      if (!row.isExtra) row,
-  ];
-  var steps = 0;
-  for (var i = 1; i < story.length; i++) {
-    final before = story[i - 1].startDate;
-    final now = story[i].startDate;
-    if (before != null && now != null && now.compareTo(before) < 0) steps++;
-  }
-  return steps;
-}
-
 /// The story title after the open one in the story order, or null when the
 /// open title is an extra or the last of the story.
 int? findNextUp(WatchOrder order) {
@@ -96,28 +79,11 @@ int? findNextUp(WatchOrder order) {
   return story[open + 1].malId;
 }
 
-/// The note over the list in story order: where it steps back, and where
-/// the order comes from.
-String describeStepsBack(int steps) {
-  final where = switch (steps) {
-    0 => 'The story order and the release order are the same.',
-    1 => 'In 1 place the story order steps back to an earlier release date.',
-    _ =>
-      'In $steps places the story order steps back to an earlier release '
-          'date.',
-  };
-  return "$where Order from MyAnimeList's sequel and prequel links.";
-}
-
-/// The note over the list by release date: where the story order would step
-/// back, so the other order is still told.
-String describeRelease(int steps) => switch (steps) {
-  0 => 'By release date, the same as the story order.',
-  1 => "By release date. MyAnimeList's story order steps back in 1 place.",
-  _ =>
-    'By release date. MyAnimeList\'s story order steps back in $steps '
-        'places.',
-};
+/// The notes over the list: where its order comes from, said plainly.
+const storyNote = 'Order curated by MyAnimeList users.';
+const releaseNote = 'Ordered by release date.';
+const noStoryNote =
+    'No sequels or prequels on MyAnimeList. Ordered by release date.';
 
 /// Whether the franchise has a story of more than one title. Without one
 /// nothing is an extra to hide, and the list runs by release date.
