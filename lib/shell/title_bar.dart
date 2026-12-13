@@ -71,7 +71,7 @@ class TitleBar extends StatelessWidget {
                         // the capitals sit 2.5 px above the line's middle; the
                         // padding brings their middle to the mascot's
                         Padding(
-                          padding: const EdgeInsets.only(top: 5),
+                          padding: const EdgeInsets.only(top: Tokens.wordmarkDrop),
                           child:
                               wordmark ??
                               Text(WindowConfig.title, style: AppText.heading),

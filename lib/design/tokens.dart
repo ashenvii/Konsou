@@ -101,6 +101,9 @@ abstract final class Tokens {
   static const double space3 = 12;
   static const double space4 = 16;
   static const double space5 = 24;
+  // the title bar's wordmark sits this far down so its capitals centre on the
+  // mascot (measured, 2026-12-13)
+  static const double wordmarkDrop = 5;
 
   // type sizes
   static const double text1 = 12;
