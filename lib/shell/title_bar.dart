@@ -63,13 +63,19 @@ class TitleBar extends StatelessWidget {
                             child: AppIcon(
                               AppIcons.nekomimi,
                               size: Tokens.iconSize,
-                              color: Tokens.pop,
+                              color: Tokens.live,
                               lineColor: Tokens.ground,
                             ),
                           ),
                         ),
-                        wordmark ??
-                            Text(WindowConfig.title, style: AppText.heading),
+                        // the capitals sit 2.5 px above the line's middle; the
+                        // padding brings their middle to the mascot's
+                        Padding(
+                          padding: const EdgeInsets.only(top: 5),
+                          child:
+                              wordmark ??
+                              Text(WindowConfig.title, style: AppText.heading),
+                        ),
                       ],
                     ),
                   ),

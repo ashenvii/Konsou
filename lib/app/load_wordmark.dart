@@ -134,11 +134,14 @@ class _LoadCount extends StatelessWidget {
   Widget build(BuildContext context) {
     final count = progress.current ?? (done: 0, total: 0);
     final digits = formatCount(count.done);
+    // the heading's size, so the count sits on the word's line
     final style = progress.waiting
-        ? AppText.tally(Tokens.ink)
-        : AppText.led(Tokens.pop);
+        ? AppText.tally(Tokens.ink, size: Tokens.text3)
+        : AppText.led(Tokens.pop, size: Tokens.text3);
     return Row(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
       children: [
         if (progress.waiting) Text('‖ ', style: style),
         for (var i = 0; i < digits.length; i++)
@@ -152,7 +155,7 @@ class _LoadCount extends StatelessWidget {
           ),
         Text(
           ' / ${formatCount(count.total)}',
-          style: AppText.tally(Tokens.inkMuted),
+          style: AppText.tally(Tokens.inkMuted, size: Tokens.text3),
         ),
       ],
     );
