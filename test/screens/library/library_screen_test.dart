@@ -2138,6 +2138,26 @@ void main() {
     expect(panel.top, closeTo(cover.top + cover.height * coverDrop, 0.5));
   });
 
+  testWidgets('on a phone the panel is a sheet along the foot, full width', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      [row('a', 'watching', name: 'Alpha')],
+      size: const Size(390, 800),
+    );
+    await tester.tapAt(
+      tester.getCenter(find.byType(CoverImage)),
+      buttons: kSecondaryButton,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final panel = tester.getRect(find.byType(QuickPanel));
+    expect(panel.left, 0);
+    expect(panel.width, 390);
+    expect(panel.bottom, 800);
+  });
+
   testWidgets('an edited row stays in its tab until the tab changes', (
     tester,
   ) async {

@@ -9,15 +9,11 @@ import '../../app/entry_overrides.dart';
 import '../../app/library_providers.dart';
 import '../../app/providers.dart';
 import '../../components/app_checkbox.dart';
-import '../../components/app_menu.dart';
-import '../../components/app_popover.dart';
-import '../../components/hold_row.dart';
 import '../../components/key_cap.dart';
 import '../../components/pressable.dart';
 import '../../components/row_glide.dart';
 import '../../components/row_titles.dart';
 import '../../components/status_chip.dart';
-import '../../components/status_menu_entries.dart';
 import '../../components/tag.dart';
 import '../../components/toggle_chip.dart';
 import '../../design/text_styles.dart';
@@ -28,7 +24,9 @@ import '../../library/aired_episodes.dart';
 import '../../library/count_format.dart';
 import '../../library/earlier_titles.dart';
 import '../../library/entry_status.dart';
+import '../../library/library_row.dart';
 import '../../library/row_labels.dart';
+import '../library/library_row_menu.dart';
 import 'airing_tag.dart';
 import 'detail_frame.dart';
 import 'detail_section.dart';
@@ -301,9 +299,12 @@ class _ShowMore extends StatelessWidget {
 
 /// One title of the franchise, as a Quick search row: its place, the
 /// Completed check, the cover, the name over its small line, the airing tag
-/// for a title on the air, then the status well, which opens the status menu
-/// as a right click does. A click opens the title's page; the open title is
-/// this page, tinted pop with a pop edge.
+/// for a title on the air, then the status well. A click opens the title's
+/// page; a right click, a long press or the well opens the Library's quick
+/// panel under the row from the well, on the list or not (DECISIONS "One
+/// entry panel everywhere", "Franchise panel look, round 1"). The open
+/// title is this page, tinted pop with a pop edge: a click on it does
+/// nothing and its panel has no Open details.
 class _FranchiseRow extends ConsumerWidget {
   const _FranchiseRow({
     super.key,
@@ -334,68 +335,90 @@ class _FranchiseRow extends ConsumerWidget {
 
   String? get _airing => row.isNotAired ? 'not_yet_aired' : null;
 
+  // where the status well lies in a row, so the panel opens from it
+  static Rect _wellOf(Rect item) => Rect.fromLTRB(
+    item.right - Tokens.space4 - Tokens.statusChipHeight,
+    item.top,
+    item.right - Tokens.space4,
+    item.bottom,
+  );
+
+  /// The row as the quick panel takes it; a title not on the list has an id
+  /// of its own that no entry has.
+  LibraryRow get _panelRow {
+    final entry = LibraryEntry(
+      entryId: row.entryId ?? 'm${row.malId}',
+      name: formatTitle(row.name),
+      status: row.status ?? EntryStatus.planned,
+      episodesWatched: row.episodesWatched,
+      addedAt: 0,
+      changedAt: 0,
+      score: row.score,
+      malScore: row.malScore,
+      malId: row.malId,
+      scorePending: row.isScorePending,
+      episodes: row.episodes,
+      mediaType: row.mediaType,
+      startDate: row.startDate,
+      isExtra: row.isExtra,
+      isNotAired: row.isNotAired,
+      airingStatus: row.isAiring ? 'currently_airing' : _airing,
+      airedEpisodes: row.airedEpisodes,
+    );
+    return LibraryRow(
+      current: entry,
+      entryIds: [entry.entryId],
+      addedAt: 0,
+      changedAt: 0,
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (row.isLoadingDetails || row.isScorePending) {
       ref.watch(detailOnScreenProvider(row.malId, lane: Lane.page));
     }
-    final entryId = row.entryId;
     final completed = row.status == EntryStatus.completed;
     final textScaler = MediaQuery.textScalerOf(context);
-    return AppPopover(
-      builder: (context, handle) => Pressable(
-        label: formatTitle(row.name),
-        // the open title is this page
-        onPressed: row.isOpenTitle ? null : onOpen,
-        builder: (context, state) => GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onSecondaryTapDown: (details) =>
-              handle.openAt(details.globalPosition),
-          onLongPressStart: (details) => handle.openAt(details.globalPosition),
-          child: RowGlide(
-            on: state.hovered || state.focused || handle.isOpen,
-            child: _frame(
-              context,
-              ref,
-              lit: state.hovered || state.focused || handle.isOpen,
-              completed: completed,
-              textScaler: textScaler,
-              onStatus: handle.open,
+    return LibraryRowMenu(
+      row: _panelRow,
+      // the same panel once a status picked in it adds the title
+      menuKey: ValueKey(row.malId),
+      grid: false,
+      endOf: _wellOf,
+      onAdd: row.entryId == null
+          ? (status) => ref
+                .read(entryActionsProvider)
+                .setOrAdd(_title, status, airing: _airing)
+          : null,
+      onOpen: row.isOpenTitle ? null : (_) => onOpen(),
+      builder: (context, handle, held) {
+        void openPanel() => openQuickPanel(
+          context,
+          handle,
+          grid: false,
+          endOf: _wellOf,
+        );
+        return Pressable(
+          label: formatTitle(row.name),
+          // the open title is this page
+          onPressed: row.isOpenTitle ? null : onOpen,
+          builder: (context, state) => GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onSecondaryTapUp: (_) => openPanel(),
+            onLongPress: openPanel,
+            child: RowGlide(
+              on: state.hovered || state.focused || held,
+              child: _frame(
+                context,
+                ref,
+                lit: state.hovered || state.focused || held,
+                completed: completed,
+                textScaler: textScaler,
+                onStatus: openPanel,
+              ),
             ),
           ),
-        ),
-      ),
-      popoverBuilder: (context, handle) {
-        void close(VoidCallback action) {
-          action();
-          handle.close();
-        }
-
-        final actions = ref.read(entryActionsProvider);
-        return AppMenu(
-          entries: [
-            ...statusMenuEntries(
-              current: row.status,
-              onPick: (status) => close(
-                () => actions.setOrAdd(_title, status, airing: _airing),
-              ),
-            ),
-            if (!row.isOpenTitle)
-              MenuEntry(
-                label: 'Open details',
-                dividerAbove: true,
-                onPressed: () => close(onOpen),
-              ),
-            if (entryId != null)
-              MenuEntry(
-                label: holdToRemoveLabel,
-                destructive: true,
-                hold: true,
-                dividerAbove: true,
-                holdHint: holdToRemoveHint,
-                onPressed: () => close(() => actions.remove([entryId])),
-              ),
-          ],
         );
       },
     );

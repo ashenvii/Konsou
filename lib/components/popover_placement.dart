@@ -31,6 +31,36 @@ Offset placePopover({
   return Offset(x, y);
 }
 
+/// Along the foot of the area, its full width: a sheet up from the bottom
+/// of a phone. The anchor is not used.
+Offset placeAtFoot({
+  required Rect anchor,
+  required Size child,
+  required Size area,
+  double gap = 0,
+}) => Offset(0, max(0.0, area.height - child.height));
+
+/// Under the anchor with the right edges lined up, else above it, else as low
+/// as fits; kept inside the area from side to side. A panel that opens from
+/// a control at a row's end, such as its status well.
+Offset placeUnderEnd({
+  required Rect anchor,
+  required Size child,
+  required Size area,
+  double gap = 0,
+}) => placePopover(
+  // an anchor as wide as the child, ending where the anchor ends
+  anchor: Rect.fromLTRB(
+    anchor.right - child.width,
+    anchor.top,
+    anchor.right,
+    anchor.bottom,
+  ),
+  child: child,
+  area: area,
+  gap: gap,
+);
+
 /// A placer that puts the child right of the anchor, or left of it when there
 /// is no room on the right, at the height [top] gives, kept inside the area
 /// up and down.

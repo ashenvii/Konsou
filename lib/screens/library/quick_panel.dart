@@ -47,7 +47,12 @@ class QuickPanel extends StatelessWidget {
     required this.onRemove,
     required this.onClose,
     this.listed = true,
+    this.sheet = false,
   });
+
+  /// A sheet up from the bottom of a phone: the window's full width, up to
+  /// the bar's height from its top, clear of the system's bar at its foot.
+  final bool sheet;
 
   final LibraryRow row;
 
@@ -66,7 +71,10 @@ class QuickPanel extends StatelessWidget {
 
   /// The count typed into the display.
   final ValueChanged<int> onSetEpisodes;
-  final VoidCallback onOpen;
+
+  /// Opens the title's page; null on the page itself, which hides Open
+  /// details and Enter.
+  final VoidCallback? onOpen;
   final VoidCallback onRemove;
   final VoidCallback onClose;
 
@@ -92,14 +100,16 @@ class QuickPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = listed ? row.status : null;
-    void open() => _closeAfter(onOpen);
+    final onOpen = this.onOpen;
+    void open() => _closeAfter(onOpen!);
     void remove() => _closeAfter(onRemove);
     final bindings = <SingleActivator, VoidCallback>{
       for (final (index, status) in keyed.indexed) ...{
         SingleActivator(digitKeys[index]): () => onStatus(status),
         SingleActivator(numpadKeys[index]): () => onStatus(status),
       },
-      for (final key in _openKeys) key: open,
+      if (onOpen != null)
+        for (final key in _openKeys) key: open,
       if (listed) _removeKey: remove,
     };
     return Focus(
@@ -117,8 +127,21 @@ class QuickPanel extends StatelessWidget {
         return KeyEventResult.handled;
       },
       child: FloatingPanel(
-        child: SizedBox(
-          width: FloatingPanel.widthFor(MediaQuery.textScalerOf(context)),
+        child: Container(
+          width: sheet
+              ? double.infinity
+              : FloatingPanel.widthFor(MediaQuery.textScalerOf(context)),
+          constraints: sheet
+              ? BoxConstraints(
+                  maxHeight:
+                      MediaQuery.sizeOf(context).height - Tokens.barHeight,
+                )
+              : null,
+          padding: sheet
+              ? EdgeInsets.only(
+                  bottom: MediaQuery.viewPaddingOf(context).bottom,
+                )
+              : null,
           // scrolls only in a window too short for it
           child: SmoothScroll(
             builder: (context, controller) => SingleChildScrollView(
@@ -132,15 +155,17 @@ class QuickPanel extends StatelessWidget {
                     child: details,
                   ),
                   const Hairline(),
-                  _rows([
-                    MenuEntry(
-                      label: 'Open details',
-                      shortcut: openKeys,
-                      showKeys: true,
-                      onPressed: open,
-                    ),
-                  ]),
-                  const Hairline(),
+                  if (onOpen != null) ...[
+                    _rows([
+                      MenuEntry(
+                        label: 'Open details',
+                        shortcut: openKeys,
+                        showKeys: true,
+                        onPressed: open,
+                      ),
+                    ]),
+                    const Hairline(),
+                  ],
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
                       Tokens.space4,

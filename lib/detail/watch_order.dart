@@ -31,9 +31,13 @@ class WatchOrderRow extends StripTitle {
     super.entryId,
     super.status,
     super.episodesWatched,
+    this.score,
   });
 
   final bool isExtra;
+
+  /// The user's own score, when the title is on the list and scored.
+  final int? score;
 
   final bool isOpenTitle;
 
@@ -64,6 +68,7 @@ class WatchOrderRow extends StripTitle {
         entryId: entryId,
         status: status,
         episodesWatched: episodesWatched,
+        score: score,
       );
 
   // a finished or rewatched title counts in full, whatever its counter says
@@ -172,6 +177,7 @@ Future<WatchOrder> loadWatchOrder(
         entryId: entries[title.id]?.entryId,
         status: entries[title.id]?.status,
         episodesWatched: entries[title.id]?.episodesWatched ?? 0,
+        score: entries[title.id]?.score,
       ),
   };
   final order = rows.values.toList()

@@ -25,21 +25,40 @@ import 'list_columns.dart';
 import 'quick_panel.dart';
 import 'row_marker.dart';
 
+/// Whether the quick panel is a sheet up from the bottom, full width, as on
+/// a phone (DECISIONS "Franchise panel look, round 1", P2, for every quick
+/// panel): a window narrower than [Tokens.phoneWidth].
+bool quickPanelIsSheet(BuildContext context) =>
+    MediaQuery.sizeOf(context).width < Tokens.phoneWidth;
+
 /// Opens a title's quick panel against the card or row [context] draws: in
 /// the grid beside the cover (`placeBesideCover`), in the list under the row
 /// with its left edge on the name column, above it with no room under. A row
 /// that gives [coverOf] (where its cover lies in it) opens it beside the
-/// cover as a card does. Never where the pointer was.
+/// cover as a card does; one that gives [endOf] (where the control at its
+/// end lies) opens it under the row from that control, the right edges
+/// lined up. On a phone it is a sheet that grows up from the window's foot
+/// ([quickPanelIsSheet]), the card or row still risen in its place. Never
+/// where the pointer was.
 void openQuickPanel(
   BuildContext context,
   PopoverHandle handle, {
   required bool grid,
   ListColumns columns = const ListColumns(),
   Rect Function(Rect item)? coverOf,
+  Rect Function(Rect item)? endOf,
 }) {
   final box = context.findRenderObject()! as RenderBox;
   final item = box.localToGlobal(Offset.zero) & box.size;
-  if (coverOf != null) {
+  if (quickPanelIsSheet(context)) {
+    final window = MediaQuery.sizeOf(context);
+    handle.openOver(
+      Rect.fromLTWH(0, window.height, window.width, 0),
+      lift: item,
+    );
+  } else if (endOf != null) {
+    handle.openOver(endOf(item), lift: item);
+  } else if (coverOf != null) {
     handle.openOver(coverOf(item), lift: item);
   } else if (grid) {
     final cover =
@@ -78,9 +97,14 @@ class LibraryRowMenu extends StatefulWidget {
     this.insideRegion,
     this.onOpenChanged,
     this.coverOf,
+    this.endOf,
     this.onAdd,
     this.menuKey,
   });
+
+  /// Where the control at a row's end lies in it (Franchise's status well),
+  /// so its panel opens under the row from that control.
+  final Rect Function(Rect item)? endOf;
 
   /// Set for a title not on the list: a status picked in the panel adds the
   /// title with it, and the rest waits for the title to be added.
@@ -105,7 +129,9 @@ class LibraryRowMenu extends StatefulWidget {
   final ListColumns columns;
 
   final LibraryRow row;
-  final ValueChanged<LibraryRow> onOpen;
+
+  /// Opens the title's page; null on the page itself (QuickPanel.onOpen).
+  final ValueChanged<LibraryRow>? onOpen;
 
   /// A grid card; else a list row.
   final bool grid;
@@ -137,7 +163,9 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
     final columns = widget.columns;
     final onOpen = widget.onOpen;
     final coverOf = widget.coverOf;
-    final beside = grid || coverOf != null;
+    final endOf = widget.endOf;
+    final sheet = quickPanelIsSheet(context);
+    final beside = endOf == null && (grid || coverOf != null);
     final region = widget.insideRegion;
     Widget inside(Widget child) =>
         region == null ? child : TapRegion(groupId: region, child: child);
@@ -150,8 +178,18 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
       key: widget.menuKey ?? ValueKey(row.entryId),
       // its own layer, so the page behind it is out of a screen reader's tree
       ownLayer: true,
-      gap: beside ? Tokens.besideGap : Tokens.space1,
-      place: beside ? placeBesideCover : placePopover,
+      gap: sheet
+          ? 0
+          : beside
+          ? Tokens.besideGap
+          : Tokens.space1,
+      place: sheet
+          ? placeAtFoot
+          : endOf != null
+          ? placeUnderEnd
+          : beside
+          ? placeBesideCover
+          : placePopover,
       onOpenChanged: widget.onOpenChanged,
       backdrop: (context, handle, lift) {
         final shown = Presence.heldOf(context)!;
@@ -222,6 +260,7 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
                 grid: grid,
                 columns: columns,
                 coverOf: coverOf,
+                endOf: endOf,
               ),
               child: builder(context, handle, handle.isOpen || shown != null),
             ),
@@ -239,6 +278,7 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
             // inside Quick search is part of it
             onSearchOpened: region == null ? handle.close : null,
             child: QuickPanel(
+              sheet: sheet,
               row: row,
               listed: widget.onAdd == null,
               details: _Details(row, listed: widget.onAdd == null),
@@ -269,7 +309,7 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
                 row,
                 (actions) => actions.setEpisodes(row.entryId, count),
               ),
-              onOpen: () => onOpen(row),
+              onOpen: onOpen == null ? null : () => onOpen(row),
               // gone from the Library at once, with Undo on the toast
               onRemove: () => ProviderScope.containerOf(
                 context,

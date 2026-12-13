@@ -193,10 +193,17 @@ Future<Map<int, TitleFacts>> readTitleFacts(
 
 /// The entry on each of the MAL pages among [malIds]; where two entries share
 /// a page, the one changed last.
-Future<Map<int, ({String entryId, EntryStatus status, int episodesWatched})>>
+Future<
+  Map<int, ({
+  String entryId,
+  EntryStatus status,
+  int episodesWatched,
+  int? score,
+})>
+>
 readEntriesOnPages(RecordDatabase record, Iterable<int> malIds) async => {
   for (final row in await record.customSelect('''
-    SELECT entry.entry_id, entry.status, entry.episodes_watched,
+    SELECT entry.entry_id, entry.status, entry.episodes_watched, entry.score,
       reference.provider_id
     FROM entry JOIN entry_reference reference
       ON reference.entry_id = entry.entry_id AND reference.provider = 'mal'
@@ -207,5 +214,6 @@ readEntriesOnPages(RecordDatabase record, Iterable<int> malIds) async => {
       entryId: row.read<String>('entry_id'),
       status: EntryStatus.parse(row.read<String>('status')),
       episodesWatched: row.read<int>('episodes_watched'),
+      score: row.read<int?>('score'),
     ),
 };
