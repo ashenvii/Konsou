@@ -79,9 +79,13 @@ int? findNextUp(WatchOrder order) {
   return story[open + 1].malId;
 }
 
-/// The notes over the list: where its order comes from, said plainly.
+/// The note over the list in story order: where the order comes from.
 const storyNote = 'Order curated by MyAnimeList users.';
+
+/// The note over the list by release date.
 const releaseNote = 'Ordered by release date.';
+
+/// The note when the franchise has no sequel or prequel links.
 const noStoryNote =
     'No sequels or prequels on MyAnimeList. Ordered by release date.';
 
