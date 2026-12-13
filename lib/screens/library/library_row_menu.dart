@@ -100,7 +100,12 @@ class LibraryRowMenu extends StatefulWidget {
     this.endOf,
     this.onAdd,
     this.menuKey,
+    this.onWrongTitle,
   });
+
+  /// Set on the page's own title: the panel's Wrong title
+  /// (QuickPanel.onWrongTitle).
+  final VoidCallback? onWrongTitle;
 
   /// Where the control at a row's end lies in it (Franchise's status well),
   /// so its panel opens under the row from that control.
@@ -279,6 +284,7 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
             onSearchOpened: region == null ? handle.close : null,
             child: QuickPanel(
               sheet: sheet,
+              onWrongTitle: widget.onWrongTitle,
               row: row,
               listed: widget.onAdd == null,
               details: _Details(row, listed: widget.onAdd == null),

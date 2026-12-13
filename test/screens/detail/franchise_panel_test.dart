@@ -15,6 +15,8 @@ import 'package:konsou/app/entry_overrides.dart';
 import 'package:konsou/app/keys.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/services.dart';
+import 'package:konsou/app/library_providers.dart';
+import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/components/status_chip.dart';
 import 'package:konsou/components/typed_count.dart';
 import 'package:konsou/data/databases.dart';
@@ -63,6 +65,7 @@ void main() {
   late Databases databases;
   late ProviderContainer container;
   late List<int> opened;
+  late List<String> unlinked;
 
   Future<void> addEntry(String entryId, int malId, String status) async {
     final record = databases.record;
@@ -91,6 +94,7 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     opened = [];
+    unlinked = [];
     folder = Directory.systemTemp.createTempSync('konsou_franchise_panel');
     databases = await openDatabases(folder);
     await addEntry('e2', 2, 'watching');
@@ -170,6 +174,7 @@ void main() {
                             : FranchiseSection(
                                 order: order,
                                 onOpen: (row) => opened.add(row.malId),
+                                onWrongTitle: unlinked.add,
                               ),
                       );
                     },
@@ -257,9 +262,7 @@ void main() {
     await closeAll(tester);
   });
 
-  testWidgets('on a phone the panel is a sheet along the foot', (
-    tester,
-  ) async {
+  testWidgets('on a phone the panel is a sheet along the foot', (tester) async {
     await pumpSection(tester, size: const Size(390, 800));
     await rightClick(tester, 'Title 2');
     final panel = tester.getRect(find.byType(QuickPanel));
@@ -267,6 +270,46 @@ void main() {
     expect(panel.width, 390);
     expect(panel.bottom, 800);
     await closeAll(tester);
+  });
+
+  testWidgets('Remove takes the row off the list at once, Undo brings it '
+      'back', (tester) async {
+    await pumpSection(tester);
+    EntryStatus? shown() => tester
+        .widget<StatusChip>(
+          find.descendant(
+            of: find.byKey(const ValueKey(3)).first,
+            matching: find.byType(StatusChip),
+          ),
+        )
+        .status;
+    expect(shown(), EntryStatus.watching);
+    await rightClick(tester, 'Title 3');
+    await tester.tap(find.text('Remove from list'));
+    await tester.pump();
+    await realTime(tester, rounds: 5);
+    expect(container.read(libraryRemovingProvider), {'e3'});
+    expect(shown(), isNull);
+    await tester.runAsync(
+      () async => container.read(toastHostProvider).shown!.undo!(),
+    );
+    await tester.pump();
+    expect(shown(), EntryStatus.watching);
+    await tester.pump(const Duration(seconds: 30));
+  });
+
+  testWidgets('only the page\'s own title offers Wrong title', (tester) async {
+    await pumpSection(tester);
+    await rightClick(tester, 'Title 2');
+    expect(find.text('Wrong title'), findsNothing);
+    await closeAll(tester);
+    await rightClick(tester, 'Title 3');
+    await tester.tap(find.text('Wrong title'));
+    await tester.pump();
+    expect(unlinked, ['e3']);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(QuickPanel), findsNothing);
+    await tester.pump(const Duration(seconds: 30));
   });
 
   testWidgets('a click opens the title, the page itself does nothing', (

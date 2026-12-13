@@ -49,27 +49,42 @@ class WatchOrderRow extends StripTitle {
 
   /// The same title with [status] and [episodesWatched], as an edit not
   /// saved yet shows it.
-  WatchOrderRow withProgress(EntryStatus status, int episodesWatched) =>
-      WatchOrderRow(
-        malId: malId,
-        name: name,
-        isExtra: isExtra,
-        isOpenTitle: isOpenTitle,
-        isAiring: isAiring,
-        nextEpisode: nextEpisode,
-        isLoadingDetails: isLoadingDetails,
-        isScorePending: isScorePending,
-        isNotAired: isNotAired,
-        mediaType: mediaType,
-        startDate: startDate,
-        episodes: episodes,
-        malScore: malScore,
-        airedEpisodes: airedEpisodes,
-        entryId: entryId,
-        status: status,
-        episodesWatched: episodesWatched,
-        score: score,
-      );
+  WatchOrderRow withProgress(EntryStatus status, int episodesWatched) => _with(
+    entryId: entryId,
+    status: status,
+    episodesWatched: episodesWatched,
+    score: score,
+  );
+
+  /// The same title as one not on the list.
+  WatchOrderRow offList() => _with();
+
+  // this title with the entry's part given anew: none is off the list
+  WatchOrderRow _with({
+    String? entryId,
+    EntryStatus? status,
+    int episodesWatched = 0,
+    int? score,
+  }) => WatchOrderRow(
+    malId: malId,
+    name: name,
+    isExtra: isExtra,
+    isOpenTitle: isOpenTitle,
+    isAiring: isAiring,
+    nextEpisode: nextEpisode,
+    isLoadingDetails: isLoadingDetails,
+    isScorePending: isScorePending,
+    isNotAired: isNotAired,
+    mediaType: mediaType,
+    startDate: startDate,
+    episodes: episodes,
+    malScore: malScore,
+    airedEpisodes: airedEpisodes,
+    entryId: entryId,
+    status: status,
+    episodesWatched: episodesWatched,
+    score: score,
+  );
 
   // a finished or rewatched title counts in full, whatever its counter says
   int get episodesSeen {

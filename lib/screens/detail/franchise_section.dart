@@ -43,10 +43,15 @@ class FranchiseSection extends ConsumerStatefulWidget {
     super.key,
     required this.order,
     required this.onOpen,
+    this.onWrongTitle,
   });
 
   final WatchOrder order;
   final ValueChanged<WatchOrderRow> onOpen;
+
+  /// The entry bar's Wrong title for the page's own title, told its entry
+  /// id; its row's panel offers it too. Null when nothing can be linked.
+  final ValueChanged<String>? onWrongTitle;
 
   /// The rows shown before Show more.
   static const shownRows = 8;
@@ -91,7 +96,12 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
   Widget build(BuildContext context) {
     // an edit not saved yet shows at once
     final patches = ref.watch(entryOverridesProvider);
-    final order = withOrderPatches(widget.order, patches);
+    // a removal waiting on its toast is off the list here at once, as on
+    // the entry bar; Undo brings it back
+    final order = _withoutRemoving(
+      withOrderPatches(widget.order, patches),
+      ref.watch(libraryRemovingProvider),
+    );
     final view =
         ref.watch(franchiseViewChoiceProvider).value ??
         (order: FranchiseOrder.story, hideExtras: false);
@@ -148,6 +158,7 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
           nextUp: row.malId == nextUp,
           now: now,
           onOpen: () => widget.onOpen(row),
+          onWrongTitle: widget.onWrongTitle,
         ),
       );
     }
@@ -210,6 +221,15 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
       ),
     );
   }
+}
+
+/// [order] with the titles whose removal waits on its toast off the list.
+WatchOrder _withoutRemoving(WatchOrder order, Set<String> removing) {
+  if (removing.isEmpty) return order;
+  return WatchOrder([
+    for (final row in order.rows)
+      removing.contains(row.entryId) ? row.offList() : row,
+  ], order.sequels);
 }
 
 /// A hairline under some room, as between the rows.
@@ -314,8 +334,10 @@ class _FranchiseRow extends ConsumerWidget {
     required this.nextUp,
     required this.now,
     required this.onOpen,
+    this.onWrongTitle,
   });
 
+  final ValueChanged<String>? onWrongTitle;
   final WatchOrderRow row;
   final int number;
   final bool showExtra;
@@ -380,6 +402,8 @@ class _FranchiseRow extends ConsumerWidget {
     }
     final completed = row.status == EntryStatus.completed;
     final textScaler = MediaQuery.textScalerOf(context);
+    final entryId = row.entryId;
+    final wrongTitle = onWrongTitle;
     return LibraryRowMenu(
       row: _panelRow,
       // the same panel once a status picked in it adds the title
@@ -392,13 +416,13 @@ class _FranchiseRow extends ConsumerWidget {
                 .setOrAdd(_title, status, airing: _airing)
           : null,
       onOpen: row.isOpenTitle ? null : (_) => onOpen(),
+      // only the page's own title offers Wrong title
+      onWrongTitle: row.isOpenTitle && entryId != null && wrongTitle != null
+          ? () => wrongTitle(entryId)
+          : null,
       builder: (context, handle, held) {
-        void openPanel() => openQuickPanel(
-          context,
-          handle,
-          grid: false,
-          endOf: _wellOf,
-        );
+        void openPanel() =>
+            openQuickPanel(context, handle, grid: false, endOf: _wellOf);
         return Pressable(
           label: formatTitle(row.name),
           // the open title is this page

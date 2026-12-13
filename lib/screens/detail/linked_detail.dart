@@ -89,6 +89,7 @@ class LinkedDetail extends ConsumerWidget {
     };
     final fetching = data.fetch == DetailFetch.running;
     final order = ref.watch(watchOrderProvider(malId)).value;
+    final linking = ref.watch(pageLinkingProvider);
     final recommended = ref.watch(recommendedTitlesProvider(malId)).value;
     final name = switch (details?.name) {
       final name? when name.isNotEmpty => name,
@@ -183,7 +184,16 @@ class LinkedDetail extends ConsumerWidget {
         if (order != null && order.rows.isNotEmpty)
           DetailPart(
             'Franchise',
-            FranchiseSection(order: order, onOpen: openRow),
+            FranchiseSection(
+              order: order,
+              onOpen: openRow,
+              onWrongTitle: linking == null
+                  ? null
+                  : (id) => linking.replaceWrongTitle(
+                      id,
+                      onUnlinked: () => onShowPicker(id),
+                    ),
+            ),
           ),
         if (details != null && details.videos.isNotEmpty)
           DetailPart(

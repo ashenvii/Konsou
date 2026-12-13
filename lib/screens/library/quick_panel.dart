@@ -48,7 +48,13 @@ class QuickPanel extends StatelessWidget {
     required this.onClose,
     this.listed = true,
     this.sheet = false,
+    this.onWrongTitle,
   });
+
+  /// Unlinks the title from its page, as the Detail entry bar's Wrong title
+  /// does; set only on the page's own title, which shows it under More
+  /// statuses.
+  final VoidCallback? onWrongTitle;
 
   /// A sheet up from the bottom of a phone: the window's full width, up to
   /// the bar's height from its top, clear of the system's bar at its foot.
@@ -249,6 +255,16 @@ class QuickPanel extends StatelessWidget {
                             ],
                           ),
                         ),
+                        if (onWrongTitle case final wrong?)
+                          AppMenu(
+                            entries: [
+                              MenuEntry(
+                                label: 'Wrong title',
+                                onPressed: () => _closeAfter(wrong),
+                              ),
+                            ],
+                            panel: false,
+                          ),
                       ],
                     ),
                   ),
