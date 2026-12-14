@@ -290,8 +290,8 @@ abstract final class Tokens {
   // height (Light B, owner, 2026-12-03)
   static const double detailPosterWidth = 200;
   static const double heroBlur = 60;
-  static const double heroBrightness = 0.35;
-  static const double heroSaturate = 1;
+  static const double heroBrightness = 0.5;
+  static const double heroSaturate = 1.4;
   static const double heroFadeFrom = 0.35;
   // over it, one of MAL's pictures as a soft banner across the top: this
   // tall, blurred, darkened and saturated this much, solid down to this share
@@ -300,8 +300,8 @@ abstract final class Tokens {
   // 2026-12-11)
   static const double heroBannerHeight = 270;
   static const double heroBannerBlur = 40;
-  static const double heroBannerBrightness = 0.6;
-  static const double heroBannerSaturate = 1;
+  static const double heroBannerBrightness = 0.85;
+  static const double heroBannerSaturate = 1.4;
   static const double heroBannerFadeFrom = 0.28;
   static const double heroBannerDrop = 56;
   static const double heroBannerDropPhone = 28;

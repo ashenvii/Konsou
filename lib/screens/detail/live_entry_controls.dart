@@ -69,7 +69,7 @@ class LiveEntryControls extends ConsumerWidget {
       statusOnly: statusOnly,
       more: onUnlinked == null
           ? null
-          : EntryMoreKey(entry: entry, onUnlinked: onUnlinked, joined: true),
+          : EntryMoreKey(entry: entry, onUnlinked: onUnlinked),
       score: score,
       status: patch?.status ?? entry.status,
       watched: watched,

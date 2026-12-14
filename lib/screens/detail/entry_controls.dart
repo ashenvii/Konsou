@@ -15,14 +15,14 @@ import '../../library/entry_status.dart';
 import '../../library/row_labels.dart';
 import 'detail_frame.dart';
 
-/// The user's own controls for a title, one row under its name on the
-/// Detail page, in the quick panel's order and in three groups: the status
-/// as the one main key (it opens the status menu) joined to [more] as one
-/// split key, then the episode count with minus and plus on a plate, then
-/// [score] on a plate. Off the list: Add to list alone, opening the same
+/// The user's own controls for a title, under its name on the Detail page,
+/// as one widget: a single plate holding every key at the control height,
+/// the status as the one main key (it opens the status menu) with [more]
+/// beside it, then the episode count with minus and plus, then [score], the
+/// groups spaced apart. Off the list: Add to list alone, opening the same
 /// menu. [statusOnly] keeps just the status key, for the jump bar. On a
-/// phone width the status key stands alone and centred, the two plates
-/// centred under it, and ⋯ is in the page's top bar instead.
+/// phone width the plate is centred and wraps, and ⋯ is in the page's top
+/// bar instead.
 class EntryControls extends StatelessWidget {
   const EntryControls({
     super.key,
@@ -80,7 +80,6 @@ class EntryControls extends StatelessWidget {
     final key = _menuKey(
       label: status?.label ?? 'Add to list',
       icon: status == null ? null : StatusMark.iconFor(status),
-      corners: more == null ? Tokens.keyCorners : Tokens.keyCornersStart,
     );
     if (status == null || statusOnly) {
       return Align(
@@ -91,104 +90,81 @@ class EntryControls extends StatelessWidget {
     }
     final score = this.score;
     final word = CapCenteredText('Episode', style: AppText.label(Tokens.ink));
-    final counter = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _count(),
-        const SizedBox(width: Tokens.space1),
-        EpisodeSteppers(onMinus: onMinus, onPlus: onPlus, flat: true),
-      ],
-    );
-    if (phone) {
-      // the word goes over the count when the row has no room for both, as
-      // with large text
-      final phoneCount = Wrap(
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: Tokens.space3,
-        runSpacing: Tokens.space2,
-        children: [word, counter],
-      );
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          key,
-          const SizedBox(height: Tokens.space3),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: Tokens.space3,
-            runSpacing: Tokens.space2,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              _Plate(child: phoneCount),
-              if (score != null) _Plate(child: score),
-            ],
-          ),
-        ],
-      );
-    }
-    return Wrap(
-      spacing: Tokens.space3,
-      runSpacing: Tokens.space2,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        // status and ⋯ one split key, the seam a pixel of the ground
-        Row(
-          mainAxisSize: MainAxisSize.min,
+    // one plate behind every key, so the bar reads as one widget
+    final bar = DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Tokens.actionPlate,
+        borderRadius: Tokens.keyCorners,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(Tokens.space1),
+        child: Wrap(
+          alignment: phone ? WrapAlignment.center : WrapAlignment.start,
+          spacing: Tokens.space2,
+          runSpacing: Tokens.space2,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            key,
-            if (more != null) ...[const SizedBox(width: 1), more],
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                key,
+                if (more != null) ...[
+                  const SizedBox(width: Tokens.space1),
+                  more,
+                ],
+              ],
+            ),
+            // the word goes over the count when the row has no room for
+            // both, on a phone or with large text
+            Wrap(
+              alignment: phone ? WrapAlignment.center : WrapAlignment.start,
+              spacing: Tokens.space3,
+              runSpacing: Tokens.space2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(left: Tokens.space2),
+                  child: word,
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _count(),
+                    const SizedBox(width: Tokens.space1),
+                    EpisodeSteppers(
+                      onMinus: onMinus,
+                      onPlus: onPlus,
+                      flat: true,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            ?score,
           ],
         ),
-        _Plate(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(width: Tokens.space2),
-              word,
-              const SizedBox(width: Tokens.space3),
-              counter,
-            ],
-          ),
-        ),
-        if (score != null) _Plate(child: score),
-      ],
+      ),
     );
+    return phone
+        ? Align(alignment: Alignment.center, widthFactor: 1, child: bar)
+        : bar;
   }
 
   // the main key: the status with its mark, or Add to list, opening the menu
-  Widget _menuKey({
-    required String label,
-    required IconDef? icon,
-    required BorderRadius corners,
-  }) => AppPopover(
-    gap: Tokens.space1,
-    builder: (context, handle) => AppButton(
-      label: label,
-      icon: icon,
-      corners: corners,
-      opensMenu: true,
-      menuOpen: handle.isOpen,
-      onPressed: handle.open,
-    ),
-    popoverBuilder: (context, handle) => AppMenu(
-      entries: [for (final entry in statusEntries) entry.thenRun(handle.close)],
-    ),
-  );
-}
-
-/// One group of the action row on a dark plate, so its keys read as one.
-class _Plate extends StatelessWidget {
-  const _Plate({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: Tokens.actionPlate,
-      borderRadius: Tokens.keyCorners,
-    ),
-    child: Padding(padding: const EdgeInsets.all(Tokens.space1), child: child),
-  );
+  Widget _menuKey({required String label, required IconDef? icon}) =>
+      AppPopover(
+        gap: Tokens.space1,
+        builder: (context, handle) => AppButton(
+          label: label,
+          icon: icon,
+          opensMenu: true,
+          menuOpen: handle.isOpen,
+          onPressed: handle.open,
+        ),
+        popoverBuilder: (context, handle) => AppMenu(
+          entries: [
+            for (final entry in statusEntries) entry.thenRun(handle.close),
+          ],
+        ),
+      );
 }

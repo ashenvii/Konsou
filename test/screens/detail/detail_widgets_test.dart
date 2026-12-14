@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/components/app_button.dart';
 import 'package:konsou/components/date_field.dart';
 import 'package:konsou/design/text_styles.dart';
 import 'package:konsou/design/tokens.dart';
@@ -72,6 +73,48 @@ void main() {
       expect(score.left, greaterThan(plus.right));
       // one row, centred on one line
       expect(score.center.dy, closeTo(minus.center.dy, 1));
+    },
+  );
+
+  testWidgets(
+    'the bar is one plate and every key in it is the control height',
+    (tester) async {
+      await pumpWidget(
+        tester,
+        SizedBox(
+          width: 900,
+          child: EntryControls(
+            statusEntries: const [],
+            status: EntryStatus.watching,
+            watched: 4,
+            total: 12,
+            onMinus: (_) {},
+            onPlus: (_) {},
+            score: const SizedBox(
+              key: Key('score'),
+              width: 60,
+              height: Tokens.controlHeight,
+            ),
+          ),
+        ),
+      );
+      final plates = find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).color == Tokens.actionPlate,
+      );
+      expect(plates, findsOneWidget);
+      final plate = tester.getRect(plates);
+      expect(plate.height, Tokens.controlHeight + 2 * Tokens.space1);
+      for (final key in [
+        tester.getRect(find.byType(AppButton)),
+        tester.getRect(find.bySemanticsLabel('One episode less')),
+        tester.getRect(find.bySemanticsLabel('One episode more')),
+      ]) {
+        expect(key.height, Tokens.controlHeight);
+        expect(key.top, closeTo(plate.top + Tokens.space1, 0.5));
+      }
     },
   );
 
