@@ -15,6 +15,11 @@ import 'motion.dart';
 ///
 /// The highlight rides on the row it is on, through scrolling and layout
 /// changes, and only the move between two rows is animated.
+///
+/// One row of the list may rest ([RowGlide.rests]): the current one. The
+/// highlight sits on it while no row is hovered, a hover carries it away, and
+/// it glides back once the pointer has left, so the list has one highlight
+/// and the current row needs no fill of its own (owner, 2026-12-14).
 class RowGlideScope extends StatefulWidget {
   const RowGlideScope({
     super.key,
@@ -40,6 +45,7 @@ class _RowGlideScopeState extends State<RowGlideScope>
 
   // the row that wants the highlight, and the one it is drawn on
   _RowGlideState? _owner;
+  _RowGlideState? _rest;
   _RowGlideState? _on;
   bool _shown = false;
   bool _scheduled = false;
@@ -70,6 +76,11 @@ class _RowGlideScopeState extends State<RowGlideScope>
     _schedule();
   }
 
+  void rest(_RowGlideState? row) {
+    _rest = row;
+    _schedule();
+  }
+
   // the rows ask while the tree builds; the highlight settles once after it,
   // so a hand-over from one row to the next in one frame is one move
   void _schedule() {
@@ -86,12 +97,28 @@ class _RowGlideScopeState extends State<RowGlideScope>
     if (owner == null) {
       // a gap between two rows is not the end of the hover
       _hold?.cancel();
+      final rest = _rest;
+      // nothing lit yet: the highlight is on the resting row at once
+      if (rest != null && !_shown) {
+        _moveTo(rest);
+        return;
+      }
       _hold = Timer(Timings.rowGlideHold, () {
-        if (mounted && _owner == null && _shown) setState(() => _shown = false);
+        if (!mounted || _owner != null) return;
+        final rest = _rest;
+        if (rest != null) {
+          _moveTo(rest);
+        } else if (_shown) {
+          setState(() => _shown = false);
+        }
       });
       return;
     }
     _hold?.cancel();
+    _moveTo(owner);
+  }
+
+  void _moveTo(_RowGlideState owner) {
     final box = owner.box;
     if (box == null) return;
     if (identical(owner, _on)) {
@@ -175,9 +202,18 @@ class _RowGlideScopeState extends State<RowGlideScope>
 /// A row of a list, lit while [on]. Inside a [RowGlideScope] the scope's one
 /// highlight comes to it; on its own it washes itself.
 class RowGlide extends StatefulWidget {
-  const RowGlide({super.key, required this.on, required this.child});
+  const RowGlide({
+    super.key,
+    required this.on,
+    required this.child,
+    this.rests = false,
+  });
 
   final bool on;
+
+  /// The list's highlight rests on this row while no row is lit: the current
+  /// one. Without a scope it washes itself, lit or not.
+  final bool rests;
   final Widget child;
 
   @override
@@ -200,11 +236,15 @@ class _RowGlideState extends State<RowGlide> {
     super.initState();
     _scope = context.getInheritedWidgetOfExactType<_GlideHost>()?.scope;
     if (widget.on) _scope?.pick(this);
+    if (widget.rests) _scope?.rest(this);
   }
 
   @override
   void didUpdateWidget(RowGlide old) {
     super.didUpdateWidget(old);
+    if (widget.rests != old.rests) {
+      _scope?.rest(widget.rests ? this : null);
+    }
     if (widget.on == old.on) return;
     widget.on ? _scope?.pick(this) : _scope?.release(this);
   }
@@ -212,6 +252,7 @@ class _RowGlideState extends State<RowGlide> {
   @override
   void dispose() {
     _gone = true;
+    if (widget.rests) _scope?.rest(null);
     _scope?.release(this);
     super.dispose();
   }
@@ -219,7 +260,11 @@ class _RowGlideState extends State<RowGlide> {
   @override
   Widget build(BuildContext context) {
     if (_scope == null) {
-      return HoverMark(picked: true, on: widget.on, child: widget.child);
+      return HoverMark(
+        picked: true,
+        on: widget.on || widget.rests,
+        child: widget.child,
+      );
     }
     return CompositedTransformTarget(link: link, child: widget.child);
   }

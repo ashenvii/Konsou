@@ -433,6 +433,7 @@ class _FranchiseRow extends ConsumerWidget {
             onLongPress: openPanel,
             child: RowGlide(
               on: state.hovered || state.focused || held,
+              rests: row.isOpenTitle,
               child: _frame(
                 context,
                 ref,
@@ -527,7 +528,6 @@ class _FranchiseRow extends ConsumerWidget {
         Tokens.space2,
       ),
       decoration: BoxDecoration(
-        color: open ? Tokens.popWash : null,
         border: Border(
           left: open
               ? const BorderSide(color: Tokens.pop, width: Tokens.hoverEdge)

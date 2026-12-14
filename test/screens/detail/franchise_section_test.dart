@@ -6,6 +6,7 @@ import 'package:konsou/app/entry_overrides.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/components/key_cap.dart';
 import 'package:konsou/components/status_chip.dart';
+import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/watch_order.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/screens/detail/airing_tag.dart';
@@ -162,6 +163,25 @@ void main() {
       tester.getTopLeft(find.text('Title 7')).dx,
       tester.getTopLeft(find.text('Title 6')).dx,
     );
+  });
+
+  testWidgets('the open row has no fill of its own: the list highlight rests '
+      'on it', (tester) async {
+    await _pump(tester);
+    await tester.pump(const Duration(milliseconds: 300));
+    final wash = find.byWidgetPredicate(
+      (w) =>
+          w is DecoratedBox &&
+          w.decoration is BoxDecoration &&
+          (w.decoration as BoxDecoration).color == Tokens.popWash,
+    );
+    expect(wash, findsOneWidget);
+    final open = tester.getRect(
+      find
+          .ancestor(of: find.text('Title 7'), matching: find.byType(Container))
+          .first,
+    );
+    expect(tester.getRect(wash).center.dy, closeTo(open.center.dy, 1));
   });
 
   testWidgets('hide extras and the release order are kept', (tester) async {
