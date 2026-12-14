@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../library/typed_match.dart';
-import 'one_line_text.dart';
+import 'tipped_text.dart';
 import 'row_small_line.dart';
 
 /// A row's name over its small line, as Library list rows and Quick search
@@ -68,7 +68,7 @@ class RowTitles extends StatelessWidget {
           ],
         )
       else
-        OneLineText(name, style: AppText.label(nameColor)),
+        TippedText(name, style: AppText.label(nameColor)),
       const SizedBox(height: Tokens.space2),
       RowSmallLine(
         line,

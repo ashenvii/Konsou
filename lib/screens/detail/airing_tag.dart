@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../components/lamp.dart';
-import '../../components/one_line_text.dart';
+import '../../components/tipped_text.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../detail/title_details.dart';
@@ -11,7 +11,11 @@ import '../../library/aired_episodes.dart';
 /// then the episodes out and when the next one comes in soft ink, on the
 /// live wash. The lamp pulses, since the title is on the air right now.
 class AiringTag extends StatelessWidget {
-  const AiringTag({super.key, this.rest});
+  const AiringTag({super.key, this.rest, this.shorter = const []});
+
+  /// What [rest] gives way to, longest first, when the tag has not room for
+  /// it whole ([describeAll]); the whole line then shows in a tip.
+  final List<String> shorter;
 
   /// What follows "AIRING", such as "EP 8 · NEXT IN 3 DAYS"; null when
   /// neither can be told.
@@ -59,6 +63,29 @@ class AiringTag extends StatelessWidget {
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
+  /// [describe] and then what it shortens to, longest first: NEXT goes
+  /// first, then the episodes (DECISIONS "Row text").
+  static List<String> describeAll({int? aired, int? daysToNext}) {
+    final days = switch (daysToNext) {
+      null => null,
+      <= 0 => 'TODAY',
+      1 => 'TOMORROW',
+      _ => 'IN $daysToNext DAYS',
+    };
+    final eps = aired != null && aired > 0 ? 'EP $aired' : null;
+    return [
+      if (eps != null && days != null) ...[
+        'EP $aired · NEXT $days',
+        'EP $aired · $days',
+        days,
+      ] else if (days != null) ...[
+        'NEXT $days',
+        days,
+      ] else
+        ?eps,
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final rest = this.rest;
@@ -79,8 +106,9 @@ class AiringTag extends StatelessWidget {
           ),
           if (rest != null)
             Flexible(
-              child: OneLineText(
+              child: TippedText(
                 ' · $rest',
+                shorter: [for (final line in shorter) ' · $line'],
                 style: AppText.label(
                   Tokens.inkSoft,
                   bold: true,

@@ -497,6 +497,10 @@ class _FranchiseRow extends ConsumerWidget {
               aired: row.airedEpisodes,
               daysToNext: next == null ? null : countDaysUntil(next, now),
             ),
+            shorter: AiringTag.describeAll(
+              aired: row.airedEpisodes,
+              daysToNext: next == null ? null : countDaysUntil(next, now),
+            ).skip(1).toList(),
           )
         : null;
     final titles = RowTitles(

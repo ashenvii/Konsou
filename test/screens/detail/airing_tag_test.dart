@@ -38,6 +38,42 @@ void main() {
     expect(AiringTag.describe(), isNull);
   });
 
+  test('shortened, NEXT goes first, then the episodes', () {
+    expect(AiringTag.describeAll(aired: 8, daysToNext: 6), [
+      'EP 8 · NEXT IN 6 DAYS',
+      'EP 8 · IN 6 DAYS',
+      'IN 6 DAYS',
+    ]);
+    expect(AiringTag.describeAll(aired: 8, daysToNext: 0), [
+      'EP 8 · NEXT TODAY',
+      'EP 8 · TODAY',
+      'TODAY',
+    ]);
+    expect(AiringTag.describeAll(daysToNext: 1), ['NEXT TOMORROW', 'TOMORROW']);
+    expect(AiringTag.describeAll(aired: 8), ['EP 8']);
+    expect(AiringTag.describeAll(), isEmpty);
+  });
+
+  testWidgets('a narrow tag takes the longest line that fits', (tester) async {
+    Future<void> at(double width) => pumpWidget(
+      tester,
+      SizedBox(
+        width: width,
+        child: AiringTag(
+          rest: 'EP 8 · NEXT IN 6 DAYS',
+          shorter: const ['EP 8 · IN 6 DAYS', 'IN 6 DAYS'],
+        ),
+      ),
+    );
+    await at(400);
+    expect(find.text(' · EP 8 · NEXT IN 6 DAYS'), findsOneWidget);
+    // the test font is as wide as it is tall, so these are its widths
+    await at(340);
+    expect(find.text(' · EP 8 · IN 6 DAYS'), findsOneWidget);
+    await at(260);
+    expect(find.text(' · IN 6 DAYS'), findsOneWidget);
+  });
+
   test('a title on the air has a tag, any other none', () {
     // episode 7 came out on 13 November, 8 is on the 20th, 14:00 UTC
     final now = DateTime.utc(2026, 11, 14);

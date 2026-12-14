@@ -31,7 +31,14 @@ class RowSmallLine extends StatelessWidget {
       TextSpan(
         style: style,
         children: [
-          TextSpan(text: text),
+          // an empty line is a space, so it keeps the height of a full one and
+          // the name above it stays put whatever the columns (DECISIONS
+          // "Row text")
+          TextSpan(
+            text: text.isEmpty && !withScore && yourScore == null
+                ? '\u00A0'
+                : text,
+          ),
           if (withScore) ...[
             if (text.isNotEmpty) const TextSpan(text: partsDot),
             const WidgetSpan(
