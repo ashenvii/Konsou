@@ -121,50 +121,65 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
         return MouseRegion(
           onEnter: (_) => setState(() => _hovered = true),
           onExit: (_) => setState(() => _hovered = false),
-          child: Container(
+          // the hairline is drawn behind the keys, not around them, so
+          // they keep a full control height
+          child: SizedBox(
             height: Tokens.controlHeight,
-            padding: EdgeInsets.only(right: endInset),
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Tokens.line)),
-            ),
-            child: Row(
+            child: Stack(
               children: [
-                SizedBox(width: columns.lead),
-                caption(SortBy.name, 'Anime name'),
-                const SizedBox(width: Tokens.space3),
-                if (has(TitleProperty.status) && showStatus)
-                  // drawn as a caption, but status is not a sort
-                  SizedBox(width: ListColumns.status, child: cell('Status')),
-                if (has(TitleProperty.episodes)) ...[
-                  // over the counts, past the season caps' slot
-                  const SizedBox(width: ListColumns.seasonSlot),
-                  caption(
-                    SortBy.episodes,
-                    'Episodes',
-                    width: ListColumns.episodes - ListColumns.seasonSlot,
-                    property: TitleProperty.episodes,
+                const Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 1,
+                  child: ColoredBox(color: Tokens.line),
+                ),
+                Padding(
+                  padding: EdgeInsets.only(right: endInset),
+                  child: Row(
+                    children: [
+                      SizedBox(width: columns.lead),
+                      caption(SortBy.name, 'Anime name'),
+                      const SizedBox(width: Tokens.space3),
+                      if (has(TitleProperty.status) && showStatus)
+                        // drawn as a caption, but status is not a sort
+                        SizedBox(
+                          width: ListColumns.status,
+                          child: cell('Status'),
+                        ),
+                      if (has(TitleProperty.episodes)) ...[
+                        // over the counts, past the season caps' slot
+                        const SizedBox(width: ListColumns.seasonSlot),
+                        caption(
+                          SortBy.episodes,
+                          'Episodes',
+                          width: ListColumns.episodes - ListColumns.seasonSlot,
+                          property: TitleProperty.episodes,
+                        ),
+                      ],
+                      if (has(TitleProperty.malScore))
+                        caption(
+                          SortBy.malScore,
+                          'MAL',
+                          width: ListColumns.mal,
+                          property: TitleProperty.malScore,
+                        ),
+                      if (has(TitleProperty.yourScore))
+                        caption(
+                          SortBy.yourScore,
+                          ListColumns.yourScoreLabel,
+                          width: ListColumns.yourScore(textScaler),
+                          centred: true,
+                          property: TitleProperty.yourScore,
+                        ),
+                      if (has(TitleProperty.type))
+                        plain('Type', ListColumns.type, TitleProperty.type),
+                      if (has(TitleProperty.year))
+                        plain('Year', ListColumns.year, TitleProperty.year),
+                      const SizedBox(width: ListColumns.trail),
+                    ],
                   ),
-                ],
-                if (has(TitleProperty.malScore))
-                  caption(
-                    SortBy.malScore,
-                    'MAL',
-                    width: ListColumns.mal,
-                    property: TitleProperty.malScore,
-                  ),
-                if (has(TitleProperty.yourScore))
-                  caption(
-                    SortBy.yourScore,
-                    ListColumns.yourScoreLabel,
-                    width: ListColumns.yourScore(textScaler),
-                    centred: true,
-                    property: TitleProperty.yourScore,
-                  ),
-                if (has(TitleProperty.type))
-                  plain('Type', ListColumns.type, TitleProperty.type),
-                if (has(TitleProperty.year))
-                  plain('Year', ListColumns.year, TitleProperty.year),
-                const SizedBox(width: ListColumns.trail),
+                ),
               ],
             ),
           ),

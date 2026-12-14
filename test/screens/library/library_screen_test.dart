@@ -322,6 +322,15 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets('the list header keys are a full control height', (tester) async {
+    await pumpScreen(tester, sample);
+    await showList(tester);
+    final caption = find.byWidgetPredicate(
+      (w) => w is Pressable && (w.label ?? '').startsWith('Anime name'),
+    );
+    expect(tester.getSize(caption).height, Tokens.controlHeight);
+  });
+
   testWidgets('the view key switches grid and list on a tap', (tester) async {
     await pumpScreen(tester, sample);
     expect(find.byType(LibraryGridCard), findsWidgets);

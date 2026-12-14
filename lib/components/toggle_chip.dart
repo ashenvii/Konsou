@@ -66,7 +66,7 @@ class ToggleChip extends StatelessWidget {
         final lit = state.hovered || state.focused;
         final color = choiceInk(on: on, lit: lit);
         return Container(
-          height: Tokens.chipHeight,
+          height: Tokens.controlHeight,
           padding: _padding,
           decoration: choiceDecoration(on: on, lit: lit),
           child: Row(
