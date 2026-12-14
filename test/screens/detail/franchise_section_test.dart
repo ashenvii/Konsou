@@ -184,6 +184,47 @@ void main() {
     expect(tester.getRect(wash).center.dy, closeTo(open.center.dy, 1));
   });
 
+  testWidgets('by story each group has a band with its count, and a folded '
+      'window keeps the band of the group it opens in', (tester) async {
+    await _pump(tester);
+    // titles 1 to 3 are folded away, the window opens inside the story
+    expect(find.text('STORY'), findsOneWidget);
+    Finder countIn(String band) => find.descendant(
+      of: find.ancestor(of: find.text(band), matching: find.byType(Row)).first,
+      matching: find.byType(Text),
+    );
+    expect(tester.widgetList<Text>(countIn('STORY')).map((t) => t.data), [
+      'STORY',
+      '10',
+    ]);
+    await tester.tap(find.text('Show more'));
+    await tester.pumpAndSettle();
+    expect(find.text('STORY'), findsOneWidget);
+    expect(find.text('EXTRAS'), findsOneWidget);
+    expect(tester.widgetList<Text>(countIn('EXTRAS')).map((t) => t.data), [
+      'EXTRAS',
+      '1',
+    ]);
+    // the band for the extras sits below the last story row
+    expect(
+      tester.getTopLeft(find.text('EXTRAS')).dy,
+      greaterThan(tester.getBottomLeft(find.text('Title 10')).dy),
+    );
+    expect(find.text('UPCOMING'), findsNothing);
+    await tester.tap(find.text('Hide extras'));
+    await tester.pumpAndSettle();
+    expect(find.text('EXTRAS'), findsNothing);
+    expect(find.text('STORY'), findsOneWidget);
+  });
+
+  testWidgets('by release date there are no bands', (tester) async {
+    await _pump(tester);
+    await tester.tap(find.text('Release date'));
+    await tester.pumpAndSettle();
+    expect(find.text('STORY'), findsNothing);
+    expect(find.text('EXTRAS'), findsNothing);
+  });
+
   testWidgets('hide extras and the release order are kept', (tester) async {
     await _pump(tester);
     await tester.tap(find.text('Show more'));

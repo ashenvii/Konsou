@@ -129,25 +129,32 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
     final airing = order.rows.where((row) => row.isAiring).length;
     final now = DateTime.now();
 
+    // by story the list is three groups, each under a band with its count
+    // (DECISIONS "Franchise groups"); by release date it is one list, with
+    // only the titles not aired yet set apart
+    _Group groupOf(WatchOrderRow row) => row.isNotAired
+        ? _Group.upcoming
+        : by == FranchiseOrder.story
+        ? (row.isExtra ? _Group.extras : _Group.story)
+        : _Group.none;
+    final sizes = <_Group, int>{};
+    for (final row in list) {
+      sizes.update(groupOf(row), (n) => n + 1, ifAbsent: () => 1);
+    }
     final rows = <Widget>[];
-    // the row before the window decides whether its first row starts the
-    // extras
-    var lastExtra = start > 0 && list[start - 1].isExtra;
-    var upcoming = false;
     for (final row in shown) {
       final number = list.indexOf(row) + 1;
-      // the extras follow the story with a little room between
-      if (by == FranchiseOrder.story &&
-          row.isExtra &&
-          !lastExtra &&
-          number > 1 &&
-          !row.isNotAired) {
-        rows.add(const _GroupLabel('EXTRAS', roomAbove: Tokens.space5));
-      }
-      lastExtra = row.isExtra;
-      if (row.isNotAired && !upcoming) {
-        upcoming = true;
-        rows.add(const _GroupLabel('UPCOMING'));
+      final group = groupOf(row);
+      // a band over each group, and over a window that opens inside one
+      if (group.title != null &&
+          (number - 1 == start || groupOf(list[number - 2]) != group)) {
+        rows.add(
+          _GroupBand(
+            group.title!,
+            sizes[group]!,
+            roomAbove: number - 1 == start ? 0 : Tokens.space4,
+          ),
+        );
       }
       rows.add(
         _FranchiseRow(
@@ -249,30 +256,55 @@ class _Rule extends StatelessWidget {
   );
 }
 
-/// The label over a group of rows set apart from the story: the extras, or
-/// the titles not aired yet. [roomAbove] leaves a gap that shows the ground.
-class _GroupLabel extends StatelessWidget {
-  const _GroupLabel(this.text, {this.roomAbove = 0});
+/// The groups of the list: the story, the extras, the titles not aired yet.
+/// By release date the aired titles are one group with no band.
+enum _Group {
+  story('STORY'),
+  extras('EXTRAS'),
+  upcoming('UPCOMING'),
+  none(null);
 
-  final String text;
+  const _Group(this.title);
+
+  final String? title;
+}
+
+/// The band over a group of rows: its name and how many titles it holds, on
+/// the surface. [roomAbove] leaves a gap that shows the ground.
+class _GroupBand extends StatelessWidget {
+  const _GroupBand(this.name, this.count, {this.roomAbove = 0});
+
+  final String name;
+  final int count;
   final double roomAbove;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(top: roomAbove),
     child: Container(
-      padding: const EdgeInsets.fromLTRB(
-        Tokens.space4,
-        Tokens.space3,
-        Tokens.space4,
-        Tokens.space1,
-      ),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Tokens.line)),
-      ),
+      height: Tokens.controlHeight,
+      color: Tokens.surface,
+      padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
       child: Semantics(
         header: true,
-        child: Text(text, style: AppText.caption(Tokens.inkMuted, bold: true)),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                name,
+                style: AppText.label(
+                  Tokens.inkSoft,
+                  bold: true,
+                  size: Tokens.text1,
+                ),
+              ),
+            ),
+            Text(
+              '$count',
+              style: AppText.tally(Tokens.inkMuted, size: Tokens.text1),
+            ),
+          ],
+        ),
       ),
     ),
   );
