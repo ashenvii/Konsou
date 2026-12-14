@@ -14,6 +14,7 @@ import '../../detail/title_entry.dart';
 import '../../library/entry_status.dart';
 import '../../library/row_labels.dart';
 import 'detail_heading.dart';
+import 'entry_ways.dart';
 
 /// Everything about the user's entry that the Detail top does not show, in
 /// one sheet: when they started, their note and their finished watches,
@@ -90,20 +91,18 @@ class _YourEntrySheetState extends ConsumerState<YourEntrySheet> {
           onPressed: () => _saveAndClose(() => _actions.rewatch(_id)),
         ),
       if (relink)
-        MenuEntry(
-          label: 'Wrong title',
-          onPressed: () => _saveAndClose(
-            () => linking.replaceWrongTitle(_id, onUnlinked: widget.onUnlinked),
-          ),
+        ?wrongTitleEntry(
+          linking,
+          _id,
+          onUnlinked: widget.onUnlinked,
+          then: (action) =>
+              () => _saveAndClose(action),
         ),
-      MenuEntry(
-        label: 'Remove from list',
-        destructive: true,
+      removeEntry(
+        () => _actions,
+        _id,
         dividerAbove: rewatch || relink,
-        onPressed: () {
-          widget.onClose();
-          _actions.removeWithUndo([_id]);
-        },
+        before: widget.onClose,
       ),
     ];
     return AppSheet(

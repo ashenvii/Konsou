@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/detail_providers.dart';
 import '../../app/library_providers.dart';
 import '../../components/app_menu.dart';
+import 'entry_ways.dart';
 import '../../components/app_popover.dart';
 import '../../components/fading_portal.dart';
 import '../../components/icon_square_button.dart';
@@ -76,21 +77,9 @@ class _EntryMoreKeyState extends ConsumerState<EntryMoreKey>
           popoverBuilder: (context, handle) => AppMenu(
             entries: [
               MenuEntry(label: 'Edit entry', onPressed: openPortal),
-              if (!entry.isNotLinked && linking != null)
-                MenuEntry(
-                  label: 'Wrong title',
-                  onPressed: () => linking.replaceWrongTitle(
-                    id,
-                    onUnlinked: widget.onUnlinked,
-                  ),
-                ),
-              MenuEntry(
-                label: 'Remove from list',
-                destructive: true,
-                dividerAbove: true,
-                onPressed: () =>
-                    ref.read(entryActionsProvider).removeWithUndo([id]),
-              ),
+              if (!entry.isNotLinked)
+                ?wrongTitleEntry(linking, id, onUnlinked: widget.onUnlinked),
+              removeEntry(() => ref.read(entryActionsProvider), id),
             ].map((entry) => entry.thenRun(handle.close)).toList(),
           ),
         ),

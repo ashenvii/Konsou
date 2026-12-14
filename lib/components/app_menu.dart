@@ -9,7 +9,6 @@ import 'floating_panel.dart';
 import 'hairline.dart';
 import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
-import 'hold_row.dart';
 import 'hover_tip.dart';
 import 'key_cap.dart';
 import 'motion.dart';
@@ -26,8 +25,6 @@ class MenuEntry {
     this.count,
     this.value,
     this.dividerAbove = false,
-    this.hold = false,
-    this.holdHint,
     this.showKeys = false,
     this.opensMenu = false,
   });
@@ -56,10 +53,6 @@ class MenuEntry {
 
   final bool dividerAbove;
 
-  final bool hold;
-
-  final String? holdHint;
-
   /// The same entry, running [after] once it is picked. A disabled entry stays
   /// disabled.
   MenuEntry thenRun(VoidCallback after) {
@@ -78,15 +71,13 @@ class MenuEntry {
       count: count,
       value: value,
       dividerAbove: dividerAbove,
-      hold: hold,
-      holdHint: holdHint,
       showKeys: showKeys,
       opensMenu: opensMenu,
     );
   }
 }
 
-/// The floating menu of [MenuEntry] rows, with hold to confirm rows.
+/// The floating menu of [MenuEntry] rows.
 class AppMenu extends StatelessWidget {
   const AppMenu({
     super.key,
@@ -121,14 +112,7 @@ class AppMenu extends StatelessWidget {
         children: [
           for (final entry in entries) ...[
             if (entry.dividerAbove) const Hairline(),
-            entry.hold
-                ? HoldRow(
-                    label: entry.label,
-                    holdTime: Tokens.holdTime,
-                    onDone: entry.onPressed,
-                    hint: entry.holdHint,
-                  )
-                : _MenuRow(entry, showMarks: marks),
+            _MenuRow(entry, showMarks: marks),
           ],
           if (footnote != null) ...[
             const Hairline(),
