@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../components/app_popover.dart';
+import '../../components/motion.dart';
 import '../../components/pressable.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icon.dart';
@@ -26,8 +27,9 @@ const _funnelSize = Tokens.text2;
 const captionFunnelRoom = Tokens.space1 + _funnelSize;
 
 /// A list caption's funnel: opens its column's filter under it. It shows
-/// while the pointer is over the captions ([shown]), while focused, and in
-/// pop while the filter is on. It lights as a caption does, muted, then soft
+/// while the pointer is over its own caption ([shown]), while focused, and in
+/// pop while the filter is on, fading in quickly and out slowly as a flat
+/// key's wash does. It lights as a caption does, muted, then soft
 /// ink under the pointer, and sits on the caption's centre line, above the
 /// room its sort edge keeps.
 class CaptionFunnel extends StatelessWidget {
@@ -60,15 +62,25 @@ class CaptionFunnel extends StatelessWidget {
             height: Tokens.controlHeight,
             padding: const EdgeInsets.only(bottom: Tokens.litEdge),
             alignment: Alignment.centerRight,
-            child: visible
-                ? AppIcon(
-                    AppIcons.funnel,
-                    size: _funnelSize,
-                    color: on
-                        ? Tokens.pop
-                        : (lit ? Tokens.inkSoft : Tokens.inkMuted),
-                  )
-                : null,
+            // an alpha on the paint, so no layer is made
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: visible ? 1 : 0),
+              duration: chooseMotionDuration(
+                context,
+                visible ? Tokens.motionHoverIn : Tokens.motionHoverOut,
+              ),
+              curve: Curves.easeOut,
+              builder: (context, alpha, _) {
+                final color = on
+                    ? Tokens.pop
+                    : (lit ? Tokens.inkSoft : Tokens.inkMuted);
+                return AppIcon(
+                  AppIcons.funnel,
+                  size: _funnelSize,
+                  color: color.withValues(alpha: color.a * alpha),
+                );
+              },
+            ),
           );
         },
       ),

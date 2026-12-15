@@ -752,6 +752,108 @@ void main() {
       expect(tester.getCenter(icon).dy, closeTo(caption.center.dy, 0.5));
     });
 
+    // how strongly a caption's funnel shows: its icon's alpha
+    double funnelAlpha(WidgetTester tester, String name) => tester
+        .widget<AppIcon>(
+          find.descendant(
+            of: find.ancestor(
+              of: find.bySemanticsLabel(RegExp('^Filter $name')),
+              matching: find.byType(CaptionFunnel),
+            ),
+            matching: find.byType(AppIcon),
+          ),
+        )
+        .color
+        .a;
+
+    const funneled = ['Episodes', 'MAL', 'Your score'];
+
+    testWidgets('only the caption under the pointer shows its funnel', (
+      tester,
+    ) async {
+      await pumpScreen(tester, sample, size: const Size(1400, 800));
+      await showList(tester);
+      final header = find.byType(LibraryListHeader);
+      for (final name in funneled) {
+        expect(funnelAlpha(tester, name), 0, reason: 'at rest: $name');
+      }
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      for (final over in funneled) {
+        await mouse.moveTo(
+          tester.getCenter(
+            find.descendant(of: header, matching: find.text(over)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        for (final name in funneled) {
+          expect(
+            funnelAlpha(tester, name),
+            name == over ? greaterThan(0) : 0,
+            reason: 'over $over: $name',
+          );
+        }
+      }
+      // off the captions, none shows
+      await mouse.moveTo(tester.getCenter(find.byType(LibraryListRow).first));
+      await tester.pumpAndSettle();
+      for (final name in funneled) {
+        expect(funnelAlpha(tester, name), 0, reason: 'off: $name');
+      }
+    });
+
+    testWidgets('a funnel fades in quickly and out slowly', (tester) async {
+      await pumpScreen(tester, sample, size: const Size(1400, 800));
+      await showList(tester);
+      final caption = find.descendant(
+        of: find.byType(LibraryListHeader),
+        matching: find.text('MAL'),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(caption));
+      await tester.pump();
+      await tester.pump(Tokens.motionHoverIn ~/ 2);
+      final halfIn = funnelAlpha(tester, 'MAL');
+      expect(halfIn, inExclusiveRange(0, 1));
+      await tester.pump(Tokens.motionHoverIn ~/ 2);
+      final full = funnelAlpha(tester, 'MAL');
+      expect(full, greaterThan(halfIn));
+      await mouse.moveTo(tester.getCenter(find.byType(LibraryListRow).first));
+      await tester.pump();
+      // as long after leaving, more of it is left than came in
+      await tester.pump(Tokens.motionHoverIn ~/ 2);
+      expect(funnelAlpha(tester, 'MAL'), greaterThan(full - halfIn));
+      await tester.pump(Tokens.motionHoverOut);
+      expect(funnelAlpha(tester, 'MAL'), 0);
+    });
+
+    testWidgets('a funnel whose filter is on shows in pop without the '
+        'pointer', (tester) async {
+      await pumpScreen(tester, sample, size: const Size(1400, 800));
+      await showList(tester);
+      ProviderScope.containerOf(tester.element(find.byType(LibraryScreen)))
+          .read(libraryFilterChoiceProvider.notifier)
+          .setRange(FilterField.yourScore, const FilterRange(from: 5));
+      await tester.pumpAndSettle();
+      expect(funnelAlpha(tester, 'Your score, on'), 1);
+      expect(
+        tester
+            .widget<AppIcon>(
+              find.descendant(
+                of: find.ancestor(
+                  of: find.bySemanticsLabel(RegExp('^Filter Your score, on')),
+                  matching: find.byType(CaptionFunnel),
+                ),
+                matching: find.byType(AppIcon),
+              ),
+            )
+            .color,
+        Tokens.pop,
+      );
+      expect(funnelAlpha(tester, 'MAL'), 0);
+    });
+
     testWidgets('list rows have a gap under each, outside the hover mark', (
       tester,
     ) async {

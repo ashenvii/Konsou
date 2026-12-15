@@ -26,7 +26,7 @@ class LibraryListHeader extends StatefulWidget {
   });
 
   /// The funnel beside [property]'s caption, told whether the pointer is
-  /// over the captions; null for none.
+  /// over that caption's column; null for none.
   final Widget? Function(TitleProperty property, {required bool shown})? funnel;
 
   final ListColumns columns;
@@ -45,8 +45,8 @@ class LibraryListHeader extends StatefulWidget {
 }
 
 class _LibraryListHeaderState extends State<LibraryListHeader> {
-  // the pointer is over the captions, so their funnels show
-  bool _hovered = false;
+  // the column whose caption the pointer is over, so its funnel shows
+  TitleProperty? _over;
 
   @override
   Widget build(BuildContext context) {
@@ -68,11 +68,11 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
         TitleProperty.yourScore => SortBy.yourScore,
         _ => null,
       };
-      final funnel = widget.funnel?.call(property, shown: _hovered);
+      final funnel = widget.funnel?.call(property, shown: _over == property);
       final lead =
           ListColumns.centreOf(property, textScaler) -
           ListColumns.captionWidth(property, textScaler) / 2;
-      return SizedBox(
+      final cell = SizedBox(
         width: ListColumns.widthOf(property, textScaler) + after,
         child: Row(
           children: [
@@ -95,6 +95,13 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
           ],
         ),
       );
+      return MouseRegion(
+        onEnter: (_) => setState(() => _over = property),
+        onExit: (_) {
+          if (_over == property) setState(() => _over = null);
+        },
+        child: cell,
+      );
     }
 
     return LayoutBuilder(
@@ -110,54 +117,50 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
                 (property != TitleProperty.status || showStatus))
               property,
         ];
-        return MouseRegion(
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() => _hovered = false),
-          // the hairline is drawn behind the keys, not around them, so
-          // they keep a full control height
-          child: SizedBox(
-            height: Tokens.controlHeight,
-            child: Stack(
-              children: [
-                const Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: 1,
-                  child: ColoredBox(color: Tokens.line),
-                ),
-                Padding(
-                  padding: EdgeInsets.only(right: endInset),
-                  child: Row(
-                    children: [
-                      SizedBox(width: columns.lead),
-                      Expanded(
-                        child: ListCaption(
-                          label: 'Anime name',
-                          sorted: sortedBy(SortBy.name),
-                          onPressed: () => onPick(SortBy.name),
-                          alignment: Alignment.centerLeft,
-                        ),
+        // the hairline is drawn behind the keys, not around them, so they
+        // keep a full control height
+        return SizedBox(
+          height: Tokens.controlHeight,
+          child: Stack(
+            children: [
+              const Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 1,
+                child: ColoredBox(color: Tokens.line),
+              ),
+              Padding(
+                padding: EdgeInsets.only(right: endInset),
+                child: Row(
+                  children: [
+                    SizedBox(width: columns.lead),
+                    Expanded(
+                      child: ListCaption(
+                        label: 'Anime name',
+                        sorted: sortedBy(SortBy.name),
+                        onPressed: () => onPick(SortBy.name),
+                        alignment: Alignment.centerLeft,
                       ),
-                      if (drawn.isEmpty)
-                        const SizedBox(width: Tokens.space3 + ListColumns.trail)
-                      else ...[
-                        const SizedBox(width: ListColumns.gap),
-                        for (final (i, property) in drawn.indexed)
-                          column(
-                            property,
-                            // the last one's marks hang into the row's end
-                            i == drawn.length - 1
-                                ? ListColumns.trail
-                                : ListColumns.gap,
-                            textScaler,
-                          ),
-                      ],
+                    ),
+                    if (drawn.isEmpty)
+                      const SizedBox(width: Tokens.space3 + ListColumns.trail)
+                    else ...[
+                      const SizedBox(width: ListColumns.gap),
+                      for (final (i, property) in drawn.indexed)
+                        column(
+                          property,
+                          // the last one's marks hang into the row's end
+                          i == drawn.length - 1
+                              ? ListColumns.trail
+                              : ListColumns.gap,
+                          textScaler,
+                        ),
                     ],
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },
