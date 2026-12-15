@@ -123,50 +123,71 @@ class _LibraryListRowState extends State<LibraryListRow> {
                       withYourScore: dropped(TitleProperty.yourScore),
                     ),
                   ),
-                  const SizedBox(width: Tokens.space3),
-                  if (has(TitleProperty.status) && widget.showStatus)
-                    SizedBox(
-                      width: ListColumns.status,
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: StatusChip(
-                          status: row.status,
-                          open:
-                              widget.menuShown ||
-                              state.hovered ||
-                              state.focused,
+                  ...ListColumns.spaced([
+                    if (has(TitleProperty.status) && widget.showStatus)
+                      (
+                        TitleProperty.status,
+                        // at rest at the column's end, so it opens leftward
+                        Container(
+                          alignment: Alignment.centerRight,
+                          padding: EdgeInsets.only(
+                            right:
+                                ListColumns.widthOf(
+                                  TitleProperty.status,
+                                  textScaler,
+                                ) -
+                                ListColumns.centreOf(
+                                  TitleProperty.status,
+                                  textScaler,
+                                ) -
+                                Tokens.statusChipHeight / 2,
+                          ),
+                          child: StatusChip(
+                            status: row.status,
+                            open:
+                                widget.menuShown ||
+                                state.hovered ||
+                                state.focused,
+                          ),
                         ),
                       ),
-                    ),
-                  if (has(TitleProperty.episodes)) _EpisodeCell(row),
-                  if (has(TitleProperty.malScore)) _MalCell(row),
-                  if (has(TitleProperty.yourScore))
-                    SizedBox(
-                      width: ListColumns.yourScore(textScaler),
-                      // centred under its caption
-                      child: Align(
-                        child: row.score == null
-                            ? null
-                            : CountDisplay(total: '${row.score}'),
+                    if (has(TitleProperty.episodes))
+                      (TitleProperty.episodes, _EpisodeCell(row)),
+                    if (has(TitleProperty.malScore))
+                      (TitleProperty.malScore, _MalCell(row)),
+                    if (has(TitleProperty.yourScore))
+                      (
+                        TitleProperty.yourScore,
+                        Center(
+                          child: row.score == null
+                              ? null
+                              : CountDisplay(total: '${row.score}'),
+                        ),
                       ),
-                    ),
-                  if (has(TitleProperty.type))
-                    _TextCell(
-                      width: ListColumns.type,
-                      text: switch (row.mediaType) {
-                        final type? when type.isNotEmpty => formatType(type),
-                        _ => '',
-                      },
-                      style: AppText.label(Tokens.inkSoft),
-                    ),
-                  if (has(TitleProperty.year))
-                    _TextCell(
-                      width: ListColumns.year,
-                      text: row.isNotLinked || row.isLoadingDetails
-                          ? ''
-                          : formatYear(row.startDate) ?? '?',
-                      style: AppText.tally(Tokens.inkSoft),
-                    ),
+                    if (has(TitleProperty.type))
+                      (
+                        TitleProperty.type,
+                        _TextCell(
+                          text: switch (row.mediaType) {
+                            final type? when type.isNotEmpty => formatType(
+                              type,
+                            ),
+                            _ => '',
+                          },
+                          style: AppText.label(Tokens.inkSoft),
+                        ),
+                      ),
+                    if (has(TitleProperty.year))
+                      (
+                        TitleProperty.year,
+                        _TextCell(
+                          text: row.isNotLinked || row.isLoadingDetails
+                              ? ''
+                              : formatYear(row.startDate) ?? '?',
+                          style: AppText.tally(Tokens.inkSoft),
+                        ),
+                      ),
+                  ], textScaler),
                   const SizedBox(width: Tokens.space2),
                   // the three dots show only while the row is hovered or
                   // focused (always on touch); right click does the same
@@ -192,24 +213,14 @@ class _LibraryListRowState extends State<LibraryListRow> {
 }
 
 class _TextCell extends StatelessWidget {
-  const _TextCell({
-    required this.width,
-    required this.text,
-    required this.style,
-  });
+  const _TextCell({required this.text, required this.style});
 
-  final double width;
   final String text;
   final TextStyle style;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: width,
-    child: Align(
-      alignment: Alignment.centerLeft,
-      child: OneLineText(text, style: style),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      Center(child: OneLineText(text, style: style));
 }
 
 class _Titles extends StatelessWidget {
@@ -272,38 +283,35 @@ class _EpisodeCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final season = row.seasonNumber;
-    return SizedBox(
-      width: ListColumns.episodes,
-      child: Row(
-        children: [
-          SizedBox(
-            width: ListColumns.seasonSlot,
-            child: season == null
-                ? null
-                : Align(
-                    alignment: Alignment.centerRight,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: Tokens.space2),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: SeasonCap(season),
-                      ),
+    return Row(
+      children: [
+        SizedBox(
+          width: ListColumns.seasonSlot,
+          child: season == null
+              ? null
+              : Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: Tokens.space2),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SeasonCap(season),
                     ),
                   ),
-          ),
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: CountDisplay.of(
-                countLibraryRow(row),
-                digits: ListColumns.countDigits,
-                progress: watchedShare(row),
-              ),
+                ),
+        ),
+        // centred under its caption
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: CountDisplay.of(
+              countLibraryRow(row),
+              digits: ListColumns.countDigits,
+              progress: watchedShare(row),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -317,11 +325,11 @@ class _MalCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: ListColumns.mal,
+    return Center(
       child: SkeletonSwap(
         loading: row.isLoadingDetails || row.isScorePending,
-        skeleton: const SkeletonLine(),
+        // as wide as the score it stands for, centred like it
+        skeleton: const SizedBox(width: ListColumns.mal, child: SkeletonLine()),
         child: row.isNotLinked
             ? const SizedBox.shrink()
             : MalScoreLine(score: row.malScore, size: Tokens.text2),

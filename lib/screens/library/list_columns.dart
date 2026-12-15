@@ -3,9 +3,11 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 
 import '../../components/measure_text.dart';
+import '../../components/status_chip.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../library/library_display.dart';
+import '../../library/row_labels.dart';
 import 'caption_funnel.dart';
 
 /// The Library list's columns, shared by its header bar and its rows so the
@@ -40,10 +42,18 @@ class ListColumns {
   /// The checkbox's cell, the cover and the gap after it.
   double get lead => Tokens.touchTarget + coverWidth + Tokens.space3;
 
-  /// The status chip open on the longest status word, "Not interested".
+  /// The room between two columns, and between the name and the first. A
+  /// sorted caption's arrow and its funnel hang off its right; the funnel's
+  /// room the column keeps beside its caption and this gap hold both.
+  static const gap = Tokens.space4;
+
+  /// The status chip open on the longest status word, "Not interested", at
+  /// least. The chip rests at the column's end and opens leftward into the
+  /// room.
   static const status = Tokens.space5 * 6;
 
-  /// The season cap's slot, then a count display of four places a side.
+  /// The season cap's slot, then a count display of four places a side, at
+  /// least.
   // wide enough for "12 / 24 seasons" at the value size
   static const episodes = Tokens.space5 * 6;
 
@@ -53,12 +63,17 @@ class ListColumns {
 
   /// The places each number of the count takes, so the slashes line up.
   static const countDigits = 4;
+
+  /// The score with its star, at least.
   static const mal = Tokens.space5 * 2 + Tokens.space4;
 
-  /// The longest type word, "TV Special".
+  /// A two-digit well, at least.
+  static const yourScoreWell = Tokens.space5 * 2;
+
+  /// The longest type word, "TV Special", at least.
   static const type = Tokens.space5 * 3 + Tokens.space2;
 
-  /// Four digits, or "?".
+  /// Four digits, or "?", at least.
   static const year = Tokens.space5 * 3;
 
   /// The menu key at the row's end and the gaps around it.
@@ -74,24 +89,90 @@ class ListColumns {
     TitleProperty.episodes,
   ];
 
-  /// How wide [property]'s column is at this text size.
-  static double widthOf(TitleProperty property, TextScaler textScaler) =>
+  /// How wide [property]'s caption is at this text size.
+  static double captionWidth(TitleProperty property, TextScaler textScaler) =>
+      measureText(
+        formatProperty(property),
+        captionStyle(Tokens.ink),
+        textScaler: textScaler,
+      ).width.ceilToDouble();
+
+  // what a caption needs to sit centred with a funnel's room either side
+  static double _captioned(
+    TitleProperty property,
+    double content,
+    TextScaler textScaler,
+  ) => max(content, captionWidth(property, textScaler) + captionFunnelRoom * 2);
+
+  // widths measured per text size, kept until the fonts change; every row
+  // asks for them on each build
+  static final _widths = <(TitleProperty, TextScaler), double>{};
+  static var _watchingFonts = false;
+
+  /// How wide [property]'s column is at this text size: its values, or its
+  /// caption centred with a funnel's room either side, whichever is wider.
+  static double widthOf(TitleProperty property, TextScaler textScaler) {
+    if (!_watchingFonts) {
+      PaintingBinding.instance.systemFonts.addListener(_widths.clear);
+      _watchingFonts = true;
+    }
+    return _widths[(property, textScaler)] ??= _measure(property, textScaler);
+  }
+
+  static double _measure(TitleProperty property, TextScaler textScaler) =>
       switch (property) {
-        TitleProperty.status => status,
-        TitleProperty.episodes => episodes,
-        TitleProperty.malScore => mal,
-        TitleProperty.yourScore => yourScore(textScaler),
-        TitleProperty.type => type,
-        TitleProperty.year => year,
+        TitleProperty.status => max(status, StatusChip.widest(textScaler)),
+        TitleProperty.episodes =>
+          seasonSlot + _captioned(property, episodes - seasonSlot, textScaler),
+        TitleProperty.malScore => _captioned(property, mal, textScaler),
+        TitleProperty.yourScore => _captioned(
+          property,
+          yourScoreWell,
+          textScaler,
+        ),
+        TitleProperty.type => _captioned(
+          property,
+          max(
+            type,
+            measureText(
+              formatType('tv_special'),
+              AppText.label(Tokens.ink),
+              textScaler: textScaler,
+            ).width.ceilToDouble(),
+          ),
+          textScaler,
+        ),
+        TitleProperty.year => _captioned(property, year, textScaler),
       };
 
+  /// Where the middle of [property]'s values sits from its column's start,
+  /// which its caption is centred on: the status chip at rest at the end
+  /// (pulled in only as far as large text needs to keep its caption clear of
+  /// the next column), the count past the season caps' slot, else the
+  /// column's middle.
+  static double centreOf(TitleProperty property, TextScaler textScaler) {
+    final width = widthOf(property, textScaler);
+    return switch (property) {
+      TitleProperty.status =>
+        width -
+            max(
+              Tokens.statusChipHeight / 2,
+              captionWidth(property, textScaler) / 2 - gap,
+            ),
+      TitleProperty.episodes => seasonSlot + (width - seasonSlot) / 2,
+      _ => width / 2,
+    };
+  }
+
   /// What a row takes beside the name at this text size with [columns], every
-  /// shown one by default. The status column counts on every tab, so all tabs
-  /// drop their columns at one width.
+  /// shown one by default: each column with the [gap] before it. The status
+  /// column counts on every tab, so all tabs drop their columns at one width.
   double besideName(TextScaler textScaler, {Set<TitleProperty>? columns}) {
-    var width = lead + Tokens.space3 + trail;
-    for (final property in columns ?? display.shown) {
-      width += widthOf(property, textScaler);
+    final shown = columns ?? display.shown;
+    var width = lead + trail;
+    if (shown.isEmpty) return width + Tokens.space3;
+    for (final property in shown) {
+      width += gap + widthOf(property, textScaler);
     }
     return width;
   }
@@ -111,19 +192,20 @@ class ListColumns {
     return kept;
   }
 
+  /// A row's [cells] after the name, each in its column's width with the
+  /// [gap] before it, or the small gap a row with none keeps before its end.
+  static List<Widget> spaced(
+    List<(TitleProperty, Widget)> cells,
+    TextScaler textScaler,
+  ) => cells.isEmpty
+      ? const [SizedBox(width: Tokens.space3)]
+      : [
+          for (final (property, cell) in cells) ...[
+            const SizedBox(width: gap),
+            SizedBox(width: widthOf(property, textScaler), child: cell),
+          ],
+        ];
+
   static TextStyle captionStyle(Color color) =>
       AppText.label(color, bold: true, size: Tokens.text1);
-
-  static const yourScoreLabel = 'Your score';
-
-  /// As wide as its caption and its funnel at the current text size, and
-  /// never narrower than a two-digit well.
-  static double yourScore(TextScaler textScaler) {
-    final width = measureText(
-      yourScoreLabel,
-      captionStyle(Tokens.ink),
-      textScaler: textScaler,
-    ).width.ceilToDouble();
-    return max(width + captionFunnelRoom + Tokens.space2, Tokens.space5 * 2);
-  }
 }

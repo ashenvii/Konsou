@@ -6,6 +6,7 @@ import 'package:konsou/components/status_chip.dart';
 import 'package:konsou/screens/library/card_details.dart';
 import 'package:konsou/components/card_foot.dart';
 import 'package:konsou/components/count_display.dart';
+import 'package:konsou/components/mal_score_line.dart';
 import 'package:konsou/components/app_checkbox.dart';
 import 'package:konsou/components/cover_image.dart';
 import 'package:konsou/components/key_cap.dart';
@@ -16,7 +17,6 @@ import 'package:konsou/components/skeleton_lines.dart';
 import 'package:konsou/components/row_small_line.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/icons/app_icon.dart';
-import 'package:konsou/icons/score_star.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:konsou/library/library_view.dart';
@@ -74,7 +74,9 @@ Future<void> pump(
   // wide enough for every default column, Your score's funnel included
   double width = 900,
   bool still = false,
-}) {
+}) async {
+  // the real fonts: the columns are sized to their captions
+  await loadAppFonts();
   if (child is LibraryListRow) child = SizedBox(width: width, child: child);
   // the test window is as wide as the row, so the row is not cut to it
   tester.view.physicalSize = Size(width, 600);
@@ -319,7 +321,7 @@ void main() {
   group('list header bar', () {
     Future<void> pumpList(
       WidgetTester tester, {
-      double width = 800,
+      double width = 900,
       LibrarySort shown = recentFirst,
       ValueChanged<SortBy>? onPick,
     }) async {
@@ -373,8 +375,11 @@ void main() {
       expect(find.text('Status'), findsNothing);
       expect(find.text('Watching'), findsNothing);
       expect(
-        tester.getTopLeft(find.text('Episodes')).dx,
-        tester.getTopLeft(find.byType(CountDisplay).first).dx,
+        tester.getCenter(find.text('Episodes')).dx,
+        moreOrLessEquals(
+          tester.getCenter(find.byType(CountDisplay).first).dx,
+          epsilon: 1,
+        ),
       );
     });
 
@@ -391,16 +396,17 @@ void main() {
       }
       double left(Finder finder) => tester.getTopLeft(finder).dx;
       expect(left(find.text('Anime name')), left(find.text('Frieren')));
-      expect(left(find.text('Status')), left(find.byType(StatusChip).first));
-      expect(
-        left(find.text('Episodes')),
-        left(find.byType(CountDisplay).first),
+      // every other caption sits on its values' middle line
+      void centred(String caption, Finder values) => expect(
+        tester.getCenter(find.text(caption)).dx,
+        moreOrLessEquals(tester.getCenter(values).dx, epsilon: 1),
+        reason: caption,
       );
-      expect(left(find.text('MAL')), left(find.byType(ScoreStar)));
-      expect(
-        tester.getCenter(find.text('Your score')).dx,
-        tester.getCenter(find.byType(CountDisplay).last).dx,
-      );
+      // the status chip at rest, at its column's end
+      centred('Status', find.byType(StatusChip).first);
+      centred('Episodes', find.byType(CountDisplay).first);
+      centred('MAL', find.byType(MalScoreLine));
+      centred('Your score', find.byType(CountDisplay).last);
     });
 
     testWidgets('narrow: Status, MAL and Your score go first, Episodes stays', (
@@ -411,8 +417,11 @@ void main() {
       expect(find.text('MAL'), findsNothing);
       expect(find.text('Your score'), findsNothing);
       expect(
-        tester.getTopLeft(find.text('Episodes')).dx,
-        tester.getTopLeft(find.byType(CountDisplay).first).dx,
+        tester.getCenter(find.text('Episodes')).dx,
+        moreOrLessEquals(
+          tester.getCenter(find.byType(CountDisplay).first).dx,
+          epsilon: 1,
+        ),
       );
       expect(tester.takeException(), isNull);
     });

@@ -377,8 +377,11 @@ void main() {
   });
 
   group('list Display', () {
-    Future<void> openListDisplay(WidgetTester tester) async {
-      await pumpScreen(tester, sample);
+    Future<void> openListDisplay(
+      WidgetTester tester, {
+      Size size = const Size(1100, 800),
+    }) async {
+      await pumpScreen(tester, sample, size: size);
       await showList(tester);
       await openDisplay(tester);
       expect(find.byType(ListDisplayPanel), findsOneWidget);
@@ -395,7 +398,8 @@ void main() {
     );
 
     testWidgets('a Properties chip adds or drops its column', (tester) async {
-      await openListDisplay(tester);
+      // wide enough for every column in the test font
+      await openListDisplay(tester, size: const Size(1600, 800));
       expect(inHeader('Type'), findsNothing);
       await tester.tap(chip('Type'));
       await tester.pump();

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 
 import '../../design/tokens.dart';
@@ -54,61 +56,46 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
     final endInset = widget.endInset;
     final showStatus = widget.showStatus;
 
-    // the caption, and its column's funnel right after its name when it has
-    // one. With no funnel the whole cell is the caption; with one the two
-    // sit together at the cell's start, or its middle when [centred]
-    Widget cell(
-      String label, {
-      SortBy? column,
-      bool centred = false,
-      TitleProperty? property,
-    }) {
-      final funnel = property == null
-          ? null
-          : widget.funnel?.call(property, shown: _hovered);
-      final alignment = centred ? Alignment.center : Alignment.centerLeft;
-      final caption = ListCaption(
-        label: label,
-        sorted: column != null && shown.by == column ? shown : null,
-        onPressed: column == null ? null : () => onPick(column),
-        alignment: funnel == null ? alignment : null,
-      );
-      if (funnel == null) return caption;
-      return Align(
-        alignment: alignment,
+    LibrarySort? sortedBy(SortBy column) => shown.by == column ? shown : null;
+
+    // a column's caption centred on its values' middle line; its sort arrow
+    // and funnel hang off to its right, into the room after the column, so
+    // the name itself stays on the line
+    Widget column(TitleProperty property, double after, TextScaler textScaler) {
+      final sort = switch (property) {
+        TitleProperty.episodes => SortBy.episodes,
+        TitleProperty.malScore => SortBy.malScore,
+        TitleProperty.yourScore => SortBy.yourScore,
+        _ => null,
+      };
+      final funnel = widget.funnel?.call(property, shown: _hovered);
+      final lead =
+          ListColumns.centreOf(property, textScaler) -
+          ListColumns.captionWidth(property, textScaler) / 2;
+      return SizedBox(
+        width: ListColumns.widthOf(property, textScaler) + after,
         child: Row(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            Flexible(child: caption),
-            funnel,
+            SizedBox(width: max(0, lead)),
+            Flexible(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: ListCaption(
+                      label: formatProperty(property),
+                      sorted: sort == null ? null : sortedBy(sort),
+                      onPressed: sort == null ? null : () => onPick(sort),
+                    ),
+                  ),
+                  ?funnel,
+                ],
+              ),
+            ),
           ],
         ),
       );
     }
-
-    Widget caption(
-      SortBy column,
-      String label, {
-      double? width,
-      bool centred = false,
-      TitleProperty? property,
-    }) {
-      final child = cell(
-        label,
-        column: column,
-        centred: centred,
-        property: property,
-      );
-      return width == null
-          ? Expanded(child: child)
-          : SizedBox(width: width, child: child);
-    }
-
-    Widget plain(String label, double width, TitleProperty property) =>
-        SizedBox(
-          width: width,
-          child: cell(label, property: property),
-        );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -117,7 +104,12 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
           constraints.maxWidth - endInset,
           textScaler,
         );
-        bool has(TitleProperty property) => kept.contains(property);
+        final drawn = [
+          for (final property in listProperties)
+            if (kept.contains(property) &&
+                (property != TitleProperty.status || showStatus))
+              property,
+        ];
         return MouseRegion(
           onEnter: (_) => setState(() => _hovered = true),
           onExit: (_) => setState(() => _hovered = false),
@@ -139,44 +131,28 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
                   child: Row(
                     children: [
                       SizedBox(width: columns.lead),
-                      caption(SortBy.name, 'Anime name'),
-                      const SizedBox(width: Tokens.space3),
-                      if (has(TitleProperty.status) && showStatus)
-                        // drawn as a caption, but status is not a sort
-                        SizedBox(
-                          width: ListColumns.status,
-                          child: cell('Status'),
+                      Expanded(
+                        child: ListCaption(
+                          label: 'Anime name',
+                          sorted: sortedBy(SortBy.name),
+                          onPressed: () => onPick(SortBy.name),
+                          alignment: Alignment.centerLeft,
                         ),
-                      if (has(TitleProperty.episodes)) ...[
-                        // over the counts, past the season caps' slot
-                        const SizedBox(width: ListColumns.seasonSlot),
-                        caption(
-                          SortBy.episodes,
-                          'Episodes',
-                          width: ListColumns.episodes - ListColumns.seasonSlot,
-                          property: TitleProperty.episodes,
-                        ),
+                      ),
+                      if (drawn.isEmpty)
+                        const SizedBox(width: Tokens.space3 + ListColumns.trail)
+                      else ...[
+                        const SizedBox(width: ListColumns.gap),
+                        for (final (i, property) in drawn.indexed)
+                          column(
+                            property,
+                            // the last one's marks hang into the row's end
+                            i == drawn.length - 1
+                                ? ListColumns.trail
+                                : ListColumns.gap,
+                            textScaler,
+                          ),
                       ],
-                      if (has(TitleProperty.malScore))
-                        caption(
-                          SortBy.malScore,
-                          'MAL',
-                          width: ListColumns.mal,
-                          property: TitleProperty.malScore,
-                        ),
-                      if (has(TitleProperty.yourScore))
-                        caption(
-                          SortBy.yourScore,
-                          ListColumns.yourScoreLabel,
-                          width: ListColumns.yourScore(textScaler),
-                          centred: true,
-                          property: TitleProperty.yourScore,
-                        ),
-                      if (has(TitleProperty.type))
-                        plain('Type', ListColumns.type, TitleProperty.type),
-                      if (has(TitleProperty.year))
-                        plain('Year', ListColumns.year, TitleProperty.year),
-                      const SizedBox(width: ListColumns.trail),
                     ],
                   ),
                 ),

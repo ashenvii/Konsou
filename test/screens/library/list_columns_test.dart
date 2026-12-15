@@ -1,10 +1,19 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/components/measure_text.dart';
+import 'package:konsou/components/status_chip.dart';
+import 'package:konsou/design/text_styles.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/library_display.dart';
+import 'package:konsou/screens/library/caption_funnel.dart';
 import 'package:konsou/screens/library/list_columns.dart';
 
+import '../../support/render_png.dart';
+
 void main() {
+  // the widths are kept until the fonts change, which the binding reports
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   const scales = [1.0, 1.25, 1.5, 2.0];
 
   const every = ListColumns(ListDisplay(shown: {...TitleProperty.values}));
@@ -64,12 +73,94 @@ void main() {
     const scaler = TextScaler.linear(1);
     expect(
       all.besideName(scaler) - fewer.besideName(scaler),
-      ListColumns.status +
-          ListColumns.mal +
-          ListColumns.yourScore(scaler) +
-          ListColumns.type +
-          ListColumns.year,
+      [
+        TitleProperty.status,
+        TitleProperty.malScore,
+        TitleProperty.yourScore,
+        TitleProperty.type,
+        TitleProperty.year,
+      ].fold<double>(
+        0,
+        (sum, property) =>
+            sum + ListColumns.gap + ListColumns.widthOf(property, scaler),
+      ),
     );
+  });
+
+  test('every column has room for its caption centred with a funnel either '
+      'side, at every text size', () {
+    for (final scale in scales) {
+      final scaler = TextScaler.linear(scale);
+      for (final property in TitleProperty.values) {
+        if (property == TitleProperty.status) continue;
+        final room =
+            ListColumns.widthOf(property, scaler) -
+            (property == TitleProperty.episodes ? ListColumns.seasonSlot : 0);
+        expect(
+          room,
+          greaterThanOrEqualTo(
+            ListColumns.captionWidth(property, scaler) + captionFunnelRoom * 2,
+          ),
+          reason: '$property at ${scale}x',
+        );
+      }
+    }
+  });
+
+  test("a sorted caption's arrow and its funnel fit in the room right of "
+      'it, before the next column', () {
+    for (final scale in scales) {
+      final scaler = TextScaler.linear(scale);
+      for (final property in TitleProperty.values) {
+        if (property == TitleProperty.status) continue;
+        final right =
+            ListColumns.widthOf(property, scaler) -
+            ListColumns.centreOf(property, scaler) -
+            ListColumns.captionWidth(property, scaler) / 2;
+        expect(
+          right + ListColumns.gap,
+          greaterThanOrEqualTo(
+            Tokens.space1 + Tokens.text1 + captionFunnelRoom,
+          ),
+          reason: '$property at ${scale}x',
+        );
+      }
+    }
+  });
+
+  test('at every text size the open status chip fits its column, and the '
+      'Status caption, centred on the chip at rest, stays clear of the next '
+      'column', () {
+    for (final scale in scales) {
+      final scaler = TextScaler.linear(scale);
+      const status = TitleProperty.status;
+      final width = ListColumns.widthOf(status, scaler);
+      expect(width, greaterThanOrEqualTo(StatusChip.widest(scaler)));
+      expect(
+        ListColumns.captionWidth(status, scaler) / 2,
+        lessThanOrEqualTo(
+          width - ListColumns.centreOf(status, scaler) + ListColumns.gap,
+        ),
+        reason: '${scale}x',
+      );
+    }
+  });
+
+  test('the Type column holds its longest word at every text size', () {
+    for (final scale in scales) {
+      final scaler = TextScaler.linear(scale);
+      expect(
+        ListColumns.widthOf(TitleProperty.type, scaler),
+        greaterThanOrEqualTo(
+          measureText(
+            'TV Special',
+            AppText.label(Tokens.ink),
+            textScaler: scaler,
+          ).width,
+        ),
+        reason: '${scale}x',
+      );
+    }
   });
 
   test('the cover follows the row height: 12 shorter, two thirds as wide', () {
@@ -82,5 +173,16 @@ void main() {
       expect(columns.rowHeight, row);
       expect(columns.coverWidth, cover);
     }
+  });
+
+  // last: the fonts it loads stay loaded for the rest of the file
+  testWidgets('the kept widths are measured again once the fonts change', (
+    tester,
+  ) async {
+    const scaler = TextScaler.linear(1);
+    final before = ListColumns.widthOf(TitleProperty.yourScore, scaler);
+    await loadAppFonts();
+    await tester.pump();
+    expect(ListColumns.widthOf(TitleProperty.yourScore, scaler), isNot(before));
   });
 }
