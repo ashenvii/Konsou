@@ -156,4 +156,43 @@ void main() {
       contains('```\nHomeScreen\n  CountBadge\nCountBadge (above)\n```'),
     );
   });
+
+  test('lists a file nothing imports and a thing used nowhere', () {
+    final map = _build({
+      'lib/components/count_badge.dart': _badge,
+      'lib/components/gone.dart': '/// Gone.\nconst gone = 1;\n',
+      'lib/screens/home_screen.dart':
+          "import '../components/count_badge.dart';\n"
+          '/// The screen.\nfinal home = CountBadge(1);\n',
+    });
+    expect(map.problems, isEmpty);
+    expect(map.unused, [
+      'lib/components/gone.dart is imported by nothing in lib/; '
+          'delete it or use it',
+      'lib/screens/home_screen.dart is imported by nothing in lib/; '
+          'delete it or use it',
+      'lib/components/gone.dart:2 gone is used nowhere; delete it or use it',
+      'lib/screens/home_screen.dart:3 home is used nowhere; '
+          'delete it or use it',
+    ]);
+  });
+
+  test('a thing used in its own file or by a test is not unused', () {
+    final map = buildCodeMap(
+      {
+        'lib/main.dart':
+            "import 'components/count_badge.dart';\n"
+            '/// Runs.\nvoid main() => run(own);\n'
+            '/// Own.\nconst own = 1;\n',
+        'lib/components/count_badge.dart': '/// Tested.\nconst tested = 1;\n',
+      },
+      {
+        'test/count_badge_test.dart':
+            "import 'package:konsou/components/count_badge.dart';\n"
+            'void main() => tested;\n',
+      },
+      purposes: {'lib': 'Main.', 'lib/components': 'Shared widgets.'},
+    );
+    expect(map.unused, isEmpty);
+  });
 }

@@ -79,3 +79,49 @@ String _normalize(String value) {
   if (RegExp(r'^-?\d+\.0$').hasMatch(v)) v = v.substring(0, v.length - 2);
   return v;
 }
+
+/// Tokens nothing reads yet, each waiting on the owner to keep or remove it
+/// (ticket 025, item 10). A token leaves this list when it is used or gone.
+const awaitingOwner = {
+  'holdTime',
+  'keyCornersEnd',
+  'keyCornersStart',
+  'railDash',
+  'railLaneHeight',
+  'raised',
+  'square',
+  'stateSquare',
+};
+
+/// Tokens that nothing in [lib] reads: not as `Class.name` outside the file
+/// that declares it, and not by bare name inside it. [lib] maps a path to its
+/// source and holds the token files too.
+List<String> unusedTokens(
+  Map<String, String> lib, {
+  Set<String> awaiting = awaitingOwner,
+}) {
+  final code = {
+    for (final MapEntry(key: path, value: source) in lib.entries)
+      path: source.replaceAll(RegExp(r'//.*'), ''),
+  };
+  final problems = <String>[];
+  for (final MapEntry(key: path, value: source) in code.entries) {
+    final owner = RegExp(r'abstract final class (\w+)').firstMatch(source);
+    if (owner == null) continue;
+    for (final name in readDartTokens(source).keys) {
+      final inside = RegExp('\\b$name\\b').allMatches(source).length > 1;
+      final outside = code.entries.any(
+        (other) =>
+            other.key != path &&
+            RegExp('\\b${owner.group(1)}\\.$name\\b').hasMatch(other.value),
+      );
+      final used = inside || outside;
+      if (!used && !awaiting.contains(name)) {
+        problems.add('$name in $path is read by nothing; remove it or use it');
+      } else if (used && awaiting.contains(name)) {
+        problems.add('$name is used now; take it off awaitingOwner');
+      }
+    }
+  }
+  return problems;
+}

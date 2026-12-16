@@ -82,9 +82,13 @@ class Thing {
 
 /// The written map and what check should fail on.
 class CodeMap {
-  const CodeMap(this.markdown, this.problems);
+  const CodeMap(this.markdown, this.problems, [this.unused = const []]);
   final String markdown;
   final List<String> problems;
+
+  /// Files nothing in lib/ imports, and public things used nowhere: not in
+  /// lib/, not in their own file, not in a test.
+  final List<String> unused;
 }
 
 /// Builds the map from [lib] and [tests], each a map of repo-relative path to
@@ -337,7 +341,22 @@ CodeMap buildCodeMap(
     out.writeln('- ${t.name}, ${t.kind}: ${t.path}:${t.line}$tested');
   }
 
-  return CodeMap(out.toString(), problems);
+  final reached = <String>{};
+  final todo = [for (final path in lib.keys) ...linksByFile[path]!.imports];
+  while (todo.isNotEmpty) {
+    final next = todo.removeLast();
+    if (reached.add(next)) todo.addAll(linksByFile[next]?.exports ?? const {});
+  }
+  final unused = [
+    for (final path in lib.keys.toList()..sort())
+      if (path != 'lib/main.dart' && !reached.contains(path))
+        '$path is imported by nothing in lib/; delete it or use it',
+    for (final t in alone)
+      if (testedIn[t]!.isEmpty && !namesByFile[t.path]!.contains(t.usedAs))
+        '${t.path}:${t.line} ${t.name} is used nowhere; delete it or use it',
+  ];
+
+  return CodeMap(out.toString(), problems, unused);
 }
 
 String _folderOf(String path) => path.substring(0, path.lastIndexOf('/'));
@@ -675,14 +694,14 @@ Map<String, String> _dartFiles(String root, {bool skipGenerated = false}) {
 }
 
 /// Reads lib/, test/ and integration_test/, writes CODE_MAP.md and returns
-/// what check should fail on.
+/// what check should fail on, unused code included.
 List<String> writeCodeMap() {
   final map = buildCodeMap(_dartFiles('lib', skipGenerated: true), {
     ..._dartFiles('test'),
     ..._dartFiles('integration_test'),
   });
   File(codeMapPath).writeAsStringSync(map.markdown);
-  return map.problems;
+  return [...map.problems, ...map.unused];
 }
 
 /// Writes the map on its own, without the other gates.

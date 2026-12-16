@@ -86,4 +86,35 @@ abstract final class Tokens {
   test('no index section is a problem', () {
     expect(tokenProblems(_dart, '# Tokens\n'), hasLength(1));
   });
+
+  group('unusedTokens', () {
+    const tokens = '''
+abstract final class Tokens {
+  static const double radius = 3;
+  static const double corners = radius;
+  static const double gap = 4;
+  static const double spare = 8;
+  // spare is only named in this comment
+}
+''';
+    const screen = 'final a = Tokens.corners + Tokens.gap;';
+
+    test('lists a token nothing reads', () {
+      expect(
+        unusedTokens({
+          'tokens.dart': tokens,
+          'screen.dart': screen,
+        }, awaiting: {}),
+        ['spare in tokens.dart is read by nothing; remove it or use it'],
+      );
+    });
+
+    test('a token waiting on the owner passes until it is used', () {
+      final files = {'tokens.dart': tokens, 'screen.dart': screen};
+      expect(unusedTokens(files, awaiting: {'spare'}), isEmpty);
+      expect(unusedTokens(files, awaiting: {'spare', 'gap'}), [
+        'gap is used now; take it off awaitingOwner',
+      ]);
+    });
+  });
 }

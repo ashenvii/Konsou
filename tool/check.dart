@@ -9,6 +9,7 @@ import 'dart:io';
 import 'code_map.dart' show codeMapPath, writeCodeMap;
 import 'duplicates.dart';
 import 'motion_rules.dart';
+import 'name_rules.dart';
 import 'semantics_check.dart';
 import 'tokens_check.dart';
 
@@ -30,11 +31,15 @@ Future<void> main(List<String> args) async {
     results.add(('analyzer', await _run('flutter', ['analyze'])));
     results.add(('tests', await _run('flutter', ['test'])));
   }
-  results.add(('tokens match tokens.md', _tokens()));
+  results.add(('tokens match tokens.md, every token read', _tokens()));
   results.add(('modals hide the page from the semantics tree', _semantics()));
   results.add(('motion never-do rules', _motion()));
   results.add(('no duplicated code', _duplicates()));
-  results.add(('code map written, every public thing described', _codeMap()));
+  results.add(('names follow RULES and GLOSSARY', _names()));
+  results.add((
+    'code map written, every public thing described and used',
+    _codeMap(),
+  ));
 
   stdout.writeln('\n--- check ---');
   for (final (name, ok) in results) {
@@ -68,7 +73,7 @@ bool _tokens() {
         File(_timingsDart).readAsStringSync() +
         File(_netTimingsDart).readAsStringSync(),
     md.readAsStringSync(),
-  );
+  )..addAll(unusedTokens(_libFiles((path) => path.endsWith('.dart'))));
   for (final p in problems) {
     stdout.writeln('  $p');
   }
@@ -78,6 +83,17 @@ bool _tokens() {
 bool _motion() {
   stdout.writeln('\n> motion never-do rules in lib/');
   final problems = motionProblems(_libFiles((path) => path.endsWith('.dart')));
+  for (final p in problems) {
+    stdout.writeln('  $p');
+  }
+  return problems.isEmpty;
+}
+
+bool _names() {
+  stdout.writeln('\n> names in lib/');
+  final problems = nameProblems(
+    _libFiles((path) => path.endsWith('.dart') && !path.endsWith('.g.dart')),
+  );
   for (final p in problems) {
     stdout.writeln('  $p');
   }
