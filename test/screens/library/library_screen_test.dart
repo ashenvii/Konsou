@@ -13,6 +13,8 @@ import 'package:konsou/components/mal_score_line.dart';
 import 'package:konsou/screens/library/library_filter_key.dart';
 import 'package:konsou/screens/library/library_sort_key.dart';
 import 'package:konsou/icons/app_icon.dart';
+import 'package:konsou/components/app_button.dart';
+import 'package:konsou/screens/library/library_presets_key.dart';
 import 'package:konsou/shell/window_config.dart';
 import 'package:konsou/components/presence.dart';
 import 'package:konsou/app/entry_actions.dart';
@@ -1208,6 +1210,61 @@ void main() {
         await tester.pump();
         await tester.pump();
       }
+
+      testWidgets('the presets line hangs its flat keys into the margin, '
+          'so Presets starts and Save preset ends where the dropdowns do', (
+        tester,
+      ) async {
+        await pumpScreen(tester, mixed, size: const Size(1600, 800));
+        await openBar(tester);
+        // the key's icon comes before any chip's
+        final presetsIcon = find
+            .descendant(
+              of: find.byType(LibraryPresetsKey),
+              matching: find.byType(AppIcon),
+            )
+            .first;
+        expect(
+          tester.getTopLeft(presetsIcon).dx,
+          tester.getTopLeft(dropdown('Airing')).dx,
+        );
+        expect(
+          tester.getTopRight(find.text('Save preset')).dx,
+          moreOrLessEquals(
+            tester.getTopRight(dropdown('Season')).dx,
+            epsilon: 1,
+          ),
+        );
+        // the same kind of key: neither is a raised button
+        expect(
+          find.descendant(
+            of: find.byType(LibraryFilterBar),
+            matching: find.byType(AppButton),
+          ),
+          findsNothing,
+        );
+      });
+
+      testWidgets('Save preset is pop while it can save and muted while it '
+          'cannot', (tester) async {
+        Color? ink() => tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byType(LibraryFilterBar),
+                matching: find.text('Save preset'),
+              ),
+            )
+            .style
+            ?.color;
+        await pumpScreen(tester, mixed, size: const Size(1600, 800));
+        await openBar(tester);
+        expect(ink(), Tokens.inkMuted);
+        ProviderScope.containerOf(tester.element(find.byType(LibraryScreen)))
+            .read(libraryFilterChoiceProvider.notifier)
+            .toggle(FilterField.type, 'Movie');
+        await tester.pump();
+        expect(ink(), Tokens.pop);
+      });
 
       testWidgets('Save preset works only while a filter is on', (
         tester,

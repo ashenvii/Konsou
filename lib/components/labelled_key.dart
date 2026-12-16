@@ -23,6 +23,7 @@ class LabelledKey extends StatelessWidget {
     this.iconOnly = false,
     this.trailing,
     this.corners = Tokens.keyCorners,
+    this.enabled = true,
   }) : assert((icon == null) != (mark == null));
 
   final IconDef? icon;
@@ -40,11 +41,18 @@ class LabelledKey extends StatelessWidget {
   final Widget? trailing;
   final BorderRadius corners;
 
+  /// Off while it cannot be used: muted, whatever else it is.
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
     final trailing = this.trailing;
     final icon = this.icon;
-    final ink = on ? Tokens.pop : (lit || sunk ? Tokens.ink : Tokens.inkSoft);
+    final ink = !enabled
+        ? Tokens.inkMuted
+        : on
+        ? Tokens.pop
+        : (lit || sunk ? Tokens.ink : Tokens.inkSoft);
     return FlatKey(
       lit: lit,
       sunk: sunk,

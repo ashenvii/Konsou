@@ -2,7 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
-import '../../components/app_button.dart';
+import '../../components/labelled_key.dart';
+import '../../components/pressable.dart';
 import '../../components/app_popover.dart';
 import '../../components/floating_panel.dart';
 import '../../components/panel_column.dart';
@@ -67,6 +68,9 @@ class LibraryFilterBar extends StatelessWidget {
   static const _across = Tokens.space2;
   static const _down = Tokens.space3;
 
+  // a flat key's padding before its icon and after its word
+  static const _hang = Tokens.space3;
+
   Widget _column(String label, Widget control) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,62 +116,68 @@ class LibraryFilterBar extends StatelessWidget {
         border: Border(bottom: BorderSide(color: Tokens.line)),
         boxShadow: dropShadow,
       ),
+      // the presets line's flat keys hang their padding into the margin, so
+      // their icon and word line up with the dropdowns' edges
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          PageFrame.content.left,
+          PageFrame.content.left - _hang,
           Tokens.space1,
-          PageFrame.content.right,
+          PageFrame.content.right - _hang,
           Tokens.space3,
         ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // as many across as fit at the narrowest, sharing what is left
-            final width = constraints.maxWidth;
-            final across = min(
-              mostAcross,
-              max(
-                1,
-                ((width + _across) / (FilterDropdown.minWidth + _across))
-                    .floor(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PresetsStrip(
+              line: LibraryPresetsKey(
+                presets: presets,
+                lit: litPreset,
+                onApply: onApplyPreset,
+                onRename: onRenamePreset,
+                onRemove: onRemovePreset,
+                chips: (openList) => PresetChips(
+                  presets: presets,
+                  lit: litPreset,
+                  onApply: onApplyPreset,
+                  onMore: openList,
+                ),
               ),
-            );
-            final cell = (width - _across * (across - 1)) / across;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                PresetsStrip(
-                  line: LibraryPresetsKey(
-                    presets: presets,
-                    lit: litPreset,
-                    onApply: onApplyPreset,
-                    onRename: onRenamePreset,
-                    onRemove: onRemovePreset,
-                    chips: (openList) => PresetChips(
-                      presets: presets,
-                      lit: litPreset,
-                      onApply: onApplyPreset,
-                      onMore: openList,
+              save: _SavePreset(
+                filter: filter,
+                saved: litPreset != null,
+                taken: {for (final preset in presets) preset.name},
+                onSave: onSavePreset,
+              ),
+            ),
+            const SizedBox(height: _down),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: _hang),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // as many across as fit at the narrowest, sharing what is
+                  // left
+                  final width = constraints.maxWidth;
+                  final across = min(
+                    mostAcross,
+                    max(
+                      1,
+                      ((width + _across) / (FilterDropdown.minWidth + _across))
+                          .floor(),
                     ),
-                  ),
-                  save: _SavePreset(
-                    filter: filter,
-                    saved: litPreset != null,
-                    taken: {for (final preset in presets) preset.name},
-                    onSave: onSavePreset,
-                  ),
-                ),
-                const SizedBox(height: _down),
-                Wrap(
-                  spacing: _across,
-                  runSpacing: _down,
-                  children: [
-                    for (final child in cells)
-                      SizedBox(width: cell, child: child),
-                  ],
-                ),
-              ],
-            );
-          },
+                  );
+                  final cell = (width - _across * (across - 1)) / across;
+                  return Wrap(
+                    spacing: _across,
+                    runSpacing: _down,
+                    children: [
+                      for (final child in cells)
+                        SizedBox(width: cell, child: child),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -198,12 +208,24 @@ class _SavePreset extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppPopover(
       arrow: true,
-      builder: (context, handle) => AppButton(
-        icon: AppIcons.preset,
-        label: 'Save preset',
-        kind: ButtonKind.secondary,
-        onPressed: filter.isEmpty || saved ? null : handle.open,
-      ),
+      builder: (context, handle) {
+        final can = !filter.isEmpty && !saved;
+        return Pressable(
+          label: 'Save preset',
+          expanded: handle.isOpen,
+          onPressed: can ? handle.open : null,
+          // the same flat key as Presets, pop while there is something to
+          // save
+          builder: (context, state) => LabelledKey(
+            icon: AppIcons.preset,
+            label: 'Save preset',
+            lit: state.hovered || state.focused || handle.isOpen,
+            sunk: state.pressed,
+            on: can,
+            enabled: can,
+          ),
+        );
+      },
       popoverBuilder: (context, handle) {
         final suggested = suggestPresetName(filter);
         return SizedBox(
