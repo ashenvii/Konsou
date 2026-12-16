@@ -52,7 +52,7 @@ class LibraryViewKey extends StatelessWidget {
   Widget build(BuildContext context) {
     final display = this.display;
     return AppPopover(
-      gap: Tokens.space1,
+      arrow: true,
       tapGroup: LibraryViewKey,
       builder: (context, handle) => Consumer(
         builder: (context, ref, _) {

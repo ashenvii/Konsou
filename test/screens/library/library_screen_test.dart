@@ -50,6 +50,7 @@ import 'package:konsou/screens/library/filter_field_panel.dart';
 import 'package:konsou/screens/library/preset_chips.dart';
 import 'package:konsou/screens/library/library_filter_bar.dart';
 import 'package:konsou/screens/library/filter_dropdown.dart';
+import 'package:konsou/components/floating_panel.dart';
 import 'package:konsou/screens/library/filters_on_line.dart';
 import 'package:konsou/library/library_display.dart';
 import 'package:konsou/library/library_filter.dart';
@@ -643,6 +644,30 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
     }
+
+    testWidgets('a filter opens flush with its dropdown, an arrow and a '
+        'small gap under it', (tester) async {
+      await pumpScreen(tester, sample, size: const Size(1100, 800));
+      await openBar(tester);
+      for (final label in ['Type', 'Year', 'Your score']) {
+        final key = dropdown(label);
+        await tester.tap(key);
+        await tester.pumpAndSettle();
+        final well = tester.getRect(
+          find.ancestor(of: key, matching: find.byType(FilterDropdown)).first,
+        );
+        final panel = tester.getRect(find.byType(FloatingPanel).last);
+        expect(
+          panel.topLeft,
+          Offset(
+            well.left,
+            well.bottom + Tokens.space1 + Tokens.popoverArrowHeight,
+          ),
+          reason: label,
+        );
+        await closePanel(tester);
+      }
+    });
 
     testWidgets('the filters that are on show on a line under the heading, '
         'each with its X', (tester) async {

@@ -197,7 +197,7 @@ class _SavePreset extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppPopover(
-      gap: Tokens.space1,
+      arrow: true,
       builder: (context, handle) => AppButton(
         icon: AppIcons.preset,
         label: 'Save preset',

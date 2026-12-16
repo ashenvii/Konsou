@@ -21,7 +21,7 @@ class YourScore extends StatelessWidget {
   Widget build(BuildContext context) {
     final score = entry.score;
     return AppPopover(
-      gap: Tokens.space1,
+      arrow: true,
       builder: (context, handle) => Pressable(
         label: 'Your score',
         onPressed: handle.open,

@@ -1,6 +1,7 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import '../design/tokens.dart';
 import 'anchored_grow.dart';
 import 'close_on_escape.dart';
 import 'popover_placement.dart';
@@ -43,7 +44,13 @@ class AppPopover extends StatefulWidget {
     this.tapGroup,
     this.onOpenChanged,
     this.ownLayer = false,
+    this.arrow = false,
   });
+
+  /// Points at the anchor with an arrow, for a popover of controls; a menu
+  /// of choices has none (owner, 2026-12-15). The arrow's tip stands
+  /// [Tokens.space1] clear of the anchor, whatever [gap] says.
+  final bool arrow;
 
   /// Draws the popover as an entry of the page's [Overlay] instead of through
   /// an [OverlayPortal]. A portal's semantics hang under its anchor, so a
@@ -190,8 +197,9 @@ class _AppPopoverState extends State<AppPopover>
   Widget _panel(BuildContext context, ScrollThroughPopovers? scope) {
     return _PopoverLayer(
       anchor: _anchor,
-      gap: widget.gap,
+      gap: widget.arrow ? Tokens.space1 : widget.gap,
       place: widget.place,
+      arrow: widget.arrow,
       scope: scope,
       open: portalOpen,
       tapGroup: widget.tapGroup ?? this,
@@ -286,6 +294,7 @@ class _PopoverLayer extends StatelessWidget {
     required this.anchor,
     required this.gap,
     required this.place,
+    required this.arrow,
     required this.scope,
     required this.open,
     required this.tapGroup,
@@ -298,6 +307,7 @@ class _PopoverLayer extends StatelessWidget {
   final Rect anchor;
   final double gap;
   final Placer place;
+  final bool arrow;
   final ScrollThroughPopovers? scope;
 
   /// Off while it fades out, so a click then goes to the page.
@@ -338,6 +348,7 @@ class _PopoverLayer extends StatelessWidget {
             anchor: anchor,
             gap: gap,
             place: place,
+            arrow: arrow,
             shown: Presence.shownOf(context)!,
             // scaled and faded each frame of the grow, never redrawn
             child: RepaintBoundary(child: child),

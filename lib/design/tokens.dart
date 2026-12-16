@@ -383,6 +383,10 @@ abstract final class Tokens {
   static const double popoverCloseResponse = 0.2;
   static const double popoverGrowScale = 0.88;
   static const double popoverFadeShare = 0.6;
+  // a popover of controls points at the key that opened it, as Apple's
+  // popovers do; a menu of choices has none (owner, 2026-12-15)
+  static const double popoverArrowWidth = 12;
+  static const double popoverArrowHeight = 6;
   // the card under a quick panel rises toward you on the panel's spring and
   // settles back (owner picked C on the scratch page, 2026-12-03): 4% larger,
   // never more than 12 px wider, about a point in the cover

@@ -43,7 +43,11 @@ class _FilterDropdownState extends State<FilterDropdown> {
     final window = MediaQuery.sizeOf(context).height;
     if (box == null || !box.hasSize) return window;
     final bottom = box.localToGlobal(Offset(0, box.size.height)).dy;
-    return window - bottom - Tokens.space1 - Tokens.space4;
+    return window -
+        bottom -
+        Tokens.space1 -
+        Tokens.popoverArrowHeight -
+        Tokens.space4;
   }
 
   @override
@@ -52,7 +56,7 @@ class _FilterDropdownState extends State<FilterDropdown> {
     final summary = widget.summary;
     final on = widget.on;
     return AppPopover(
-      gap: Tokens.space1,
+      arrow: true,
       builder: (context, handle) => Pressable(
         label: summary == null ? label : '$label, $summary',
         expanded: handle.isOpen,

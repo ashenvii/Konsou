@@ -39,7 +39,7 @@ class DateField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppPopover(
-      gap: Tokens.space1,
+      arrow: true,
       builder: (context, handle) => Pressable(
         onPressed: handle.open,
         expanded: handle.isOpen,
