@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/picture_crop.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,7 +9,9 @@ import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
+import 'package:konsou/app/routes.dart';
 import 'package:konsou/covers/cover_tone.dart';
+import 'package:konsou/design/timings.dart';
 import 'package:konsou/detail/title_details.dart';
 import 'package:konsou/detail/title_entry.dart';
 import 'package:konsou/detail/recommended_titles.dart';
@@ -19,6 +22,21 @@ import 'package:konsou/library/library_row.dart';
 import 'package:konsou/main.dart';
 
 const frierenId = 52991;
+
+/// Pumps [app] on a fresh router, lets the window settle, then pushes [path].
+/// Returns the router; the test pumps on until the page is drawn.
+Future<GoRouter> pushInApp(
+  WidgetTester tester,
+  String path,
+  Widget Function(GoRouter router) app,
+) async {
+  final router = buildRouter();
+  addTearDown(router.dispose);
+  await tester.pumpWidget(app(router));
+  await tester.pump(Timings.windowRestoreSettle);
+  router.push(path);
+  return router;
+}
 
 const sampleSynopsis =
     'During their decade-long quest to defeat the Demon King, the members of '

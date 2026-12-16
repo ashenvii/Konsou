@@ -12,8 +12,9 @@ import 'package:konsou/app/providers.dart';
 import 'package:konsou/covers/cover_size.dart';
 import 'package:konsou/covers/cover_store.dart';
 import 'package:konsou/data/databases.dart';
-import 'package:konsou/data/details_database.dart';
 import 'package:konsou/mal/request_gate.dart';
+
+import '../support/detail_rows.dart';
 
 void main() {
   group('the cover provider', () {
@@ -39,20 +40,13 @@ void main() {
         }),
         gate: RequestGate(wait: (_) async {}),
       );
-      final details = databases.details;
-      await details
-          .into(details.detail)
-          .insert(
-            DetailCompanion.insert(
-              provider: 'mal',
-              providerId: 1,
-              fetchedAt: 1,
-              json:
-                  '{"main_picture": {"medium": '
-                  '"https://cdn.myanimelist.net/images/anime/1/1.webp", '
-                  '"large": "https://cdn.myanimelist.net/images/anime/1/1l.webp"}}',
-            ),
-          );
+      await addDetail(
+        databases,
+        1,
+        '{"main_picture": {"medium": '
+        '"https://cdn.myanimelist.net/images/anime/1/1.webp", '
+        '"large": "https://cdn.myanimelist.net/images/anime/1/1l.webp"}}',
+      );
     });
 
     tearDown(() async {

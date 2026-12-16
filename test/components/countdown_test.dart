@@ -5,14 +5,21 @@ import 'package:konsou/components/countdown_builder.dart';
 
 void main() {
   const second = Duration(seconds: 1);
+  var done = 0;
+  setUp(() => done = 0);
+
+  // a countdown of four seconds, already running, that counts its endings
+  Countdown startFour() {
+    final countdown = Countdown(onDone: () => done++);
+    addTearDown(countdown.dispose);
+    countdown.start(const Duration(seconds: 4));
+    return countdown;
+  }
 
   testWidgets('it runs down, calls onDone once, and the share follows', (
     tester,
   ) async {
-    var done = 0;
-    final countdown = Countdown(onDone: () => done++);
-    addTearDown(countdown.dispose);
-    countdown.start(const Duration(seconds: 4));
+    final countdown = startFour();
     expect(countdown.running, isTrue);
     expect(countdown.share, 1);
     await tester.pump(second);
@@ -26,10 +33,7 @@ void main() {
   testWidgets('pause keeps what is left and resume carries on from it', (
     tester,
   ) async {
-    var done = 0;
-    final countdown = Countdown(onDone: () => done++);
-    addTearDown(countdown.dispose);
-    countdown.start(const Duration(seconds: 4));
+    final countdown = startFour();
     await tester.pump(const Duration(seconds: 3));
     countdown.pause();
     await tester.pump(const Duration(seconds: 30));
@@ -43,10 +47,7 @@ void main() {
   testWidgets('restart goes back to full, and cancel forgets it', (
     tester,
   ) async {
-    var done = 0;
-    final countdown = Countdown(onDone: () => done++);
-    addTearDown(countdown.dispose);
-    countdown.start(const Duration(seconds: 4));
+    final countdown = startFour();
     await tester.pump(const Duration(seconds: 3));
     countdown.restart();
     expect(countdown.share, 1);

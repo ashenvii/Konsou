@@ -7,6 +7,8 @@ import 'package:konsou/components/floating_panel.dart';
 import 'package:konsou/components/page_dim.dart';
 import 'package:konsou/design/tokens.dart';
 
+import '../support/pump_widget.dart';
+
 void main() {
   late List<String> calls;
   late bool changed;
@@ -18,10 +20,7 @@ void main() {
 
   Future<void> pumpSheet(WidgetTester tester, {Size? size}) async {
     if (size != null) {
-      tester.view
-        ..physicalSize = size
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      setWindow(tester, size);
     }
     await tester.pumpWidget(
       Directionality(

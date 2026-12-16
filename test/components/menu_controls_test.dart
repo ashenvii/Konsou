@@ -60,25 +60,19 @@ void main() {
     testWidgets('both are keys; the selected one is pop and pressed in', (
       tester,
     ) async {
-      await pumpWidget(
-        tester,
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconSquareButton(
-              icon: AppIcons.grid,
-              label: 'Grid view',
-              selected: true,
-              onPressed: () {},
-            ),
-            IconSquareButton(
-              icon: AppIcons.list,
-              label: 'List view',
-              onPressed: () {},
-            ),
-          ],
+      await pumpRow(tester, [
+        IconSquareButton(
+          icon: AppIcons.grid,
+          label: 'Grid view',
+          selected: true,
+          onPressed: () {},
         ),
-      );
+        IconSquareButton(
+          icon: AppIcons.list,
+          label: 'List view',
+          onPressed: () {},
+        ),
+      ]);
       Color iconOf(String label) => tester
           .widget<AppIcon>(
             find.descendant(

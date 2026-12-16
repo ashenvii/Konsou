@@ -1,13 +1,12 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/data/databases.dart';
-import 'package:konsou/data/details_database.dart';
 import 'package:konsou/detail/title_details.dart';
 import 'package:konsou/library/title_language.dart';
 
 import '../support/temp_databases.dart';
+import '../support/detail_rows.dart';
 
 final _now = DateTime.utc(2026, 11, 14, 12);
 const _day = Duration(days: 1);
@@ -20,17 +19,13 @@ void main() {
   });
 
   Future<void> save(String sample, {required bool full, DateTime? at}) =>
-      databases.details
-          .into(databases.details.detail)
-          .insert(
-            DetailCompanion.insert(
-              provider: 'mal',
-              providerId: 52991,
-              fetchedAt: (at ?? _now).millisecondsSinceEpoch,
-              json: File('test/mal/samples/$sample.json').readAsStringSync(),
-              isFull: Value(full),
-            ),
-          );
+      addDetail(
+        databases,
+        52991,
+        File('test/mal/samples/$sample.json').readAsStringSync(),
+        fetchedAt: (at ?? _now).millisecondsSinceEpoch,
+        full: full,
+      );
 
   Future<TitleDetails> read([
     TitleLanguage language = TitleLanguage.romaji,

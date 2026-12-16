@@ -2,25 +2,21 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:konsou/app/keys.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/quick_search_providers.dart';
-import 'package:konsou/app/services.dart';
 import 'package:konsou/data/databases.dart';
-import 'package:konsou/data/record_database.dart';
-import 'package:konsou/mal/request_gate.dart';
 import 'package:konsou/search/entry_search.dart';
 import 'package:konsou/library/quick_search.dart';
 
-import '../support/fake_google.dart';
-
 import 'package:konsou/design/timings.dart';
+
+import '../support/detail_rows.dart';
+import '../support/test_services.dart';
 
 Map<String, dynamic> _page(
   int id,
@@ -85,36 +81,6 @@ void main() {
   QuickSearch search() => container.read(quickSearchProvider.notifier);
   QuickState state() => container.read(quickSearchProvider);
 
-  Future<void> addEntry(
-    String id,
-    String name, {
-    String status = 'watching',
-    int? malId,
-  }) async {
-    final record = databases.record;
-    await record
-        .into(record.entry)
-        .insert(
-          EntryCompanion.insert(
-            entryId: id,
-            status: status,
-            addedAt: 1,
-            progressChangedAt: 1,
-            name: Value(name),
-          ),
-        );
-    if (malId == null) return;
-    await record
-        .into(record.entryReference)
-        .insert(
-          EntryReferenceCompanion.insert(
-            entryId: id,
-            provider: 'mal',
-            providerId: malId,
-          ),
-        );
-  }
-
   /// MAL answering every search with [all], a page at a time.
   Future<void> start(
     List<Map<String, dynamic>> all, {
@@ -139,19 +105,7 @@ void main() {
         headers: {'content-type': 'application/json; charset=utf-8'},
       );
     });
-    final services = Services(
-      databases: databases,
-      keys: const Keys(
-        malClientId: 'mal',
-        googleClientId: '',
-        googleClientSecret: '',
-      ),
-      coversFolder: Directory('${folder.path}/covers'),
-      client: client,
-      tokenStore: MemoryTokenStore(),
-      openBrowser: (_) async {},
-      gate: RequestGate(gap: Duration.zero),
-    );
+    final services = buildServices(databases, folder, client: client);
     container = ProviderContainer(
       overrides: [
         servicesProvider.overrideWithValue(services),
@@ -180,7 +134,7 @@ void main() {
   test('opens on the recent entries', () async {
     await start([]);
     for (var i = 0; i < 7; i++) {
-      await addEntry('e$i', 'Title $i');
+      await addEntry(databases, 'e$i', name: 'Title $i');
     }
     await search().open();
     expect(state().open, isTrue);
@@ -191,7 +145,7 @@ void main() {
   test('a warmed search opens with its recent rows already in', () async {
     await start([]);
     for (var i = 0; i < 3; i++) {
-      await addEntry('e$i', 'Title $i');
+      await addEntry(databases, 'e$i', name: 'Title $i');
     }
     await search().warm();
     final opening = search().open();
@@ -205,10 +159,10 @@ void main() {
     'an entry added while it was closed shows once it has settled',
     () async {
       await start([]);
-      await addEntry('a', 'Title a');
+      await addEntry(databases, 'a', name: 'Title a');
       await search().open();
       search().close();
-      await addEntry('b', 'Title b');
+      await addEntry(databases, 'b', name: 'Title b');
       final opening = search().open();
       expect(state().recent, hasLength(1));
       await opening;
@@ -218,7 +172,7 @@ void main() {
 
   test('closing while it settles reads nothing and stays closed', () async {
     await start([]);
-    await addEntry('a', 'Title a');
+    await addEntry(databases, 'a', name: 'Title a');
     await search().open();
     search().close();
     final opening = search().open();
@@ -230,7 +184,7 @@ void main() {
 
   test('words typed while it settles still get their rows', () async {
     await start([]);
-    await addEntry('a', 'Bleach');
+    await addEntry(databases, 'a', name: 'Bleach');
     await search().open();
     search().close();
     final opening = search().open();
@@ -244,7 +198,7 @@ void main() {
   test('the list and online arrive together, rank together, and online never '
       'repeats the list', () async {
     await start([_page(1, 'Frieren'), _page(2, 'Frieren Recap')]);
-    await addEntry('a', 'Frieren', malId: 1);
+    await addEntry(databases, 'a', malId: 1, name: 'Frieren');
     await search().open();
     search().setQuery('frieren');
     // the list waits for MAL, so nothing pops in after it
@@ -268,7 +222,7 @@ void main() {
       search().setQuery('frieren');
       // the online filter has read the list, and has not written yet
       await reading;
-      await addEntry('a', 'Frieren', malId: 1);
+      await addEntry(databases, 'a', malId: 1, name: 'Frieren');
       search()
         ..menuChanged(true, _closeMenu)
         ..menuChanged(false, _closeMenu);
@@ -302,7 +256,8 @@ void main() {
     expect(state().searching, isFalse);
   });
 
-  test('an edit that loses its turn leaves the search running', () async {
+  // a held search for one, open, the word typed and its first answer in
+  Future<void> startOnePiece() async {
     await start(
       const [],
       holding: true,
@@ -314,6 +269,10 @@ void main() {
     await search().open();
     search().setQuery('one');
     await settle();
+  }
+
+  test('an edit that loses its turn leaves the search running', () async {
+    await startOnePiece();
     var reading = hold.next();
     search()
       ..setQuery('one piece')
@@ -337,17 +296,7 @@ void main() {
   });
 
   test('an edit never drops the rows an answer wrote while it read', () async {
-    await start(
-      const [],
-      holding: true,
-      byQuery: (query) => [
-        if (query.contains('one')) _page(1, 'One Piece'),
-        if (query.contains('piece')) _page(2, 'One Piece Film'),
-      ],
-    );
-    await search().open();
-    search().setQuery('one');
-    await settle();
+    await startOnePiece();
     expect(state().online.map((row) => row.name), ['One Piece']);
     final reading = hold.next();
     search()
@@ -380,7 +329,7 @@ void main() {
 
   test('the online results show even when the list matches', () async {
     await start([_page(5, 'Oshi no Ko Season 2')]);
-    await addEntry('a', 'Oshi no Ko');
+    await addEntry(databases, 'a', name: 'Oshi no Ko');
     await search().open();
     search().setQuery('oshi no');
     await settle();
@@ -390,7 +339,7 @@ void main() {
 
   test('a short search stays on the list and never asks online', () async {
     await start([_page(1, 'Ab')]);
-    await addEntry('a', 'Abc');
+    await addEntry(databases, 'a', name: 'Abc');
     await search().open();
     search().setQuery('ab');
     await settle();
@@ -411,7 +360,7 @@ void main() {
   test('rows already on the list do not leave the panel short', () async {
     await start([for (var i = 1; i <= 14; i++) _page(i, 'Frieren $i')]);
     for (var i = 1; i <= 6; i++) {
-      await addEntry('e$i', 'Frieren $i');
+      await addEntry(databases, 'e$i', name: 'Frieren $i');
     }
     await search().open();
     search().setQuery('frieren');
@@ -492,7 +441,7 @@ void main() {
     await start([
       _page(2, 'Frieren Recap'),
     ], answerAfter: const Duration(seconds: 3));
-    await addEntry('a', 'Frieren', malId: 1);
+    await addEntry(databases, 'a', malId: 1, name: 'Frieren');
     await search().open();
     search().setQuery('frieren');
     await Future<void>.delayed(
@@ -535,7 +484,7 @@ void main() {
 
   test('when MAL cannot be reached the list rows still show', () async {
     await start([], code: 500);
-    await addEntry('a', 'Bleach');
+    await addEntry(databases, 'a', name: 'Bleach');
     await search().open();
     search().setQuery('bleach');
     await settle();
@@ -562,7 +511,7 @@ void main() {
 
   test('the same title ticked twice goes back to what it was', () async {
     await start([]);
-    await addEntry('a', 'Bleach');
+    await addEntry(databases, 'a', name: 'Bleach');
     await search().open();
     search().setQuery('bleach');
     await settle();

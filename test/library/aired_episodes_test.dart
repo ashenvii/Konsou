@@ -1,22 +1,34 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/library/aired_episodes.dart';
 
+/// A title's airing facts as MAL gives them; the defaults are a weekly tv
+/// series of 12 that started on 2 October 2026.
+class _Airing {
+  const _Airing({
+    this.airing = 'currently_airing',
+    this.type = 'tv',
+    this.start = '2026-10-02',
+    this.time = '23:00',
+    this.total = 12,
+  });
+
+  final String airing;
+  final String type;
+  final String? start;
+  final String? time;
+  final int? total;
+}
+
 void main() {
-  int? count(
-    DateTime now, {
-    String airing = 'currently_airing',
-    String type = 'tv',
-    String? start = '2026-10-02',
-    String? time = '23:00',
-    int? total = 12,
-  }) => countAiredEpisodes(
-    airingStatus: airing,
-    mediaType: type,
-    startDate: start,
-    broadcastTime: time,
-    total: total,
-    now: now,
-  );
+  int? count(DateTime now, [_Airing title = const _Airing()]) =>
+      countAiredEpisodes(
+        airingStatus: title.airing,
+        mediaType: title.type,
+        startDate: title.start,
+        broadcastTime: title.time,
+        total: title.total,
+        now: now,
+      );
 
   test('one episode a week from the first broadcast, in Japan time', () {
     // 23:00 in Japan on 2 October is 14:00 UTC
@@ -29,51 +41,43 @@ void main() {
 
   test('never more than the total', () {
     expect(count(DateTime.utc(2027, 6, 1)), 12);
-    expect(count(DateTime.utc(2027, 6, 1), total: null), 35);
+    expect(count(DateTime.utc(2027, 6, 1), const _Airing(total: null)), 35);
   });
 
   test('no broadcast time counts from midnight in Japan', () {
-    expect(count(DateTime.utc(2026, 10, 1, 15), time: null), 1);
-    expect(count(DateTime.utc(2026, 10, 1, 14, 59), time: null), 0);
+    expect(count(DateTime.utc(2026, 10, 1, 15), const _Airing(time: null)), 1);
+    expect(
+      count(DateTime.utc(2026, 10, 1, 14, 59), const _Airing(time: null)),
+      0,
+    );
   });
 
   test('nothing has aired of a title not aired yet', () {
-    expect(count(DateTime.utc(2026, 11, 14), airing: 'not_yet_aired'), 0);
+    expect(
+      count(DateTime.utc(2026, 11, 14), const _Airing(airing: 'not_yet_aired')),
+      0,
+    );
   });
 
   test('cannot be told for a finished title, another type or a loose date', () {
     final now = DateTime.utc(2026, 11, 14);
-    expect(count(now, airing: 'finished_airing'), isNull);
-    expect(count(now, type: 'ona'), isNull);
-    expect(count(now, start: '2026-10'), isNull);
-    expect(count(now, start: null), isNull);
+    expect(count(now, const _Airing(airing: 'finished_airing')), isNull);
+    expect(count(now, const _Airing(type: 'ona')), isNull);
+    expect(count(now, const _Airing(start: '2026-10')), isNull);
+    expect(count(now, const _Airing(start: null)), isNull);
   });
 
   group('the next episode', () {
     // as the airing tag reads it: the episodes out, then the next one
-    DateTime? next(
-      DateTime now, {
-      String airing = 'currently_airing',
-      String type = 'tv',
-      String? start = '2026-10-02',
-      String? time = '23:00',
-      int? total = 12,
-    }) {
-      final aired = count(
-        now,
-        airing: airing,
-        type: type,
-        start: start,
-        time: time,
-        total: total,
-      );
+    DateTime? next(DateTime now, [_Airing title = const _Airing()]) {
+      final aired = count(now, title);
       return aired == null
           ? null
           : findNextEpisode(
               aired: aired,
-              startDate: start,
-              broadcastTime: time,
-              total: total,
+              startDate: title.start,
+              broadcastTime: title.time,
+              total: title.total,
             );
     }
 
@@ -93,7 +97,7 @@ void main() {
 
     test('a broadcast past midnight in Japan is the day before in UTC', () {
       expect(
-        next(DateTime.utc(2026, 10, 3), time: '01:30'),
+        next(DateTime.utc(2026, 10, 3), const _Airing(time: '01:30')),
         DateTime.utc(2026, 10, 8, 16, 30),
       );
     });
@@ -105,22 +109,22 @@ void main() {
 
     test('with no total the weeks go on', () {
       expect(
-        next(DateTime.utc(2027, 6, 1), total: null),
+        next(DateTime.utc(2027, 6, 1), const _Airing(total: null)),
         DateTime.utc(2027, 6, 4, 14),
       );
     });
 
     test('cannot be told without a broadcast time or a full date', () {
       final now = DateTime.utc(2026, 11, 14);
-      expect(next(now, time: null), isNull);
-      expect(next(now, start: '2026-10'), isNull);
-      expect(next(now, start: null), isNull);
+      expect(next(now, const _Airing(time: null)), isNull);
+      expect(next(now, const _Airing(start: '2026-10')), isNull);
+      expect(next(now, const _Airing(start: null)), isNull);
     });
 
     test('none for a title finished or not a tv series', () {
       final now = DateTime.utc(2026, 11, 14);
-      expect(next(now, airing: 'finished_airing'), isNull);
-      expect(next(now, type: 'movie'), isNull);
+      expect(next(now, const _Airing(airing: 'finished_airing')), isNull);
+      expect(next(now, const _Airing(type: 'movie')), isNull);
     });
 
     test('with none out yet, the next one is the first', () {

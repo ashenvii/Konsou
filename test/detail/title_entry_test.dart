@@ -31,6 +31,7 @@ void main() {
           malId: 7,
           status: 'completed',
           watched: 12,
+          changedAt: 5,
         );
         final record = databases.record;
         await (record.update(record.entry)).write(
@@ -74,7 +75,13 @@ void main() {
     );
 
     test('a not-linked entry is read by its saved name', () async {
-      await addEntry(databases, 'a', name: 'Scott Pilgrim Takes Off');
+      await addEntry(
+        databases,
+        'a',
+        name: 'Scott Pilgrim Takes Off',
+        status: 'plan_to_watch',
+        changedAt: 5,
+      );
       final entry = (await readEntry(databases, 'a'))!;
 
       expect(entry.name, 'Scott Pilgrim Takes Off');
@@ -89,9 +96,27 @@ void main() {
     test(
       'of two entries on one page, the one opened wins, else the newest',
       () async {
-        await addEntry(databases, 'old', malId: 7, changedAt: 5);
-        await addEntry(databases, 'new', malId: 7, changedAt: 9);
-        await addEntry(databases, 'other', malId: 8, changedAt: 20);
+        await addEntry(
+          databases,
+          'old',
+          malId: 7,
+          changedAt: 5,
+          status: 'plan_to_watch',
+        );
+        await addEntry(
+          databases,
+          'new',
+          malId: 7,
+          changedAt: 9,
+          status: 'plan_to_watch',
+        );
+        await addEntry(
+          databases,
+          'other',
+          malId: 8,
+          changedAt: 20,
+          status: 'plan_to_watch',
+        );
 
         expect((await readEntryOnPage(databases, 7))!.entryId, 'new');
         expect(

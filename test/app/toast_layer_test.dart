@@ -18,6 +18,7 @@ import 'package:konsou/library/entry_status.dart';
 import '../support/render_png.dart' show loadAppFonts;
 import '../support/semantics_spy.dart';
 import '../support/semantics_tree.dart';
+import '../support/pump_widget.dart';
 
 class FakeActions implements EntryActions {
   final calls = <String>[];
@@ -52,6 +53,14 @@ const _titles = [
   EarlierTitle(malId: 10, name: 'The Movie', isExtra: true),
 ];
 
+/// A finished title's toast offering its earlier titles for review.
+ToastMessage _offer({void Function()? onMissed}) => ToastMessage(
+  'Completed. 3 earlier not marked.',
+  review: const ReviewOffer(entryId: 'e9', titles: _titles),
+  rateEntryId: 'e9',
+  onMissed: onMissed,
+);
+
 /// A widget test that closes any toast left showing, so no timer is left
 /// pending, and that has semantics on so labels can be found.
 void testToast(String name, Future<void> Function(WidgetTester tester) body) {
@@ -81,33 +90,53 @@ void main() {
     addTearDown(container.dispose);
   });
 
-  Future<void> pumpLayer(WidgetTester tester) async {
+  // [behind] stands for the page under the toast
+  Future<void> pumpLayer(WidgetTester tester, {Widget? behind}) async {
     // the real fonts, since the stars and the button share one row
     await loadAppFonts();
-    tester.view
-      ..physicalSize = const Size(900, 700)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    setWindow(tester, const Size(900, 700));
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
         child: Directionality(
           textDirection: TextDirection.ltr,
           child: Overlay(
-            initialEntries: [OverlayEntry(builder: (_) => const ToastLayer())],
+            initialEntries: [
+              OverlayEntry(
+                builder: (_) => behind == null
+                    ? const ToastLayer()
+                    : Stack(
+                        children: [
+                          behind,
+                          const Positioned.fill(child: ToastLayer()),
+                        ],
+                      ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
+  // the fade out, after which the toast is gone
+  Future<void> expectGone(WidgetTester tester) async {
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(ToastView), findsNothing);
+  }
+
+  Future<void> openReview(WidgetTester tester) async {
+    await tester.tap(find.text('Review'));
+    await tester.pump();
+    await tester.pump();
+  }
+
   ToastHost host() => container.read(toastHostProvider.notifier);
 
   testToast('nothing shows until a toast is shown', (tester) async {
     await pumpLayer(tester);
-    await tester.pump(const Duration(milliseconds: 100)); // the fade out
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(ToastView), findsNothing);
+    await expectGone(tester);
   });
 
   testToast('a toast sits at the bottom centre, 16 up, at most 480 wide', (
@@ -131,9 +160,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.bySemanticsLabel('Close'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100)); // the fade out
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(ToastView), findsNothing);
+    await expectGone(tester);
   });
 
   testToast('Undo runs the undo and closes the toast', (tester) async {
@@ -144,9 +171,7 @@ void main() {
     await tester.tap(find.text('Undo'));
     await tester.pump();
     expect(undone, isTrue);
-    await tester.pump(const Duration(milliseconds: 100)); // the fade out
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(ToastView), findsNothing);
+    await expectGone(tester);
   });
 
   testToast('a toast without an undo has no Undo button', (tester) async {
@@ -163,17 +188,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 3900));
     expect(find.byType(ToastView), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.pump(const Duration(milliseconds: 100)); // the fade out
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(ToastView), findsNothing);
+    await expectGone(tester);
     host().show(ToastMessage('Completed', undo: () async {}));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 5900));
     expect(find.byType(ToastView), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.pump(const Duration(milliseconds: 100)); // the fade out
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(ToastView), findsNothing);
+    await expectGone(tester);
   });
 
   testToast('the pointer pauses the time and leaving carries on from there', (
@@ -195,21 +216,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 900));
     expect(find.byType(ToastView), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.pump(const Duration(milliseconds: 100)); // the fade out
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(ToastView), findsNothing);
+    await expectGone(tester);
   });
 
   testToast('a star starts the time over but it stays held until the pointer '
       'leaves', (tester) async {
     await pumpLayer(tester);
-    host().show(
-      ToastMessage(
-        'Completed. 3 earlier not marked.',
-        review: const ReviewOffer(entryId: 'e9', titles: _titles),
-        rateEntryId: 'e9',
-      ),
-    );
+    host().show(_offer());
     await tester.pump();
     await tester.pump(const Duration(seconds: 5));
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -228,21 +241,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 5900));
     expect(find.byType(ToastView), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.pump(const Duration(milliseconds: 100)); // the fade out
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(ToastView), findsNothing);
+    await expectGone(tester);
   });
 
   group('the review toast', () {
     Future<void> showReview(WidgetTester tester) async {
       await pumpLayer(tester);
-      host().show(
-        ToastMessage(
-          'Completed. 3 earlier not marked.',
-          review: const ReviewOffer(entryId: 'e9', titles: _titles),
-          rateEntryId: 'e9',
-        ),
-      );
+      host().show(_offer());
       await tester.pump();
     }
 
@@ -253,41 +258,14 @@ void main() {
       tester,
     ) async {
       orphans.clear();
-      await loadAppFonts();
-      tester.view
-        ..physicalSize = const Size(900, 700)
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: Overlay(
-              initialEntries: [
-                OverlayEntry(
-                  builder: (_) => Stack(
-                    children: [
-                      Semantics(
-                        label: 'Page row',
-                        child: const SizedBox(width: 80, height: 20),
-                      ),
-                      const Positioned.fill(child: ToastLayer()),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+      await pumpLayer(
+        tester,
+        behind: Semantics(
+          label: 'Page row',
+          child: const SizedBox(width: 80, height: 20),
         ),
       );
-      host().show(
-        ToastMessage(
-          'Completed. 3 earlier not marked.',
-          review: const ReviewOffer(entryId: 'e9', titles: _titles),
-          rateEntryId: 'e9',
-        ),
-      );
+      host().show(_offer());
       await tester.pump();
       spyStep = 'toast';
       await tester.pump(const Duration(milliseconds: 100));
@@ -313,9 +291,7 @@ void main() {
       expect(find.byType(ToastTimer), findsOneWidget);
       expect(host().time.running, isTrue);
       await tester.pump(const Duration(seconds: 1));
-      await tester.tap(find.text('Review'));
-      await tester.pump();
-      await tester.pump();
+      await openReview(tester);
       expect(host().time.running, isFalse);
       // closing it without an answer carries on, it does not start over
       host().setReviewOpen(false);
@@ -329,12 +305,7 @@ void main() {
     ) async {
       var missed = 0;
       await pumpLayer(tester);
-      ToastMessage offer() => ToastMessage(
-        'Completed. 3 earlier not marked.',
-        review: const ReviewOffer(entryId: 'e9', titles: _titles),
-        rateEntryId: 'e9',
-        onMissed: () => missed++,
-      );
+      ToastMessage offer() => _offer(onMissed: () => missed++);
       host().show(offer());
       await tester.pump();
       await tester.tap(find.bySemanticsLabel('Close'));
@@ -372,50 +343,21 @@ void main() {
       tester,
     ) async {
       var behind = 0;
-      await loadAppFonts();
-      tester.view
-        ..physicalSize = const Size(900, 700)
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: Overlay(
-              initialEntries: [
-                OverlayEntry(
-                  builder: (_) => Stack(
-                    children: [
-                      Positioned.fill(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => behind++,
-                        ),
-                      ),
-                      const Positioned.fill(child: ToastLayer()),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+      await pumpLayer(
+        tester,
+        behind: Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => behind++,
           ),
         ),
       );
-      host().show(
-        ToastMessage(
-          'Completed. 3 earlier not marked.',
-          review: const ReviewOffer(entryId: 'e9', titles: _titles),
-          rateEntryId: 'e9',
-        ),
-      );
+      host().show(_offer());
       await tester.pump();
       // before the review opens the page behind can be clicked
       await tester.tapAt(const Offset(20, 20));
       expect(behind, 1);
-      await tester.tap(find.text('Review'));
-      await tester.pump();
-      await tester.pump();
+      await openReview(tester);
       await tester.tapAt(const Offset(20, 20));
       await tester.pump();
       // the click went to the scrim, which closed the review, not to the page
@@ -475,9 +417,7 @@ void main() {
       tester,
     ) async {
       await showReview(tester);
-      await tester.tap(find.text('Review'));
-      await tester.pump();
-      await tester.pump();
+      await openReview(tester);
       expect(find.byType(EarlierReview), findsOneWidget);
       expect(find.text('First Season'), findsOneWidget);
       expect(find.text('Extras'), findsOneWidget);
@@ -489,9 +429,7 @@ void main() {
       tester,
     ) async {
       await showReview(tester);
-      await tester.tap(find.text('Review'));
-      await tester.pump();
-      await tester.pump();
+      await openReview(tester);
       await tester.pump(const Duration(seconds: 30));
       expect(find.byType(ToastView), findsOneWidget);
     });
@@ -500,9 +438,7 @@ void main() {
       tester,
     ) async {
       await showReview(tester);
-      await tester.tap(find.text('Review'));
-      await tester.pump();
-      await tester.pump();
+      await openReview(tester);
       // tick the extra through its checkbox
       final boxes = find.byType(AppCheckbox);
       await tester.tap(boxes.last);
@@ -515,9 +451,7 @@ void main() {
 
     testToast('Not now reports it', (tester) async {
       await showReview(tester);
-      await tester.tap(find.text('Review'));
-      await tester.pump();
-      await tester.pump();
+      await openReview(tester);
       await tester.tap(find.text('Not now'));
       await tester.pump();
       expect(actions.calls, ['not now']);

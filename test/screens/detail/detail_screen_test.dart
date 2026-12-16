@@ -45,7 +45,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/detail_app.dart';
 
-import 'package:konsou/design/timings.dart';
 
 /// Entry edits as the sheet makes them, recorded.
 class SheetActions implements EntryActions {
@@ -73,9 +72,12 @@ JumpBar bar(WidgetTester tester) =>
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  final title = titlePath(frierenId);
+
+  // Frieren's page unless [path] says another
   Future<GoRouter> open(
-    WidgetTester tester,
-    String path, {
+    WidgetTester tester, {
+    String? path,
     DetailPageData? page,
     WatchOrder order = const WatchOrder([]),
     Size size = const Size(1200, 800),
@@ -94,13 +96,17 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    final router = buildRouter();
-    addTearDown(router.dispose);
-    await tester.pumpWidget(
-      detailApp(router, page: page, order: order, actions: actions, tone: tone),
+    final router = await pushInApp(
+      tester,
+      path ?? title,
+      (router) => detailApp(
+        router,
+        page: page,
+        order: order,
+        actions: actions,
+        tone: tone,
+      ),
     );
-    await tester.pump(Timings.windowRestoreSettle);
-    router.push(path);
     await tester.pumpAndSettle();
     return router;
   }
@@ -113,13 +119,18 @@ void main() {
       )
       .first;
 
-  final title = titlePath(frierenId);
   final onList = DetailPageData(details: frierenDetails(), entry: frierenEntry);
+
+  // Frieren's page on the list, with its watch order
+  Future<GoRouter> openOnList(
+    WidgetTester tester, {
+    Size size = const Size(1200, 800),
+  }) => open(tester, page: onList, order: sampleWatchOrder, size: size);
 
   testWidgets('a title not on the list offers Add to list and no entry', (
     tester,
   ) async {
-    await open(tester, title);
+    await open(tester);
 
     expect(
       find.descendant(
@@ -143,7 +154,7 @@ void main() {
   testWidgets('on the list everything is on one page, with no tabs', (
     tester,
   ) async {
-    await open(tester, title, page: onList, order: sampleWatchOrder);
+    await openOnList(tester);
 
     expect(bar(tester).labels, containsAllInOrder(['Overview', 'Franchise']));
     expect(bar(tester).labels, isNot(contains('Your entry')));
@@ -160,6 +171,30 @@ void main() {
     );
   });
 
+  Future<void> typeNote(WidgetTester tester, String text) => tester.enterText(
+    find.descendant(
+      of: find.byType(YourEntrySheet),
+      matching: find.byType(EditableText),
+    ),
+    text,
+  );
+
+  ScrollPosition pageScroll(WidgetTester tester) =>
+      tester.state<ScrollableState>(page).position;
+
+  // where the top's cover and name sit
+  Rect coverRect(WidgetTester tester) => tester.getRect(
+    find.byWidgetPredicate(
+      (w) => w is Pressable && w.label == 'Open the cover full size',
+    ),
+  );
+  Rect nameRect(WidgetTester tester) => tester.getRect(
+    find.descendant(
+      of: find.byType(DetailTop),
+      matching: find.text('Sousou no Frieren'),
+    ),
+  );
+
   Future<void> openSheet(WidgetTester tester) async {
     await tester.tap(find.bySemanticsLabel('More'));
     await tester.pumpAndSettle();
@@ -170,7 +205,7 @@ void main() {
   testWidgets('⋯ Edit entry opens the rest of the entry in a sheet', (
     tester,
   ) async {
-    await open(tester, title, page: onList);
+    await open(tester, page: onList);
     await openSheet(tester);
 
     final sheet = find.byType(YourEntrySheet);
@@ -197,16 +232,10 @@ void main() {
 
   testWidgets('the sheet saves the note on Done, not before', (tester) async {
     final actions = SheetActions();
-    await open(tester, title, page: onList, actions: actions);
+    await open(tester, page: onList, actions: actions);
     await openSheet(tester);
 
-    await tester.enterText(
-      find.descendant(
-        of: find.byType(YourEntrySheet),
-        matching: find.byType(EditableText),
-      ),
-      'Sub this time.',
-    );
+    await typeNote(tester, 'Sub this time.');
     await tester.pump();
     expect(actions.calls, isEmpty);
 
@@ -218,15 +247,9 @@ void main() {
 
   testWidgets('Back with a change asks before the sheet goes', (tester) async {
     final actions = SheetActions();
-    final router = await open(tester, title, page: onList, actions: actions);
+    final router = await open(tester, page: onList, actions: actions);
     await openSheet(tester);
-    await tester.enterText(
-      find.descendant(
-        of: find.byType(YourEntrySheet),
-        matching: find.byType(EditableText),
-      ),
-      'Sub this time.',
-    );
+    await typeNote(tester, 'Sub this time.');
     await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
@@ -244,7 +267,7 @@ void main() {
     tester,
   ) async {
     final actions = SheetActions();
-    await open(tester, title, page: onList, actions: actions);
+    await open(tester, page: onList, actions: actions);
     await tester.tap(find.bySemanticsLabel('More'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Remove from list'));
@@ -255,7 +278,7 @@ void main() {
   testWidgets('a removal waiting on its toast is off the list at once', (
     tester,
   ) async {
-    await open(tester, title, page: onList);
+    await open(tester, page: onList);
     Finder addKey() => find.descendant(
       of: find.byType(DetailTop),
       matching: find.text('Add to list'),
@@ -281,7 +304,6 @@ void main() {
   ) async {
     await open(
       tester,
-      title,
       page: DetailPageData(
         details: frierenDetails(),
         fetch: DetailFetch.offline,
@@ -296,11 +318,7 @@ void main() {
   testWidgets('offline with nothing saved cannot reach MyAnimeList', (
     tester,
   ) async {
-    await open(
-      tester,
-      title,
-      page: const DetailPageData(fetch: DetailFetch.offline),
-    );
+    await open(tester, page: const DetailPageData(fetch: DetailFetch.offline));
 
     expect(find.text("Can't reach MyAnimeList."), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
@@ -313,7 +331,6 @@ void main() {
   ) async {
     await open(
       tester,
-      title,
       page: DetailPageData(
         details: frierenDetails(nsfw: 'black'),
         isHidden: true,
@@ -327,7 +344,7 @@ void main() {
   testWidgets('a not-linked entry shows the page picker and its controls', (
     tester,
   ) async {
-    await open(tester, entryPath('n'));
+    await open(tester, path: entryPath('n'));
 
     expect(find.text('Scott Pilgrim Takes Off'), findsOneWidget);
     expect(find.byType(PagePicker), findsOneWidget);
@@ -337,13 +354,7 @@ void main() {
   testWidgets('the floating back button goes as the bar comes up under it', (
     tester,
   ) async {
-    await open(
-      tester,
-      title,
-      page: onList,
-      order: sampleWatchOrder,
-      size: const Size(1200, 600),
-    );
+    await openOnList(tester, size: const Size(1200, 600));
     // the one over the page, not the bar's own
     final back = find.byWidgetPredicate(
       (widget) =>
@@ -364,16 +375,7 @@ void main() {
     expect(floating(), 1);
 
     // the bar's top just under the button's bottom, not yet at the top
-    final position = tester
-        .state<ScrollableState>(
-          find
-              .descendant(
-                of: find.byType(DetailFrame),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        )
-        .position;
+    final position = pageScroll(tester);
     final barTop = tester.getTopLeft(find.byType(JumpBar)).dy;
     final pageTop = tester.getTopLeft(find.byType(DetailFrame)).dy;
     position.jumpTo(
@@ -387,11 +389,8 @@ void main() {
   testWidgets('the jump bar sticks at the top and takes the back button', (
     tester,
   ) async {
-    await open(
+    await openOnList(
       tester,
-      title,
-      page: onList,
-      order: sampleWatchOrder,
       // short, but tall enough that the bar starts on screen under the top
       size: const Size(1200, 600),
     );
@@ -426,13 +425,7 @@ void main() {
   testWidgets('the stuck bar is see-through and blurred, with no line', (
     tester,
   ) async {
-    await open(
-      tester,
-      title,
-      page: onList,
-      order: sampleWatchOrder,
-      size: const Size(1200, 600),
-    );
+    await openOnList(tester, size: const Size(1200, 600));
     BackdropFilter glass() => tester.widget<BackdropFilter>(
       find.descendant(
         of: find.byType(JumpBar),
@@ -464,25 +457,10 @@ void main() {
   testWidgets('on a phone width the top is centred under the cover', (
     tester,
   ) async {
-    await open(
-      tester,
-      title,
-      page: onList,
-      order: sampleWatchOrder,
-      size: const Size(390, 800),
-    );
+    await openOnList(tester, size: const Size(390, 800));
     final page = tester.getRect(find.byType(DetailTop));
-    final poster = tester.getRect(
-      find.byWidgetPredicate(
-        (w) => w is Pressable && w.label == 'Open the cover full size',
-      ),
-    );
-    final name = tester.getRect(
-      find.descendant(
-        of: find.byType(DetailTop),
-        matching: find.text('Sousou no Frieren'),
-      ),
-    );
+    final poster = coverRect(tester);
+    final name = nameRect(tester);
     final status = tester.getRect(
       find.descendant(
         of: find.byType(DetailTop),
@@ -510,7 +488,7 @@ void main() {
   testWidgets('the wheel scrolls the page under an open menu and closes it', (
     tester,
   ) async {
-    await open(tester, title, page: onList, order: sampleWatchOrder);
+    await openOnList(tester);
     final status = find.descendant(
       of: find.byType(DetailTop),
       matching: find.text('Watching'),
@@ -538,13 +516,7 @@ void main() {
 
   testWidgets('drawn as round 4: flat back, plain cover, no Overview heading, '
       'a small status key in the stuck bar', (tester) async {
-    await open(
-      tester,
-      title,
-      page: onList,
-      order: sampleWatchOrder,
-      size: const Size(1200, 600),
-    );
+    await openOnList(tester, size: const Size(1200, 600));
     // Overview is named only in the section bar
     expect(
       find.descendant(
@@ -590,7 +562,7 @@ void main() {
   testWidgets('the title leads; the rest steps down and stays soft', (
     tester,
   ) async {
-    await open(tester, title, page: onList, size: const Size(1800, 900));
+    await open(tester, page: onList, size: const Size(1800, 900));
     final top = find.byType(DetailTop);
     Text text(Finder finder) =>
         tester.widget<Text>(find.descendant(of: top, matching: finder).first);
@@ -612,7 +584,7 @@ void main() {
   testWidgets('the Japanese name is a soft line of its own under the other', (
     tester,
   ) async {
-    await open(tester, title, page: onList, size: const Size(1800, 900));
+    await open(tester, page: onList, size: const Size(1800, 900));
     final top = find.byType(DetailTop);
     Finder inTop(String text) =>
         find.descendant(of: top, matching: find.text(text));
@@ -641,7 +613,7 @@ void main() {
   testWidgets('the banner is the first of MAL\'s pictures, or the cover', (
     tester,
   ) async {
-    await open(tester, title, page: onList, size: const Size(1800, 900));
+    await open(tester, page: onList, size: const Size(1800, 900));
     expect(
       tester.widget<HeroGround>(find.byType(HeroGround)).bannerUrl,
       frierenDetails().pictures.first,
@@ -650,7 +622,7 @@ void main() {
 
   testWidgets('pulled down past the top, the ground moves with the page and '
       'never changes size', (tester) async {
-    await open(tester, title, page: onList, size: const Size(1800, 900));
+    await open(tester, page: onList, size: const Size(1800, 900));
     // open() stills animations; this test needs the bounce to move
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures();
@@ -705,7 +677,7 @@ void main() {
     testWidgets('glows behind the poster and washes the top of the band', (
       tester,
     ) async {
-      await open(tester, title, page: onList, tone: Future.value(saved(blue)));
+      await open(tester, page: onList, tone: Future.value(saved(blue)));
       expect(glow(tester), 1);
       final light = tester.getRect(find.byType(ToneGlow));
       expect(light.center, tester.getRect(poster).center);
@@ -717,7 +689,7 @@ void main() {
     });
 
     testWidgets('the glow ends at the foot of the top', (tester) async {
-      await open(tester, title, page: onList, tone: Future.value(saved(blue)));
+      await open(tester, page: onList, tone: Future.value(saved(blue)));
       final clip = find.ancestor(
         of: find.byType(ToneGlow),
         matching: find.byType(ClipRect),
@@ -731,7 +703,6 @@ void main() {
     testWidgets('a tone near garnet is drawn at half', (tester) async {
       await open(
         tester,
-        title,
         page: onList,
         tone: Future.value(saved(const Color(0xFFB6706B), nearPop: true)),
       );
@@ -743,7 +714,7 @@ void main() {
     });
 
     testWidgets('a grey cover tints nothing', (tester) async {
-      await open(tester, title, page: onList, tone: Future.value(null));
+      await open(tester, page: onList, tone: Future.value(null));
       expect(find.byType(ToneGlow), findsNothing);
       expect(wash(tester), isNull);
     });
@@ -751,7 +722,6 @@ void main() {
     testWidgets('an adult title in Streamer mode has no tone', (tester) async {
       await open(
         tester,
-        title,
         page: DetailPageData(
           details: frierenDetails(nsfw: 'black'),
           isHidden: true,
@@ -770,7 +740,7 @@ void main() {
         (true, true, false),
       ]) {
         final tone = Completer<PageTone?>();
-        await open(tester, title, page: onList, tone: tone.future);
+        await open(tester, page: onList, tone: tone.future);
         tester.platformDispatcher.accessibilityFeaturesTestValue =
             FakeAccessibilityFeatures(disableAnimations: still);
         await tester.pump();
@@ -793,7 +763,6 @@ void main() {
     ) async {
       await open(
         tester,
-        title,
         page: onList,
         size: const Size(390, 844),
         tone: Future.value(saved(blue)),
@@ -806,7 +775,7 @@ void main() {
   });
 
   testWidgets('a finished title has no airing tag', (tester) async {
-    await open(tester, title, page: onList, size: const Size(1800, 900));
+    await open(tester, page: onList, size: const Size(1800, 900));
     expect(find.byType(AiringTag), findsNothing);
   });
 
@@ -820,7 +789,6 @@ void main() {
         '${'${start.day}'.padLeft(2, '0')}';
     await open(
       tester,
-      title,
       page: DetailPageData(
         details: frierenDetails(
           airingStatus: 'currently_airing',
@@ -852,7 +820,7 @@ void main() {
   testWidgets('on a phone width the Japanese name is centred too', (
     tester,
   ) async {
-    await open(tester, title, page: onList, size: const Size(390, 800));
+    await open(tester, page: onList, size: const Size(390, 800));
     final page = tester.getRect(find.byType(DetailTop));
     final japanese = tester.getRect(
       find.descendant(
@@ -867,7 +835,7 @@ void main() {
   testWidgets('the band is four numbers in a row under the top', (
     tester,
   ) async {
-    await open(tester, title, page: onList, size: const Size(1800, 900));
+    await open(tester, page: onList, size: const Size(1800, 900));
     final band = find.byType(DetailBand);
     Rect at(String text) => tester.getRect(
       find.descendant(of: band, matching: find.text(text)).first,
@@ -899,27 +867,10 @@ void main() {
   });
 
   group('the facts column', () {
-    ScrollPosition page(WidgetTester tester) => tester
-        .state<ScrollableState>(
-          find
-              .descendant(
-                of: find.byType(DetailFrame),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        )
-        .position;
-
     testWidgets('on a wide window it stands at the left of the parts', (
       tester,
     ) async {
-      await open(
-        tester,
-        title,
-        page: onList,
-        order: sampleWatchOrder,
-        size: const Size(1600, 900),
-      );
+      await openOnList(tester, size: const Size(1600, 900));
       final facts = tester.getRect(find.byType(DetailFacts));
       final overview = tester.getRect(find.byType(OverviewPart));
       expect(facts.width, Tokens.detailFactsWidth);
@@ -958,15 +909,9 @@ void main() {
     testWidgets('it stays in view under the bar as the parts scroll by', (
       tester,
     ) async {
-      await open(
-        tester,
-        title,
-        page: onList,
-        order: sampleWatchOrder,
-        size: const Size(1600, 1000),
-      );
+      await openOnList(tester, size: const Size(1600, 1000));
       final start = tester.getRect(find.byType(DetailFacts)).top;
-      final position = page(tester);
+      final position = pageScroll(tester);
       position.jumpTo(start + 300);
       await tester.pumpAndSettle();
       final bar = tester.getRect(find.byType(JumpBar));
@@ -985,16 +930,10 @@ void main() {
     testWidgets('facts taller than the window are held by their foot', (
       tester,
     ) async {
-      await open(
-        tester,
-        title,
-        page: onList,
-        order: sampleWatchOrder,
-        size: const Size(1600, 420),
-      );
+      await openOnList(tester, size: const Size(1600, 420));
       final facts = find.byType(DetailFacts);
       final window = tester.getRect(find.byType(DetailFrame));
-      final position = page(tester);
+      final position = pageScroll(tester);
       // the body is built once it is near
       position.jumpTo(600);
       await tester.pumpAndSettle();
@@ -1011,14 +950,8 @@ void main() {
     testWidgets('on a phone width it comes first, over the parts', (
       tester,
     ) async {
-      await open(
-        tester,
-        title,
-        page: onList,
-        order: sampleWatchOrder,
-        size: const Size(420, 900),
-      );
-      final position = page(tester);
+      await openOnList(tester, size: const Size(420, 900));
+      final position = pageScroll(tester);
       position.jumpTo(position.maxScrollExtent);
       await tester.pumpAndSettle();
       position.jumpTo(0);
@@ -1044,19 +977,10 @@ void main() {
   testWidgets('the cover is a poster at the left, the title beside it', (
     tester,
   ) async {
-    await open(tester, title, page: onList, size: const Size(1800, 900));
+    await open(tester, page: onList, size: const Size(1800, 900));
     final top = tester.getRect(find.byType(DetailTop));
-    final poster = tester.getRect(
-      find.byWidgetPredicate(
-        (w) => w is Pressable && w.label == 'Open the cover full size',
-      ),
-    );
-    final name = tester.getRect(
-      find.descendant(
-        of: find.byType(DetailTop),
-        matching: find.text('Sousou no Frieren'),
-      ),
-    );
+    final poster = coverRect(tester);
+    final name = nameRect(tester);
     expect(poster.left, lessThan(top.left + Tokens.space5));
     expect(poster.width, closeTo(Tokens.detailPosterWidth, 1));
     expect(name.left, greaterThan(poster.right));
@@ -1066,7 +990,7 @@ void main() {
   });
 
   testWidgets('nothing at the top is said twice below', (tester) async {
-    await open(tester, title, page: onList, order: sampleWatchOrder);
+    await openOnList(tester);
     final info = find.byType(OverviewPart);
     for (final said in ['Genres', 'Studio', 'Season', 'Type', 'Episodes']) {
       expect(
@@ -1078,13 +1002,7 @@ void main() {
 
   testWidgets('a name in the jump bar jumps to its part', (tester) async {
     // wide enough that every name fits in the bar, in the wider test font
-    await open(
-      tester,
-      title,
-      page: onList,
-      order: sampleWatchOrder,
-      size: const Size(1800, 900),
-    );
+    await openOnList(tester, size: const Size(1800, 900));
     await tester.tap(
       find.descendant(of: find.byType(JumpBar), matching: find.text('Stats')),
     );
@@ -1093,7 +1011,7 @@ void main() {
   });
 
   testWidgets('the toast sits at the foot of the page', (tester) async {
-    await open(tester, title);
+    await open(tester);
     final container = ProviderScope.containerOf(
       tester.element(find.byType(AppShell)),
     );
@@ -1112,7 +1030,7 @@ void main() {
   testWidgets('a click on the cover opens it full size, Escape closes it', (
     tester,
   ) async {
-    await open(tester, title, page: onList);
+    await open(tester, page: onList);
     final opener = find.byWidgetPredicate(
       (w) => w is Pressable && w.label == 'Open the cover full size',
     );
@@ -1128,7 +1046,7 @@ void main() {
   testWidgets('a picture opens full size and the arrows move through them', (
     tester,
   ) async {
-    await open(tester, title, page: onList);
+    await open(tester, page: onList);
     final first = find.byWidgetPredicate(
       (w) => w is Pressable && w.label == 'Open picture 1 full size',
     );
@@ -1157,7 +1075,7 @@ void main() {
   });
 
   testWidgets('songs read as a track list, each its own row', (tester) async {
-    await open(tester, title, page: onList);
+    await open(tester, page: onList);
     expect(find.text('Openings'), findsOneWidget);
     expect(find.text('Endings'), findsOneWidget);
     expect(find.text('OP 2'), findsOneWidget);
@@ -1191,7 +1109,6 @@ void main() {
           }
           await open(
             tester,
-            title,
             page: onList,
             order: sampleWatchOrder,
             size: size,

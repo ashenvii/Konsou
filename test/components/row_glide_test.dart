@@ -7,7 +7,8 @@ import 'package:konsou/design/tokens.dart';
 void main() {
   final lit = ValueNotifier<int?>(null);
 
-  Widget list({bool scoped = true}) {
+  // three rows of 40; [resting] is the row the highlight rests on
+  Widget list({bool scoped = true, int? resting}) {
     final rows = ValueListenableBuilder<int?>(
       valueListenable: lit,
       builder: (context, on, _) => Column(
@@ -15,6 +16,7 @@ void main() {
           for (var i = 0; i < 3; i++)
             RowGlide(
               on: on == i,
+              rests: i == resting,
               child: const SizedBox(height: 40, width: 200),
             ),
         ],
@@ -36,14 +38,30 @@ void main() {
         (widget.decoration as BoxDecoration).color == Tokens.popWash,
   );
 
+  // lights [row], or none, and lets the wash settle
+  Future<void> light(WidgetTester tester, int? row) async {
+    lit.value = row;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+
+  // the same from a row already lit: the glide starts a frame later
+  Future<void> glide(WidgetTester tester, int? row) async {
+    lit.value = row;
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+
+  double opacity(WidgetTester tester) =>
+      tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity;
+
   setUp(() => lit.value = null);
 
   testWidgets('one highlight lights the row the pointer is on', (tester) async {
     await tester.pumpWidget(list());
     expect(wash(), findsNothing);
-    lit.value = 1;
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await light(tester, 1);
     expect(wash(), findsOneWidget);
     expect(tester.getTopLeft(wash()).dy, 40);
     expect(tester.getTopLeft(wash()).dx, Tokens.space2);
@@ -54,9 +72,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(list());
-    lit.value = 0;
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await light(tester, 0);
     lit.value = 1;
     await tester.pump();
     // the glide starts on the next frame
@@ -73,44 +89,29 @@ void main() {
 
   testWidgets('a gap between two rows does not turn it off', (tester) async {
     await tester.pumpWidget(list());
-    lit.value = 0;
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await light(tester, 0);
     lit.value = null;
     await tester.pump();
     await tester.pump(Timings.rowGlideHold ~/ 2);
-    lit.value = 2;
-    await tester.pump();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await glide(tester, 2);
     expect(wash(), findsOneWidget);
     expect(tester.getTopLeft(wash()).dy, 80);
-    final opacity = tester.widget<AnimatedOpacity>(
-      find.byType(AnimatedOpacity),
-    );
-    expect(opacity.opacity, 1);
+    expect(opacity(tester), 1);
   });
 
   testWidgets('it fades once the pointer has left the list', (tester) async {
     await tester.pumpWidget(list());
-    lit.value = 0;
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await light(tester, 0);
     lit.value = null;
     await tester.pump();
     await tester.pump(Timings.rowGlideHold * 2);
     await tester.pump(const Duration(milliseconds: 300));
-    final opacity = tester.widget<AnimatedOpacity>(
-      find.byType(AnimatedOpacity),
-    );
-    expect(opacity.opacity, 0);
+    expect(opacity(tester), 0);
   });
 
   testWidgets('a row with no scope washes itself', (tester) async {
     await tester.pumpWidget(list(scoped: false));
-    lit.value = 1;
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await light(tester, 1);
     expect(wash(), findsOneWidget);
   });
 
@@ -159,9 +160,7 @@ void main() {
         ),
       ),
     );
-    lit.value = 1;
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await light(tester, 1);
     expect(tester.getTopLeft(wash()).dy, 40);
     controller.jumpTo(10);
     await tester.pump();
@@ -171,27 +170,7 @@ void main() {
   group('a row that rests', () {
     // row 1 is the current one: the highlight sits on it until a hover takes
     // it, and goes back to it after (DECISIONS "Row hover")
-    Widget resting() => Directionality(
-      textDirection: TextDirection.ltr,
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: RowGlideScope(
-          child: ValueListenableBuilder<int?>(
-            valueListenable: lit,
-            builder: (context, on, _) => Column(
-              children: [
-                for (var i = 0; i < 3; i++)
-                  RowGlide(
-                    on: on == i,
-                    rests: i == 1,
-                    child: const SizedBox(height: 40, width: 200),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    Widget resting() => list(resting: 1);
 
     testWidgets('the highlight is on it with no hover', (tester) async {
       await tester.pumpWidget(resting());
@@ -199,20 +178,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(wash(), findsOneWidget);
       expect(tester.getTopLeft(wash()).dy, 40);
-      expect(
-        tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity,
-        1,
-      );
+      expect(opacity(tester), 1);
     });
 
     testWidgets('a hover carries it away and it comes back', (tester) async {
       await tester.pumpWidget(resting());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      lit.value = 2;
-      await tester.pump();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await glide(tester, 2);
       expect(wash(), findsOneWidget);
       expect(tester.getTopLeft(wash()).dy, 80);
       lit.value = null;
@@ -222,24 +195,16 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(wash(), findsOneWidget);
       expect(tester.getTopLeft(wash()).dy, 40);
-      expect(
-        tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity,
-        1,
-      );
+      expect(opacity(tester), 1);
     });
 
     testWidgets('a gap between two rows does not send it home', (tester) async {
       await tester.pumpWidget(resting());
-      lit.value = 2;
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await light(tester, 2);
       lit.value = null;
       await tester.pump();
       await tester.pump(Timings.rowGlideHold ~/ 2);
-      lit.value = 0;
-      await tester.pump();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await glide(tester, 0);
       expect(tester.getTopLeft(wash()).dy, 0);
     });
 

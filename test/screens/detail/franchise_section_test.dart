@@ -13,6 +13,8 @@ import 'package:konsou/screens/detail/airing_tag.dart';
 import 'package:konsou/screens/detail/franchise_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/pump_widget.dart';
+
 WatchOrderRow _row(
   int id,
   String start, {
@@ -52,10 +54,7 @@ final _order = WatchOrder(
 );
 
 Future<void> _pump(WidgetTester tester, {ProviderContainer? container}) async {
-  tester.view
-    ..physicalSize = const Size(1000, 2000)
-    ..devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+  setWindow(tester, const Size(1000, 2000));
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container:

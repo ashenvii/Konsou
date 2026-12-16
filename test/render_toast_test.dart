@@ -11,6 +11,7 @@ import 'package:konsou/library/earlier_titles.dart';
 
 import 'app/toast_layer_test.dart' show FakeActions;
 import 'support/render_png.dart';
+import 'support/pump_widget.dart';
 
 /// Renders the toast and the review to PNGs for looking at. Does nothing in
 /// `check`. Set KONSOU_SHOTS to an output folder and run this file.
@@ -23,50 +24,41 @@ void main() {
       overrides: [entryActionsProvider.overrideWithValue(FakeActions())],
     );
     addTearDown(container.dispose);
-    tester.view
-      ..physicalSize = const Size(900, 500)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    setWindow(tester, const Size(900, 500));
     final key = GlobalKey();
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: RepaintBoundary(
-          key: key,
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: DefaultTextStyle(
-              style: const TextStyle(fontFamily: Tokens.sans),
-              child: Overlay(
-                initialEntries: [
-                  OverlayEntry(
-                    builder: (_) => ColoredBox(
-                      color: Tokens.ground,
-                      child: Stack(
-                        children: [
-                          // something to dim: a page of blocks
-                          Positioned.fill(
-                            child: Wrap(
-                              spacing: Tokens.space4,
-                              runSpacing: Tokens.space4,
-                              children: [
-                                for (var i = 0; i < 24; i++)
-                                  const SizedBox(
-                                    width: Tokens.gridCardMinWidth,
-                                    height: Tokens.gridCardMinWidth,
-                                    child: ColoredBox(color: Tokens.surface),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          const Positioned.fill(child: ToastLayer()),
-                        ],
+        child: shotFrame(
+          key,
+          Overlay(
+            initialEntries: [
+              OverlayEntry(
+                builder: (_) => ColoredBox(
+                  color: Tokens.ground,
+                  child: Stack(
+                    children: [
+                      // something to dim: a page of blocks
+                      Positioned.fill(
+                        child: Wrap(
+                          spacing: Tokens.space4,
+                          runSpacing: Tokens.space4,
+                          children: [
+                            for (var i = 0; i < 24; i++)
+                              const SizedBox(
+                                width: Tokens.gridCardMinWidth,
+                                height: Tokens.gridCardMinWidth,
+                                child: ColoredBox(color: Tokens.surface),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
+                      const Positioned.fill(child: ToastLayer()),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),

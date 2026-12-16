@@ -55,7 +55,7 @@ void main() {
 
   test('carries the entry of a title on the list', () async {
     await addTitle(databases, 1, '2021-01-11');
-    await addEntry(databases, 'e1', malId: 1, status: 'watching', watched: 3);
+    await addEntry(databases, 'e1', malId: 1, watched: 3, changedAt: 5);
     final [RecommendedTitle(:title)] = await load(const [saved]);
 
     expect(

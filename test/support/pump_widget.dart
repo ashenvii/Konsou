@@ -1,5 +1,31 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// Sizes the test window to [physicalSize] at [pixelRatio] pixels a point,
+/// put back after the test.
+void setWindow(
+  WidgetTester tester,
+  Size physicalSize, {
+  double pixelRatio = 1,
+}) {
+  tester.view
+    ..physicalSize = physicalSize
+    ..devicePixelRatio = pixelRatio;
+  addTearDown(tester.view.reset);
+}
+
+/// Answers the window manager as a window of [size] would, since a test has
+/// no window and the shell asks for its bounds on first run.
+void mockWindowBounds(Size size) => TestDefaultBinaryMessengerBinding
+    .instance
+    .defaultBinaryMessenger
+    .setMockMethodCallHandler(
+      const MethodChannel('window_manager'),
+      (call) async => call.method == 'getBounds'
+          ? {'x': 0.0, 'y': 0.0, 'width': size.width, 'height': size.height}
+          : null,
+    );
 
 /// Puts a widget in the smallest tree the components need.
 Future<void> pumpWidget(WidgetTester tester, Widget child) {
@@ -10,6 +36,33 @@ Future<void> pumpWidget(WidgetTester tester, Widget child) {
     ),
   );
 }
+
+/// Puts [children] side by side, as narrow as they are, in the smallest tree.
+Future<void> pumpRow(WidgetTester tester, List<Widget> children) =>
+    pumpWidget(tester, Row(mainAxisSize: MainAxisSize.min, children: children));
+
+/// An overlay with [child] at its top left, so a popover it opens has
+/// somewhere to go.
+Widget overlayAtTopLeft(Widget child) => Overlay(
+  initialEntries: [
+    OverlayEntry(
+      builder: (_) => Align(alignment: Alignment.topLeft, child: child),
+    ),
+  ],
+);
+
+/// Puts [child] at the top left of an overlay in an 800 by 600 window, for
+/// widgets that open popovers.
+Future<void> pumpInOverlay(WidgetTester tester, Widget child) =>
+    tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: const MediaQueryData(size: Size(800, 600)),
+          child: overlayAtTopLeft(child),
+        ),
+      ),
+    );
 
 /// The fill color of the first ColoredBox or Container color under [of].
 Color? fillOf(WidgetTester tester, Finder of) {

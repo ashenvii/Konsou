@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/data/databases.dart';
-import 'package:konsou/data/record_database.dart';
 import 'package:konsou/import/import_old_list.dart';
 import 'package:sqlite3/sqlite3.dart' as raw;
 
 import '../support/test_list.dart';
+import '../support/detail_rows.dart';
 
 void main() {
   late Directory folder;
@@ -28,17 +28,7 @@ void main() {
   }
 
   test('a record that already has entries is refused', () async {
-    final record = databases.record;
-    await record
-        .into(record.entry)
-        .insert(
-          EntryCompanion.insert(
-            entryId: 'abc',
-            status: 'watching',
-            addedAt: 1,
-            progressChangedAt: 1,
-          ),
-        );
+    await addEntry(databases, 'abc');
     await expectLater(
       importOldDatabase(File('${folder.path}/old.db'), databases),
       throwsA(isA<ImportRefused>()),

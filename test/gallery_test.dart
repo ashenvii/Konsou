@@ -10,16 +10,19 @@ import 'package:konsou/icons/app_icon.dart';
 import 'support/pump_widget.dart';
 
 void main() {
+  // the gallery in a window [width] wide, tall enough for all of it
+  Future<void> pumpGallery(WidgetTester tester, double width) {
+    setWindow(tester, Size(width, 4000));
+    return pumpWidget(
+      tester,
+      SizedBox(width: width, height: 4000, child: const GalleryScreen()),
+    );
+  }
+
   // Add a line here for every component built, so the gallery cannot fall
   // behind the components folder.
   testWidgets('the gallery shows every component', (tester) async {
-    tester.view.physicalSize = const Size(1200, 4000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await pumpWidget(
-      tester,
-      const SizedBox(width: 1200, height: 4000, child: GalleryScreen()),
-    );
+    await pumpGallery(tester, 1200);
     expect(find.byType(AppButton), findsWidgets);
     expect(find.byType(AppTab), findsWidgets);
     expect(find.byType(CountBadge), findsWidgets);
@@ -28,25 +31,13 @@ void main() {
   });
 
   testWidgets('nothing overflows at phone width', (tester) async {
-    tester.view.physicalSize = const Size(360, 4000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await pumpWidget(
-      tester,
-      const SizedBox(width: 360, height: 4000, child: GalleryScreen()),
-    );
+    await pumpGallery(tester, 360);
     // A layout overflow is reported as an exception by the test binding.
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('clicking a tab selects it', (tester) async {
-    tester.view.physicalSize = const Size(1200, 4000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await pumpWidget(
-      tester,
-      const SizedBox(width: 1200, height: 4000, child: GalleryScreen()),
-    );
+    await pumpGallery(tester, 1200);
     await tester.tap(find.text('Top 10'));
     await tester.pump();
     final tab = tester.widget<AppTab>(find.widgetWithText(AppTab, 'Top 10'));

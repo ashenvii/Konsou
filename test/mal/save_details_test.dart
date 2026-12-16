@@ -6,6 +6,7 @@ import 'package:konsou/data/details_database.dart';
 import 'package:konsou/mal/save_details.dart';
 
 import '../support/temp_databases.dart';
+import '../support/detail_rows.dart';
 
 final _earlier = DateTime.utc(2026, 11, 1);
 final _now = DateTime.utc(2026, 12, 10);
@@ -60,6 +61,21 @@ void main() {
     isFull: true,
   );
 
+  // an answer for title 1, still called Old title, over the full row
+  Future<void> saveOverFull(
+    Map<String, dynamic> answer, {
+    required String fields,
+    bool keepFetchedAt = false,
+  }) => saveDetails(
+    databases.details,
+    [
+      {'id': 1, 'title': 'Old title', ...answer},
+    ],
+    fields: fields,
+    savedAt: _now,
+    keepFetchedAt: keepFetchedAt,
+  );
+
   test('a new title is saved as answered, at the time given', () async {
     await saveDetails(
       databases.details,
@@ -84,20 +100,14 @@ void main() {
       'rest, the related titles included', () async {
     await saveFull();
 
-    await saveDetails(
-      databases.details,
-      [
-        {
-          'id': 1,
-          'title': 'Old title',
-          'status': 'finished_airing',
-          'mean': 8.9,
-          'end_date': '2026-03-27',
-          'synopsis': 'New synopsis.',
-        },
-      ],
+    await saveOverFull(
+      {
+        'status': 'finished_airing',
+        'mean': 8.9,
+        'end_date': '2026-03-27',
+        'synopsis': 'New synopsis.',
+      },
       fields: _searchFields,
-      savedAt: _now,
       keepFetchedAt: true,
     );
 
@@ -136,19 +146,10 @@ void main() {
       'full list asks for', () async {
     await saveFull();
 
-    await saveDetails(
-      databases.details,
-      [
-        {
-          'id': 1,
-          'title': 'Old title',
-          'status': 'finished_airing',
-          'related_anime': <Object>[],
-        },
-      ],
-      fields: _shortFields,
-      savedAt: _now,
-    );
+    await saveOverFull({
+      'status': 'finished_airing',
+      'related_anime': <Object>[],
+    }, fields: _shortFields);
 
     final row = await readRow(1);
     final json = readJson(row);
@@ -163,13 +164,9 @@ void main() {
       'leaves a key out rather than sending null', () async {
     await saveFull();
 
-    await saveDetails(
-      databases.details,
-      [
-        {'id': 1, 'title': 'Old title', 'status': 'currently_airing'},
-      ],
+    await saveOverFull(
+      {'status': 'currently_airing'},
       fields: _searchFields,
-      savedAt: _now,
       keepFetchedAt: true,
     );
 
@@ -185,14 +182,7 @@ void main() {
     () async {
       await saveFull();
 
-      await saveDetails(
-        databases.details,
-        [
-          {'id': 1, 'title': 'Old title'},
-        ],
-        fields: _shortFields,
-        savedAt: _now,
-      );
+      await saveOverFull({}, fields: _shortFields);
 
       final row = await readRow(1);
       expect(readJson(row).containsKey('related_anime'), isFalse);
@@ -218,15 +208,7 @@ void main() {
 
   test('a saved answer means the page is no longer gone', () async {
     final details = databases.details;
-    await details
-        .into(details.gonePage)
-        .insert(
-          GonePageCompanion.insert(
-            provider: 'mal',
-            providerId: 5,
-            checkedAt: 1,
-          ),
-        );
+    await addGonePage(databases, 5);
 
     await saveDetails(
       details,

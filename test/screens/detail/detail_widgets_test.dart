@@ -41,24 +41,35 @@ void main() {
     expect(formatMalDate(null), isNull);
   });
 
+  // a watching entry at 4 of 12, in a 900 wide row
+  Future<void> pumpControls(
+    WidgetTester tester, {
+    Widget? more,
+    required Widget score,
+  }) => pumpWidget(
+    tester,
+    SizedBox(
+      width: 900,
+      child: EntryControls(
+        statusEntries: const [],
+        status: EntryStatus.watching,
+        watched: 4,
+        total: 12,
+        onMinus: (_) {},
+        onPlus: (_) {},
+        more: more,
+        score: score,
+      ),
+    ),
+  );
+
   testWidgets(
     'the action row runs status, more, the count with minus and plus, score',
     (tester) async {
-      await pumpWidget(
+      await pumpControls(
         tester,
-        SizedBox(
-          width: 900,
-          child: EntryControls(
-            statusEntries: const [],
-            status: EntryStatus.watching,
-            watched: 4,
-            total: 12,
-            onMinus: (_) {},
-            onPlus: (_) {},
-            more: const SizedBox(key: Key('more'), width: 36, height: 36),
-            score: const SizedBox(key: Key('score'), width: 60, height: 36),
-          ),
-        ),
+        more: const SizedBox(key: Key('more'), width: 36, height: 36),
+        score: const SizedBox(key: Key('score'), width: 60, height: 36),
       );
       final status = tester.getRect(find.text('Watching'));
       final more = tester.getRect(find.byKey(const Key('more')));
@@ -79,23 +90,12 @@ void main() {
   testWidgets(
     'the bar is one plate and every key in it is the control height',
     (tester) async {
-      await pumpWidget(
+      await pumpControls(
         tester,
-        SizedBox(
-          width: 900,
-          child: EntryControls(
-            statusEntries: const [],
-            status: EntryStatus.watching,
-            watched: 4,
-            total: 12,
-            onMinus: (_) {},
-            onPlus: (_) {},
-            score: const SizedBox(
-              key: Key('score'),
-              width: 60,
-              height: Tokens.controlHeight,
-            ),
-          ),
+        score: const SizedBox(
+          key: Key('score'),
+          width: 60,
+          height: Tokens.controlHeight,
         ),
       );
       final plates = find.byWidgetPredicate(
@@ -139,26 +139,12 @@ void main() {
 
   testWidgets('the date field picks a day and clears it', (tester) async {
     DateTime? value = DateTime(2023, 10, 6);
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: MediaQuery(
-          data: const MediaQueryData(size: Size(800, 600)),
-          child: Overlay(
-            initialEntries: [
-              OverlayEntry(
-                builder: (context) => Align(
-                  alignment: Alignment.topLeft,
-                  child: StatefulBuilder(
-                    builder: (context, setState) => DateField(
-                      value: value,
-                      onChanged: (v) => setState(() => value = v),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+    await pumpInOverlay(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) => DateField(
+          value: value,
+          onChanged: (v) => setState(() => value = v),
         ),
       ),
     );

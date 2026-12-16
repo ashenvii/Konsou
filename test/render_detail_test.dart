@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/detail_providers.dart';
@@ -13,10 +12,10 @@ import 'package:konsou/gallery/detail_parts_section.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:konsou/design/timings.dart';
 
 import 'support/detail_app.dart';
 import 'support/render_png.dart';
+import 'support/pump_widget.dart';
 
 /// Renders the Detail page's parts to a PNG for looking at. Does nothing in
 /// `check`. Set KONSOU_SHOTS to an output folder and run this file.
@@ -54,25 +53,9 @@ void main() {
   testWidgets('render the detail page', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await loadAppFonts();
-    // the shell saves the window size on first run; there is no window here
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('window_manager'),
-          (call) async => switch (call.method) {
-            'getBounds' => {
-              'x': 0.0,
-              'y': 0.0,
-              'width': 1280.0,
-              'height': 800.0,
-            },
-            _ => null,
-          },
-        );
+    mockWindowBounds(const Size(1280, 800));
     const size = Size(1280, 800);
-    tester.view
-      ..physicalSize = size
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    setWindow(tester, size);
 
     // KONSOU_COVER, a large cover file, lights the top as the app does
     final coverPath = Platform.environment['KONSOU_COVER'];
@@ -101,11 +84,11 @@ void main() {
       double scroll = 0,
       Future<void> Function()? then,
     }) async {
-      final router = buildRouter();
-      addTearDown(router.dispose);
       final key = GlobalKey();
-      await tester.pumpWidget(
-        RepaintBoundary(
+      await pushInApp(
+        tester,
+        path,
+        (router) => RepaintBoundary(
           key: key,
           child: detailApp(
             router,
@@ -117,8 +100,6 @@ void main() {
           ),
         ),
       );
-      await tester.pump(Timings.windowRestoreSettle);
-      router.push(path);
       // a loading skeleton sweeps for as long as it shows, so nothing settles
       await tester.pump(const Duration(seconds: 1));
       // the cover is read and decoded off the test clock, then fades in

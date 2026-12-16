@@ -14,6 +14,8 @@ import 'package:konsou/screens/library/card_details.dart';
 import 'package:konsou/screens/library/quick_panel.dart';
 
 import 'support/render_png.dart';
+import 'support/library_rows.dart';
+import 'support/pump_widget.dart';
 
 /// Renders the quick panel as it stands, at twice the size, for looking at
 /// its alignment: plain, with More statuses open, and with Your score open.
@@ -42,24 +44,17 @@ void main() {
     String name = 'Sousou no Frieren',
     int watched = 9,
     int? episodes = 28,
-  }) => LibraryRow(
-    current: LibraryEntry(
-      entryId: 'a',
-      name: name,
-      status: EntryStatus.parse(status),
-      episodesWatched: watched,
-      episodes: episodes,
-      mediaType: 'tv',
-      startDate: '2023-09-29',
-      malId: 1,
-      malScore: 9.29,
-      score: score,
-      addedAt: 0,
-      changedAt: 0,
-    ),
-    entryIds: const ['a'],
-    addedAt: 0,
-    changedAt: 0,
+  }) => buildRow(
+    'a',
+    name: name,
+    status: EntryStatus.parse(status),
+    episodesWatched: watched,
+    episodes: episodes,
+    mediaType: 'tv',
+    startDate: '2023-09-29',
+    malId: 1,
+    malScore: 9.29,
+    score: score,
   );
 
   Future<void> shoot(
@@ -71,10 +66,7 @@ void main() {
   }) async {
     await loadAppFonts();
     const size = Size(760, 600);
-    tester.view
-      ..physicalSize = size
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    setWindow(tester, size);
     final key = GlobalKey();
     await tester.pumpWidget(
       ProviderScope(

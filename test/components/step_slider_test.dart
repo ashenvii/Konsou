@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/slider_track.dart';
@@ -7,6 +8,25 @@ import 'package:konsou/components/step_slider.dart';
 import '../support/pump_widget.dart';
 
 void main() {
+  SemanticsNode sliderNode(WidgetTester tester) =>
+      tester.getSemantics(find.byType(StepSlider));
+
+  // what a screen reader hears from the slider at its 3 stop; one that is
+  // off has nothing to step to and takes no focus
+  Matcher sliderAtThree({required bool on}) => matchesSemantics(
+    isSlider: true,
+    label: 'Cards per row',
+    value: '3',
+    increasedValue: on ? '4' : null,
+    decreasedValue: on ? 'Auto' : null,
+    hasIncreaseAction: on,
+    hasDecreaseAction: on,
+    hasEnabledState: true,
+    isEnabled: on,
+    isFocusable: on,
+    hasFocusAction: on,
+  );
+
   const stops = ['Auto', '3', '4', '5'];
 
   Future<List<int>> pumpSlider(WidgetTester tester, {int index = 0}) async {
@@ -59,22 +79,7 @@ void main() {
   ) async {
     final semantics = tester.ensureSemantics();
     await pumpSlider(tester, index: 1);
-    expect(
-      tester.getSemantics(find.byType(StepSlider)),
-      matchesSemantics(
-        isSlider: true,
-        label: 'Cards per row',
-        value: '3',
-        increasedValue: '4',
-        decreasedValue: 'Auto',
-        hasIncreaseAction: true,
-        hasDecreaseAction: true,
-        hasEnabledState: true,
-        isEnabled: true,
-        isFocusable: true,
-        hasFocusAction: true,
-      ),
-    );
+    expect(sliderNode(tester), sliderAtThree(on: true));
     semantics.dispose();
   });
 
@@ -100,16 +105,7 @@ void main() {
     final track = tester.widget<SliderTrack>(find.byType(SliderTrack));
     expect(track.off, isTrue);
     expect(track.thumbs, [1 / 3]);
-    expect(
-      tester.getSemantics(find.byType(StepSlider)),
-      matchesSemantics(
-        isSlider: true,
-        label: 'Cards per row',
-        value: '3',
-        hasEnabledState: true,
-        isEnabled: false,
-      ),
-    );
+    expect(sliderNode(tester), sliderAtThree(on: false));
     semantics.dispose();
   });
 }

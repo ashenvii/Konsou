@@ -11,6 +11,8 @@ import 'package:konsou/design/tokens.dart';
 import 'package:konsou/icons/app_icon.dart';
 import 'package:konsou/icons/app_icons.dart';
 
+import '../support/pump_widget.dart';
+
 void main() {
   group('placement', () {
     const area = Size(800, 600);
@@ -231,36 +233,29 @@ void main() {
             data: const MediaQueryData(size: Size(800, 600)),
             child: Padding(
               padding: EdgeInsets.only(left: overlayAt.dx, top: overlayAt.dy),
-              child: Overlay(
-                initialEntries: [
-                  OverlayEntry(
-                    builder: (context) => Align(
-                      alignment: Alignment.topLeft,
-                      child: Padding(
-                        padding: EdgeInsets.only(left: 100, top: anchorTop),
-                        child: AppPopover(
-                          arrow: arrow,
-                          builder: (context, handle) => AppButton(
-                            label: 'Sort',
-                            kind: ButtonKind.secondary,
-                            onPressed: handle.open,
-                          ),
-                          popoverBuilder: (context, handle) => AppMenu(
-                            entries: [
-                              MenuEntry(
-                                label: 'Title',
-                                onPressed: () {
-                                  picked = 'title';
-                                  handle.close();
-                                },
-                              ),
-                            ],
-                          ),
+              child: overlayAtTopLeft(
+                Padding(
+                  padding: EdgeInsets.only(left: 100, top: anchorTop),
+                  child: AppPopover(
+                    arrow: arrow,
+                    builder: (context, handle) => AppButton(
+                      label: 'Sort',
+                      kind: ButtonKind.secondary,
+                      onPressed: handle.open,
+                    ),
+                    popoverBuilder: (context, handle) => AppMenu(
+                      entries: [
+                        MenuEntry(
+                          label: 'Title',
+                          onPressed: () {
+                            picked = 'title';
+                            handle.close();
+                          },
                         ),
-                      ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),

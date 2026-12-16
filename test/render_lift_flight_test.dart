@@ -10,11 +10,12 @@ import 'package:konsou/components/cover_hero.dart';
 import 'package:konsou/components/faded.dart';
 import 'package:konsou/components/app_popover.dart';
 import 'package:konsou/design/tokens.dart';
-import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:konsou/screens/library/library_row_menu.dart';
 
 import 'support/render_png.dart';
+import 'support/library_rows.dart';
+import 'support/pump_widget.dart';
 
 /// Renders the quick panel's lift and a cover flying into a title's page as
 /// numbered frames, 1 every 16 ms, for looking at the motion. The cards are
@@ -32,20 +33,8 @@ void main() {
   ];
   const cardWidth = 120.0;
 
-  LibraryRow row(String id) => LibraryRow(
-    current: LibraryEntry(
-      entryId: id,
-      name: 'Title $id',
-      status: EntryStatus.watching,
-      episodesWatched: 2,
-      addedAt: 0,
-      changedAt: 0,
-      episodes: 12,
-    ),
-    entryIds: [id],
-    addedAt: 0,
-    changedAt: 0,
-  );
+  LibraryRow row(String id) =>
+      buildRow(id, name: 'Title $id', episodesWatched: 2, episodes: 12);
 
   Widget cover(int i, {double width = cardWidth}) => SizedBox(
     width: width,
@@ -61,37 +50,15 @@ void main() {
     ),
   );
 
-  Widget frame(GlobalKey key, Widget child) => RepaintBoundary(
-    key: key,
-    child: Directionality(
-      textDirection: TextDirection.ltr,
-      child: DefaultTextStyle(
-        style: const TextStyle(fontFamily: Tokens.sans, color: Tokens.ink),
-        child: ColoredBox(color: Tokens.chassisTop, child: child),
-      ),
-    ),
+  Widget frame(GlobalKey key, Widget child) => shotFrame(
+    key,
+    ColoredBox(color: Tokens.chassisTop, child: child),
+    style: const TextStyle(fontFamily: Tokens.sans, color: Tokens.ink),
   );
-
-  Future<void> Function() shooter(
-    WidgetTester tester,
-    GlobalKey key,
-    String sub,
-  ) {
-    var n = 0;
-    Directory('$folder/$sub').createSync(recursive: true);
-    return () => capturePng(
-      tester,
-      key,
-      '$folder/$sub/f${(n++).toString().padLeft(3, '0')}.png',
-    );
-  }
 
   testWidgets('render the quick panel lift frame by frame', (tester) async {
     await loadAppFonts();
-    tester.view
-      ..physicalSize = const Size(760, 330)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    setWindow(tester, const Size(760, 330));
     final key = GlobalKey();
     late VoidCallback open;
     late PopoverHandle panel;
@@ -158,28 +125,19 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 500));
-    final shoot = shooter(tester, key, 'lift');
+    final shoot = frameShooter(tester, key, '$folder/lift');
     await shoot();
     open();
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await shoot();
-    }
+    await shootFrames(tester, shoot, 30);
     panel.close();
-    for (var i = 0; i < 24; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await shoot();
-    }
+    await shootFrames(tester, shoot, 24);
   }, skip: folder == null);
 
   for (final reduced in [true, false]) {
     testWidgets('render a cover flying to its page frame by frame '
         '(${reduced ? 'before' : 'after'})', (tester) async {
       await loadAppFonts();
-      tester.view
-        ..physicalSize = const Size(640, 330)
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      setWindow(tester, const Size(640, 330));
       final key = GlobalKey();
       final router = GoRouter(
         routes: [
@@ -261,18 +219,16 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 100));
-      final shoot = shooter(tester, key, reduced ? 'flyb' : 'flya');
+      final shoot = frameShooter(
+        tester,
+        key,
+        '$folder/${reduced ? 'flyb' : 'flya'}',
+      );
       await shoot();
       router.push('/title');
-      for (var i = 0; i < 30; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-        await shoot();
-      }
+      await shootFrames(tester, shoot, 30);
       router.pop();
-      for (var i = 0; i < 28; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-        await shoot();
-      }
+      await shootFrames(tester, shoot, 28);
     }, skip: folder == null);
   }
 }

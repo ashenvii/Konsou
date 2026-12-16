@@ -6,6 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:konsou/design/tokens.dart';
+
+import 'pump_widget.dart';
+
 /// Loads the bundled fonts, so a rendered image shows the real type.
 Future<void> loadAppFonts() async {
   const families = {
@@ -30,8 +34,6 @@ Future<void> loadAppFonts() async {
   );
 }
 
-/// Draws [child] at [size] and saves it as a PNG at [path]. For screens the
-/// owner looks at on a phone.
 /// Renders [child] at [size] and saves it at [path]. Returns the repaint
 /// boundary's key, so a later state can be captured too (`capturePng`).
 Future<GlobalKey> renderPng(
@@ -40,10 +42,7 @@ Future<GlobalKey> renderPng(
   required Size size,
   required String path,
 }) async {
-  tester.view
-    ..physicalSize = size
-    ..devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+  setWindow(tester, size);
   final key = GlobalKey();
   await tester.pumpWidget(RepaintBoundary(key: key, child: child));
   await tester.pump(const Duration(seconds: 2));
@@ -53,6 +52,20 @@ Future<GlobalKey> renderPng(
   await capturePng(tester, key, path);
   return key;
 }
+
+/// [child] in the app's type, left to right, inside a repaint boundary under
+/// [key], ready for [capturePng].
+Widget shotFrame(
+  GlobalKey key,
+  Widget child, {
+  TextStyle style = const TextStyle(fontFamily: Tokens.sans),
+}) => RepaintBoundary(
+  key: key,
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: DefaultTextStyle(style: style, child: child),
+  ),
+);
 
 /// Saves what the repaint boundary under [key] shows as a PNG at [path].
 Future<void> capturePng(WidgetTester tester, GlobalKey key, String path) async {
@@ -65,4 +78,31 @@ Future<void> capturePng(WidgetTester tester, GlobalKey key, String path) async {
       ..parent.createSync(recursive: true)
       ..writeAsBytesSync(bytes!.buffer.asUint8List());
   });
+}
+
+/// A camera for frame by frame shots: each call saves the next numbered
+/// frame (f000.png, f001.png and on) of the boundary under [key] in [folder].
+Future<void> Function() frameShooter(
+  WidgetTester tester,
+  GlobalKey key,
+  String folder,
+) {
+  var n = 0;
+  return () => capturePng(
+    tester,
+    key,
+    '$folder/f${(n++).toString().padLeft(3, '0')}.png',
+  );
+}
+
+/// Steps [count] frames of 16 ms, a shot after each.
+Future<void> shootFrames(
+  WidgetTester tester,
+  Future<void> Function() shoot,
+  int count,
+) async {
+  for (var i = 0; i < count; i++) {
+    await tester.pump(const Duration(milliseconds: 16));
+    await shoot();
+  }
 }

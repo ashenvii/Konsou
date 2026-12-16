@@ -1,15 +1,13 @@
-import 'dart:convert';
-
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/data/databases.dart';
-import 'package:konsou/data/details_database.dart';
 import 'package:konsou/data/record_database.dart';
 import 'package:konsou/app/find_earlier_titles.dart';
 import 'package:konsou/library/earlier_titles.dart';
 import 'package:konsou/library/title_language.dart';
 
 import '../support/temp_databases.dart';
+import '../support/detail_rows.dart';
 
 void main() {
   late Databases databases;
@@ -18,63 +16,6 @@ void main() {
     databases = await openTempDatabases();
   });
 
-  Future<void> addTitle(
-    int malId,
-    String start, {
-    String type = 'tv',
-    String airing = 'finished_airing',
-    List<(int, String)> relations = const [],
-    String? entryId,
-    String status = 'plan_to_watch',
-  }) async {
-    final json = jsonEncode({
-      'title': 'Title $malId',
-      'media_type': type,
-      'start_date': start,
-      'status': airing,
-      'num_episodes': 12,
-      'related_anime': [
-        for (final (id, type) in relations)
-          {
-            'node': {'id': id},
-            'relation_type': type,
-          },
-      ],
-    });
-    final details = databases.details;
-    await details
-        .into(details.detail)
-        .insert(
-          DetailCompanion.insert(
-            provider: 'mal',
-            providerId: malId,
-            fetchedAt: 1,
-            json: json,
-          ),
-        );
-    if (entryId == null) return;
-    final record = databases.record;
-    await record
-        .into(record.entry)
-        .insert(
-          EntryCompanion.insert(
-            entryId: entryId,
-            status: status,
-            addedAt: 1,
-            progressChangedAt: 5,
-          ),
-        );
-    await record
-        .into(record.entryReference)
-        .insert(
-          EntryReferenceCompanion.insert(
-            entryId: entryId,
-            provider: 'mal',
-            providerId: malId,
-          ),
-        );
-  }
-
   // S1 (1), S2 (2), S3 (3) in a chain, a movie (10) that is a side story of S1
   Future<void> addChain({
     String s1Status = 'plan_to_watch',
@@ -82,30 +23,35 @@ void main() {
     bool s2OnList = false,
   }) async {
     await addTitle(
+      databases,
       1,
       '2019-01-01',
-      relations: [(2, 'sequel'), (10, 'side_story')],
+      relations: [relate(2, 'sequel'), relate(10, 'side_story')],
       entryId: s1OnList ? 'e1' : null,
       status: s1Status,
     );
     await addTitle(
+      databases,
       2,
       '2020-01-01',
-      relations: [(1, 'prequel'), (3, 'sequel')],
+      relations: [relate(1, 'prequel'), relate(3, 'sequel')],
       entryId: s2OnList ? 'e2' : null,
+      status: 'plan_to_watch',
     );
     await addTitle(
+      databases,
       3,
       '2021-01-01',
-      relations: [(2, 'prequel')],
+      relations: [relate(2, 'prequel')],
       entryId: 'e3',
       status: 'completed',
     );
     await addTitle(
+      databases,
       10,
       '2020-06-01',
       type: 'movie',
-      relations: [(1, 'parent_story')],
+      relations: [relate(1, 'parent_story')],
     );
   }
 
@@ -155,19 +101,15 @@ void main() {
   });
 
   test('a title with no franchise or no details has nothing earlier', () async {
-    await addTitle(5, '2020-01-01', entryId: 'solo', status: 'completed');
+    await addTitle(
+      databases,
+      5,
+      '2020-01-01',
+      entryId: 'solo',
+      status: 'completed',
+    );
     expect(await find('solo'), isEmpty);
-    final record = databases.record;
-    await record
-        .into(record.entry)
-        .insert(
-          EntryCompanion.insert(
-            entryId: 'bare',
-            status: 'completed',
-            addedAt: 1,
-            progressChangedAt: 5,
-          ),
-        );
+    await addEntry(databases, 'bare', status: 'completed', changedAt: 5);
     expect(await find('bare'), isEmpty);
   });
 }

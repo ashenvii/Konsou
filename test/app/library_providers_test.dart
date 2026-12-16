@@ -1,15 +1,12 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:konsou/app/keys.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/services.dart';
 import 'package:konsou/data/databases.dart';
-import 'package:konsou/data/record_database.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/filter_presets.dart';
 import 'package:konsou/library/library_filter.dart';
@@ -18,9 +15,12 @@ import 'package:konsou/library/library_row.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../support/fake_google.dart';
 
 import 'package:konsou/design/timings.dart';
+
+import '../support/detail_rows.dart';
+import '../support/library_rows.dart';
+import '../support/test_services.dart';
 
 void main() {
   late Directory folder;
@@ -33,17 +33,11 @@ void main() {
     folder = Directory.systemTemp.createTempSync('konsou_library_providers');
     databases = await openDatabases(folder);
     // no keys: no background work, only the databases and the streams
-    services = Services(
-      databases: databases,
-      keys: const Keys(
-        malClientId: '',
-        googleClientId: '',
-        googleClientSecret: '',
-      ),
-      coversFolder: Directory('${folder.path}/covers'),
+    services = buildServices(
+      databases,
+      folder,
+      malClientId: '',
       client: http.Client(),
-      tokenStore: MemoryTokenStore(),
-      openBrowser: (_) async {},
     );
     container = ProviderContainer(
       overrides: [servicesProvider.overrideWithValue(services)],
@@ -56,30 +50,15 @@ void main() {
     folder.deleteSync(recursive: true);
   });
 
-  Future<void> addEntry(String id, String status, {String? name}) async {
-    final record = databases.record;
-    await record
-        .into(record.entry)
-        .insert(
-          EntryCompanion.insert(
-            entryId: id,
-            status: status,
-            name: Value(name),
-            addedAt: 1,
-            progressChangedAt: 1,
-          ),
-        );
-  }
-
   test('the rows are the folded entries, by the saved name', () async {
-    await addEntry('a', 'watching', name: 'Alpha');
-    await addEntry('b', 'completed', name: 'Bravo');
+    await addEntry(databases, 'a', name: 'Alpha');
+    await addEntry(databases, 'b', name: 'Bravo', status: 'completed');
     final rows = await container.read(libraryRowsProvider.future);
     expect([for (final row in rows) row.name]..sort(), ['Alpha', 'Bravo']);
   });
 
   test('an edit through the provider changes the record', () async {
-    await addEntry('a', 'watching', name: 'Alpha');
+    await addEntry(databases, 'a', name: 'Alpha');
     await container.read(entryEditsProvider).setStatus('a', EntryStatus.onHold);
     container.invalidate(libraryRowsProvider);
     final rows = await container.read(libraryRowsProvider.future);
@@ -87,11 +66,11 @@ void main() {
   });
 
   test('rows reload on their own when the background work saves', () async {
-    await addEntry('a', 'watching', name: 'Alpha');
+    await addEntry(databases, 'a', name: 'Alpha');
     final sub = container.listen(libraryRowsProvider, (_, _) {});
     addTearDown(sub.close);
     expect((await container.read(libraryRowsProvider.future)).length, 1);
-    await addEntry('b', 'watching', name: 'Bravo');
+    await addEntry(databases, 'b', name: 'Bravo');
     // the same signal the trickle sends after each title
     services.notifyDataChanged();
     await Future<void>.delayed(
@@ -319,19 +298,7 @@ void main() {
   );
 
   test('a removal waiting on its toast hides its rows until they are gone', () {
-    LibraryRow row(String id) => LibraryRow(
-      current: LibraryEntry(
-        entryId: id,
-        name: id,
-        status: EntryStatus.watching,
-        episodesWatched: 0,
-        addedAt: 0,
-        changedAt: 0,
-      ),
-      entryIds: [id],
-      addedAt: 0,
-      changedAt: 0,
-    );
+    LibraryRow row(String id) => buildRow(id);
     final removing = container.read(libraryRemovingProvider.notifier);
     Set<String> hidden() => container.read(libraryRemovingProvider);
     final rows = [row('a'), row('b')];

@@ -9,21 +9,27 @@ import 'package:konsou/components/smooth_scroll.dart';
 import 'package:konsou/design/tokens.dart';
 
 void main() {
-  Future<void> pumpList(WidgetTester tester) => tester.pumpWidget(
-    Directionality(
-      textDirection: TextDirection.ltr,
-      child: MediaQuery(
-        data: const MediaQueryData(size: Size(400, 300)),
-        child: ScrollConfiguration(
-          behavior: const AppScrollBehavior(),
-          child: ListView(
-            children: [
-              for (var i = 0; i < 50; i++)
-                SizedBox(height: 40, child: Text('$i')),
-            ],
+  // [list] in a 400 by 300 window under the app's scroll behavior
+  Future<void> pumpScroller(WidgetTester tester, Widget list) =>
+      tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(400, 300)),
+            child: ScrollConfiguration(
+              behavior: const AppScrollBehavior(),
+              child: list,
+            ),
           ),
         ),
-      ),
+      );
+
+  Future<void> pumpList(WidgetTester tester) => pumpScroller(
+    tester,
+    ListView(
+      children: [
+        for (var i = 0; i < 50; i++) SizedBox(height: 40, child: Text('$i')),
+      ],
     ),
   );
 
@@ -83,32 +89,24 @@ void main() {
     addTearDown(outer.dispose);
     addTearDown(inner.dispose);
     try {
-      await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: MediaQuery(
-            data: const MediaQueryData(size: Size(400, 300)),
-            child: ScrollConfiguration(
-              behavior: const AppScrollBehavior(),
+      await pumpScroller(
+        tester,
+        ListView(
+          controller: outer,
+          children: [
+            SizedBox(
+              height: 200,
               child: ListView(
-                controller: outer,
+                controller: inner,
                 children: [
-                  SizedBox(
-                    height: 200,
-                    child: ListView(
-                      controller: inner,
-                      children: [
-                        for (var i = 0; i < 20; i++)
-                          SizedBox(height: 40, child: Text('$i')),
-                      ],
-                    ),
-                  ),
                   for (var i = 0; i < 20; i++)
                     SizedBox(height: 40, child: Text('$i')),
                 ],
               ),
             ),
-          ),
+            for (var i = 0; i < 20; i++)
+              SizedBox(height: 40, child: Text('$i')),
+          ],
         ),
       );
       expect(

@@ -1,11 +1,9 @@
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/app/routes.dart';
-import 'package:konsou/design/timings.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/theme_song.dart';
 import 'package:konsou/detail/title_details.dart';
@@ -17,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/detail_app.dart';
 import 'support/render_png.dart';
+import 'support/pump_widget.dart';
 
 /// Renders the whole Detail page, unscrolled in a tall window, for titles
 /// with very different data: long names, little data, a film, large text, a
@@ -100,19 +99,7 @@ void main() {
   testWidgets('render detail variants', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await loadAppFonts();
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('window_manager'),
-          (call) async => switch (call.method) {
-            'getBounds' => {
-              'x': 0.0,
-              'y': 0.0,
-              'width': 1280.0,
-              'height': 800.0,
-            },
-            _ => null,
-          },
-        );
+    mockWindowBounds(const Size(1280, 800));
     addTearDown(tester.view.reset);
     tester.view.devicePixelRatio = 1;
 
@@ -126,17 +113,15 @@ void main() {
     }) async {
       tester.view.physicalSize = size;
       tester.platformDispatcher.textScaleFactorTestValue = textScale;
-      final router = buildRouter();
-      addTearDown(router.dispose);
       final key = GlobalKey();
-      await tester.pumpWidget(
-        RepaintBoundary(
+      await pushInApp(
+        tester,
+        titlePath(frierenId),
+        (router) => RepaintBoundary(
           key: key,
           child: detailApp(router, page: page, order: order),
         ),
       );
-      await tester.pump(Timings.windowRestoreSettle);
-      router.push(titlePath(frierenId));
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
       if (openMore) {

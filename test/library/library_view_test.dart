@@ -3,6 +3,8 @@ import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:konsou/library/library_view.dart';
 
+import '../support/library_rows.dart';
+
 LibraryRow row(
   String id,
   String status, {
@@ -10,19 +12,13 @@ LibraryRow row(
   int changed = 1,
   int added = 1,
   int? score,
-}) => LibraryRow(
-  current: LibraryEntry(
-    entryId: id,
-    name: name ?? id,
-    status: EntryStatus.parse(status),
-    episodesWatched: 0,
-    addedAt: added,
-    changedAt: changed,
-    score: score,
-  ),
-  entryIds: [id],
+}) => buildRow(
+  id,
+  name: name,
+  status: EntryStatus.parse(status),
   addedAt: added,
   changedAt: changed,
+  score: score,
 );
 
 List<String> ids(List<LibraryRow> rows) => [for (final r in rows) r.entryId];

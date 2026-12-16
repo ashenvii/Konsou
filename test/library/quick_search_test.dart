@@ -8,13 +8,11 @@ import 'package:konsou/library/title_language.dart';
 import 'package:konsou/search/title_tree.dart';
 
 void main() {
-  test('a found title gives its type and year, or its whole date', () {
-    QuickRow found(Map<String, dynamic> page) => quickRowFromPage({
-      'id': 1,
-      'title': 'x',
-      ...page,
-    }, TitleLanguage.romaji);
+  // a MAL search answer of title 1 with [page]'s fields
+  QuickRow found(Map<String, dynamic> page) =>
+      quickRowFromPage({'id': 1, 'title': 'x', ...page}, TitleLanguage.romaji);
 
+  test('a found title gives its type and year, or its whole date', () {
     expect(
       found({'media_type': 'tv', 'start_date': '2019-01-12'}).line,
       'TV · 2019',
@@ -30,12 +28,6 @@ void main() {
   });
 
   test('a found title keeps the address of its cover', () {
-    QuickRow found(Map<String, dynamic> page) => quickRowFromPage({
-      'id': 1,
-      'title': 'x',
-      ...page,
-    }, TitleLanguage.romaji);
-
     expect(
       found({
         'main_picture': {

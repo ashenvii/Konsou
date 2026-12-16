@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -7,11 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/data/databases.dart';
-import 'package:konsou/data/details_database.dart';
 import 'package:konsou/data/record_database.dart';
 import 'package:konsou/library/earlier_titles.dart';
 import 'package:konsou/library/entry_edits.dart';
 import 'package:konsou/library/entry_status.dart';
+
+import '../support/detail_rows.dart';
 
 void main() {
   late Directory folder;
@@ -44,84 +44,25 @@ void main() {
     folder.deleteSync(recursive: true);
   });
 
-  Future<void> addTitle(
-    int malId,
-    String start, {
-    String airing = 'finished_airing',
-    List<(int, String)> relations = const [],
-    String? entryId,
-    String status = 'plan_to_watch',
-    int watched = 0,
-  }) async {
-    final json = jsonEncode({
-      'title': 'Title $malId',
-      'media_type': 'tv',
-      'start_date': start,
-      'status': airing,
-      'num_episodes': 12,
-      'related_anime': [
-        for (final (id, type) in relations)
-          {
-            'node': {'id': id},
-            'relation_type': type,
-          },
-      ],
-    });
-    final details = databases.details;
-    await details
-        .into(details.detail)
-        .insert(
-          DetailCompanion.insert(
-            provider: 'mal',
-            providerId: malId,
-            fetchedAt: 1,
-            json: json,
-          ),
-        );
-    if (entryId == null) return;
-    final record = databases.record;
-    await record
-        .into(record.entry)
-        .insert(
-          EntryCompanion.insert(
-            entryId: entryId,
-            status: status,
-            episodesWatched: Value(watched),
-            addedAt: 1,
-            progressChangedAt: 5,
-          ),
-        );
-    await record
-        .into(record.entryReference)
-        .insert(
-          EntryReferenceCompanion.insert(
-            entryId: entryId,
-            provider: 'mal',
-            providerId: malId,
-          ),
-        );
-  }
+  /// Puts title [malId] on the list as Plan to watch, entry e[malId].
+  Future<void> addPlanned(int malId) => addTitle(
+    databases,
+    malId,
+    '2020-01-01',
+    entryId: 'e$malId',
+    status: 'plan_to_watch',
+  );
 
   // S1 (1) and S2 (2) in a chain; S2 is on the list at 11 of 12 episodes
   Future<void> addPair({
     String s1Status = 'plan_to_watch',
     bool s1OnList = true,
   }) async {
-    await addTitle(
-      1,
-      '2019-01-01',
-      relations: [(2, 'sequel')],
-      entryId: s1OnList ? 'e1' : null,
-      status: s1Status,
-    );
-    await addTitle(
-      2,
-      '2020-01-01',
-      relations: [(1, 'prequel')],
-      entryId: 'e2',
-      status: 'watching',
-      watched: 11,
-    );
+    await addStory(databases);
+    if (s1OnList) {
+      await addEntry(databases, 'e1', malId: 1, status: s1Status);
+    }
+    await addEntry(databases, 'e2', malId: 2, watched: 11);
   }
 
   Future<Entry> readEntry(String id) {
@@ -134,7 +75,7 @@ void main() {
   test(
     'a mark shows the new status with Undo, and Undo puts it back',
     () async {
-      await addTitle(5, '2020-01-01', entryId: 'e5');
+      await addPlanned(5);
       final result = await actions.setStatus('e5', EntryStatus.onHold);
       expect(result, EditResult.done);
       expect(shown.single.text, 'On hold');
@@ -145,7 +86,7 @@ void main() {
   );
 
   test('screens are told after an edit and again after its Undo', () async {
-    await addTitle(5, '2020-01-01', entryId: 'e5');
+    await addPlanned(5);
     await actions.setStatus('e5', EntryStatus.onHold);
     final afterEdit = edited;
     expect(afterEdit, greaterThan(0));
@@ -154,7 +95,14 @@ void main() {
   });
 
   test('a locked status shows the reason and changes nothing', () async {
-    await addTitle(5, '2030-01-01', airing: 'not_yet_aired', entryId: 'e5');
+    await addTitle(
+      databases,
+      5,
+      '2030-01-01',
+      airing: 'not_yet_aired',
+      entryId: 'e5',
+      status: 'plan_to_watch',
+    );
     final result = await actions.setStatus('e5', EntryStatus.completed);
     expect(result, EditResult.notAiredYet);
     expect(shown.single.text, 'Not aired yet.');
@@ -163,7 +111,7 @@ void main() {
   });
 
   test('an episode shows its number, with Undo', () async {
-    await addTitle(5, '2020-01-01', entryId: 'e5', status: 'watching');
+    await addTitle(databases, 5, '2020-01-01', entryId: 'e5');
     await actions.addEpisode('e5');
     expect(shown.single.text, 'Episode 1');
     await shown.single.undo!();
@@ -171,13 +119,7 @@ void main() {
   });
 
   test('two quick presses of minus take two episodes off', () async {
-    await addTitle(
-      5,
-      '2020-01-01',
-      entryId: 'e5',
-      status: 'watching',
-      watched: 5,
-    );
+    await addTitle(databases, 5, '2020-01-01', entryId: 'e5', watched: 5);
     await Future.wait([
       actions.removeEpisode('e5'),
       actions.removeEpisode('e5'),
@@ -186,13 +128,7 @@ void main() {
   });
 
   test('two quick presses add two episodes and finish once', () async {
-    await addTitle(
-      5,
-      '2020-01-01',
-      entryId: 'e5',
-      status: 'watching',
-      watched: 10,
-    );
+    await addTitle(databases, 5, '2020-01-01', entryId: 'e5', watched: 10);
     await Future.wait([actions.addEpisode('e5'), actions.addEpisode('e5')]);
     final entry = await readEntry('e5');
     expect(entry.episodesWatched, 12);
@@ -219,7 +155,7 @@ void main() {
     });
 
     test('each press shows at once and the save is one edit', () async {
-      await addTitle(5, '2020-01-01', entryId: 'e5', status: 'watching');
+      await addTitle(databases, 5, '2020-01-01', entryId: 'e5');
       final done = [
         early.addEpisode('e5'),
         early.addEpisode('e5'),
@@ -248,7 +184,7 @@ void main() {
     test(
       'Undo before the save takes the count back and saves nothing',
       () async {
-        await addTitle(5, '2020-01-01', entryId: 'e5', status: 'watching');
+        await addTitle(databases, 5, '2020-01-01', entryId: 'e5');
         unawaited(early.addEpisode('e5'));
         await Future<void>.delayed(const Duration(milliseconds: 10));
         await shown.last.undo!();
@@ -260,21 +196,21 @@ void main() {
     );
 
     test('a status shows at once, with its count', () async {
-      await addTitle(5, '2020-01-01', entryId: 'e5', status: 'watching');
+      await addTitle(databases, 5, '2020-01-01', entryId: 'e5');
       await early.setStatus('e5', EntryStatus.completed);
       expect(looks.first, 'show completed 12');
       expect((await readEntry('e5')).status, 'completed');
     });
 
     test('a refused press shows nothing early', () async {
-      await addTitle(5, '2020-01-01', entryId: 'e5');
+      await addPlanned(5);
       await early.addEpisode('e5');
       expect(looks, isEmpty);
       expect(shown.single.text, 'Set it to Watching first.');
     });
 
     test('closing the app saves the presses still waiting', () async {
-      await addTitle(5, '2020-01-01', entryId: 'e5', status: 'watching');
+      await addTitle(databases, 5, '2020-01-01', entryId: 'e5');
       final done = early.addEpisode('e5');
       await Future<void>.delayed(const Duration(milliseconds: 10));
       await early.finishEdits();
@@ -284,33 +220,27 @@ void main() {
   });
 
   test('an undo waits for the edit before it', () async {
-    await addTitle(5, '2020-01-01', entryId: 'e5', status: 'watching');
+    await addTitle(databases, 5, '2020-01-01', entryId: 'e5');
     await actions.addEpisode('e5');
     await Future.wait([shown.single.undo!(), actions.addEpisode('e5')]);
     expect((await readEntry('e5')).episodesWatched, 1);
   });
 
   test('an episode on a title that is not being watched says why', () async {
-    await addTitle(5, '2020-01-01', entryId: 'e5');
+    await addPlanned(5);
     await actions.addEpisode('e5');
     expect(shown.single.text, 'Set it to Watching first.');
     expect(shown.single.undo, isNull);
   });
 
   test('an episode at the total shows nothing', () async {
-    await addTitle(
-      5,
-      '2020-01-01',
-      entryId: 'e5',
-      status: 'watching',
-      watched: 12,
-    );
+    await addTitle(databases, 5, '2020-01-01', entryId: 'e5', watched: 12);
     await actions.addEpisode('e5');
     expect(shown, isEmpty);
   });
 
   test('finishing with nothing earlier shows only the mark', () async {
-    await addTitle(5, '2020-01-01', entryId: 'e5', status: 'watching');
+    await addTitle(databases, 5, '2020-01-01', entryId: 'e5');
     await actions.setStatus('e5', EntryStatus.completed);
     expect(shown.single.text, 'Completed');
     expect(shown.single.review, isNull);
@@ -477,7 +407,7 @@ void main() {
   });
 
   test('removing says so, with no Undo', () async {
-    await addTitle(5, '2020-01-01', entryId: 'e5');
+    await addPlanned(5);
     await actions.remove(['e5']);
     expect(shown.single.text, 'Removed');
     expect(shown.single.undo, isNull);
@@ -506,7 +436,7 @@ void main() {
         databases.record.select(databases.record.entry).get();
 
     test('hides at once and keeps the entry while the toast is up', () async {
-      await addTitle(5, '2020-01-01', entryId: 'e5');
+      await addPlanned(5);
       await undoable.removeWithUndo(['e5']);
       expect(hides, ['hide e5']);
       expect(shown.single.text, 'Removed');
@@ -515,7 +445,7 @@ void main() {
     });
 
     test('Undo shows it again and removes nothing', () async {
-      await addTitle(5, '2020-01-01', entryId: 'e5');
+      await addPlanned(5);
       await undoable.removeWithUndo(['e5']);
       await shown.single.undo!();
       shown.single.onMissed!();
@@ -525,7 +455,7 @@ void main() {
     });
 
     test('a missed toast removes it for good, once', () async {
-      await addTitle(5, '2020-01-01', entryId: 'e5');
+      await addPlanned(5);
       await undoable.removeWithUndo(['e5']);
       shown.single.onMissed!();
       await undoable.finishRemovals();
@@ -537,7 +467,7 @@ void main() {
     });
 
     test('an edit to a title waiting on removal keeps it', () async {
-      await addTitle(5, '2020-01-01', entryId: 'e5', status: 'watching');
+      await addTitle(databases, 5, '2020-01-01', entryId: 'e5');
       await undoable.removeWithUndo(['e5']);
       await undoable.addEpisode('e5');
       shown.first.onMissed!();
@@ -547,7 +477,7 @@ void main() {
     });
 
     test('a removal that fails shows the titles again', () async {
-      await addTitle(5, '2020-01-01', entryId: 'e5');
+      await addPlanned(5);
       await databases.close();
       await undoable.removeWithUndo(['e5']);
       await undoable.finishRemovals();
@@ -556,8 +486,8 @@ void main() {
     });
 
     test('closing the app finishes every removal still waiting', () async {
-      await addTitle(5, '2020-01-01', entryId: 'e5');
-      await addTitle(6, '2020-01-01', entryId: 'e6');
+      await addPlanned(5);
+      await addPlanned(6);
       await undoable.removeWithUndo(['e5']);
       await undoable.removeWithUndo(['e6']);
       await undoable.finishRemovals();
@@ -575,7 +505,7 @@ void main() {
     test(
       'a title is added with the status picked, and Undo removes it',
       () async {
-        await addTitle(1, '2020-01-01');
+        await addTitle(databases, 1, '2020-01-01');
 
         await actions.add(title(1), EntryStatus.watching);
 
@@ -592,7 +522,7 @@ void main() {
     test(
       'a status its airing forbids is refused, and nothing is added',
       () async {
-        await addTitle(1, '2030-01-01', airing: 'not_yet_aired');
+        await addTitle(databases, 1, '2030-01-01', airing: 'not_yet_aired');
 
         await actions.add(
           title(1),
@@ -611,7 +541,7 @@ void main() {
     test(
       'a lock the caller did not know of leaves it Planned, said so',
       () async {
-        await addTitle(1, '2024-01-01', airing: 'currently_airing');
+        await addTitle(databases, 1, '2024-01-01', airing: 'currently_airing');
 
         await actions.add(title(1), EntryStatus.completed);
 
@@ -621,7 +551,7 @@ void main() {
     );
 
     test('two quick presses on Add add the title once', () async {
-      await addTitle(1, '2020-01-01');
+      await addTitle(databases, 1, '2020-01-01');
 
       await Future.wait([
         actions.add(title(1), EntryStatus.watching),
@@ -632,8 +562,18 @@ void main() {
     });
 
     test('added as Completed, it offers the earlier titles', () async {
-      await addTitle(1, '2019-01-01', relations: [(2, 'sequel')]);
-      await addTitle(2, '2020-01-01', relations: [(1, 'prequel')]);
+      await addTitle(
+        databases,
+        1,
+        '2019-01-01',
+        relations: [relate(2, 'sequel')],
+      );
+      await addTitle(
+        databases,
+        2,
+        '2020-01-01',
+        relations: [relate(1, 'prequel')],
+      );
 
       await actions.add(title(2), EntryStatus.completed);
 
@@ -641,7 +581,7 @@ void main() {
     });
 
     test('the count is set straight to a step, and back down', () async {
-      await addTitle(1, '2020-01-01', entryId: 'a', status: 'watching');
+      await addTitle(databases, 1, '2020-01-01', entryId: 'a');
 
       await actions.setEpisodes('a', 7);
       expect((await onlyEntry()).episodesWatched, 7);

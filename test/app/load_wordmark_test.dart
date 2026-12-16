@@ -6,6 +6,8 @@ import 'package:konsou/app/load_progress.dart';
 import 'package:konsou/app/load_wordmark.dart';
 import 'package:konsou/design/tokens.dart';
 
+import '../support/pump_widget.dart';
+
 const _details = LoadProgress(
   job: LoadJob.details,
   details: (done: 1240, total: 6499),
@@ -24,15 +26,8 @@ void main() {
   }) => tester.pumpWidget(
     WidgetsApp(
       color: Tokens.ground,
-      builder: (context, _) => Overlay(
-        initialEntries: [
-          OverlayEntry(
-            builder: (context) => Align(
-              alignment: Alignment.topLeft,
-              child: LoadWordmark(progress: start, updates: updates.stream),
-            ),
-          ),
-        ],
+      builder: (context, _) => overlayAtTopLeft(
+        LoadWordmark(progress: start, updates: updates.stream),
       ),
     ),
   );

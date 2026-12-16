@@ -2,17 +2,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:konsou/data/databases.dart';
-import 'package:konsou/data/details_database.dart';
-import 'package:konsou/data/record_database.dart';
-import 'package:konsou/mal/detail_request.dart';
-import 'package:konsou/mal/matching.dart';
-import 'package:konsou/mal/request_gate.dart';
-import 'package:konsou/mal/search_request.dart';
 import 'package:konsou/mal/trickle.dart';
 
 import '../support/temp_databases.dart';
+import '../support/detail_rows.dart';
+import '../support/test_matching.dart';
 
 final _now = DateTime.utc(2026, 11, 8, 12);
+
+/// A saved row of title 1 with its studios and related titles.
+const _savedRow = '{"id": 1, "studios": [], "related_anime": []}';
 
 void main() {
   late Databases databases;
@@ -21,46 +20,12 @@ void main() {
     databases = await openTempDatabases();
   });
 
-  Future<void> addEntry(
-    String id,
-    String status,
-    int updatedAt, {
-    int? malId,
-  }) async {
-    final record = databases.record;
-    await record
-        .into(record.entry)
-        .insert(
-          EntryCompanion.insert(
-            entryId: id,
-            status: status,
-            addedAt: 1,
-            progressChangedAt: updatedAt,
-          ),
-        );
-    if (malId == null) return;
-    await record
-        .into(record.entryReference)
-        .insert(
-          EntryReferenceCompanion.insert(
-            entryId: id,
-            provider: 'mal',
-            providerId: malId,
-          ),
-        );
-  }
-
   Future<void> markGone(int malId, Duration ago) {
-    final details = databases.details;
-    return details
-        .into(details.gonePage)
-        .insert(
-          GonePageCompanion.insert(
-            provider: 'mal',
-            providerId: malId,
-            checkedAt: _now.subtract(ago).millisecondsSinceEpoch,
-          ),
-        );
+    return addGonePage(
+      databases,
+      malId,
+      checkedAt: _now.subtract(ago).millisecondsSinceEpoch,
+    );
   }
 
   /// A trickle whose requests answer through [respond], noting each title asked.
@@ -77,54 +42,80 @@ void main() {
       asked.add(malId);
       return respond(malId);
     });
-    final gate = RequestGate(wait: (_) async {});
-    final detailRequest = DetailRequest(
-      clientId: 'test-client',
-      client: client,
-      gate: gate,
-      details: databases.details,
-      now: () => _now,
-    );
+    final matching = buildMatching(databases, client, now: () => _now);
     return Trickle(
       record: databases.record,
-      detailRequest: detailRequest,
-      matching: Matching(
-        databases: databases,
-        searchRequest: SearchRequest(
-          clientId: 'test-client',
-          client: client,
-          gate: gate,
-          details: databases.details,
-        ),
-        detailRequest: detailRequest,
-        now: () => _now,
-      ),
+      detailRequest: matching.detailRequest,
+      matching: matching,
       now: () => _now,
     );
   }
 
   test('fetches in the agreed order and skips what it should', () async {
-    await addEntry('watching', 'watching', 100, malId: 1);
-    await addEntry('completed', 'completed', 300, malId: 2);
-    await addEntry('planned', 'plan_to_watch', 200, malId: 3);
-    await addEntry('rewatching', 'rewatching', 400, malId: 4);
-    await addEntry('has details', 'completed', 500, malId: 5);
-    await addEntry('gone lately', 'dropped', 600, malId: 6);
-    await addEntry('gone long ago', 'not_interested', 700, malId: 7);
-    await addEntry('on hold', 'on_hold', 50, malId: 8);
-    await addEntry('no mal page', 'watching', 900);
-    await addEntry('refused', 'plan_to_watch', 150, malId: 9);
+    await addEntry(databases, 'watching', malId: 1, changedAt: 100);
+    await addEntry(
+      databases,
+      'completed',
+      malId: 2,
+      status: 'completed',
+      changedAt: 300,
+    );
+    await addEntry(
+      databases,
+      'planned',
+      malId: 3,
+      status: 'plan_to_watch',
+      changedAt: 200,
+    );
+    await addEntry(
+      databases,
+      'rewatching',
+      malId: 4,
+      status: 'rewatching',
+      changedAt: 400,
+    );
+    await addEntry(
+      databases,
+      'has details',
+      malId: 5,
+      status: 'completed',
+      changedAt: 500,
+    );
+    await addEntry(
+      databases,
+      'gone lately',
+      malId: 6,
+      status: 'dropped',
+      changedAt: 600,
+    );
+    await addEntry(
+      databases,
+      'gone long ago',
+      malId: 7,
+      status: 'not_interested',
+      changedAt: 700,
+    );
+    await addEntry(
+      databases,
+      'on hold',
+      malId: 8,
+      status: 'on_hold',
+      changedAt: 50,
+    );
+    await addEntry(databases, 'no mal page', changedAt: 900);
+    await addEntry(
+      databases,
+      'refused',
+      malId: 9,
+      status: 'plan_to_watch',
+      changedAt: 150,
+    );
     final details = databases.details;
-    await details
-        .into(details.detail)
-        .insert(
-          DetailCompanion.insert(
-            provider: 'mal',
-            providerId: 5,
-            fetchedAt: 1,
-            json: '{"id": 5, "num_scoring_users": 0, "related_anime": []}',
-          ),
-        );
+    await addDetail(
+      databases,
+      5,
+      '{"id": 5, "num_scoring_users": 0, "related_anime": []}',
+    );
     await markGone(6, const Duration(days: 10));
     await markGone(7, const Duration(days: 31));
 
@@ -152,7 +143,7 @@ void main() {
 
   test('stops when asked', () async {
     for (var i = 1; i <= 3; i++) {
-      await addEntry('entry $i', 'watching', i, malId: i);
+      await addEntry(databases, 'entry $i', malId: i, changedAt: i);
     }
     final asked = <int>[];
     late final Trickle trickle;
@@ -167,8 +158,8 @@ void main() {
   });
 
   test('matches not-linked entries once details are filled', () async {
-    await addEntry('linked', 'watching', 1, malId: 1);
-    await addEntry('not linked', 'watching', 2);
+    await addEntry(databases, 'linked', malId: 1);
+    await addEntry(databases, 'not linked', changedAt: 2);
     final asked = <int>[];
 
     await trickleAnswering(
@@ -188,18 +179,13 @@ void main() {
   test(
     'leaves a saved title that was never asked for its score to the screen',
     () async {
-      await addEntry('old row', 'completed', 1, malId: 1);
-      final details = databases.details;
-      await details
-          .into(details.detail)
-          .insert(
-            DetailCompanion.insert(
-              provider: 'mal',
-              providerId: 1,
-              fetchedAt: 1,
-              json: '{"id": 1, "studios": [], "related_anime": []}',
-            ),
-          );
+      await addEntry(
+        databases,
+        'old row',
+        malId: 1,
+        status: 'completed',
+        json: _savedRow,
+      );
       final asked = <int>[];
 
       await trickleAnswering(
@@ -216,9 +202,9 @@ void main() {
 
   test('fetches again, once, titles saved before studios were asked for, '
       'after matching', () async {
-    await addEntry('old', 'completed', 1, malId: 1);
-    await addEntry('new', 'watching', 2, malId: 2);
-    await addEntry('not linked', 'watching', 3);
+    await addEntry(databases, 'old', malId: 1, status: 'completed');
+    await addEntry(databases, 'new', malId: 2, changedAt: 2);
+    await addEntry(databases, 'not linked', changedAt: 3);
     final details = databases.details;
     for (final (id, json) in [
       (1, '{"id": 1, "num_scoring_users": 0, "related_anime": []}'),
@@ -227,16 +213,7 @@ void main() {
         '{"id": 2, "num_scoring_users": 0, "studios": [], "related_anime": []}',
       ),
     ]) {
-      await details
-          .into(details.detail)
-          .insert(
-            DetailCompanion.insert(
-              provider: 'mal',
-              providerId: id,
-              fetchedAt: 1,
-              json: json,
-            ),
-          );
+      await addDetail(databases, id, json);
     }
     final asked = <int>[];
 
@@ -256,28 +233,17 @@ void main() {
 
   test('fetches a list title that only a search saved, once a run even if '
       'MAL sends no related titles, and leaves a title off the list', () async {
-    await addEntry('found by search', 'watching', 1, malId: 1);
-    final details = databases.details;
-    await details
-        .into(details.detail)
-        .insert(
-          DetailCompanion.insert(
-            provider: 'mal',
-            providerId: 1,
-            fetchedAt: 1,
-            json: '{"id": 1, "title": "From a search", "studios": []}',
-          ),
-        );
-    await details
-        .into(details.detail)
-        .insert(
-          DetailCompanion.insert(
-            provider: 'mal',
-            providerId: 77,
-            fetchedAt: 1,
-            json: '{"id": 77, "title": "Only searched", "studios": []}',
-          ),
-        );
+    await addEntry(databases, 'found by search', malId: 1);
+    await addDetail(
+      databases,
+      1,
+      '{"id": 1, "title": "From a search", "studios": []}',
+    );
+    await addDetail(
+      databases,
+      77,
+      '{"id": 77, "title": "Only searched", "studios": []}',
+    );
     final asked = <int>[];
 
     await trickleAnswering(
@@ -291,18 +257,7 @@ void main() {
   test(
     'a title whose row has its related titles is not fetched again',
     () async {
-      await addEntry('complete', 'watching', 1, malId: 1);
-      final details = databases.details;
-      await details
-          .into(details.detail)
-          .insert(
-            DetailCompanion.insert(
-              provider: 'mal',
-              providerId: 1,
-              fetchedAt: 1,
-              json: '{"id": 1, "studios": [], "related_anime": []}',
-            ),
-          );
+      await addEntry(databases, 'complete', malId: 1, json: _savedRow);
       final asked = <int>[];
 
       await trickleAnswering(

@@ -140,16 +140,10 @@ void main() {
   testWidgets('an empty label does not break a button or a tab', (
     tester,
   ) async {
-    await pumpWidget(
-      tester,
-      Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AppButton(label: '', onPressed: () {}),
-          AppTab(label: '', selected: true, onPressed: () {}),
-        ],
-      ),
-    );
+    await pumpRow(tester, [
+      AppButton(label: '', onPressed: () {}),
+      AppTab(label: '', selected: true, onPressed: () {}),
+    ]);
     expect(tester.takeException(), isNull);
   });
 

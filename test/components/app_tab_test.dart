@@ -7,19 +7,22 @@ import 'package:konsou/design/tokens.dart';
 import '../support/pump_widget.dart';
 
 void main() {
+  // Browse selected, Top 10 not
+  Future<void> pumpTabs(WidgetTester tester) => pumpWidget(
+    tester,
+    Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppTab(label: 'Browse', selected: true, onPressed: () {}),
+        AppTab(label: 'Top 10', selected: false, onPressed: () {}),
+      ],
+    ),
+  );
+
   testWidgets('selected has a pop underline, the others nothing', (
     tester,
   ) async {
-    await pumpWidget(
-      tester,
-      Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AppTab(label: 'Browse', selected: true, onPressed: () {}),
-          AppTab(label: 'Top 10', selected: false, onPressed: () {}),
-        ],
-      ),
-    );
+    await pumpTabs(tester);
     Decoration? lineOf(String label) => tester
         .widget<Container>(
           find.descendant(
@@ -53,16 +56,7 @@ void main() {
   testWidgets('the selected label is bold, the others are regular', (
     tester,
   ) async {
-    await pumpWidget(
-      tester,
-      Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AppTab(label: 'Browse', selected: true, onPressed: () {}),
-          AppTab(label: 'Top 10', selected: false, onPressed: () {}),
-        ],
-      ),
-    );
+    await pumpTabs(tester);
     FontWeight? weight(String label) =>
         tester.widget<Text>(find.text(label)).style?.fontWeight;
     expect(weight('Browse'), FontWeight.w600);

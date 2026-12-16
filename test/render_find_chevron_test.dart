@@ -9,6 +9,7 @@ import 'package:konsou/design/tokens.dart';
 import 'package:konsou/screens/library/library_find.dart';
 
 import 'support/render_png.dart';
+import 'support/pump_widget.dart';
 
 /// Renders the Library's Find opening and shutting, and a chevron turning,
 /// as numbered frames, 1 every 16 ms, for looking at the motion. Does nothing
@@ -18,10 +19,7 @@ void main() {
 
   testWidgets('render Find and a chevron frame by frame', (tester) async {
     await loadAppFonts();
-    tester.view
-      ..physicalSize = const Size(320, 120)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    setWindow(tester, const Size(320, 120));
     final container = ProviderContainer();
     addTearDown(container.dispose);
     final key = GlobalKey();
@@ -30,33 +28,27 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: RepaintBoundary(
-          key: key,
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: DefaultTextStyle(
-              style: const TextStyle(fontFamily: Tokens.sans),
-              child: ColoredBox(
-                color: Tokens.chassisTop,
-                child: Padding(
-                  padding: const EdgeInsets.all(Tokens.space4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      const LibraryFind(),
-                      const SizedBox(height: Tokens.space4),
-                      StatefulBuilder(
-                        builder: (context, setState) {
-                          setOpen = setState;
-                          return Transform.scale(
-                            scale: 2,
-                            child: MenuChevron(color: Tokens.ink, open: open),
-                          );
-                        },
-                      ),
-                    ],
+        child: shotFrame(
+          key,
+          ColoredBox(
+            color: Tokens.chassisTop,
+            child: Padding(
+              padding: const EdgeInsets.all(Tokens.space4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const LibraryFind(),
+                  const SizedBox(height: Tokens.space4),
+                  StatefulBuilder(
+                    builder: (context, setState) {
+                      setOpen = setState;
+                      return Transform.scale(
+                        scale: 2,
+                        child: MenuChevron(color: Tokens.ink, open: open),
+                      );
+                    },
                   ),
-                ),
+                ],
               ),
             ),
           ),
@@ -65,26 +57,15 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
 
-    var frame = 0;
-    Future<void> shoot() => capturePng(
-      tester,
-      key,
-      '$folder/f${(frame++).toString().padLeft(3, '0')}.png',
-    );
+    final shoot = frameShooter(tester, key, folder!);
 
     final find = container.read(libraryFindChoiceProvider.notifier);
     await shoot();
     find.open();
     setOpen(() => open = true);
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await shoot();
-    }
+    await shootFrames(tester, shoot, 30);
     find.close();
     setOpen(() => open = false);
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await shoot();
-    }
+    await shootFrames(tester, shoot, 30);
   }, skip: folder == null);
 }

@@ -13,12 +13,7 @@ void main() {
   });
 
   test('a title with relations is read with them', () async {
-    await addTitle(
-      databases,
-      1,
-      '2019-01-01',
-      relations: [relate(2, 'sequel')],
-    );
+    await addStory(databases, sequel: Sequel.unsaved);
 
     final saved = await readSavedTitles(databases.record);
 
@@ -37,13 +32,7 @@ void main() {
 
   test('a search row is not read, since it would pass for a title with '
       'no relations', () async {
-    await addTitle(
-      databases,
-      1,
-      '2019-01-01',
-      relations: [relate(2, 'sequel')],
-    );
-    await addSearchRow(databases, 2, '2020-01-01');
+    await addStory(databases, sequel: Sequel.searched);
 
     final saved = await readSavedTitles(databases.record);
     final one = await readSavedTitles(databases.record, malId: 2);

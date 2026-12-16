@@ -8,8 +8,9 @@ import 'package:konsou/covers/cover_size.dart';
 import 'package:konsou/covers/cover_store.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/details_database.dart';
-import 'package:konsou/data/record_database.dart';
 import 'package:konsou/mal/request_gate.dart';
+
+import '../support/detail_rows.dart';
 
 const _mediumUrl = 'https://cdn.myanimelist.net/images/anime/1/10.webp';
 const _largeUrl = 'https://cdn.myanimelist.net/images/anime/1/10l.webp';
@@ -65,43 +66,6 @@ void main() {
     );
   }
 
-  Future<void> saveDetail(int malId, String json) {
-    final details = databases.details;
-    return details
-        .into(details.detail)
-        .insertOnConflictUpdate(
-          DetailCompanion.insert(
-            provider: 'mal',
-            providerId: malId,
-            fetchedAt: 1,
-            json: json,
-          ),
-        );
-  }
-
-  Future<void> addEntry(String id, int malId) async {
-    final record = databases.record;
-    await record
-        .into(record.entry)
-        .insert(
-          EntryCompanion.insert(
-            entryId: id,
-            status: 'watching',
-            addedAt: 1,
-            progressChangedAt: 1,
-          ),
-        );
-    await record
-        .into(record.entryReference)
-        .insert(
-          EntryReferenceCompanion.insert(
-            entryId: id,
-            provider: 'mal',
-            providerId: malId,
-          ),
-        );
-  }
-
   test('the pool holds 150 MB by default', () {
     expect(defaultPoolLimit, 150 * 1024 * 1024);
   });
@@ -120,7 +84,7 @@ void main() {
 
   group('fetch', () {
     test('saves the file by MAL id and size, and a row for it', () async {
-      await saveDetail(10, _json());
+      await addDetail(databases, 10, _json());
       final store = buildStore();
       final outcome = await store.fetchCover(
         10,
@@ -145,7 +109,7 @@ void main() {
     test(
       'tells who is listening when a file is saved, and only then',
       () async {
-        await saveDetail(10, _json());
+        await addDetail(databases, 10, _json());
         final saved = <int>[];
         final store = buildStore(onSaved: saved.add);
         await store.fetchCover(10, CoverSize.medium, lane: Lane.screen);
@@ -157,7 +121,7 @@ void main() {
     );
 
     test('large comes from the large link', () async {
-      await saveDetail(10, _json());
+      await addDetail(databases, 10, _json());
       final store = buildStore();
       await store.fetchCover(10, CoverSize.large, lane: Lane.screen);
       expect(asked, [_largeUrl]);
@@ -170,7 +134,7 @@ void main() {
     test(
       'a cover already kept from the same link is not fetched again',
       () async {
-        await saveDetail(10, _json());
+        await addDetail(databases, 10, _json());
         final store = buildStore();
         await store.fetchCover(10, CoverSize.medium, lane: Lane.screen);
         final outcome = await store.fetchCover(
@@ -184,10 +148,11 @@ void main() {
     );
 
     test('a changed link downloads again and removes the old file', () async {
-      await saveDetail(10, _json());
+      await addDetail(databases, 10, _json());
       final store = buildStore();
       await store.fetchCover(10, CoverSize.medium, lane: Lane.screen);
-      await saveDetail(
+      await addDetail(
+        databases,
         10,
         _json(medium: 'https://cdn.myanimelist.net/images/anime/2/20.jpg'),
       );
@@ -204,7 +169,7 @@ void main() {
     });
 
     test('a file deleted from disk is fetched again', () async {
-      await saveDetail(10, _json());
+      await addDetail(databases, 10, _json());
       final store = buildStore();
       await store.fetchCover(10, CoverSize.medium, lane: Lane.screen);
       (await store.readCover(10, CoverSize.medium))!.deleteSync();
@@ -223,7 +188,7 @@ void main() {
         await store.fetchCover(10, CoverSize.medium, lane: Lane.screen),
         CoverOutcome.none,
       );
-      await saveDetail(10, '{"title": "T"}');
+      await addDetail(databases, 10, '{"title": "T"}');
       expect(
         await store.fetchCover(10, CoverSize.medium, lane: Lane.screen),
         CoverOutcome.none,
@@ -232,7 +197,7 @@ void main() {
     });
 
     test('an error answer or no connection fails and keeps nothing', () async {
-      await saveDetail(10, _json());
+      await addDetail(databases, 10, _json());
       answer = 500;
       expect(
         await buildStore().fetchCover(10, CoverSize.medium, lane: Lane.screen),
@@ -250,7 +215,7 @@ void main() {
     });
 
     test('an answer that is not an image fails', () async {
-      await saveDetail(10, _json());
+      await addDetail(databases, 10, _json());
       final store = CoverStore(
         databases: databases,
         folder: Directory('${folder.path}/covers'),
@@ -277,7 +242,7 @@ void main() {
     });
 
     test('a row whose file is gone is dropped', () async {
-      await saveDetail(10, _json());
+      await addDetail(databases, 10, _json());
       final store = buildStore();
       await store.fetchCover(10, CoverSize.medium, lane: Lane.screen);
       (await store.readCover(10, CoverSize.medium))!.deleteSync();
@@ -289,7 +254,7 @@ void main() {
     });
 
     test('showing a cover notes when', () async {
-      await saveDetail(10, _json());
+      await addDetail(databases, 10, _json());
       final store = buildStore();
       await store.fetchCover(10, CoverSize.medium, lane: Lane.screen);
       now = now.add(const Duration(days: 1));
@@ -318,7 +283,7 @@ void main() {
     });
 
     test('is worked out from the large cover once, then read back', () async {
-      await saveDetail(10, _json());
+      await addDetail(databases, 10, _json());
       final store = toneStore();
       await store.fetchCover(10, CoverSize.large, lane: Lane.page);
       expect(await store.readCoverTone(10), (tone: 0xC03030, fresh: true));
@@ -329,7 +294,7 @@ void main() {
 
     test('a grey cover is saved as having none, and not read again', () async {
       tone = null;
-      await saveDetail(10, _json());
+      await addDetail(databases, 10, _json());
       final store = toneStore();
       await store.fetchCover(10, CoverSize.large, lane: Lane.page);
       expect(await store.readCoverTone(10), (tone: null, fresh: true));
@@ -338,11 +303,11 @@ void main() {
     });
 
     test('a new cover from MAL is read again', () async {
-      await saveDetail(10, _json());
+      await addDetail(databases, 10, _json());
       final store = toneStore();
       await store.fetchCover(10, CoverSize.large, lane: Lane.page);
       await store.readCoverTone(10);
-      await saveDetail(10, _json(large: '$_largeUrl?2'));
+      await addDetail(databases, 10, _json(large: '$_largeUrl?2'));
       await store.fetchCover(10, CoverSize.large, lane: Lane.page);
       tone = 0x3030C0;
       expect(await store.readCoverTone(10), (tone: 0x3030C0, fresh: true));
@@ -350,7 +315,7 @@ void main() {
     });
 
     test('none without a large cover kept', () async {
-      await saveDetail(10, _json());
+      await addDetail(databases, 10, _json());
       final store = toneStore();
       await store.fetchCover(10, CoverSize.medium, lane: Lane.screen);
       expect(await store.readCoverTone(10), (tone: null, fresh: false));
@@ -365,7 +330,7 @@ void main() {
       CoverSize size,
       int day,
     ) async {
-      await saveDetail(malId, _json());
+      await addDetail(databases, malId, _json());
       await store.fetchCover(malId, size, lane: Lane.screen);
       final details = databases.details;
       await (details.update(details.cover)..where(
@@ -398,7 +363,7 @@ void main() {
 
     test('the medium cover of a library entry is never dropped', () async {
       final store = buildStore(poolLimit: 0);
-      await addEntry('a', 1);
+      await addEntry(databases, 'a', malId: 1);
       await keep(store, 1, CoverSize.medium, 1);
       await keep(store, 2, CoverSize.medium, 2);
       await keep(store, 1, CoverSize.large, 3);
@@ -408,7 +373,7 @@ void main() {
 
     test('a removed entry is in the pool again', () async {
       final store = buildStore(poolLimit: 0);
-      await addEntry('a', 1);
+      await addEntry(databases, 'a', malId: 1);
       await keep(store, 1, CoverSize.medium, 1);
       await store.trimPool();
       expect(await kept(), ['1-medium']);

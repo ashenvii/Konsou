@@ -8,6 +8,7 @@ import 'package:konsou/library/entry_edits.dart';
 import 'package:konsou/library/entry_status.dart';
 
 import '../support/temp_databases.dart';
+import '../support/detail_rows.dart';
 
 final _now = DateTime.utc(2026, 11, 9, 12);
 
@@ -34,48 +35,16 @@ void main() {
     );
   });
 
-  Future<void> addEntry(
-    String id,
-    String status, {
-    int watched = 0,
-    int? malId,
-    String? json,
-  }) async {
-    final record = databases.record;
-    await record
-        .into(record.entry)
-        .insert(
-          EntryCompanion.insert(
-            entryId: id,
-            status: status,
-            episodesWatched: Value(watched),
-            addedAt: 1,
-            progressChangedAt: 5,
-          ),
-        );
-    if (malId == null) return;
-    await record
-        .into(record.entryReference)
-        .insert(
-          EntryReferenceCompanion.insert(
-            entryId: id,
-            provider: 'mal',
-            providerId: malId,
-          ),
-        );
-    if (json == null) return;
-    final details = databases.details;
-    await details
-        .into(details.detail)
-        .insert(
-          DetailCompanion.insert(
-            provider: 'mal',
-            providerId: malId,
-            fetchedAt: 1,
-            json: json,
-          ),
-        );
-  }
+  // entry a, linked to title 1 with its details saved
+  Future<void> addA({String status = 'watching', int watched = 0}) => addEntry(
+    databases,
+    'a',
+    status: status,
+    watched: watched,
+    malId: 1,
+    json: _detail(),
+    changedAt: 5,
+  );
 
   Future<Entry> readEntry(String id) {
     final record = databases.record;
@@ -94,7 +63,7 @@ void main() {
 
   group('status', () {
     test('changes the status and times the edit', () async {
-      await addEntry('a', 'plan_to_watch');
+      await addEntry(databases, 'a', status: 'plan_to_watch', changedAt: 5);
       final result = await edits.setStatus('a', EntryStatus.onHold);
       expect(result, EditResult.done);
       final entry = await readEntry('a');
@@ -104,14 +73,14 @@ void main() {
     });
 
     test('the same status changes nothing and tells nobody', () async {
-      await addEntry('a', 'watching');
+      await addEntry(databases, 'a', changedAt: 5);
       await edits.setStatus('a', EntryStatus.watching);
       expect((await readEntry('a')).progressChangedAt, 5);
       expect(changes, 0);
     });
 
     test('an edit is timed after everything already seen', () async {
-      await addEntry('a', 'plan_to_watch');
+      await addEntry(databases, 'a', status: 'plan_to_watch', changedAt: 5);
       final record = databases.record;
       await record
           .into(record.device)
@@ -130,10 +99,12 @@ void main() {
 
     test('a title that has not aired cannot be watched or completed', () async {
       await addEntry(
+        databases,
         'a',
-        'plan_to_watch',
+        status: 'plan_to_watch',
         malId: 1,
         json: _detail(status: 'not_yet_aired'),
+        changedAt: 5,
       );
       for (final status in [
         EntryStatus.watching,
@@ -149,10 +120,12 @@ void main() {
 
     test('an airing title can be watched but not completed', () async {
       await addEntry(
+        databases,
         'a',
-        'plan_to_watch',
+        status: 'plan_to_watch',
         malId: 1,
         json: _detail(status: 'currently_airing'),
+        changedAt: 5,
       );
       expect(
         await edits.setStatus('a', EntryStatus.completed),
@@ -162,7 +135,7 @@ void main() {
     });
 
     test('a title with no details yet is not locked', () async {
-      await addEntry('a', 'plan_to_watch');
+      await addEntry(databases, 'a', status: 'plan_to_watch', changedAt: 5);
       expect(
         await edits.setStatus('a', EntryStatus.completed),
         EditResult.done,
@@ -172,7 +145,7 @@ void main() {
 
   group('complete', () {
     test('fills the episodes and logs the finished watch', () async {
-      await addEntry('a', 'watching', watched: 5, malId: 1, json: _detail());
+      await addA(watched: 5);
       await edits.setStatus('a', EntryStatus.completed);
       final entry = await readEntry('a');
       expect((entry.status, entry.episodesWatched), ('completed', 12));
@@ -187,11 +160,12 @@ void main() {
 
     test('an unknown episode count keeps what was watched', () async {
       await addEntry(
+        databases,
         'a',
-        'watching',
         watched: 5,
         malId: 1,
         json: '{"status": "finished_airing", "num_episodes": 0}',
+        changedAt: 5,
       );
       await edits.setStatus('a', EntryStatus.completed);
       expect((await readEntry('a')).episodesWatched, 5);
@@ -201,7 +175,7 @@ void main() {
 
   group('episodes', () {
     test('adds one to a title being watched', () async {
-      await addEntry('a', 'watching', watched: 3, malId: 1, json: _detail());
+      await addA(watched: 3);
       expect(await edits.addEpisode('a'), EditResult.done);
       final entry = await readEntry('a');
       expect((entry.episodesWatched, entry.status), (4, 'watching'));
@@ -209,7 +183,7 @@ void main() {
     });
 
     test('the last episode completes the show', () async {
-      await addEntry('a', 'watching', watched: 11, malId: 1, json: _detail());
+      await addA(watched: 11);
       await edits.addEpisode('a');
       final entry = await readEntry('a');
       expect((entry.status, entry.episodesWatched), ('completed', 12));
@@ -220,11 +194,12 @@ void main() {
       'the last episode of an airing show is added but not completed',
       () async {
         await addEntry(
+          databases,
           'a',
-          'watching',
           watched: 11,
           malId: 1,
           json: _detail(status: 'currently_airing'),
+          changedAt: 5,
         );
         expect(await edits.addEpisode('a'), EditResult.stillAiring);
         final entry = await readEntry('a');
@@ -234,20 +209,20 @@ void main() {
     );
 
     test('a rewatch can add episodes too', () async {
-      await addEntry('a', 'rewatching', watched: 1, malId: 1, json: _detail());
+      await addA(status: 'rewatching', watched: 1);
       expect(await edits.addEpisode('a'), EditResult.done);
       expect((await readEntry('a')).episodesWatched, 2);
     });
 
     test('only a title being watched takes an episode', () async {
-      await addEntry('a', 'plan_to_watch');
+      await addEntry(databases, 'a', status: 'plan_to_watch', changedAt: 5);
       expect(await edits.addEpisode('a'), EditResult.notWatching);
       expect((await readEntry('a')).episodesWatched, 0);
       expect(changes, 0);
     });
 
     test('nothing is added past a known total', () async {
-      await addEntry('a', 'watching', watched: 12, malId: 1, json: _detail());
+      await addA(watched: 12);
       await edits.addEpisode('a');
       expect((await readEntry('a')).episodesWatched, 12);
     });
@@ -255,7 +230,7 @@ void main() {
 
   group('uncheck', () {
     test('goes to Watching when some episodes are watched', () async {
-      await addEntry('a', 'watching', watched: 5, malId: 1, json: _detail());
+      await addA(watched: 5);
       await edits.setStatus('a', EntryStatus.completed);
       await edits.uncheck('a');
       final entry = await readEntry('a');
@@ -264,20 +239,20 @@ void main() {
     });
 
     test('goes to Planned when none are watched', () async {
-      await addEntry('a', 'completed');
+      await addEntry(databases, 'a', status: 'completed', changedAt: 5);
       await edits.uncheck('a');
       expect((await readEntry('a')).status, 'plan_to_watch');
     });
 
     test('takes back the finished watch it logged', () async {
-      await addEntry('a', 'watching', watched: 5, malId: 1, json: _detail());
+      await addA(watched: 5);
       await edits.setStatus('a', EntryStatus.completed);
       await edits.uncheck('a');
       expect(await readCompletions('a'), isEmpty);
     });
 
     test('leaves a mark for the watch it took back', () async {
-      await addEntry('a', 'watching', watched: 5, malId: 1, json: _detail());
+      await addA(watched: 5);
       await edits.setStatus('a', EntryStatus.completed);
       final watch = (await readCompletions('a')).single;
       await edits.uncheck('a');
@@ -291,7 +266,7 @@ void main() {
     });
 
     test('does nothing to a title that is not completed', () async {
-      await addEntry('a', 'watching', watched: 2);
+      await addEntry(databases, 'a', watched: 2, changedAt: 5);
       await edits.uncheck('a');
       expect((await readEntry('a')).status, 'watching');
       expect(changes, 0);
@@ -300,7 +275,7 @@ void main() {
 
   group('leaving completed', () {
     test('any other status takes back the last finished watch', () async {
-      await addEntry('a', 'watching', watched: 5, malId: 1, json: _detail());
+      await addA(watched: 5);
       await edits.setStatus('a', EntryStatus.completed);
       await edits.setStatus('a', EntryStatus.onHold);
       expect(await readCompletions('a'), isEmpty);
@@ -308,7 +283,13 @@ void main() {
     });
 
     test('Rewatching from completed is a rewatch', () async {
-      await addEntry('a', 'completed', watched: 12);
+      await addEntry(
+        databases,
+        'a',
+        status: 'completed',
+        watched: 12,
+        changedAt: 5,
+      );
       await edits.setStatus('a', EntryStatus.rewatching);
       final entry = await readEntry('a');
       expect((entry.status, entry.episodesWatched), ('rewatching', 0));
@@ -317,7 +298,7 @@ void main() {
 
   group('rewatch', () {
     test('starts again from zero and keeps the old finished watch', () async {
-      await addEntry('a', 'watching', watched: 5, malId: 1, json: _detail());
+      await addA(watched: 5);
       await edits.setStatus('a', EntryStatus.completed);
       await edits.rewatch('a');
       final entry = await readEntry('a');
@@ -326,7 +307,7 @@ void main() {
     });
 
     test('finishing it logs the next watch', () async {
-      await addEntry('a', 'watching', watched: 5, malId: 1, json: _detail());
+      await addA(watched: 5);
       await edits.setStatus('a', EntryStatus.completed);
       await edits.rewatch('a');
       await edits.setStatus('a', EntryStatus.completed);
@@ -335,7 +316,7 @@ void main() {
     });
 
     test('only a completed title can be rewatched', () async {
-      await addEntry('a', 'watching', watched: 2);
+      await addEntry(databases, 'a', watched: 2, changedAt: 5);
       expect(await edits.rewatch('a'), EditResult.notCompleted);
       expect((await readEntry('a')).status, 'watching');
       expect(changes, 0);
@@ -345,11 +326,13 @@ void main() {
   group('remove', () {
     Future<void> fillEverything(String id, int malId) async {
       await addEntry(
+        databases,
         id,
-        'completed',
+        status: 'completed',
         watched: 12,
         malId: malId,
         json: _detail(),
+        changedAt: 5,
       );
       final record = databases.record;
       final details = databases.details;
@@ -478,7 +461,7 @@ void main() {
     test(
       'puts back the status, the episodes and removes the logged watch',
       () async {
-        await addEntry('a', 'watching', watched: 5, malId: 1, json: _detail());
+        await addA(watched: 5);
         final undo = await edits.snapshot(['a']);
         await edits.setStatus('a', EntryStatus.completed);
         await undo.run();
@@ -489,7 +472,7 @@ void main() {
     );
 
     test('brings back a finished watch that was taken back', () async {
-      await addEntry('a', 'watching', watched: 5, malId: 1, json: _detail());
+      await addA(watched: 5);
       await edits.setStatus('a', EntryStatus.completed);
       final undo = await edits.snapshot(['a']);
       await edits.uncheck('a');
@@ -502,7 +485,7 @@ void main() {
     });
 
     test('a watch logged after the snapshot leaves a mark', () async {
-      await addEntry('a', 'watching', watched: 5, malId: 1, json: _detail());
+      await addA(watched: 5);
       final undo = await edits.snapshot(['a']);
       await edits.setStatus('a', EntryStatus.completed);
       await undo.run();
@@ -520,7 +503,7 @@ void main() {
           onChanged: () => changes++,
           now: () => _now.add(Duration(seconds: tick++)),
         );
-        await addEntry('a', 'watching', watched: 5);
+        await addEntry(databases, 'a', watched: 5, changedAt: 5);
         final undo = await edits.snapshot(['a']);
         await edits.setStatus('a', EntryStatus.onHold);
         final before = (await readEntry('a')).progressChangedAt;
@@ -534,7 +517,7 @@ void main() {
 
   group('score', () {
     test('sets, replaces and clears the score, timed on its own', () async {
-      await addEntry('a', 'completed');
+      await addEntry(databases, 'a', status: 'completed', changedAt: 5);
       await edits.setScore('a', 8);
       var entry = await readEntry('a');
       expect(entry.score, 8);
@@ -558,7 +541,7 @@ void main() {
         );
 
     test('marks a title on the list as an estimated finished watch', () async {
-      await addEntry('a', 'plan_to_watch', malId: 1, json: _detail());
+      await addA(status: 'plan_to_watch');
       await edits.markEarlier([earlier(1, entryId: 'a')]);
       final entry = await readEntry('a');
       expect((entry.status, entry.episodesWatched), ('completed', 12));
@@ -571,16 +554,7 @@ void main() {
 
     test('adds a title that is not on the list as Completed', () async {
       final record = databases.record;
-      await databases.details
-          .into(databases.details.detail)
-          .insert(
-            DetailCompanion.insert(
-              provider: 'mal',
-              providerId: 7,
-              fetchedAt: 1,
-              json: _detail(episodes: 24),
-            ),
-          );
+      await addDetail(databases, 7, _detail(episodes: 24));
       await edits.markEarlier([earlier(7, episodes: 24)]);
       final entries = await record.select(record.entry).get();
       expect(entries, hasLength(1));
@@ -593,17 +567,8 @@ void main() {
     });
 
     test('undo takes the whole batch back, including added titles', () async {
-      await addEntry('a', 'plan_to_watch', malId: 1, json: _detail());
-      await databases.details
-          .into(databases.details.detail)
-          .insert(
-            DetailCompanion.insert(
-              provider: 'mal',
-              providerId: 7,
-              fetchedAt: 1,
-              json: _detail(),
-            ),
-          );
+      await addA(status: 'plan_to_watch');
+      await addDetail(databases, 7, _detail());
       final mark = await edits.markEarlier([
         earlier(1, entryId: 'a'),
         earlier(7),
@@ -618,7 +583,7 @@ void main() {
     test(
       'a non-Completed status sets only the status and keeps episodes',
       () async {
-        await addEntry('a', 'plan_to_watch', malId: 1, json: _detail());
+        await addA(status: 'plan_to_watch');
         final mark = await edits.markEarlier([
           earlier(1, entryId: 'a'),
         ], status: EntryStatus.dropped);
@@ -630,16 +595,7 @@ void main() {
     );
 
     test('an unlisted title can be added as Not interested', () async {
-      await databases.details
-          .into(databases.details.detail)
-          .insert(
-            DetailCompanion.insert(
-              provider: 'mal',
-              providerId: 9,
-              fetchedAt: 1,
-              json: _detail(),
-            ),
-          );
+      await addDetail(databases, 9, _detail());
       await edits.markEarlier([earlier(9)], status: EntryStatus.notInterested);
       final record = databases.record;
       final entry = (await record.select(record.entry).get()).single;
@@ -650,7 +606,7 @@ void main() {
     test(
       'moving a completed title to another status takes its completion back',
       () async {
-        await addEntry('a', 'completed');
+        await addEntry(databases, 'a', status: 'completed', changedAt: 5);
         await edits.markEarlier([
           earlier(1, entryId: 'a'),
         ], status: EntryStatus.onHold);
@@ -660,14 +616,14 @@ void main() {
     );
 
     test('a title already in the chosen status is not counted', () async {
-      await addEntry('a', 'completed');
+      await addEntry(databases, 'a', status: 'completed', changedAt: 5);
       final mark = await edits.markEarlier([earlier(1, entryId: 'a')]);
       expect(mark.applied, 0);
       expect((await readEntry('a')).status, 'completed');
     });
 
     test('Not now saves one earlier_unmarked alert per title, once', () async {
-      await addEntry('a', 'completed');
+      await addEntry(databases, 'a', status: 'completed', changedAt: 5);
       final titles = [earlier(1), earlier(2)];
       await edits.saveEarlierUnmarked('a', titles);
       await edits.saveEarlierUnmarked('a', titles);
@@ -682,7 +638,7 @@ void main() {
     });
 
     test('undo of Not now leaves a mark for each alert it took', () async {
-      await addEntry('a', 'completed');
+      await addEntry(databases, 'a', status: 'completed', changedAt: 5);
       await edits.saveEarlierUnmarked('a', [earlier(1)]);
       final undo = await edits.saveEarlierUnmarked('a', [
         earlier(1),
@@ -716,7 +672,7 @@ void main() {
         '"broadcast": {"day_of_the_week": "tuesday", "start_time": "00:00"}}';
 
     test('sets the count directly, up or down', () async {
-      await addEntry('a', 'watching', watched: 3, malId: 1, json: _detail());
+      await addA(watched: 3);
       expect(await edits.setEpisodes('a', 9), EditResult.done);
       expect((await readEntry('a')).episodesWatched, 9);
       expect(await edits.setEpisodes('a', 2), EditResult.done);
@@ -725,7 +681,7 @@ void main() {
     });
 
     test('reaching the total completes the title', () async {
-      await addEntry('a', 'watching', watched: 3, malId: 1, json: _detail());
+      await addA(watched: 3);
       await edits.setEpisodes('a', 40);
       final entry = await readEntry('a');
       expect((entry.status, entry.episodesWatched), ('completed', 12));
@@ -733,7 +689,7 @@ void main() {
     });
 
     test('the same count changes nothing and tells nobody', () async {
-      await addEntry('a', 'watching', watched: 3, malId: 1, json: _detail());
+      await addA(watched: 3);
       expect(await edits.setEpisodes('a', 3), EditResult.done);
       expect(await edits.setEpisodes('a', -4), EditResult.done);
       expect((await readEntry('a')).episodesWatched, 0);
@@ -741,14 +697,21 @@ void main() {
     });
 
     test('only a title being watched takes a count', () async {
-      await addEntry('a', 'completed', watched: 12, malId: 1, json: _detail());
+      await addA(status: 'completed', watched: 12);
       expect(await edits.setEpisodes('a', 5), EditResult.notWatching);
       expect((await readEntry('a')).episodesWatched, 12);
       expect(changes, 0);
     });
 
     test('an episode that has not aired is refused', () async {
-      await addEntry('a', 'watching', watched: 4, malId: 1, json: airing);
+      await addEntry(
+        databases,
+        'a',
+        watched: 4,
+        malId: 1,
+        json: airing,
+        changedAt: 5,
+      );
       expect(await edits.setEpisodes('a', 6), EditResult.notAiredYet);
       expect((await readEntry('a')).episodesWatched, 4);
       expect(await edits.addEpisode('a'), EditResult.done);
@@ -758,7 +721,14 @@ void main() {
     });
 
     test('a count already past what has aired can still come down', () async {
-      await addEntry('a', 'watching', watched: 9, malId: 1, json: airing);
+      await addEntry(
+        databases,
+        'a',
+        watched: 9,
+        malId: 1,
+        json: airing,
+        changedAt: 5,
+      );
       expect(await edits.setEpisodes('a', 7), EditResult.done);
       expect((await readEntry('a')).episodesWatched, 7);
     });
@@ -766,19 +736,19 @@ void main() {
 
   group('started date', () {
     test('the first episode sets it', () async {
-      await addEntry('a', 'watching', malId: 1, json: _detail());
+      await addA();
       await edits.addEpisode('a');
       expect((await readEntry('a')).startedAt, _now.millisecondsSinceEpoch);
     });
 
     test('becoming Watching sets it', () async {
-      await addEntry('a', 'plan_to_watch', malId: 1, json: _detail());
+      await addA(status: 'plan_to_watch');
       await edits.setStatus('a', EntryStatus.watching);
       expect((await readEntry('a')).startedAt, _now.millisecondsSinceEpoch);
     });
 
     test('a date already there is kept', () async {
-      await addEntry('a', 'plan_to_watch', malId: 1, json: _detail());
+      await addA(status: 'plan_to_watch');
       await edits.setStartedDate('a', DateTime.utc(2024, 3, 1));
       await edits.setStatus('a', EntryStatus.watching);
       await edits.addEpisode('a');
@@ -791,7 +761,7 @@ void main() {
     test(
       'an entry with episodes already watched did not start today',
       () async {
-        await addEntry('a', 'on_hold', watched: 5, malId: 1, json: _detail());
+        await addA(status: 'on_hold', watched: 5);
         await edits.setStatus('a', EntryStatus.watching);
         await edits.addEpisode('a');
         expect((await readEntry('a')).startedAt, isNull);
@@ -799,13 +769,13 @@ void main() {
     );
 
     test('completing a planned title does not guess a start', () async {
-      await addEntry('a', 'plan_to_watch', malId: 1, json: _detail());
+      await addA(status: 'plan_to_watch');
       await edits.setStatus('a', EntryStatus.completed);
       expect((await readEntry('a')).startedAt, isNull);
     });
 
     test('is set and cleared by hand, timed with the progress', () async {
-      await addEntry('a', 'watching');
+      await addEntry(databases, 'a', changedAt: 5);
       await edits.setStartedDate('a', DateTime.utc(2025, 1, 2));
       var entry = await readEntry('a');
       expect(entry.startedAt, DateTime.utc(2025, 1, 2).millisecondsSinceEpoch);
@@ -820,7 +790,7 @@ void main() {
 
   group('notes', () {
     test('saves the text, timed on its own', () async {
-      await addEntry('a', 'watching');
+      await addEntry(databases, 'a', changedAt: 5);
       await edits.setNotes('a', 'Rewatch before season 2.');
       final entry = await readEntry('a');
       expect(entry.notes, 'Rewatch before season 2.');
@@ -829,7 +799,7 @@ void main() {
     });
 
     test('empty text clears them, and the same text saves nothing', () async {
-      await addEntry('a', 'watching');
+      await addEntry(databases, 'a', changedAt: 5);
       await edits.setNotes('a', '  ');
       expect(changes, 0);
       await edits.setNotes('a', 'Good');

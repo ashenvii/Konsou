@@ -13,8 +13,20 @@ void main() {
   });
 
   test('a title only a search saved is not counted as loaded', () async {
-    await addEntry(databases, 'searched', malId: 1);
-    await addEntry(databases, 'fetched', malId: 2);
+    await addEntry(
+      databases,
+      'searched',
+      malId: 1,
+      status: 'plan_to_watch',
+      changedAt: 5,
+    );
+    await addEntry(
+      databases,
+      'fetched',
+      malId: 2,
+      status: 'plan_to_watch',
+      changedAt: 5,
+    );
     await addSearchRow(databases, 1, '2020-01-01');
     await addTitle(databases, 2, '2021-01-01');
 

@@ -10,6 +10,8 @@ import '../support/render_png.dart' show loadAppFonts;
 
 import 'package:konsou/design/timings.dart';
 
+import '../support/pump_widget.dart';
+
 void main() {
   // Every route has a barrier under its page. A click the page does not take
   // lands on it, and Flutter answers with the system alert sound: on Windows
@@ -25,15 +27,8 @@ void main() {
       if (call.method == 'SystemSound.play') sounds.add(call.arguments);
       return null;
     });
-    messenger.setMockMethodCallHandler(
-      const MethodChannel('window_manager'),
-      (call) async => call.method == 'getBounds'
-          ? {'x': 0.0, 'y': 0.0, 'width': 1100.0, 'height': 700.0}
-          : null,
-    );
-    tester.view.physicalSize = const Size(1100, 700);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
+    mockWindowBounds(const Size(1100, 700));
+    setWindow(tester, const Size(1100, 700));
 
     for (final path in [watchingPath, discoverPath, schedulePath]) {
       final router = buildRouter();

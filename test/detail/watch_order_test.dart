@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/data/databases.dart';
-import 'package:konsou/data/details_database.dart';
 import 'package:konsou/detail/watch_order.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/title_language.dart';
@@ -55,13 +54,7 @@ void main() {
   test(
     'a title known only from a search shows as loading its details',
     () async {
-      await addTitle(
-        databases,
-        1,
-        '2019-01-01',
-        relations: [relate(2, 'sequel')],
-      );
-      await addSearchRow(databases, 2, '2020-01-01');
+      await addStory(databases, sequel: Sequel.searched);
       final order = await load(1);
 
       final sequel = order.rows.firstWhere((row) => row.malId == 2);
@@ -85,19 +78,7 @@ void main() {
   });
 
   test("carries MAL's score, none where MAL gives none", () async {
-    await addTitle(
-      databases,
-      1,
-      '2019-01-01',
-      score: 8.5,
-      relations: [relate(2, 'sequel')],
-    );
-    await addTitle(
-      databases,
-      2,
-      '2020-01-01',
-      relations: [relate(1, 'prequel')],
-    );
+    await addStory(databases, score: 8.5);
     final order = await load(1);
 
     expect([for (final row in order.rows) row.malScore], [8.5, null]);
@@ -154,8 +135,15 @@ void main() {
 
   test('carries the status and progress of titles on the list', () async {
     await addChain();
-    await addEntry(databases, 'e1', malId: 1, status: 'completed', watched: 12);
-    await addEntry(databases, 'e2', malId: 2, status: 'watching', watched: 5);
+    await addEntry(
+      databases,
+      'e1',
+      malId: 1,
+      status: 'completed',
+      watched: 12,
+      changedAt: 5,
+    );
+    await addEntry(databases, 'e2', malId: 2, watched: 5, changedAt: 5);
     final order = await load(1);
 
     final first = order.rows[0];
@@ -170,8 +158,15 @@ void main() {
 
   test('the summary counts titles on the list and episodes watched', () async {
     await addChain();
-    await addEntry(databases, 'e1', malId: 1, status: 'rewatching', watched: 2);
-    await addEntry(databases, 'e2', malId: 2, status: 'watching', watched: 5);
+    await addEntry(
+      databases,
+      'e1',
+      malId: 1,
+      status: 'rewatching',
+      watched: 2,
+      changedAt: 5,
+    );
+    await addEntry(databases, 'e2', malId: 2, watched: 5, changedAt: 5);
     final order = await load(1);
 
     expect((order.onList, order.rows.length), (2, 4));
@@ -182,13 +177,7 @@ void main() {
   test('of two entries on one page, the one changed last shows', () async {
     await addChain();
     await addEntry(databases, 'old', malId: 1, status: 'dropped', changedAt: 5);
-    await addEntry(
-      databases,
-      'new',
-      malId: 1,
-      status: 'watching',
-      changedAt: 9,
-    );
+    await addEntry(databases, 'new', malId: 1, changedAt: 9);
 
     expect((await load(1)).rows.first.entryId, 'new');
   });
@@ -223,16 +212,11 @@ void main() {
         relate(30, 'side_story', node: {'title': 'Gone'}),
       ],
     );
-    final details = databases.details;
-    await details
-        .into(details.gonePage)
-        .insert(
-          GonePageCompanion.insert(
-            provider: 'mal',
-            providerId: 30,
-            checkedAt: DateTime.now().millisecondsSinceEpoch,
-          ),
-        );
+    await addGonePage(
+      databases,
+      30,
+      checkedAt: DateTime.now().millisecondsSinceEpoch,
+    );
     final order = await load(1);
 
     // the undated OVA goes last
@@ -264,19 +248,7 @@ void main() {
   });
 
   test('names follow the title language', () async {
-    await addTitle(
-      databases,
-      1,
-      '2019-01-01',
-      english: 'English One',
-      relations: [relate(2, 'sequel')],
-    );
-    await addTitle(
-      databases,
-      2,
-      '2020-01-01',
-      relations: [relate(1, 'prequel')],
-    );
+    await addStory(databases, english: 'English One');
     final order = await loadWatchOrder(databases, 1, TitleLanguage.english);
 
     expect(

@@ -2,17 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:konsou/app/detail_providers.dart';
-import 'package:konsou/app/keys.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
-import 'package:konsou/app/services.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/details_database.dart';
 import 'package:konsou/data/record_database.dart';
@@ -21,7 +18,7 @@ import 'package:konsou/mal/detail_request.dart';
 import 'package:konsou/mal/request_gate.dart';
 
 import '../support/detail_rows.dart';
-import '../support/fake_google.dart';
+import '../support/test_services.dart';
 
 const _frieren = 52991;
 
@@ -45,21 +42,15 @@ void main() {
     asked = [];
     answer = found;
     hold = null;
-    final services = Services(
-      databases: databases,
-      keys: const Keys(
-        malClientId: 'test-client',
-        googleClientId: '',
-        googleClientSecret: '',
-      ),
-      coversFolder: Directory('${folder.path}/covers'),
+    final services = buildServices(
+      databases,
+      folder,
+      malClientId: 'test-client',
       client: MockClient((request) async {
         asked.add(request.url.queryParameters['fields']);
         await hold?.future;
         return answer();
       }),
-      tokenStore: MemoryTokenStore(),
-      openBrowser: (_) async {},
       gate: RequestGate(wait: (_) async {}),
     );
     container = ProviderContainer(
@@ -74,17 +65,13 @@ void main() {
   });
 
   Future<void> save(String json, {required bool full, int? fetchedAt}) =>
-      databases.details
-          .into(databases.details.detail)
-          .insert(
-            DetailCompanion.insert(
-              provider: 'mal',
-              providerId: _frieren,
-              fetchedAt: fetchedAt ?? DateTime.now().millisecondsSinceEpoch,
-              json: json,
-              isFull: Value(full),
-            ),
-          );
+      addDetail(
+        databases,
+        _frieren,
+        json,
+        fetchedAt: fetchedAt ?? DateTime.now().millisecondsSinceEpoch,
+        full: full,
+      );
 
   /// Keeps the provider alive and waits until its value passes [test].
   Future<T> waitFor<T>(
@@ -185,7 +172,7 @@ void main() {
 
     test('is carried, and follows an edit without another fetch', () async {
       await save(fullJson, full: true);
-      await addEntry(databases, 'a', malId: _frieren, status: 'watching');
+      await addEntry(databases, 'a', malId: _frieren, changedAt: 5);
       final before = await waitFor(page, settled);
       expect(before.entry!.score, isNull);
 
@@ -197,8 +184,20 @@ void main() {
 
     test('the entry the user opened is the one shown', () async {
       await save(fullJson, full: true);
-      await addEntry(databases, 'old', malId: _frieren, changedAt: 5);
-      await addEntry(databases, 'new', malId: _frieren, changedAt: 9);
+      await addEntry(
+        databases,
+        'old',
+        malId: _frieren,
+        changedAt: 5,
+        status: 'plan_to_watch',
+      );
+      await addEntry(
+        databases,
+        'new',
+        malId: _frieren,
+        changedAt: 9,
+        status: 'plan_to_watch',
+      );
       final opened = detailPageProvider(_frieren, entryId: 'old');
 
       expect((await waitFor(opened, settled)).entry!.entryId, 'old');
@@ -207,7 +206,13 @@ void main() {
 
     test('removing it leaves the page open, not on the list', () async {
       await save(fullJson, full: true);
-      await addEntry(databases, 'a', malId: _frieren);
+      await addEntry(
+        databases,
+        'a',
+        malId: _frieren,
+        status: 'plan_to_watch',
+        changedAt: 5,
+      );
       await waitFor(page, (data) => data.entry != null);
 
       await container.read(entryEditsProvider).remove(['a']);
@@ -231,19 +236,8 @@ void main() {
   });
 
   test('the watch order follows an edit', () async {
-    await addTitle(
-      databases,
-      1,
-      '2019-01-01',
-      relations: [relate(2, 'sequel')],
-    );
-    await addTitle(
-      databases,
-      2,
-      '2020-01-01',
-      relations: [relate(1, 'prequel')],
-    );
-    await addEntry(databases, 'a', malId: 1, status: 'watching');
+    await addStory(databases);
+    await addEntry(databases, 'a', malId: 1, changedAt: 5);
     final order = watchOrderProvider(1);
     expect((await waitFor(order, (_) => true)).rows, hasLength(2));
 
@@ -269,8 +263,16 @@ void main() {
           ),
         );
 
+    Future<void> addNotLinked() => addEntry(
+      databases,
+      'a',
+      name: 'Rick and Morty: The Anime',
+      status: 'plan_to_watch',
+      changedAt: 5,
+    );
+
     test('shows its saved name and what Konsou found for it', () async {
-      await addEntry(databases, 'a', name: 'Rick and Morty: The Anime');
+      await addNotLinked();
       await suggest(7, 0);
       final picker = await waitFor(notLinkedPageProvider('a'), (_) => true);
 
@@ -283,7 +285,14 @@ void main() {
       '"Wrong title" unlinks at once, then looks for the right page',
       () async {
         await save(fullJson, full: true);
-        await addEntry(databases, 'a', malId: _frieren, name: 'Frieren');
+        await addEntry(
+          databases,
+          'a',
+          malId: _frieren,
+          name: 'Frieren',
+          status: 'plan_to_watch',
+          changedAt: 5,
+        );
         final linking = container.read(pageLinkingProvider)!;
         final looking = container.listen(lookingForPageProvider, (_, _) {});
         addTearDown(looking.close);
@@ -311,7 +320,13 @@ void main() {
     );
 
     test('the search box finds pages, and says when it cannot', () async {
-      await addEntry(databases, 'a', name: 'Frieren');
+      await addEntry(
+        databases,
+        'a',
+        name: 'Frieren',
+        status: 'plan_to_watch',
+        changedAt: 5,
+      );
       final search = pickerSearchProvider('a');
       final watching = container.listen(search, (_, _) {});
       addTearDown(watching.close);
@@ -342,7 +357,7 @@ void main() {
     });
 
     test('a pick links it, and "None of these" empties the list', () async {
-      await addEntry(databases, 'a', name: 'Rick and Morty: The Anime');
+      await addNotLinked();
       await suggest(7, 0);
       await suggest(8, 1);
       final picker = notLinkedPageProvider('a');

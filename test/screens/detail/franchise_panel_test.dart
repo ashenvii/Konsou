@@ -2,8 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull, Column;
-import 'package:flutter/gestures.dart'
-    show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,28 +9,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:konsou/app/detail_providers.dart';
-import 'package:konsou/app/entry_overrides.dart';
-import 'package:konsou/app/keys.dart';
 import 'package:konsou/app/providers.dart';
-import 'package:konsou/app/services.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/components/status_chip.dart';
-import 'package:konsou/components/typed_count.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/record_database.dart';
-import 'package:konsou/design/timings.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/watch_order.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/load_library.dart';
-import 'package:konsou/mal/request_gate.dart';
 import 'package:konsou/screens/detail/franchise_section.dart';
 import 'package:konsou/screens/library/quick_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../support/fake_google.dart';
 import '../../support/render_png.dart' show loadAppFonts;
+import '../../support/detail_rows.dart';
+import '../../support/test_services.dart';
+import '../../support/quick_panel.dart';
+import '../../support/pump_widget.dart';
 
 // five titles: 2 on the list, 3 the page's own title, 4 not on the list
 Future<WatchOrder> _readOrder(Databases databases) async {
@@ -67,38 +62,14 @@ void main() {
   late List<int> opened;
   late List<String> unlinked;
 
-  Future<void> addEntry(String entryId, int malId, String status) async {
-    final record = databases.record;
-    await record
-        .into(record.entry)
-        .insert(
-          EntryCompanion.insert(
-            entryId: entryId,
-            status: status,
-            addedAt: 1,
-            progressChangedAt: 1,
-            name: Value('Title $malId'),
-          ),
-        );
-    await record
-        .into(record.entryReference)
-        .insert(
-          EntryReferenceCompanion.insert(
-            entryId: entryId,
-            provider: 'mal',
-            providerId: malId,
-          ),
-        );
-  }
-
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     opened = [];
     unlinked = [];
     folder = Directory.systemTemp.createTempSync('konsou_franchise_panel');
     databases = await openDatabases(folder);
-    await addEntry('e2', 2, 'watching');
-    await addEntry('e3', 3, 'watching');
+    await addEntry(databases, 'e2', malId: 2, name: 'Title 2');
+    await addEntry(databases, 'e3', malId: 3, name: 'Title 3');
     final client = MockClient(
       (request) async => http.Response(
         jsonEncode({'id': 2, 'title': 'Title 2', 'num_episodes': 12}),
@@ -110,19 +81,7 @@ void main() {
       overrides: [
         coverStoreProvider.overrideWithValue(null),
         servicesProvider.overrideWithValue(
-          Services(
-            databases: databases,
-            keys: const Keys(
-              malClientId: 'mal',
-              googleClientId: '',
-              googleClientSecret: '',
-            ),
-            coversFolder: Directory('${folder.path}/covers'),
-            client: client,
-            tokenStore: MemoryTokenStore(),
-            openBrowser: (_) async {},
-            gate: RequestGate(gap: Duration.zero),
-          ),
+          buildServices(databases, folder, client: client),
         ),
         // the list as the page reads it, from the file
         watchOrderProvider(3).overrideWith((ref) => _readOrder(databases)),
@@ -137,24 +96,12 @@ void main() {
   });
 
   // the databases are real files, so their reads need real time
-  Future<void> realTime(WidgetTester tester, {int rounds = 30}) async {
-    for (var i = 0; i < rounds; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
-      await tester.pump();
-    }
-  }
-
   Future<void> pumpSection(
     WidgetTester tester, {
     Size size = const Size(1000, 900),
   }) async {
     await loadAppFonts();
-    tester.view
-      ..physicalSize = size
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    setWindow(tester, size);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -187,17 +134,6 @@ void main() {
       ),
     );
     await realTime(tester, rounds: 10);
-  }
-
-  Future<void> rightClick(WidgetTester tester, String name) async {
-    final mouse = await tester.startGesture(
-      tester.getCenter(find.text(name)),
-      kind: PointerDeviceKind.mouse,
-      buttons: kSecondaryMouseButton,
-    );
-    await mouse.up();
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
   }
 
   Future<void> closeAll(WidgetTester tester) async {
@@ -372,23 +308,7 @@ void main() {
   ) async {
     await pumpSection(tester);
     await rightClick(tester, 'Title 2');
-    for (var i = 0; i < 3; i++) {
-      await tester.tap(find.bySemanticsLabel('One episode more'));
-      // the first press reads the entry from the file
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.pump();
-    }
-    String? shown() =>
-        tester.widget<TypedCount>(find.byType(TypedCount)).count.done;
-    expect(shown(), '3');
-    // the presses rest, are saved, and the patch over them is let go
-    await tester.pump(Timings.episodeSettle);
-    await realTime(tester);
-    expect(container.read(entryOverridesProvider), isEmpty);
-    expect(shown(), '3');
+    await checkEpisodesKept(tester, container);
     await closeAll(tester);
     // the panel's last reads finish before the file closes
     await realTime(tester, rounds: 10);

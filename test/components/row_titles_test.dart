@@ -4,30 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/row_titles.dart';
 import 'package:konsou/design/tokens.dart';
 
+import '../support/pump_widget.dart';
+
 const _long = 'Monogatari Series: Off Monster Season';
 
 Future<void> _pump(
   WidgetTester tester,
   RowTitles titles, {
   double width = 200,
-}) => tester.pumpWidget(
-  Directionality(
-    textDirection: TextDirection.ltr,
-    child: MediaQuery(
-      data: const MediaQueryData(size: Size(800, 600)),
-      child: Overlay(
-        initialEntries: [
-          OverlayEntry(
-            builder: (_) => Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(width: width, child: titles),
-            ),
-          ),
-        ],
-      ),
-    ),
-  ),
-);
+}) => pumpInOverlay(tester, SizedBox(width: width, child: titles));
 
 void main() {
   testWidgets('a cut name shows whole in a tip after a short hover', (

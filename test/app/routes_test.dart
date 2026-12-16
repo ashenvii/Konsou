@@ -20,6 +20,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:konsou/design/timings.dart';
 
+import '../support/library_rows.dart';
+
 void main() {
   // the page's own heading; the rail names each page too, in a smaller size
   Finder pageTitle(String label) => find.byWidgetPredicate(
@@ -39,20 +41,8 @@ void main() {
     matching: find.bySemanticsLabel(label),
   );
 
-  LibraryRow row(String entryId, {int? malId}) => LibraryRow(
-    current: LibraryEntry(
-      entryId: entryId,
-      name: 'Saved name',
-      status: EntryStatus.watching,
-      episodesWatched: 0,
-      addedAt: 1,
-      changedAt: 1,
-      malId: malId,
-    ),
-    entryIds: [entryId],
-    addedAt: 1,
-    changedAt: 1,
-  );
+  LibraryRow row(String entryId, {int? malId}) =>
+      buildRow(entryId, name: 'Saved name', addedAt: 1, malId: malId);
 
   Future<GoRouter> pumpApp(WidgetTester tester) async {
     final router = buildRouter();

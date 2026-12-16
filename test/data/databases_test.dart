@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/data/databases.dart';
-import 'package:konsou/data/details_database.dart';
 import 'package:konsou/data/record_database.dart';
 
 import '../support/temp_databases.dart';
+import '../support/detail_rows.dart';
 
 void main() {
   late Databases databases;
@@ -88,19 +88,8 @@ void main() {
   final frierenJson = File('test/mal/samples/frieren_full.json')
       .readAsStringSync();
 
-  Future<void> saveDetail(String json, {int providerId = 52991}) {
-    final details = databases.details;
-    return details
-        .into(details.detail)
-        .insert(
-          DetailCompanion.insert(
-            provider: 'mal',
-            providerId: providerId,
-            fetchedAt: 1700000000000,
-            json: json,
-          ),
-        );
-  }
+  Future<void> saveDetail(String json, {int providerId = 52991}) =>
+      addDetail(databases, providerId, json, fetchedAt: 1700000000000);
 
   test('detail columns are read out of the saved mal response', () async {
     await saveDetail(frierenJson);

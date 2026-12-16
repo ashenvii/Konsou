@@ -11,6 +11,8 @@ import 'package:konsou/shell/window_buttons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../support/pump_widget.dart';
+
 import '../support/render_png.dart' show loadAppFonts;
 
 // the title bar's search is the one field box in the shell
@@ -20,26 +22,33 @@ Color? fillOf(WidgetTester tester, Finder box) =>
     (tester.widget<DecoratedBox>(box).decoration as BoxDecoration).color;
 
 void main() {
+  // the shell around nothing, in a window [width] by 300
+  Future<void> pumpShell(
+    WidgetTester tester, {
+    double width = 1100,
+    Future<void> Function()? beforeClose,
+  }) async {
+    await loadAppFonts();
+    setWindow(tester, Size(width, 300));
+    await tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData(size: Size(width, 300)),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: AppShell(beforeClose: beforeClose, child: Container()),
+        ),
+      ),
+    );
+    await tester.pump();
+  }
+
   // An aligned Container once filled the whole bar, so its fill hid the
   // wordmark, the bell, the heart and the window buttons.
   for (final width in [900.0, 1100.0, 1600.0]) {
     testWidgets('the search box keeps its own size at a window $width wide', (
       tester,
     ) async {
-      await loadAppFonts();
-      tester.view.physicalSize = Size(width, 300);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      await tester.pumpWidget(
-        MediaQuery(
-          data: MediaQueryData(size: Size(width, 300)),
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: AppShell(child: Container()),
-          ),
-        ),
-      );
-      await tester.pump();
+      await pumpShell(tester, width: width);
       final well = searchMark;
       final size = tester.getSize(well);
       expect(size.width, Tokens.quickSearchWidth);
@@ -55,7 +64,6 @@ void main() {
     testWidgets('$way hides the window, runs the last step, then quits', (
       tester,
     ) async {
-      await loadAppFonts();
       SharedPreferences.setMockInitialValues({});
       final steps = <String>[];
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -69,22 +77,7 @@ void main() {
               : null;
         },
       );
-      tester.view.physicalSize = const Size(1100, 300);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(size: Size(1100, 300)),
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: AppShell(
-              beforeClose: () async => steps.add('last step'),
-              child: Container(),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
+      await pumpShell(tester, beforeClose: () async => steps.add('last step'));
       if (way == 'the close button') {
         await tester.tap(find.bySemanticsLabel('Close'));
         // a second click while it shuts down does nothing
@@ -104,20 +97,7 @@ void main() {
   testWidgets('the maximize button lights when Windows says it is hovered', (
     tester,
   ) async {
-    await loadAppFonts();
-    tester.view.physicalSize = const Size(1100, 300);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(size: Size(1100, 300)),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: AppShell(child: Container()),
-        ),
-      ),
-    );
-    await tester.pump();
+    await pumpShell(tester);
     FlatKey key() => tester.widget<FlatKey>(
       find.descendant(
         of: find.byWidgetPredicate(
@@ -149,20 +129,7 @@ void main() {
   });
 
   testWidgets('hovering the search box lights it', (tester) async {
-    await loadAppFonts();
-    tester.view.physicalSize = const Size(1100, 300);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(size: Size(1100, 300)),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: AppShell(child: Container()),
-        ),
-      ),
-    );
-    await tester.pump();
+    await pumpShell(tester);
     final mark = searchMark;
     expect(fillOf(tester, mark), Tokens.fieldFill);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);

@@ -7,13 +7,13 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/details_database.dart';
-import 'package:konsou/data/record_database.dart';
 import 'package:konsou/mal/detail_request.dart';
 import 'package:konsou/mal/franchise_scan.dart';
 import 'package:konsou/mal/request_gate.dart';
 
 import '../support/franchise_graphs.dart';
 import '../support/temp_databases.dart';
+import '../support/detail_rows.dart';
 
 final _now = DateTime.utc(2026, 11, 8, 12);
 const _day = Duration(days: 1);
@@ -71,49 +71,17 @@ void main() {
     now: () => _now,
   );
 
-  Future<void> addEntry(
-    String entryId,
-    int malId, {
-    String status = 'completed',
-  }) async {
-    final record = databases.record;
-    await record
-        .into(record.entry)
-        .insert(
-          EntryCompanion.insert(
-            entryId: entryId,
-            status: status,
-            addedAt: 1,
-            progressChangedAt: 1,
-          ),
-        );
-    await record
-        .into(record.entryReference)
-        .insert(
-          EntryReferenceCompanion.insert(
-            entryId: entryId,
-            provider: 'mal',
-            providerId: malId,
-          ),
-        );
-  }
-
   Future<void> saveDetail(
     Map<int, String> answers,
     int malId, {
     Duration fetchedAgo = Duration.zero,
   }) {
-    final details = databases.details;
-    return details
-        .into(details.detail)
-        .insert(
-          DetailCompanion.insert(
-            provider: 'mal',
-            providerId: malId,
-            fetchedAt: _now.subtract(fetchedAgo).millisecondsSinceEpoch,
-            json: answers[malId]!,
-          ),
-        );
+    return addDetail(
+      databases,
+      malId,
+      answers[malId]!,
+      fetchedAt: _now.subtract(fetchedAgo).millisecondsSinceEpoch,
+    );
   }
 
   Future<Map<String, Map<String, Object?>>> readFranchiseLinks() async => {
@@ -126,8 +94,8 @@ void main() {
 
   test('seasons not on the list join S1 and S3 into one franchise', () async {
     final danmachi = buildMalAnswers('danmachi');
-    await addEntry('s1', 28121);
-    await addEntry('s3', 40454);
+    await addEntry(databases, 's1', malId: 28121, status: 'completed');
+    await addEntry(databases, 's3', malId: 40454, status: 'completed');
     await saveDetail(danmachi, 28121);
     await saveDetail(danmachi, 40454);
 
@@ -150,8 +118,8 @@ void main() {
 
   test('an extra on the list joins its franchise as an extra', () async {
     final danmachi = buildMalAnswers('danmachi');
-    await addEntry('s1', 28121);
-    await addEntry('ova', 40453);
+    await addEntry(databases, 's1', malId: 28121, status: 'completed');
+    await addEntry(databases, 'ova', malId: 40453, status: 'completed');
     await saveDetail(danmachi, 28121);
     await saveDetail(danmachi, 40453);
 
@@ -163,7 +131,7 @@ void main() {
   });
 
   test('an entry with no details keeps its placeholder', () async {
-    await addEntry('waiting', 999);
+    await addEntry(databases, 'waiting', malId: 999, status: 'completed');
     final details = databases.details;
     await details
         .into(details.franchiseLink)
@@ -212,7 +180,7 @@ void main() {
     String status = 'completed',
   }) async {
     final steinsGate = buildMalAnswers('steins_gate');
-    await addEntry('steins gate', 9253, status: status);
+    await addEntry(databases, 'steins gate', status: status, malId: 9253);
     for (final malId in [9253, 10863, 11577]) {
       await saveDetail(steinsGate, malId, fetchedAgo: fetchedAgo);
     }
@@ -221,7 +189,7 @@ void main() {
 
   test('a franchise with something upcoming is checked in 7 days', () async {
     final danmachi = buildMalAnswers('danmachi');
-    await addEntry('s1', 28121);
+    await addEntry(databases, 's1', malId: 28121, status: 'completed');
     await saveDetail(danmachi, 28121);
 
     await scanAnswering(danmachi).run();
@@ -295,7 +263,7 @@ void main() {
     () async {
       final steinsGate = await saveSteinsGate(_day * 400);
       final danmachi = buildMalAnswers('danmachi');
-      await addEntry('danmachi', 28121);
+      await addEntry(databases, 'danmachi', malId: 28121, status: 'completed');
       await saveDetail(danmachi, 28121, fetchedAgo: _day * 400);
       await scheduleCheck(9253, _now.subtract(_day * 5));
       await scheduleCheck(28121, _now.subtract(_day * 3));
@@ -312,8 +280,13 @@ void main() {
     'an extra on the list never pulls in titles through its own relations',
     () async {
       final danmachi = buildMalAnswers('danmachi');
-      await addEntry('s1', 28121);
-      await addEntry('hot spring ova', 32801);
+      await addEntry(databases, 's1', malId: 28121, status: 'completed');
+      await addEntry(
+        databases,
+        'hot spring ova',
+        malId: 32801,
+        status: 'completed',
+      );
       await saveDetail(danmachi, 28121);
       await saveDetail(danmachi, 32801);
 
@@ -388,7 +361,12 @@ void main() {
             }),
         };
         for (final malId in answers.keys) {
-          await addEntry('entry $malId', malId);
+          await addEntry(
+            databases,
+            'entry $malId',
+            malId: malId,
+            status: 'completed',
+          );
           await saveDetail(answers, malId, fetchedAgo: _day * 400);
         }
         return answers;

@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/details_database.dart';
@@ -6,6 +5,7 @@ import 'package:konsou/data/record_database.dart';
 import 'package:konsou/search/title_index.dart';
 
 import '../support/temp_databases.dart';
+import '../support/detail_rows.dart';
 
 void main() {
   late Databases databases;
@@ -21,17 +21,7 @@ void main() {
       ('frieren', 'Frieren'),
       ('no page', 'Rick and Morty'),
     ]) {
-      await record
-          .into(record.entry)
-          .insert(
-            EntryCompanion.insert(
-              entryId: entryId,
-              name: Value(name),
-              status: 'watching',
-              addedAt: 1,
-              progressChangedAt: 1,
-            ),
-          );
+      await addEntry(databases, entryId, name: name);
     }
     await record
         .into(record.entryReference)
@@ -49,16 +39,7 @@ void main() {
       ),
       (56885, '{"title": "Sousou no Frieren 2nd Season"}'),
     ]) {
-      await details
-          .into(details.detail)
-          .insert(
-            DetailCompanion.insert(
-              provider: 'mal',
-              providerId: malId,
-              fetchedAt: 1,
-              json: json,
-            ),
-          );
+      await addDetail(databases, malId, json);
     }
     for (final entryId in ['no page', 'frieren']) {
       await details

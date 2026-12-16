@@ -7,9 +7,10 @@ import 'package:konsou/covers/cover_size.dart';
 import 'package:konsou/covers/cover_store.dart';
 import 'package:konsou/covers/cover_trickle.dart';
 import 'package:konsou/data/databases.dart';
-import 'package:konsou/data/details_database.dart';
-import 'package:konsou/data/record_database.dart';
 import 'package:konsou/mal/request_gate.dart';
+
+import '../support/detail_rows.dart';
+import '../support/detail_rows.dart' as rows;
 
 String _url(int malId, [String ext = 'webp']) =>
     'https://cdn.myanimelist.net/images/anime/1/$malId.$ext';
@@ -59,47 +60,14 @@ void main() {
     poolLimit: poolLimit,
   );
 
-  Future<void> saveDetail(int malId, String json) {
-    final details = databases.details;
-    return details
-        .into(details.detail)
-        .insertOnConflictUpdate(
-          DetailCompanion.insert(
-            provider: 'mal',
-            providerId: malId,
-            fetchedAt: 1,
-            json: json,
-          ),
-        );
-  }
-
   Future<void> addEntry(
     String id,
     int malId, {
     required int changedAt,
     bool withDetails = true,
   }) async {
-    final record = databases.record;
-    await record
-        .into(record.entry)
-        .insert(
-          EntryCompanion.insert(
-            entryId: id,
-            status: 'watching',
-            addedAt: 1,
-            progressChangedAt: changedAt,
-          ),
-        );
-    await record
-        .into(record.entryReference)
-        .insert(
-          EntryReferenceCompanion.insert(
-            entryId: id,
-            provider: 'mal',
-            providerId: malId,
-          ),
-        );
-    if (withDetails) await saveDetail(malId, _json(malId));
+    await rows.addEntry(databases, id, malId: malId, changedAt: changedAt);
+    if (withDetails) await addDetail(databases, malId, _json(malId));
   }
 
   test('fetches the medium cover of each entry, newest change first', () async {
@@ -123,7 +91,7 @@ void main() {
     await addEntry('a', 1, changedAt: 10);
     final store = buildStore();
     await CoverTrickle(databases: databases, store: store).run();
-    await saveDetail(1, _json(1, 'jpg'));
+    await addDetail(databases, 1, _json(1, 'jpg'));
     asked.clear();
     await CoverTrickle(databases: databases, store: store).run();
     expect(asked, [_url(1, 'jpg')]);
@@ -159,7 +127,7 @@ void main() {
 
   test('trims the pool when it is done', () async {
     await addEntry('a', 1, changedAt: 10);
-    await saveDetail(9, _json(9));
+    await addDetail(databases, 9, _json(9));
     final store = buildStore(poolLimit: 0);
     await store.fetchCover(9, CoverSize.medium, lane: Lane.screen);
     await CoverTrickle(databases: databases, store: store).run();

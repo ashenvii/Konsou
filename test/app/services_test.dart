@@ -6,12 +6,11 @@ import 'package:konsou/app/keys.dart';
 import 'package:konsou/app/load_progress.dart';
 import 'package:konsou/app/services.dart';
 import 'package:konsou/data/databases.dart';
-import 'package:konsou/data/details_database.dart';
-import 'package:konsou/data/record_database.dart';
 import 'package:konsou/mal/request_gate.dart';
 import 'package:konsou/sync/google_sign_in.dart';
 
 import '../support/fake_google.dart';
+import '../support/detail_rows.dart';
 
 const _allKeys = Keys(
   malClientId: 'mal',
@@ -39,30 +38,6 @@ void main() {
     folder.deleteSync(recursive: true);
   });
 
-  Future<void> addEntry(String id, {int? malId}) async {
-    final record = databases.record;
-    await record
-        .into(record.entry)
-        .insert(
-          EntryCompanion.insert(
-            entryId: id,
-            status: 'watching',
-            addedAt: 1,
-            progressChangedAt: 1,
-          ),
-        );
-    if (malId == null) return;
-    await record
-        .into(record.entryReference)
-        .insert(
-          EntryReferenceCompanion.insert(
-            entryId: id,
-            provider: 'mal',
-            providerId: malId,
-          ),
-        );
-  }
-
   void signIn() => store.tokens = GoogleTokens(
     accessToken: google.validToken,
     refreshToken: 'refresh-1',
@@ -86,7 +61,7 @@ void main() {
   );
 
   test('syncs first, then fetches details', () async {
-    await addEntry('a', malId: 1);
+    await addEntry(databases, 'a', malId: 1);
     signIn();
     final services = build(_allKeys);
     await services.start();
@@ -98,13 +73,13 @@ void main() {
   });
 
   test('without a saved sign-in it fetches details and never syncs', () async {
-    await addEntry('a', malId: 1);
+    await addEntry(databases, 'a', malId: 1);
     await build(_allKeys).start();
     expect(asked, ['mal 1']);
   });
 
   test('without a MAL id it syncs and asks MAL nothing', () async {
-    await addEntry('a', malId: 1);
+    await addEntry(databases, 'a', malId: 1);
     signIn();
     await build(
       const Keys(
@@ -118,7 +93,7 @@ void main() {
   });
 
   test('without a Google id it never touches Google', () async {
-    await addEntry('a', malId: 1);
+    await addEntry(databases, 'a', malId: 1);
     signIn();
     final services = build(
       const Keys(
@@ -132,26 +107,17 @@ void main() {
     expect(services.sync, isNull);
   });
 
-  Future<void> addDetailWithCover(int malId) {
-    final details = databases.details;
-    return details
-        .into(details.detail)
-        .insert(
-          DetailCompanion.insert(
-            provider: 'mal',
-            providerId: malId,
-            fetchedAt: 1,
-            json:
-                '{"num_scoring_users": 0, "studios": [], "related_anime": [], '
-                '"main_picture": {"medium": '
-                '"https://cdn.myanimelist.net/images/anime/1/$malId.webp"}}',
-          ),
-        );
-  }
+  Future<void> addDetailWithCover(int malId) => addDetail(
+    databases,
+    malId,
+    '{"num_scoring_users": 0, "studios": [], "related_anime": [], '
+    '"main_picture": {"medium": '
+    '"https://cdn.myanimelist.net/images/anime/1/$malId.webp"}}',
+  );
 
   test('details come first, then covers', () async {
-    await addEntry('a', malId: 1);
-    await addEntry('b', malId: 2);
+    await addEntry(databases, 'a', malId: 1);
+    await addEntry(databases, 'b', malId: 2);
     await addDetailWithCover(2);
     await build(_allKeys).start();
     expect(asked, ['mal 1', 'cover 2.webp']);
@@ -160,8 +126,8 @@ void main() {
   test(
     'stop during the trickle leaves the covers and the scan alone',
     () async {
-      await addEntry('a', malId: 1);
-      await addEntry('b', malId: 2);
+      await addEntry(databases, 'a', malId: 1);
+      await addEntry(databases, 'b', malId: 2);
       await addDetailWithCover(2);
       late Services services;
       services = build(_allKeys, onMal: () => services.stop());
@@ -171,7 +137,7 @@ void main() {
   );
 
   test('screens hear about saved covers and fresh data', () async {
-    await addEntry('a', malId: 1);
+    await addEntry(databases, 'a', malId: 1);
     await addDetailWithCover(1);
     final services = build(_allKeys);
     final covers = <int>[];
@@ -186,7 +152,7 @@ void main() {
   });
 
   test('a title missed while offline is fetched on the next retry', () async {
-    await addEntry('a', malId: 1);
+    await addEntry(databases, 'a', malId: 1);
     var offline = true;
     final services = build(
       _allKeys,
@@ -204,8 +170,8 @@ void main() {
   });
 
   test('the wordmark hears what loads, then that it is all in', () async {
-    await addEntry('a', malId: 1);
-    await addEntry('b', malId: 2);
+    await addEntry(databases, 'a', malId: 1);
+    await addEntry(databases, 'b', malId: 2);
     await addDetailWithCover(2);
     final services = build(_allKeys);
     final seen = <LoadProgress>[];
@@ -245,7 +211,7 @@ void main() {
   });
 
   test('when MAL stops answering the details wait', () async {
-    await addEntry('a', malId: 1);
+    await addEntry(databases, 'a', malId: 1);
     final services = build(
       _allKeys,
       onMal: () => throw const SocketException('no network'),
@@ -258,7 +224,7 @@ void main() {
   });
 
   test('a retry with nothing left behind asks nothing', () async {
-    await addEntry('a', malId: 1);
+    await addEntry(databases, 'a', malId: 1);
     final services = build(_allKeys);
     await services.start();
     asked.clear();
@@ -270,7 +236,7 @@ void main() {
     signIn();
     final services = build(_allKeys);
     await services.start();
-    await addEntry('late');
+    await addEntry(databases, 'late');
     await services.stop();
     expect(google.file('record.json')!.content, contains('late'));
   });

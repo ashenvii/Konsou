@@ -4,19 +4,9 @@ import 'package:konsou/app/entry_overrides.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
 
-LibraryRow row(String id) => LibraryRow(
-  current: LibraryEntry(
-    entryId: id,
-    name: id,
-    status: EntryStatus.watching,
-    episodesWatched: 2,
-    addedAt: 1,
-    changedAt: 1,
-  ),
-  entryIds: [id],
-  addedAt: 1,
-  changedAt: 1,
-);
+import '../support/library_rows.dart';
+
+LibraryRow row(String id) => buildRow(id, episodesWatched: 2, addedAt: 1);
 
 void main() {
   test('a patch shows on its row and on no other', () {

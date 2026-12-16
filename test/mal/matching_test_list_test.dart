@@ -6,12 +6,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/import/import_old_list.dart';
-import 'package:konsou/mal/detail_request.dart';
-import 'package:konsou/mal/matching.dart';
-import 'package:konsou/mal/request_gate.dart';
-import 'package:konsou/mal/search_request.dart';
 
 import '../support/test_list.dart';
+import '../support/test_matching.dart';
 
 const _savedSearches = 'testdata/match-searches.json';
 
@@ -44,23 +41,7 @@ void main() {
       if (saved == null) return http.Response('not saved: $query', 500);
       return http.Response.bytes(utf8.encode(jsonEncode(saved)), 200);
     });
-    final gate = RequestGate(wait: (_) async {});
-    final detailRequest = DetailRequest(
-      clientId: 'test-client',
-      client: client,
-      gate: gate,
-      details: databases.details,
-    );
-    await Matching(
-      databases: databases,
-      searchRequest: SearchRequest(
-        clientId: 'test-client',
-        client: client,
-        gate: gate,
-        details: databases.details,
-      ),
-      detailRequest: detailRequest,
-    ).run();
+    await buildMatching(databases, client).run();
 
     final rows = await databases.record.customSelect('''
       SELECT entry.name, reference.provider_id AS linked,

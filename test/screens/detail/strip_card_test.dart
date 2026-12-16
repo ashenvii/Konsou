@@ -9,27 +9,6 @@ import 'package:konsou/screens/detail/strip_card.dart';
 
 import '../../support/render_png.dart';
 
-const _width = 168.0;
-
-Future<void> pump(WidgetTester tester, Widget child) async {
-  await loadAppFonts();
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [coverStoreProvider.overrideWithValue(null)],
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: MediaQuery(
-          data: const MediaQueryData(size: Size(1000, 900)),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(width: _width, child: child),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 void main() {
   group('recommendations', () {
     testWidgets('on the list: its state; off it: how many recommend it', (

@@ -21,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:konsou/design/timings.dart';
 
 import 'support/render_png.dart';
+import 'support/pump_widget.dart';
 
 /// Renders each screen to a PNG for looking at on a phone. Does nothing in
 /// `check`. To run it, set the KONSOU_SHOTS environment variable to an output
@@ -33,26 +34,25 @@ final _pageOverrides = [
   coverSavedProvider.overrideWith((ref) => const Stream.empty()),
 ];
 
+/// [child] on the app's ground in its type, in a window of [size].
+Widget onGround(Size size, Widget child) => MediaQuery(
+  data: MediaQueryData(size: size),
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: DefaultTextStyle(
+      style: const TextStyle(fontFamily: Tokens.sans, color: Tokens.ink),
+      child: ColoredBox(color: Tokens.ground, child: child),
+    ),
+  ),
+);
+
 void main() {
   final folder = Platform.environment['KONSOU_SHOTS'];
 
   testWidgets('render the rail on each page', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await loadAppFonts();
-    // the shell saves the window size on first run; there is no window here
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('window_manager'),
-          (call) async => switch (call.method) {
-            'getBounds' => {
-              'x': 0.0,
-              'y': 0.0,
-              'width': 1100.0,
-              'height': 700.0,
-            },
-            _ => null,
-          },
-        );
+    mockWindowBounds(const Size(1100, 700));
     for (final destination in [...railDestinations, settingsDestination]) {
       final router = buildRouter();
       addTearDown(router.dispose);
@@ -75,16 +75,7 @@ void main() {
     await loadAppFonts();
     await renderPng(
       tester,
-      child: const MediaQuery(
-        data: MediaQueryData(size: Size(1100, 1900)),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: DefaultTextStyle(
-            style: TextStyle(fontFamily: Tokens.sans, color: Tokens.ink),
-            child: ColoredBox(color: Tokens.ground, child: GalleryScreen()),
-          ),
-        ),
-      ),
+      child: onGround(const Size(1100, 1900), const GalleryScreen()),
       size: const Size(1100, 1900),
       path: '$folder/gallery.png',
     );
@@ -94,20 +85,11 @@ void main() {
     await loadAppFonts();
     await renderPng(
       tester,
-      child: const MediaQuery(
-        data: MediaQueryData(size: Size(1100, 1500)),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: DefaultTextStyle(
-            style: TextStyle(fontFamily: Tokens.sans, color: Tokens.ink),
-            child: ColoredBox(
-              color: Tokens.ground,
-              child: Padding(
-                padding: EdgeInsets.all(Tokens.space5),
-                child: LibraryRowsSection(),
-              ),
-            ),
-          ),
+      child: onGround(
+        const Size(1100, 1500),
+        const Padding(
+          padding: EdgeInsets.all(Tokens.space5),
+          child: LibraryRowsSection(),
         ),
       ),
       size: const Size(1100, 1500),
@@ -119,20 +101,11 @@ void main() {
     await loadAppFonts();
     await renderPng(
       tester,
-      child: const MediaQuery(
-        data: MediaQueryData(size: Size(1600, 1100)),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: DefaultTextStyle(
-            style: TextStyle(fontFamily: Tokens.sans, color: Tokens.ink),
-            child: ColoredBox(
-              color: Tokens.ground,
-              child: Padding(
-                padding: EdgeInsets.all(Tokens.space5),
-                child: CardPiecesSection(),
-              ),
-            ),
-          ),
+      child: onGround(
+        const Size(1600, 1100),
+        const Padding(
+          padding: EdgeInsets.all(Tokens.space5),
+          child: CardPiecesSection(),
         ),
       ),
       size: const Size(1600, 1100),
@@ -144,19 +117,7 @@ void main() {
     testWidgets('render the library in $layout, then scrolled', (tester) async {
       SharedPreferences.setMockInitialValues({'library.layout': layout});
       await loadAppFonts();
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            const MethodChannel('window_manager'),
-            (call) async => switch (call.method) {
-              'getBounds' => {
-                'x': 0.0,
-                'y': 0.0,
-                'width': 1100.0,
-                'height': 700.0,
-              },
-              _ => null,
-            },
-          );
+      mockWindowBounds(const Size(1100, 700));
       final router = buildRouter();
       addTearDown(router.dispose);
       final key = await renderPng(

@@ -3,6 +3,8 @@ import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:konsou/library/row_labels.dart';
 
+import '../support/library_rows.dart';
+
 LibraryRow row({
   String name = 'Frieren',
   int watched = 4,
@@ -15,29 +17,20 @@ LibraryRow row({
   int? seasonsTotal,
   int? seasonNumber,
   EntryStatus status = EntryStatus.watching,
-}) {
-  return LibraryRow(
-    current: LibraryEntry(
-      entryId: 'a',
-      name: name,
-      status: status,
-      episodesWatched: watched,
-      addedAt: 0,
-      changedAt: 0,
-      malId: malId,
-      hasDetails: hasDetails,
-      episodes: episodes,
-      mediaType: mediaType,
-      startDate: startDate,
-    ),
-    entryIds: const ['a'],
-    addedAt: 0,
-    changedAt: 0,
-    seasonsDone: seasonsDone,
-    seasonsTotal: seasonsTotal,
-    seasonNumber: seasonNumber,
-  );
-}
+}) => buildRow(
+  'a',
+  name: name,
+  status: status,
+  episodesWatched: watched,
+  malId: malId,
+  hasDetails: hasDetails,
+  episodes: episodes,
+  mediaType: mediaType,
+  startDate: startDate,
+  seasonsDone: seasonsDone,
+  seasonsTotal: seasonsTotal,
+  seasonNumber: seasonNumber,
+);
 
 void main() {
   group('parts and year', () {

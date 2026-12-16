@@ -69,12 +69,17 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('a disabled pressable does not report hover', (tester) async {
-    var hovered = true;
+  // a 40 point Pressable that the pointer comes onto from outside; gives
+  // whether its builder last saw hover, and the pointer
+  Future<(bool Function(), TestGesture)> hoverOnto(
+    WidgetTester tester, {
+    VoidCallback? onPressed,
+  }) async {
+    bool? hovered;
     await pumpWidget(
       tester,
       Pressable(
-        onPressed: null,
+        onPressed: onPressed,
         builder: (_, state) {
           hovered = state.hovered;
           return const SizedBox(width: 40, height: 40);
@@ -85,28 +90,19 @@ void main() {
     await mouse.addPointer(location: const Offset(500, 500));
     await mouse.moveTo(const Offset(20, 20));
     await tester.pump();
-    expect(hovered, isFalse);
+    return (() => hovered!, mouse);
+  }
+
+  testWidgets('a disabled pressable does not report hover', (tester) async {
+    final (hovered, _) = await hoverOnto(tester);
+    expect(hovered(), isFalse);
   });
 
   testWidgets('hover reaches the builder', (tester) async {
-    var hovered = false;
-    await pumpWidget(
-      tester,
-      Pressable(
-        onPressed: () {},
-        builder: (_, state) {
-          hovered = state.hovered;
-          return const SizedBox(width: 40, height: 40);
-        },
-      ),
-    );
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: const Offset(500, 500));
-    await mouse.moveTo(const Offset(20, 20));
-    await tester.pump();
-    expect(hovered, isTrue);
+    final (hovered, mouse) = await hoverOnto(tester, onPressed: () {});
+    expect(hovered(), isTrue);
     await mouse.moveTo(const Offset(500, 500));
     await tester.pump();
-    expect(hovered, isFalse);
+    expect(hovered(), isFalse);
   });
 }

@@ -1,9 +1,7 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/data/databases.dart';
-import 'package:konsou/data/details_database.dart';
 import 'package:konsou/data/record_database.dart';
 import 'package:konsou/import/import_old_list.dart';
 import 'package:konsou/library/title_language.dart';
@@ -12,6 +10,7 @@ import 'package:konsou/library/load_library.dart';
 
 import '../support/test_list.dart';
 import '../support/temp_databases.dart';
+import '../support/detail_rows.dart' as rows;
 
 void main() {
   late Databases databases;
@@ -31,45 +30,17 @@ void main() {
     String? json,
     int score = 0,
   }) async {
-    final record = databases.record;
-    await record
-        .into(record.entry)
-        .insert(
-          EntryCompanion.insert(
-            entryId: id,
-            name: Value(name),
-            status: status,
-            score: Value(score == 0 ? null : score),
-            addedAt: 1,
-            progressChangedAt: 1,
-          ),
-        );
-    if (malId != null) {
-      await record
-          .into(record.entryReference)
-          .insert(
-            EntryReferenceCompanion.insert(
-              entryId: id,
-              provider: 'mal',
-              providerId: malId,
-            ),
-          );
-    }
-    if (json != null && malId != null) {
-      final details = databases.details;
-      await details
-          .into(details.detail)
-          .insert(
-            DetailCompanion.insert(
-              provider: 'mal',
-              providerId: malId,
-              fetchedAt: 1,
-              json: json,
-            ),
-          );
-    }
+    await rows.addEntry(
+      databases,
+      id,
+      malId: malId,
+      status: status,
+      name: name,
+      score: score == 0 ? null : score,
+      json: json,
+    );
     if (franchise != null) {
-      await record.customStatement(
+      await databases.record.customStatement(
         'INSERT INTO details.franchise_link (entry_id, franchise_provider, '
         "franchise_provider_id, is_extra, is_placeholder) VALUES (?, 'mal', ?, ?, ?)",
         [id, franchise, extra ? 1 : 0, placeholder ? 1 : 0],

@@ -6,6 +6,7 @@ import 'package:konsou/components/app_button.dart';
 import 'package:konsou/design/tokens.dart';
 
 import 'support/render_png.dart';
+import 'support/pump_widget.dart';
 
 /// Renders a press on the raised keys as numbered frames, 1 every 16 ms, for
 /// looking at the motion. Does nothing in `check`. Set KONSOU_SHOTS to an
@@ -15,35 +16,26 @@ void main() {
 
   testWidgets('render a raised key press frame by frame', (tester) async {
     await loadAppFonts();
-    tester.view
-      ..physicalSize = const Size(900, 240)
-      ..devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    setWindow(tester, const Size(900, 240), pixelRatio: 3);
     final key = GlobalKey();
     final press = GlobalKey();
     await tester.pumpWidget(
-      RepaintBoundary(
-        key: key,
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: DefaultTextStyle(
-            style: const TextStyle(fontFamily: Tokens.sans),
-            child: ColoredBox(
-              color: Tokens.ground,
-              child: Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AppButton(key: press, label: 'Add', onPressed: () {}),
-                    const SizedBox(width: Tokens.space5),
-                    AppButton(
-                      label: 'Secondary',
-                      kind: ButtonKind.secondary,
-                      onPressed: () {},
-                    ),
-                  ],
+      shotFrame(
+        key,
+        ColoredBox(
+          color: Tokens.ground,
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppButton(key: press, label: 'Add', onPressed: () {}),
+                const SizedBox(width: Tokens.space5),
+                AppButton(
+                  label: 'Secondary',
+                  kind: ButtonKind.secondary,
+                  onPressed: () {},
                 ),
-              ),
+              ],
             ),
           ),
         ),
@@ -51,12 +43,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
 
-    var frame = 0;
-    Future<void> shoot() => capturePng(
-      tester,
-      key,
-      '$folder/f${(frame++).toString().padLeft(3, '0')}.png',
-    );
+    final shoot = frameShooter(tester, key, folder!);
 
     // at rest, then press both keys, hold, let go
     for (var i = 0; i < 4; i++) {
@@ -68,15 +55,9 @@ void main() {
       tester.getCenter(find.text('Secondary')),
       pointer: 2,
     );
-    for (var i = 0; i < 18; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await shoot();
-    }
+    await shootFrames(tester, shoot, 18);
     await a.up();
     await b.up();
-    for (var i = 0; i < 22; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await shoot();
-    }
+    await shootFrames(tester, shoot, 22);
   }, skip: folder == null);
 }

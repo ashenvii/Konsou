@@ -22,7 +22,7 @@ void main() {
     expect(findLitPreset(presets, const LibraryFilter()), null);
   });
 
-  test('a new preset is named for its filters, in the bar\'s order', () {
+  test('a new preset is named for its filters, in the panel\'s order', () {
     expect(suggestPresetName(behind), 'Airing, $behindOnEpisodes');
     expect(suggestPresetName(best), '2020 or more, 8 or more, 8.5 to 9.1');
   });

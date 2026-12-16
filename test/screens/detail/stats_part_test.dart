@@ -5,6 +5,8 @@ import 'package:konsou/detail/title_details.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/screens/detail/stats_part.dart';
 
+import '../../support/pump_widget.dart';
+
 const _details = TitleDetails(
   malId: 1,
   name: 'A Title',
@@ -32,10 +34,7 @@ Future<void> _pump(
   TitleDetails details = _details,
   EntryStatus? yours,
 }) async {
-  tester.view
-    ..physicalSize = Size(width, 900)
-    ..devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+  setWindow(tester, Size(width, 900));
   await tester.pumpWidget(
     Directionality(
       textDirection: TextDirection.ltr,

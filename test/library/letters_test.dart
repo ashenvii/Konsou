@@ -4,19 +4,9 @@ import 'package:konsou/library/letters.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:konsou/library/library_row.dart';
 
-LibraryRow row(String name) => LibraryRow(
-  current: LibraryEntry(
-    entryId: name,
-    name: name,
-    status: EntryStatus.completed,
-    episodesWatched: 0,
-    addedAt: 0,
-    changedAt: 0,
-  ),
-  entryIds: [name],
-  addedAt: 0,
-  changedAt: 0,
-);
+import '../support/library_rows.dart';
+
+LibraryRow row(String name) => buildRow(name, status: EntryStatus.completed);
 
 void main() {
   test('a title sorts under its first letter, accents folded', () {

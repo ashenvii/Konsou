@@ -22,22 +22,15 @@ void main() {
       SizedBox(
         width: 400,
         height: 400,
-        child: Overlay(
-          initialEntries: [
-            OverlayEntry(
-              builder: (context) => Align(
-                alignment: Alignment.topLeft,
-                child: SizedBox(
-                  width: Tokens.railWidth,
-                  child: ValueListenableBuilder(
-                    valueListenable: location,
-                    builder: (context, path, _) =>
-                        AppRail(location: path, onSelect: picked.add),
-                  ),
-                ),
-              ),
+        child: overlayAtTopLeft(
+          SizedBox(
+            width: Tokens.railWidth,
+            child: ValueListenableBuilder(
+              valueListenable: location,
+              builder: (context, path, _) =>
+                  AppRail(location: path, onSelect: picked.add),
             ),
-          ],
+          ),
         ),
       ),
     );

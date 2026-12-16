@@ -2,34 +2,29 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull, Column;
-import 'package:flutter/gestures.dart'
-    show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:konsou/app/entry_overrides.dart';
-import 'package:konsou/app/keys.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/quick_search_bar.dart';
 import 'package:konsou/app/quick_search_layer.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/quick_search.dart' show quickLimit;
 import 'package:konsou/app/quick_search_providers.dart';
-import 'package:konsou/app/services.dart';
 import 'package:konsou/components/skeleton_lines.dart';
-import 'package:konsou/components/typed_count.dart';
 import 'package:konsou/components/sweep_button.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/record_database.dart';
-import 'package:konsou/mal/request_gate.dart';
 
-import '../support/fake_google.dart';
 import '../support/render_png.dart' show loadAppFonts;
 import '../support/semantics_spy.dart';
 import '../support/semantics_tree.dart';
+import '../support/test_services.dart';
+import '../support/quick_panel.dart';
+import '../support/pump_widget.dart';
 
 import 'package:konsou/design/timings.dart';
 
@@ -86,19 +81,7 @@ void main() {
     container = ProviderContainer(
       overrides: [
         servicesProvider.overrideWithValue(
-          Services(
-            databases: databases,
-            keys: const Keys(
-              malClientId: 'mal',
-              googleClientId: '',
-              googleClientSecret: '',
-            ),
-            coversFolder: Directory('${folder.path}/covers'),
-            client: client,
-            tokenStore: MemoryTokenStore(),
-            openBrowser: (_) async {},
-            gate: RequestGate(gap: Duration.zero),
-          ),
+          buildServices(databases, folder, client: client),
         ),
       ],
     );
@@ -112,9 +95,7 @@ void main() {
 
   Future<void> pumpLayer(WidgetTester tester) async {
     await loadAppFonts();
-    tester.view.physicalSize = const Size(1100, 700);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
+    setWindow(tester, const Size(1100, 700));
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -184,6 +165,20 @@ void main() {
     // the rows that replace the skeleton rise into place: one frame starts
     // each row's spring, the next lands it
     await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  Future<void> searchFrieren(WidgetTester tester) async {
+    await pumpLayer(tester);
+    await openIt(tester);
+    await typeIt(tester, 'frieren');
+  }
+
+  // a search for frieren, with the panel of its first row open
+  Future<void> openPanel(WidgetTester tester) async {
+    await searchFrieren(tester);
+    await tester.tap(find.bySemanticsLabel('More').first);
+    await tester.pump();
     await tester.pump(const Duration(seconds: 1));
   }
 
@@ -269,9 +264,7 @@ void main() {
   });
 
   testWidgets('the arrow keys move the highlight', (tester) async {
-    await pumpLayer(tester);
-    await openIt(tester);
-    await typeIt(tester, 'frieren');
+    await searchFrieren(tester);
     expect(container.read(quickSearchProvider).focus, 0);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pump();
@@ -282,9 +275,7 @@ void main() {
   });
 
   testWidgets('the list ends at ten rows with nothing to load', (tester) async {
-    await pumpLayer(tester);
-    await openIt(tester);
-    await typeIt(tester, 'frieren');
+    await searchFrieren(tester);
     expect(find.textContaining('Show'), findsNothing);
     expect(find.text('Frieren Extra 9'), findsNothing);
     expect(container.read(quickSearchProvider).rows, hasLength(quickLimit));
@@ -293,12 +284,7 @@ void main() {
   testWidgets('picking a status keeps the panel and the search open', (
     tester,
   ) async {
-    await pumpLayer(tester);
-    await openIt(tester);
-    await typeIt(tester, 'frieren');
-    await tester.tap(find.bySemanticsLabel('More').first);
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await openPanel(tester);
     expect(find.text('Open details'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Planned').first);
     await tester.pump();
@@ -309,12 +295,7 @@ void main() {
   });
 
   testWidgets('Escape closes the panel first, then the search', (tester) async {
-    await pumpLayer(tester);
-    await openIt(tester);
-    await typeIt(tester, 'frieren');
-    await tester.tap(find.bySemanticsLabel('More').first);
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await openPanel(tester);
     expect(find.text('Open details'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
@@ -329,12 +310,7 @@ void main() {
   testWidgets('a click on the panel backdrop closes only the panel', (
     tester,
   ) async {
-    await pumpLayer(tester);
-    await openIt(tester);
-    await typeIt(tester, 'frieren');
-    await tester.tap(find.bySemanticsLabel('More').first);
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await openPanel(tester);
     await tester.tapAt(const Offset(1050, 650));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -345,12 +321,7 @@ void main() {
   testWidgets('the keys return to the field after the panel closes', (
     tester,
   ) async {
-    await pumpLayer(tester);
-    await openIt(tester);
-    await typeIt(tester, 'frieren');
-    await tester.tap(find.bySemanticsLabel('More').first);
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await openPanel(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -364,9 +335,7 @@ void main() {
   testWidgets('the Menu key opens the panel of the highlighted row', (
     tester,
   ) async {
-    await pumpLayer(tester);
-    await openIt(tester);
-    await typeIt(tester, 'frieren');
+    await searchFrieren(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -374,34 +343,16 @@ void main() {
   });
 
   testWidgets('a right click on a row opens its panel', (tester) async {
-    await pumpLayer(tester);
-    await openIt(tester);
-    await typeIt(tester, 'frieren');
-    final mouse = await tester.startGesture(
-      tester.getCenter(find.text('Frieren')),
-      kind: PointerDeviceKind.mouse,
-      buttons: kSecondaryMouseButton,
-    );
-    await mouse.up();
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await searchFrieren(tester);
+    await rightClick(tester, 'Frieren');
     expect(find.text('Open details'), findsOneWidget);
   });
 
   testWidgets('a right click on a title not on the list opens the same panel', (
     tester,
   ) async {
-    await pumpLayer(tester);
-    await openIt(tester);
-    await typeIt(tester, 'frieren');
-    final mouse = await tester.startGesture(
-      tester.getCenter(find.text('Frieren Recap')),
-      kind: PointerDeviceKind.mouse,
-      buttons: kSecondaryMouseButton,
-    );
-    await mouse.up();
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await searchFrieren(tester);
+    await rightClick(tester, 'Frieren Recap');
     // the panel of a title on the list, told it is not on it yet
     expect(find.text('Open details'), findsOneWidget);
     expect(find.text('Remove from list'), findsOneWidget);
@@ -409,12 +360,7 @@ void main() {
     // picking a status adds the title; the panel stays up, now on the list
     await tester.tap(find.bySemanticsLabel('Watching').first);
     // the save runs on real files, so real time and frames take turns
-    for (var i = 0; i < 30; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
-      await tester.pump();
-    }
+    await realTime(tester);
     expect(container.read(quickSearchProvider).open, isTrue);
     final record = databases.record;
     final added = await tester.runAsync(
@@ -431,53 +377,17 @@ void main() {
   testWidgets('episodes added in the panel keep their count once saved', (
     tester,
   ) async {
-    await pumpLayer(tester);
-    await openIt(tester);
-    await typeIt(tester, 'frieren');
-    final mouse = await tester.startGesture(
-      tester.getCenter(find.text('Frieren Recap')),
-      kind: PointerDeviceKind.mouse,
-      buttons: kSecondaryMouseButton,
-    );
-    await mouse.up();
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await searchFrieren(tester);
+    await rightClick(tester, 'Frieren Recap');
     await tester.tap(find.bySemanticsLabel('Watching').first);
-    Future<void> realTime() async {
-      for (var i = 0; i < 30; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
-        await tester.pump();
-      }
-    }
-
-    await realTime();
-    for (var i = 0; i < 3; i++) {
-      await tester.tap(find.bySemanticsLabel('One episode more'));
-      // the first press reads the entry from the file
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.pump();
-    }
-    String? shown() =>
-        tester.widget<TypedCount>(find.byType(TypedCount)).count.done;
-    expect(shown(), '3');
-    // the presses rest, are saved, and the patch over them is let go
-    await tester.pump(Timings.episodeSettle);
-    await realTime();
-    expect(container.read(entryOverridesProvider), isEmpty);
-    expect(shown(), '3');
+    await realTime(tester);
+    await checkEpisodesKept(tester, container);
     await tester.pump(const Duration(seconds: 30));
   });
 
   testWidgets('a new word holds skeleton rows, not the old rows, until its '
       'answer is in', (tester) async {
-    await pumpLayer(tester);
-    await openIt(tester);
-    await typeIt(tester, 'frieren');
+    await searchFrieren(tester);
     expect(find.text('Frieren Recap'), findsOneWidget);
     await tester.enterText(find.byType(EditableText), 'frieren r');
     await tester.pump();

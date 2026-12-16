@@ -6,24 +6,31 @@ void main() {
   final value = ValueNotifier('old');
   setUp(() => value.value = 'old');
 
-  Future<void> pumpList(WidgetTester tester) async {
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: ValueListenableBuilder(
-          valueListenable: value,
-          builder: (context, text, _) => HoldWhileScrolling(
-            value: text,
-            builder: (context, shown) => ListView.builder(
-              itemExtent: 50,
-              itemCount: 100,
-              itemBuilder: (context, index) => Text(index == 0 ? shown : ''),
-            ),
-          ),
+  // [list] under a HoldWhileScrolling of [value], given the text it shows
+  Future<void> pumpHeld(
+    WidgetTester tester,
+    Widget Function(String shown) list,
+  ) => tester.pumpWidget(
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: ValueListenableBuilder(
+        valueListenable: value,
+        builder: (context, text, _) => HoldWhileScrolling(
+          value: text,
+          builder: (context, shown) => list(shown),
         ),
       ),
-    );
-  }
+    ),
+  );
+
+  Future<void> pumpList(WidgetTester tester) => pumpHeld(
+    tester,
+    (shown) => ListView.builder(
+      itemExtent: 50,
+      itemCount: 100,
+      itemBuilder: (context, index) => Text(index == 0 ? shown : ''),
+    ),
+  );
 
   testWidgets('a change at rest shows at once', (tester) async {
     await pumpList(tester);
@@ -49,30 +56,22 @@ void main() {
   });
 
   testWidgets('a scroll inside the list does not hold it', (tester) async {
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: ValueListenableBuilder(
-          valueListenable: value,
-          builder: (context, text, _) => HoldWhileScrolling(
-            value: text,
-            builder: (context, shown) => ListView(
-              children: [
-                Text(shown),
-                SizedBox(
-                  height: 100,
-                  child: ListView.builder(
-                    key: const Key('rail'),
-                    scrollDirection: Axis.horizontal,
-                    itemExtent: 100,
-                    itemCount: 50,
-                    itemBuilder: (context, index) => const SizedBox(),
-                  ),
-                ),
-              ],
+    await pumpHeld(
+      tester,
+      (shown) => ListView(
+        children: [
+          Text(shown),
+          SizedBox(
+            height: 100,
+            child: ListView.builder(
+              key: const Key('rail'),
+              scrollDirection: Axis.horizontal,
+              itemExtent: 100,
+              itemCount: 50,
+              itemBuilder: (context, index) => const SizedBox(),
             ),
           ),
-        ),
+        ],
       ),
     );
     final drag = await tester.startGesture(

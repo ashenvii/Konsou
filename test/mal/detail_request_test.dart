@@ -5,11 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:konsou/data/databases.dart';
-import 'package:konsou/data/details_database.dart';
 import 'package:konsou/mal/detail_request.dart';
 import 'package:konsou/mal/request_gate.dart';
 
 import '../support/temp_databases.dart';
+import '../support/detail_rows.dart';
 
 final _now = DateTime.utc(2026, 11, 8, 12);
 
@@ -143,16 +143,11 @@ void main() {
     'a short fetch keeps what a search saved beyond the short list',
     () async {
       final details = databases.details;
-      await details
-          .into(details.detail)
-          .insert(
-            DetailCompanion.insert(
-              provider: 'mal',
-              providerId: 52991,
-              fetchedAt: 1,
-              json: jsonEncode({'id': 52991, 'synopsis': 'From a search.'}),
-            ),
-          );
+      await addDetail(
+        databases,
+        52991,
+        jsonEncode({'id': 52991, 'synopsis': 'From a search.'}),
+      );
 
       await detailRequest(
         (_) async => http.Response.bytes(utf8.encode(shortJson), 200),

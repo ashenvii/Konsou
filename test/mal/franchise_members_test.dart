@@ -14,12 +14,7 @@ void main() {
 
   test('a title known only from a search is in no franchise until its '
       'related titles are fetched', () async {
-    await addTitle(
-      databases,
-      1,
-      '2019-01-01',
-      relations: [relate(2, 'sequel')],
-    );
+    await addStory(databases, sequel: Sequel.unsaved);
     await addTitle(
       databases,
       2,

@@ -9,29 +9,51 @@ import 'package:konsou/components/smooth_scroll.dart';
 void main() {
   late SmoothScrollController controller;
 
+  // what [scroller] builds, on a fresh [controller] disposed after the test
+  Future<void> pumpScroller(
+    WidgetTester tester,
+    Widget Function() scroller,
+  ) async {
+    controller = SmoothScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      Directionality(textDirection: TextDirection.ltr, child: scroller()),
+    );
+  }
+
+  // 200 rows of 50 on a fresh [controller]
+  Future<void> pumpRows(
+    WidgetTester tester,
+    Widget Function(BuildContext context, int index) row,
+  ) => pumpScroller(
+    tester,
+    () => ListView.builder(
+      controller: controller,
+      itemExtent: 50,
+      itemCount: 200,
+      itemBuilder: row,
+    ),
+  );
+
   Future<void> pumpList(
     WidgetTester tester, {
     bool still = false,
     bool bounces = false,
   }) async {
-    controller = SmoothScrollController();
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: MediaQuery(
-          data: MediaQueryData(disableAnimations: still),
-          child: Listener(
-            onPointerSignal: controller.onWheel,
-            child: ListView.builder(
-              controller: controller,
-              physics: bounces
-                  ? const BouncingScrollPhysics()
-                  : const ClampingScrollPhysics(),
-              itemExtent: 50,
-              itemCount: 200,
-              itemBuilder: (context, index) => Text('$index'),
-            ),
+    await pumpScroller(
+      tester,
+      () => MediaQuery(
+        data: MediaQueryData(disableAnimations: still),
+        child: Listener(
+          onPointerSignal: controller.onWheel,
+          child: ListView.builder(
+            controller: controller,
+            physics: bounces
+                ? const BouncingScrollPhysics()
+                : const ClampingScrollPhysics(),
+            itemExtent: 50,
+            itemCount: 200,
+            itemBuilder: (context, index) => Text('$index'),
           ),
         ),
       ),
@@ -92,21 +114,12 @@ void main() {
 
   testWidgets('a click during the glide is a click on the row', (tester) async {
     var tapped = 0;
-    controller = SmoothScrollController();
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: ListView.builder(
-          controller: controller,
-          itemExtent: 50,
-          itemCount: 200,
-          itemBuilder: (context, index) => GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => tapped++,
-            child: Text('$index'),
-          ),
-        ),
+    await pumpRows(
+      tester,
+      (context, index) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => tapped++,
+        child: Text('$index'),
       ),
     );
     await wheel(tester, 400);
@@ -199,28 +212,19 @@ void main() {
 
   testWidgets('hover holds still while a glide runs, then lights the row '
       'under the pointer', (tester) async {
-    controller = SmoothScrollController();
-    addTearDown(controller.dispose);
     final hovered = <int>{};
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: ListView.builder(
-          controller: controller,
-          itemExtent: 50,
-          itemCount: 200,
-          itemBuilder: (context, index) => Pressable(
-            onPressed: () {},
-            builder: (context, state) {
-              if (state.hovered) {
-                hovered.add(index);
-              } else {
-                hovered.remove(index);
-              }
-              return Text('$index');
-            },
-          ),
-        ),
+    await pumpRows(
+      tester,
+      (context, index) => Pressable(
+        onPressed: () {},
+        builder: (context, state) {
+          if (state.hovered) {
+            hovered.add(index);
+          } else {
+            hovered.remove(index);
+          }
+          return Text('$index');
+        },
       ),
     );
     final pointer = TestPointer(1, PointerDeviceKind.mouse);
@@ -263,19 +267,13 @@ void main() {
   ) async {
     // 1287.3 at 1.5 is 1930.95 device pixels: the first frame away from the
     // end rounded past it, and every glide up stopped where it began
-    controller = SmoothScrollController();
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: MediaQuery(
-          data: const MediaQueryData(devicePixelRatio: 1.5),
-          child: CustomScrollView(
-            controller: controller,
-            slivers: const [
-              SliverToBoxAdapter(child: SizedBox(height: 1887.3)),
-            ],
-          ),
+    await pumpScroller(
+      tester,
+      () => MediaQuery(
+        data: const MediaQueryData(devicePixelRatio: 1.5),
+        child: CustomScrollView(
+          controller: controller,
+          slivers: const [SliverToBoxAdapter(child: SizedBox(height: 1887.3))],
         ),
       ),
     );

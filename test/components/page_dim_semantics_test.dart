@@ -8,27 +8,31 @@ import '../support/semantics_tree.dart';
 // panel in it. Every modal lays a PageDim over the page and under its panel,
 // so this one place covers them all.
 void main() {
+  // a page row, with [above] stacked over it
+  Future<void> pumpPage(WidgetTester tester, List<Widget> above) =>
+      tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Stack(
+            children: [
+              Semantics(label: 'Page row', child: const SizedBox.expand()),
+              ...above,
+            ],
+          ),
+        ),
+      );
+
   testWidgets('a page behind a dim is out of the tree, the panel is in', (
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: Stack(
-          children: [
-            Semantics(label: 'Page row', child: const SizedBox.expand()),
-            Positioned.fill(
-              child: PageDim(onClose: () {}, blocksSemantics: true),
-            ),
-            Semantics(
-              label: 'Panel row',
-              child: const SizedBox(width: 50, height: 50),
-            ),
-          ],
-        ),
+    await pumpPage(tester, [
+      Positioned.fill(child: PageDim(onClose: () {}, blocksSemantics: true)),
+      Semantics(
+        label: 'Panel row',
+        child: const SizedBox(width: 50, height: 50),
       ),
-    );
+    ]);
     expect(nodesLabelled(tester, 'Panel row'), 1);
     expect(nodesLabelled(tester, 'Page row'), 0);
     handle.dispose();
@@ -38,26 +42,18 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: Stack(
-          children: [
-            Semantics(label: 'Page row', child: const SizedBox.expand()),
-            Positioned.fill(
-              child: PageDim(
-                onClose: () {},
-                blocksSemantics: true,
-                child: Semantics(
-                  label: 'Sheet row',
-                  child: const SizedBox(width: 50),
-                ),
-              ),
-            ),
-          ],
+    await pumpPage(tester, [
+      Positioned.fill(
+        child: PageDim(
+          onClose: () {},
+          blocksSemantics: true,
+          child: Semantics(
+            label: 'Sheet row',
+            child: const SizedBox(width: 50),
+          ),
         ),
       ),
-    );
+    ]);
     expect(nodesLabelled(tester, 'Sheet row'), 1);
     expect(nodesLabelled(tester, 'Page row'), 0);
     handle.dispose();
@@ -67,23 +63,15 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: Stack(
-          children: [
-            Semantics(label: 'Page row', child: const SizedBox.expand()),
-            Positioned.fill(
-              child: FadeTransition(
-                opacity: const AlwaysStoppedAnimation(0),
-                alwaysIncludeSemantics: true,
-                child: PageDim(onClose: () {}, blocksSemantics: true),
-              ),
-            ),
-          ],
+    await pumpPage(tester, [
+      Positioned.fill(
+        child: FadeTransition(
+          opacity: const AlwaysStoppedAnimation(0),
+          alwaysIncludeSemantics: true,
+          child: PageDim(onClose: () {}, blocksSemantics: true),
         ),
       ),
-    );
+    ]);
     expect(nodesLabelled(tester, 'Page row'), 0);
     handle.dispose();
   });
@@ -92,17 +80,7 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: Stack(
-          children: [
-            Semantics(label: 'Page row', child: const SizedBox.expand()),
-            Positioned.fill(child: PageDim(onClose: () {})),
-          ],
-        ),
-      ),
-    );
+    await pumpPage(tester, [Positioned.fill(child: PageDim(onClose: () {}))]);
     expect(nodesLabelled(tester, 'Page row'), 1);
     handle.dispose();
   });
