@@ -9,7 +9,7 @@ import 'raised_key.dart';
 /// The look of a white key: white with a dark face, dimming a step under the
 /// pointer, over a muted slab and a drop shadow so it never blends into a
 /// picture. Shared by [SolidIconButton] and the Detail bar's title key.
-BoxDecoration solidKeyDecoration({required bool hovered}) => BoxDecoration(
+BoxDecoration _solidKeyDecoration({required bool hovered}) => BoxDecoration(
   color: hovered ? Tokens.inkSoft : Tokens.ink,
   borderRadius: Tokens.keyCorners,
   boxShadow: const [
@@ -48,7 +48,7 @@ class SolidIconButton extends StatelessWidget {
           width: Tokens.controlHeight,
           height: Tokens.controlHeight,
           alignment: Alignment.center,
-          decoration: solidKeyDecoration(hovered: state.hovered),
+          decoration: _solidKeyDecoration(hovered: state.hovered),
           child: AppIcon(icon, size: Tokens.iconSize, color: Tokens.ground),
         ),
       ),

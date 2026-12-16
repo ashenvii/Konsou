@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
@@ -10,18 +9,13 @@ import 'package:konsou/app/find_earlier_titles.dart';
 import 'package:konsou/library/earlier_titles.dart';
 import 'package:konsou/library/title_language.dart';
 
+import '../support/temp_databases.dart';
+
 void main() {
-  late Directory folder;
   late Databases databases;
 
   setUp(() async {
-    folder = Directory.systemTemp.createTempSync('konsou_earlier');
-    databases = await openDatabases(folder);
-  });
-
-  tearDown(() async {
-    await databases.close();
-    folder.deleteSync(recursive: true);
+    databases = await openTempDatabases();
   });
 
   Future<void> addTitle(

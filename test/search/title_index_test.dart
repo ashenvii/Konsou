@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/data/databases.dart';
@@ -7,18 +5,13 @@ import 'package:konsou/data/details_database.dart';
 import 'package:konsou/data/record_database.dart';
 import 'package:konsou/search/title_index.dart';
 
+import '../support/temp_databases.dart';
+
 void main() {
-  late Directory folder;
   late Databases databases;
 
   setUp(() async {
-    folder = Directory.systemTemp.createTempSync('konsou_title_index_test');
-    databases = await openDatabases(folder);
-  });
-
-  tearDown(() async {
-    await databases.close();
-    folder.deleteSync(recursive: true);
+    databases = await openTempDatabases();
   });
 
   test('entries, fetched details and suggestions are all searchable', () async {

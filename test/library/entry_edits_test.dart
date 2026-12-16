@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/data/databases.dart';
@@ -8,6 +6,8 @@ import 'package:konsou/data/record_database.dart';
 import 'package:konsou/library/earlier_titles.dart';
 import 'package:konsou/library/entry_edits.dart';
 import 'package:konsou/library/entry_status.dart';
+
+import '../support/temp_databases.dart';
 
 final _now = DateTime.utc(2026, 11, 9, 12);
 
@@ -20,25 +20,18 @@ String _detail({
     '"average_episode_duration": $seconds}';
 
 void main() {
-  late Directory folder;
   late Databases databases;
   late int changes;
   late EntryEdits edits;
 
   setUp(() async {
-    folder = Directory.systemTemp.createTempSync('konsou_entry_edits');
-    databases = await openDatabases(folder);
+    databases = await openTempDatabases();
     changes = 0;
     edits = EntryEdits(
       databases: databases,
       onChanged: () => changes++,
       now: () => _now,
     );
-  });
-
-  tearDown(() async {
-    await databases.close();
-    folder.deleteSync(recursive: true);
   });
 
   Future<void> addEntry(

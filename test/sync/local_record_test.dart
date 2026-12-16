@@ -9,19 +9,13 @@ import 'package:konsou/sync/sync_record.dart';
 
 import '../support/sync_rows.dart';
 import '../support/test_list.dart';
+import '../support/temp_databases.dart';
 
 void main() {
-  late Directory folder;
   late Databases databases;
 
   setUp(() async {
-    folder = Directory.systemTemp.createTempSync('konsou_local_record_test');
-    databases = await openDatabases(folder);
-  });
-
-  tearDown(() async {
-    await databases.close();
-    folder.deleteSync(recursive: true);
+    databases = await openTempDatabases();
   });
 
   Future<Object?> readValue(String sql) async {

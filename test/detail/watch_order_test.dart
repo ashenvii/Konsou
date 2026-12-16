@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/details_database.dart';
@@ -8,19 +6,13 @@ import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/title_language.dart';
 
 import '../support/detail_rows.dart';
+import '../support/temp_databases.dart';
 
 void main() {
-  late Directory folder;
   late Databases databases;
 
   setUp(() async {
-    folder = Directory.systemTemp.createTempSync('konsou_watch_order');
-    databases = await openDatabases(folder);
-  });
-
-  tearDown(() async {
-    await databases.close();
-    folder.deleteSync(recursive: true);
+    databases = await openTempDatabases();
   });
 
   Future<WatchOrder> load(int malId) =>

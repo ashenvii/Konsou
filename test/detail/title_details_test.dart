@@ -7,21 +7,16 @@ import 'package:konsou/data/details_database.dart';
 import 'package:konsou/detail/title_details.dart';
 import 'package:konsou/library/title_language.dart';
 
+import '../support/temp_databases.dart';
+
 final _now = DateTime.utc(2026, 11, 14, 12);
 const _day = Duration(days: 1);
 
 void main() {
-  late Directory folder;
   late Databases databases;
 
   setUp(() async {
-    folder = Directory.systemTemp.createTempSync('konsou_title_details');
-    databases = await openDatabases(folder);
-  });
-
-  tearDown(() async {
-    await databases.close();
-    folder.deleteSync(recursive: true);
+    databases = await openTempDatabases();
   });
 
   Future<void> save(String sample, {required bool full, DateTime? at}) =>

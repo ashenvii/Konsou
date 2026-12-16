@@ -2338,11 +2338,9 @@ void main() {
   testWidgets('on a phone the panel is a sheet along the foot, full width', (
     tester,
   ) async {
-    await pumpScreen(
-      tester,
-      [row('a', 'watching', name: 'Alpha')],
-      size: const Size(390, 800),
-    );
+    await pumpScreen(tester, [
+      row('a', 'watching', name: 'Alpha'),
+    ], size: const Size(390, 800));
     await tester.tapAt(
       tester.getCenter(find.byType(CoverImage)),
       buttons: kSecondaryButton,

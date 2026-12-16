@@ -169,7 +169,8 @@ class CardDetails extends StatelessWidget {
                 const SizedBox(height: Tokens.space2),
               ],
             ],
-            if (fitsBeside || tag == null) const SizedBox(height: Tokens.space1),
+            if (fitsBeside || tag == null)
+              const SizedBox(height: Tokens.space1),
             SizedBox(
               height: MalScoreLine.heightFor(MediaQuery.textScalerOf(context)),
               child: Row(

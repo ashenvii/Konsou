@@ -1,10 +1,10 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/edit_clock.dart';
 import 'package:konsou/data/record_database.dart';
+
+import '../support/temp_databases.dart';
 
 void main() {
   test('an edit is timed by the clock when the clock is ahead', () {
@@ -20,17 +20,10 @@ void main() {
   );
 
   group('on a real record', () {
-    late Directory folder;
     late Databases databases;
 
     setUp(() async {
-      folder = Directory.systemTemp.createTempSync('konsou_clock_test');
-      databases = await openDatabases(folder);
-    });
-
-    tearDown(() async {
-      await databases.close();
-      folder.deleteSync(recursive: true);
+      databases = await openTempDatabases();
     });
 
     test('the device row is made once and keeps its id', () async {

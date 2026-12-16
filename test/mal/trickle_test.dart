@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -12,20 +10,15 @@ import 'package:konsou/mal/request_gate.dart';
 import 'package:konsou/mal/search_request.dart';
 import 'package:konsou/mal/trickle.dart';
 
+import '../support/temp_databases.dart';
+
 final _now = DateTime.utc(2026, 11, 8, 12);
 
 void main() {
-  late Directory folder;
   late Databases databases;
 
   setUp(() async {
-    folder = Directory.systemTemp.createTempSync('konsou_trickle_test');
-    databases = await openDatabases(folder);
-  });
-
-  tearDown(() async {
-    await databases.close();
-    folder.deleteSync(recursive: true);
+    databases = await openTempDatabases();
   });
 
   Future<void> addEntry(

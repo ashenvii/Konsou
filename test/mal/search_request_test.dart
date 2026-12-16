@@ -9,19 +9,14 @@ import 'package:konsou/mal/request_gate.dart';
 import 'package:konsou/mal/search_request.dart';
 import 'package:konsou/search/title_words.dart';
 
+import '../support/temp_databases.dart';
+
 void main() {
   final asked = <Uri>[];
-  late Directory folder;
   late Databases databases;
 
   setUp(() async {
-    folder = Directory.systemTemp.createTempSync('konsou_search_test');
-    databases = await openDatabases(folder);
-  });
-
-  tearDown(() async {
-    await databases.close();
-    folder.deleteSync(recursive: true);
+    databases = await openTempDatabases();
   });
 
   SearchRequest searchAnswering(http.Response Function() respond) {

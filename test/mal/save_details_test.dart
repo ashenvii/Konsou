@@ -1,10 +1,11 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/details_database.dart';
 import 'package:konsou/mal/save_details.dart';
+
+import '../support/temp_databases.dart';
 
 final _earlier = DateTime.utc(2026, 11, 1);
 final _now = DateTime.utc(2026, 12, 10);
@@ -17,17 +18,10 @@ const _shortFields =
 const _fullFields = '$_shortFields,synopsis,pictures';
 
 void main() {
-  late Directory folder;
   late Databases databases;
 
   setUp(() async {
-    folder = Directory.systemTemp.createTempSync('konsou_save_details');
-    databases = await openDatabases(folder);
-  });
-
-  tearDown(() async {
-    await databases.close();
-    folder.deleteSync(recursive: true);
+    databases = await openTempDatabases();
   });
 
   Future<Detail> readRow(int malId) {

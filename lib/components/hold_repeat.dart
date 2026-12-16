@@ -5,15 +5,15 @@ import 'package:flutter/foundation.dart' show ValueChanged;
 import '../design/timings.dart';
 
 /// How many a held key steps at once.
-const holdJump = 5;
+const _holdJump = 5;
 
 /// The pace of a held key, [held] after it went down: the gap before the
 /// next step and how many it takes. It is slow at first, quicker after
-/// [Timings.holdQuickAfter], and takes [holdJump] at a time after
+/// [Timings.holdQuickAfter], and takes five at a time after
 /// [Timings.holdJumpAfter] (owner, 2026-12-05).
 ({Duration gap, int by}) holdPace(Duration held) {
   if (held >= Timings.holdJumpAfter) {
-    return (gap: Timings.holdGapJump, by: holdJump);
+    return (gap: Timings.holdGapJump, by: _holdJump);
   }
   if (held >= Timings.holdQuickAfter) {
     return (gap: Timings.holdGapQuick, by: 1);

@@ -13,6 +13,7 @@ import 'package:konsou/mal/franchise_scan.dart';
 import 'package:konsou/mal/request_gate.dart';
 
 import '../support/franchise_graphs.dart';
+import '../support/temp_databases.dart';
 
 final _now = DateTime.utc(2026, 11, 8, 12);
 const _day = Duration(days: 1);
@@ -37,19 +38,12 @@ Map<int, String> buildMalAnswers(String name) => {
 };
 
 void main() {
-  late Directory folder;
   late Databases databases;
   late List<int> asked;
 
   setUp(() async {
-    folder = Directory.systemTemp.createTempSync('konsou_scan_test');
-    databases = await openDatabases(folder);
+    databases = await openTempDatabases();
     asked = [];
-  });
-
-  tearDown(() async {
-    await databases.close();
-    folder.deleteSync(recursive: true);
   });
 
   FranchiseScan scanAnswering(

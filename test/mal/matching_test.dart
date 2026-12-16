@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +12,8 @@ import 'package:konsou/mal/matching.dart';
 import 'package:konsou/mal/request_gate.dart';
 import 'package:konsou/mal/search_request.dart';
 import 'package:konsou/search/title_tree.dart';
+
+import '../support/temp_databases.dart';
 
 final _now = DateTime.utc(2026, 11, 8, 12);
 
@@ -56,23 +57,16 @@ void main() {
   });
 
   group('with databases', () {
-    late Directory folder;
     late Databases databases;
     late Map<String, List<Map<String, dynamic>>> searches;
     late List<String> asked;
     late int searchStatus;
 
     setUp(() async {
-      folder = Directory.systemTemp.createTempSync('konsou_matching_test');
-      databases = await openDatabases(folder);
+      databases = await openTempDatabases();
       searches = {};
       asked = [];
       searchStatus = 200;
-    });
-
-    tearDown(() async {
-      await databases.close();
-      folder.deleteSync(recursive: true);
     });
 
     Matching buildMatching({DateTime? now}) {

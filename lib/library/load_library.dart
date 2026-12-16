@@ -4,7 +4,6 @@ import 'package:drift/drift.dart' show QueryRow;
 
 import '../data/databases.dart';
 import '../data/record_database.dart';
-import '../data/score_checked.dart';
 import 'aired_episodes.dart';
 import 'entry_status.dart';
 import 'fold_franchises.dart';
@@ -30,7 +29,7 @@ Future<List<LibraryEntry>> _readEntries(
       entry.score, entry.added_at, entry.updated_at,
       reference.provider_id AS mal_id,
       detail.provider_id IS NOT NULL AS has_details,
-      detail.provider_id IS NOT NULL AND NOT ($scoreCheckedSql) AS score_pending,
+      detail.provider_id IS NOT NULL AND NOT ($_scoreCheckedSql) AS score_pending,
       detail.title, detail.title_english, detail.title_japanese,
       detail.media_type, detail.start_date, detail.episodes, detail.mal_score,
       detail.airing_status = 'not_yet_aired' AS not_aired,
@@ -164,7 +163,7 @@ Future<Map<int, TitleFacts>> readTitleFacts(
   for (final row in await record.customSelect('''
     SELECT provider_id, title, title_english, title_japanese, media_type,
       start_date, episodes, mal_score, airing_status,
-      NOT ($scoreCheckedSql) AS score_pending,
+      NOT ($_scoreCheckedSql) AS score_pending,
       json_extract(json, '\$.broadcast.start_time') AS broadcast_time,
       NULL AS name
     FROM details.detail
@@ -194,12 +193,10 @@ Future<Map<int, TitleFacts>> readTitleFacts(
 /// The entry on each of the MAL pages among [malIds]; where two entries share
 /// a page, the one changed last.
 Future<
-  Map<int, ({
-  String entryId,
-  EntryStatus status,
-  int episodesWatched,
-  int? score,
-})>
+  Map<
+    int,
+    ({String entryId, EntryStatus status, int episodesWatched, int? score})
+  >
 >
 readEntriesOnPages(RecordDatabase record, Iterable<int> malIds) async => {
   for (final row in await record.customSelect('''
@@ -217,3 +214,8 @@ readEntriesOnPages(RecordDatabase record, Iterable<int> malIds) async => {
       score: row.read<int?>('score'),
     ),
 };
+
+/// True for a saved detail row that has been asked for MAL's score. MAL leaves
+/// mean out for an unscored title but always sends the scorer count, so a row
+/// with no scorer count was saved before the score was asked for.
+const _scoreCheckedSql = "json_type(json, '\$.num_scoring_users') IS NOT NULL";

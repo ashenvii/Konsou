@@ -6,24 +6,19 @@ import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/details_database.dart';
 import 'package:konsou/data/record_database.dart';
 
+import '../support/temp_databases.dart';
+
 void main() {
-  late Directory folder;
   late Databases databases;
 
   setUp(() async {
-    folder = Directory.systemTemp.createTempSync('konsou_db_test');
-    databases = await openDatabases(folder);
+    databases = await openTempDatabases();
   });
 
   // errors from the background isolate arrive wrapped, so match the message
   final refused = throwsA(
     predicate((Object error) => '$error'.contains('CHECK constraint failed')),
   );
-
-  tearDown(() async {
-    await databases.close();
-    folder.deleteSync(recursive: true);
-  });
 
   EntryCompanion entry({String status = 'watching', int? score}) =>
       EntryCompanion.insert(

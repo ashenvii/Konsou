@@ -9,10 +9,11 @@ import 'package:konsou/data/details_database.dart';
 import 'package:konsou/mal/detail_request.dart';
 import 'package:konsou/mal/request_gate.dart';
 
+import '../support/temp_databases.dart';
+
 final _now = DateTime.utc(2026, 11, 8, 12);
 
 void main() {
-  late Directory folder;
   late Databases databases;
   final shortJson = File('test/mal/samples/frieren_short.json')
       .readAsStringSync();
@@ -20,13 +21,7 @@ void main() {
       .readAsStringSync();
 
   setUp(() async {
-    folder = Directory.systemTemp.createTempSync('konsou_mal_test');
-    databases = await openDatabases(folder);
-  });
-
-  tearDown(() async {
-    await databases.close();
-    folder.deleteSync(recursive: true);
+    databases = await openTempDatabases();
   });
 
   DetailRequest detailRequest(MockClientHandler handler) => DetailRequest(

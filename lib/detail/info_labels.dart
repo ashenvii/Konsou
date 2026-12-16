@@ -3,7 +3,7 @@ import 'title_details.dart';
 
 /// "29 Sep 2023 to 22 Mar 2024", "29 Sep 2023 to ?" while it airs, or the one
 /// date for a title that has no end.
-String? formatAired(TitleDetails details) {
+String? _formatAired(TitleDetails details) {
   final start = formatMalDate(details.startDate);
   if (start == null) return null;
   final end = formatMalDate(details.endDate);
@@ -14,7 +14,7 @@ String? formatAired(TitleDetails details) {
 }
 
 /// A title's season, such as Fall 2023, or null when unknown.
-String? formatSeason(TitleDetails details) {
+String? _formatSeason(TitleDetails details) {
   final season = details.season;
   final year = details.seasonYear;
   if (season == null || year == null) return null;
@@ -31,7 +31,7 @@ String? _formatBroadcast(TitleDetails details) {
 }
 
 /// "24 min per episode".
-String? formatDuration(TitleDetails details) {
+String? _formatDuration(TitleDetails details) {
   final seconds = details.secondsPerEpisode;
   if (seconds == null) return null;
   final minutes = (seconds / 60).round();
@@ -81,10 +81,10 @@ List<(String, String)> listFacts(TitleDetails details) {
     ('Type', type == null || type.isEmpty ? null : formatType(type)),
     ('Episodes', episodes == null || episodes <= 0 ? null : '$episodes'),
     ('Status', _formatAiring(details.airingStatus)),
-    ('Aired', formatAired(details)),
-    ('Season', formatSeason(details)),
+    ('Aired', _formatAired(details)),
+    ('Season', _formatSeason(details)),
     ('Broadcast', _formatBroadcast(details)),
-    ('Duration', formatDuration(details)),
+    ('Duration', _formatDuration(details)),
     ('Studios', details.studios.isEmpty ? null : details.studios.join(', ')),
     ('Source', _formatSource(details.source)),
     ('Rating', _formatRating(details.rating)),

@@ -11,19 +11,13 @@ import 'package:konsou/library/library_view.dart';
 import 'package:konsou/library/load_library.dart';
 
 import '../support/test_list.dart';
+import '../support/temp_databases.dart';
 
 void main() {
-  late Directory folder;
   late Databases databases;
 
   setUp(() async {
-    folder = Directory.systemTemp.createTempSync('konsou_load_library');
-    databases = await openDatabases(folder);
-  });
-
-  tearDown(() async {
-    await databases.close();
-    folder.deleteSync(recursive: true);
+    databases = await openTempDatabases();
   });
 
   Future<void> addEntry(

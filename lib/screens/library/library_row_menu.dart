@@ -28,7 +28,7 @@ import 'row_marker.dart';
 /// Whether the quick panel is a sheet up from the bottom, full width, as on
 /// a phone (DECISIONS "Franchise panel look, round 1", P2, for every quick
 /// panel): a window narrower than [Tokens.phoneWidth].
-bool quickPanelIsSheet(BuildContext context) =>
+bool _quickPanelIsSheet(BuildContext context) =>
     MediaQuery.sizeOf(context).width < Tokens.phoneWidth;
 
 /// Opens a title's quick panel against the card or row [context] draws: in
@@ -38,8 +38,8 @@ bool quickPanelIsSheet(BuildContext context) =>
 /// cover as a card does; one that gives [endOf] (where the control at its
 /// end lies) opens it under the row from that control, the right edges
 /// lined up. On a phone it is a sheet that grows up from the window's foot
-/// ([quickPanelIsSheet]), the card or row still risen in its place. Never
-/// where the pointer was.
+/// (narrower than [Tokens.phoneWidth]), the card or row still risen in its
+/// place. Never where the pointer was.
 void openQuickPanel(
   BuildContext context,
   PopoverHandle handle, {
@@ -50,7 +50,7 @@ void openQuickPanel(
 }) {
   final box = context.findRenderObject()! as RenderBox;
   final item = box.localToGlobal(Offset.zero) & box.size;
-  if (quickPanelIsSheet(context)) {
+  if (_quickPanelIsSheet(context)) {
     final window = MediaQuery.sizeOf(context);
     handle.openOver(
       Rect.fromLTWH(0, window.height, window.width, 0),
@@ -169,7 +169,7 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
     final onOpen = widget.onOpen;
     final coverOf = widget.coverOf;
     final endOf = widget.endOf;
-    final sheet = quickPanelIsSheet(context);
+    final sheet = _quickPanelIsSheet(context);
     final beside = endOf == null && (grid || coverOf != null);
     final region = widget.insideRegion;
     Widget inside(Widget child) =>
