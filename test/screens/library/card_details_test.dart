@@ -9,12 +9,14 @@ import 'package:konsou/screens/library/card_details.dart';
 
 import '../../support/render_png.dart' show loadAppFonts;
 
-const _short = TitleDetails(
+// Frieren as a short fetch saves it, and as the full one, with the synopsis
+// and genres only the full list asks for
+TitleDetails _frieren({required bool full}) => TitleDetails(
   malId: 1,
   name: 'Sousou no Frieren',
   englishName: 'Frieren: Beyond Journey\'s End',
-  japaneseName: '葬送のフリーレン',
-  isFull: false,
+  japaneseName: full ? null : '葬送のフリーレン',
+  isFull: full,
   fetchedAt: 0,
   airingStatus: 'finished_airing',
   mediaType: 'tv',
@@ -22,23 +24,12 @@ const _short = TitleDetails(
   startDate: '2023-09-29',
   endDate: '2024-03-22',
   secondsPerEpisode: 1440,
+  synopsis: full ? 'The demon king is gone and the party goes home.' : null,
+  genres: full ? const ['Adventure', 'Drama', 'Fantasy'] : const [],
 );
 
-const _full = TitleDetails(
-  malId: 1,
-  name: 'Sousou no Frieren',
-  englishName: 'Frieren: Beyond Journey\'s End',
-  isFull: true,
-  fetchedAt: 0,
-  airingStatus: 'finished_airing',
-  mediaType: 'tv',
-  episodes: 28,
-  startDate: '2023-09-29',
-  endDate: '2024-03-22',
-  secondsPerEpisode: 1440,
-  synopsis: 'The demon king is gone and the party goes home.',
-  genres: ['Adventure', 'Drama', 'Fantasy'],
-);
+final _short = _frieren(full: false);
+final _full = _frieren(full: true);
 
 void main() {
   Future<void> pump(

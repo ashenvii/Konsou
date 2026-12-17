@@ -4,19 +4,15 @@ import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/screens/library/library_filter_key.dart';
 import 'package:konsou/screens/library/grid_display_panel.dart';
 import 'package:konsou/screens/library/list_display_panel.dart';
-import 'package:konsou/app/library_providers.dart';
-import 'package:konsou/app/providers.dart';
-import 'package:konsou/design/tokens.dart';
 import 'package:konsou/gallery/library_rows_section.dart';
 import 'package:konsou/library/library_row.dart';
-import 'package:konsou/screens/library/library_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/library_screen_app.dart';
 import 'support/render_png.dart';
 
 /// Renders the Library in the states the owner asked to see: loading, the
@@ -29,52 +25,14 @@ void main() {
     WidgetTester tester, {
     required List<LibraryRow>? rows,
     required String layout,
-  }) async {
+  }) {
     SharedPreferences.setMockInitialValues({'library.layout': layout});
-    await loadAppFonts();
-    tester.view
-      ..physicalSize = const Size(1100, 700)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final key = GlobalKey();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          libraryRowsProvider.overrideWith(
-            (ref) => rows == null
-                ? Completer<List<LibraryRow>>().future
-                : Future.value(rows),
-          ),
-          coverStoreProvider.overrideWithValue(null),
-          coverSavedProvider.overrideWith((ref) => const Stream.empty()),
-        ],
-        child: RepaintBoundary(
-          key: key,
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: MediaQuery(
-              data: const MediaQueryData(size: Size(1100, 700)),
-              child: DefaultTextStyle(
-                style: const TextStyle(fontFamily: Tokens.sans),
-                child: ColoredBox(
-                  color: Tokens.ground,
-                  child: Overlay(
-                    initialEntries: [
-                      OverlayEntry(
-                        builder: (_) => LibraryScreen(onOpen: (_) {}),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+    return pumpLibraryShot(
+      tester,
+      rows: rows == null
+          ? Completer<List<LibraryRow>>().future
+          : Future.value(rows),
     );
-    await tester.pump();
-    await tester.pump();
-    return key;
   }
 
   for (final layout in ['grid', 'list']) {

@@ -125,15 +125,17 @@ bool _codeMap() {
 const _notCheckedForDuplicates = {'lib/import/old_migrations.dart'};
 
 bool _duplicates() {
-  stdout.writeln('\n> duplicated code in lib/');
-  final found = findDuplicates(
-    _libFiles(
-      (path) =>
-          path.endsWith('.dart') &&
-          !path.endsWith('.g.dart') &&
-          !_notCheckedForDuplicates.contains(path.replaceAll('\\', '/')),
-    ),
-  );
+  stdout.writeln('\n> duplicated code in lib/ and test/');
+  bool keep(String path) =>
+      path.endsWith('.dart') &&
+      !path.endsWith('.g.dart') &&
+      !_notCheckedForDuplicates.contains(path.replaceAll('\\', '/'));
+  // each folder on its own: a test that spells out the fields or the sample
+  // widgets the app has is not a copy of the app's logic
+  final found = [
+    ...findDuplicates(_libFiles(keep)),
+    ...findDuplicates(_folderFiles('test', keep)),
+  ];
   for (final d in found) {
     stdout.writeln('  $d');
   }
@@ -159,8 +161,14 @@ Future<bool> _generated() async {
   return changed.isEmpty;
 }
 
-Map<String, String> _libFiles(bool Function(String path) keep) => {
-  for (final f in Directory('lib').listSync(recursive: true))
+Map<String, String> _libFiles(bool Function(String path) keep) =>
+    _folderFiles('lib', keep);
+
+Map<String, String> _folderFiles(
+  String folder,
+  bool Function(String path) keep,
+) => {
+  for (final f in Directory(folder).listSync(recursive: true))
     if (f is File && keep(f.path))
       f.path.replaceAll('\\', '/'): f.readAsStringSync(),
 };

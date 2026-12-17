@@ -15,7 +15,6 @@ import 'package:konsou/screens/library/library_sort_key.dart';
 import 'package:konsou/icons/app_icon.dart';
 import 'package:konsou/shell/window_config.dart';
 import 'package:konsou/components/presence.dart';
-import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/library/quick_search.dart' show QuickState;
@@ -32,8 +31,6 @@ import 'package:konsou/components/popover_placement.dart';
 import 'package:konsou/components/page_frame.dart';
 import 'package:konsou/components/pressable.dart';
 import 'package:konsou/design/tokens.dart';
-import 'package:konsou/library/entry_edits.dart';
-import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:konsou/screens/library/library_grid_card.dart';
@@ -55,103 +52,7 @@ import 'package:konsou/screens/library/list_columns.dart';
 import 'package:konsou/screens/library/quick_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-LibraryRow row(
-  String id,
-  String status, {
-  String? name,
-  int addedAt = 0,
-  int? score,
-  int seasons = 1,
-  bool scorePending = false,
-  String type = 'tv',
-  String startDate = '2023-01-01',
-}) => LibraryRow(
-  current: LibraryEntry(
-    entryId: id,
-    name: name ?? 'Title $id',
-    status: EntryStatus.parse(status),
-    episodesWatched: 2,
-    addedAt: addedAt,
-    changedAt: addedAt,
-    score: score,
-    malId: 1,
-    hasDetails: true,
-    episodes: 12,
-    mediaType: type,
-    startDate: startDate,
-    scorePending: scorePending,
-  ),
-  entryIds: [for (var i = 0; i < seasons; i++) seasons == 1 ? id : '$id-$i'],
-  addedAt: addedAt,
-  changedAt: addedAt,
-);
-
-class FakeEdits implements EntryActions {
-  final calls = <String>[];
-
-  // the real actions reload the rows after every edit
-  void Function()? reload;
-
-  void _did(String call) {
-    calls.add(call);
-    reload?.call();
-  }
-
-  @override
-  Future<EditResult> setStatus(String entryId, EntryStatus target) async {
-    _did('status $entryId ${target.name}');
-    return EditResult.done;
-  }
-
-  @override
-  Future<EditResult> addEpisode(String entryId) async {
-    _did('episode $entryId');
-    return EditResult.done;
-  }
-
-  @override
-  Future<EditResult> stepEpisodes(String entryId, int by) async {
-    _did(by > 0 ? 'episode $entryId' : 'episode less $entryId');
-    return EditResult.done;
-  }
-
-  @override
-  Future<EditResult> setEpisodes(String entryId, int count) async {
-    _did('episodes $entryId $count');
-    return EditResult.done;
-  }
-
-  @override
-  Future<EditResult> uncheck(String entryId) async {
-    _did('uncheck $entryId');
-    return EditResult.done;
-  }
-
-  @override
-  Future<EditResult> rewatch(String entryId) async {
-    _did('rewatch $entryId');
-    return EditResult.done;
-  }
-
-  @override
-  Future<void> remove(List<String> entryIds) async {
-    _did('remove ${entryIds.join(',')}');
-  }
-
-  @override
-  Future<void> removeWithUndo(List<String> entryIds) async {
-    _did('remove later ${entryIds.join(',')}');
-  }
-
-  @override
-  Future<EditResult> removeEpisode(String entryId) async {
-    _did('episode less $entryId');
-    return EditResult.done;
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+import '../../support/library_screen_app.dart';
 
 void main() {
   late FakeEdits edits;
@@ -162,6 +63,35 @@ void main() {
     edits = FakeEdits();
     opened = [];
   });
+
+  // a mouse over the middle of [over], kept for the rest of the test
+  Future<TestGesture> hoverOver(WidgetTester tester, Finder over) async {
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(over));
+    await tester.pump();
+    return mouse;
+  }
+
+  // right clicks the row named [name], opening its quick panel
+  Future<void> openPanel(WidgetTester tester, String name) async {
+    await tester.tap(find.text(name), buttons: kSecondaryButton);
+    await tester.pump();
+    await tester.pump();
+  }
+
+  Future<void> pressEscape(WidgetTester tester) async {
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+
+  Future<void> pressPlus(WidgetTester tester) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.equal);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+  }
 
   Future<void> pumpScreen(
     WidgetTester tester,
@@ -197,10 +127,7 @@ void main() {
                   ...row.entryIds,
             };
           }),
-          entryActionsProvider.overrideWith(
-            (ref) => edits..reload = () => ref.invalidate(libraryRowsProvider),
-          ),
-          coverSavedProvider.overrideWith((ref) => const Stream.empty()),
+          ...screenOverrides(edits),
         ],
         child: Directionality(
           textDirection: TextDirection.ltr,
@@ -247,11 +174,11 @@ void main() {
   }
 
   final sample = [
-    row('a', 'watching', name: 'Alpha', addedAt: 3, score: 5),
-    row('b', 'plan_to_watch', name: 'Bravo', addedAt: 2, score: 9),
-    row('c', 'completed', name: 'Charlie', addedAt: 1),
-    row('d', 'on_hold', name: 'Delta', addedAt: 4),
-    row('e', 'not_interested', name: 'Echo', addedAt: 5),
+    listedRow('a', 'watching', name: 'Alpha', addedAt: 3, score: 5),
+    listedRow('b', 'plan_to_watch', name: 'Bravo', addedAt: 2, score: 9),
+    listedRow('c', 'completed', name: 'Charlie', addedAt: 1),
+    listedRow('d', 'on_hold', name: 'Delta', addedAt: 4),
+    listedRow('e', 'not_interested', name: 'Echo', addedAt: 5),
   ];
 
   List<String> order(WidgetTester tester) => [
@@ -304,9 +231,7 @@ void main() {
       );
       await tester.pump();
     }
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await pressEscape(tester);
     await tester.pump();
     expect(find.byType(AppMenu), findsNothing);
   }
@@ -349,9 +274,7 @@ void main() {
     await tester.pump();
     expect(find.byType(GridDisplayPanel), findsOneWidget);
     // Escape closes it
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await pressEscape(tester);
     await tester.pump();
     expect(find.byType(GridDisplayPanel), findsNothing);
   });
@@ -432,9 +355,9 @@ void main() {
 
   group('filters', () {
     final mixed = [
-      row('a', 'watching', name: 'Alpha', startDate: '2010-04-01'),
-      row('b', 'completed', name: 'Bravo', type: 'movie'),
-      row('c', 'watching', name: 'Charlie', startDate: '2020-01-01'),
+      listedRow('a', 'watching', name: 'Alpha', startDate: '2010-04-01'),
+      listedRow('b', 'completed', name: 'Bravo', type: 'movie'),
+      listedRow('c', 'watching', name: 'Charlie', startDate: '2020-01-01'),
     ];
 
     // a field's row reads its name, then what is set
@@ -449,9 +372,7 @@ void main() {
     }
 
     Future<void> closePanel(WidgetTester tester) async {
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await pressEscape(tester);
       await tester.pump();
     }
 
@@ -589,16 +510,15 @@ void main() {
       // the click only closed the panel: no title opened
       expect(opened, isEmpty);
       await openBar(tester);
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await pressEscape(tester);
       expect(panel, findsNothing);
     });
 
     testWidgets('Shift F opens the panel under the Filter key with an arrow, '
         'wherever the rows are', (tester) async {
       final many = [
-        for (var i = 0; i < 60; i++) row('r$i', 'watching', name: 'Title $i'),
+        for (var i = 0; i < 60; i++)
+          listedRow('r$i', 'watching', name: 'Title $i'),
       ];
       await pumpScreen(tester, many, keys: true);
       await showList(tester);
@@ -851,8 +771,8 @@ void main() {
     testWidgets('in list view a shown column is filtered from its caption, '
         'and the panel keeps it and reads the same filter', (tester) async {
       final scored = [
-        row('a', 'watching', name: 'Alpha', score: 3),
-        row('b', 'watching', name: 'Bravo', score: 8),
+        listedRow('a', 'watching', name: 'Alpha', score: 3),
+        listedRow('b', 'watching', name: 'Bravo', score: 8),
       ];
       await pumpScreen(tester, scored, size: const Size(1400, 800));
       await showList(tester);
@@ -911,9 +831,9 @@ void main() {
 
     testWidgets('Your score steps instead of taking typing', (tester) async {
       final scored = [
-        row('a', 'watching', name: 'Alpha', score: 3),
-        row('b', 'watching', name: 'Bravo', score: 8),
-        row('c', 'watching', name: 'Charlie'),
+        listedRow('a', 'watching', name: 'Alpha', score: 3),
+        listedRow('b', 'watching', name: 'Bravo', score: 8),
+        listedRow('c', 'watching', name: 'Charlie'),
       ];
       await pumpScreen(tester, scored);
       await openBar(tester);
@@ -989,7 +909,7 @@ void main() {
 
     final many = [
       for (var i = 0; i < 60; i++)
-        row(
+        listedRow(
           'r$i',
           'watching',
           name: 'Title $i',
@@ -1605,7 +1525,7 @@ void main() {
   group('the top\'s panels', () {
     final many = [
       for (var i = 0; i < 60; i++)
-        row('r$i', 'watching', name: 'Title $i', addedAt: i),
+        listedRow('r$i', 'watching', name: 'Title $i', addedAt: i),
     ];
 
     Future<void> wheel(WidgetTester tester, Offset at) async {
@@ -1806,17 +1726,11 @@ void main() {
     tester,
   ) async {
     await pumpScreen(tester, sample, keys: true);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
-    await mouse.moveTo(tester.getCenter(find.text('Alpha')));
-    await tester.pump();
+    final mouse = await hoverOver(tester, find.text('Alpha'));
     await tester.sendKeyEvent(LogicalKeyboardKey.digit3);
     await tester.pump();
     expect(edits.calls, ['status a completed']);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.equal);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await pressPlus(tester);
     await tester.pump();
     expect(edits.calls.last, 'episode a');
     // with the pointer off every row, nothing is touched
@@ -1854,7 +1768,8 @@ void main() {
     tester,
   ) async {
     final many = [
-      for (var i = 0; i < 60; i++) row('r$i', 'watching', name: 'Title $i'),
+      for (var i = 0; i < 60; i++)
+        listedRow('r$i', 'watching', name: 'Title $i'),
     ];
     await pumpScreen(tester, many);
     await showList(tester);
@@ -1911,7 +1826,7 @@ void main() {
       (tester) async {
         final many = [
           for (var i = 0; i < 300; i++)
-            row('r$i', 'watching', name: 'Title $i'),
+            listedRow('r$i', 'watching', name: 'Title $i'),
         ];
         await pumpScreen(tester, many, appScrolling: true);
         if (layout == 'list') await showList(tester);
@@ -1950,7 +1865,8 @@ void main() {
 
   testWidgets('a new status starts the list at the top', (tester) async {
     final many = [
-      for (var i = 0; i < 60; i++) row('r$i', 'watching', name: 'Title $i'),
+      for (var i = 0; i < 60; i++)
+        listedRow('r$i', 'watching', name: 'Title $i'),
     ];
     await pumpScreen(tester, many);
     await showList(tester);
@@ -2001,9 +1917,9 @@ void main() {
   testWidgets('the list view names its columns on one bar; a caption sorts '
       'first order, then flips back and forth', (tester) async {
     await pumpScreen(tester, [
-      row('a', 'watching', name: 'Alpha', addedAt: 1, score: 5),
-      row('b', 'watching', name: 'Bravo', addedAt: 3, score: 9),
-      row('c', 'watching', name: 'Charlie', addedAt: 2),
+      listedRow('a', 'watching', name: 'Alpha', addedAt: 1, score: 5),
+      listedRow('b', 'watching', name: 'Bravo', addedAt: 3, score: 9),
+      listedRow('c', 'watching', name: 'Charlie', addedAt: 2),
     ]);
     await showList(tester);
     expect(find.byType(LibraryListHeader), findsOneWidget);
@@ -2059,9 +1975,7 @@ void main() {
     await tester.tap(find.descendant(of: panel, matching: find.text('Name')));
     await tester.pump();
     expect(order(tester), ['Alpha', 'Bravo', 'Charlie', 'Delta']);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await pressEscape(tester);
     // the list's captions read and set the same sort
     await showList(tester);
     await tester.tap(
@@ -2138,7 +2052,7 @@ void main() {
   });
 
   testWidgets('a tab with nothing in it says so', (tester) async {
-    await pumpScreen(tester, [row('a', 'watching')]);
+    await pumpScreen(tester, [listedRow('a', 'watching')]);
     await choose(tester, 'Completed');
     expect(find.text('Nothing here.'), findsOneWidget);
     expect(find.text('Your library is empty.'), findsNothing);
@@ -2157,10 +2071,8 @@ void main() {
   testWidgets('right click opens the menu and a status is applied', (
     tester,
   ) async {
-    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
-    await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
-    await tester.pump();
-    await tester.pump();
+    await pumpScreen(tester, [listedRow('a', 'watching', name: 'Alpha')]);
+    await openPanel(tester, 'Alpha');
     // the page is dimmed and the card drawn again above the dim, besides
     // the panel's own heading
     expect(find.byType(PageDim), findsOneWidget);
@@ -2170,16 +2082,14 @@ void main() {
     expect(edits.calls, ['status a onHold']);
     // the panel stays, so the change shows in it; Escape closes it
     expect(find.text('Open details'), findsOneWidget);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await pressEscape(tester);
     expect(find.text('Open details'), findsNothing);
     expect(find.byType(PageDim), findsNothing);
   });
 
   testWidgets('the dim comes in on the panel spring, the card risen above '
       'it', (tester) async {
-    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
+    await pumpScreen(tester, [listedRow('a', 'watching', name: 'Alpha')]);
     await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 48));
@@ -2211,17 +2121,13 @@ void main() {
   testWidgets('a click on the dim or a turn of the wheel closes the panel', (
     tester,
   ) async {
-    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
-    await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
-    await tester.pump();
-    await tester.pump();
+    await pumpScreen(tester, [listedRow('a', 'watching', name: 'Alpha')]);
+    await openPanel(tester, 'Alpha');
     await tester.tapAt(const Offset(1000, 700));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Open details'), findsNothing);
-    await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
-    await tester.pump();
-    await tester.pump();
+    await openPanel(tester, 'Alpha');
     final mouse = TestPointer(1, PointerDeviceKind.mouse);
     await tester.sendEventToBinding(mouse.hover(const Offset(1000, 700)));
     await tester.sendEventToBinding(mouse.scroll(const Offset(0, 120)));
@@ -2233,7 +2139,8 @@ void main() {
   testWidgets('the card copy stays on its card while the page scrolls under '
       'the closing panel', (tester) async {
     await pumpScreen(tester, [
-      for (var i = 0; i < 40; i++) row('$i', 'watching', name: 'Title $i'),
+      for (var i = 0; i < 40; i++)
+        listedRow('$i', 'watching', name: 'Title $i'),
     ]);
     final card = find.text('Title 0');
     await tester.tap(card, buttons: kSecondaryButton);
@@ -2260,7 +2167,7 @@ void main() {
 
   testWidgets('the card under the dim fades out as its copy rises and back '
       'as it settles', (tester) async {
-    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
+    await pumpScreen(tester, [listedRow('a', 'watching', name: 'Alpha')]);
     // the card's own fade, not one in the panel's layer
     double underDim() => tester
         .widget<LayerFade>(
@@ -2289,7 +2196,7 @@ void main() {
   testWidgets('the card stays lit until its copy has settled back', (
     tester,
   ) async {
-    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
+    await pumpScreen(tester, [listedRow('a', 'watching', name: 'Alpha')]);
     Iterable<bool> held() => tester
         .widgetList<LibraryGridCard>(find.byType(LibraryGridCard))
         .map((card) => card.held);
@@ -2311,7 +2218,7 @@ void main() {
 
   testWidgets('the panel opens beside the cover, 20% down it, wherever the '
       'click was', (tester) async {
-    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
+    await pumpScreen(tester, [listedRow('a', 'watching', name: 'Alpha')]);
     final cover = tester.getRect(find.byType(CoverImage));
     await tester.tapAt(
       cover.bottomRight - const Offset(10, 10),
@@ -2328,7 +2235,7 @@ void main() {
     tester,
   ) async {
     await pumpScreen(tester, [
-      row('a', 'watching', name: 'Alpha'),
+      listedRow('a', 'watching', name: 'Alpha'),
     ], size: const Size(390, 800));
     await tester.tapAt(
       tester.getCenter(find.byType(CoverImage)),
@@ -2346,26 +2253,22 @@ void main() {
     tester,
   ) async {
     var rows = [
-      row('a', 'watching', name: 'Alpha'),
-      row('b', 'plan_to_watch', name: 'Bravo'),
+      listedRow('a', 'watching', name: 'Alpha'),
+      listedRow('b', 'plan_to_watch', name: 'Bravo'),
     ];
     await pumpScreen(tester, null, live: () => rows);
     await choose(tester, 'Planned');
     await tester.pump();
     expect(find.text('Bravo'), findsOneWidget);
     // the real edit would change the record; here the next read shows it
-    rows = [rows.first, row('b', 'completed', name: 'Bravo')];
-    await tester.tap(find.text('Bravo'), buttons: kSecondaryButton);
-    await tester.pump();
-    await tester.pump();
+    rows = [rows.first, listedRow('b', 'completed', name: 'Bravo')];
+    await openPanel(tester, 'Bravo');
     await tester.tap(statusKey('Completed'));
     await tester.pump();
     await tester.pump();
     await tester.pump();
     expect(edits.calls, ['status b completed']);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await pressEscape(tester);
     expect(find.text('Bravo'), findsOneWidget);
     // leaving the tab lets it go
     await choose(tester, 'Watching');
@@ -2377,9 +2280,9 @@ void main() {
     tester,
   ) async {
     var rows = [
-      row('a', 'watching', name: 'Alpha', addedAt: 3),
-      row('b', 'watching', name: 'Bravo', addedAt: 2),
-      row('c', 'watching', name: 'Charlie', addedAt: 1),
+      listedRow('a', 'watching', name: 'Alpha', addedAt: 3),
+      listedRow('b', 'watching', name: 'Bravo', addedAt: 2),
+      listedRow('c', 'watching', name: 'Charlie', addedAt: 1),
     ];
     await pumpScreen(tester, null, live: () => rows);
     await showList(tester);
@@ -2392,18 +2295,14 @@ void main() {
     rows = [
       rows[0],
       rows[1],
-      row('c', 'completed', name: 'Charlie', addedAt: 9),
+      listedRow('c', 'completed', name: 'Charlie', addedAt: 9),
     ];
-    await tester.tap(find.text('Charlie'), buttons: kSecondaryButton);
-    await tester.pump();
-    await tester.pump();
+    await openPanel(tester, 'Charlie');
     await tester.tap(statusKey('Completed'));
     await tester.pump();
     await tester.pump();
     await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await pressEscape(tester);
     expect(
       top('Alpha') < top('Bravo') && top('Bravo') < top('Charlie'),
       isTrue,
@@ -2417,8 +2316,8 @@ void main() {
 
   testWidgets('the box completes, and unticking puts it back', (tester) async {
     await pumpScreen(tester, [
-      row('a', 'watching', name: 'Alpha'),
-      row('b', 'completed', name: 'Bravo'),
+      listedRow('a', 'watching', name: 'Alpha'),
+      listedRow('b', 'completed', name: 'Bravo'),
     ]);
     await showList(tester);
     final boxes = find.byType(AppCheckbox);
@@ -2434,7 +2333,7 @@ void main() {
   testWidgets('the three dots open the same panel, under the row', (
     tester,
   ) async {
-    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
+    await pumpScreen(tester, [listedRow('a', 'watching', name: 'Alpha')]);
     await showList(tester);
     // the three dots show only on hover
     expect(find.bySemanticsLabel('More'), findsNothing);
@@ -2459,7 +2358,7 @@ void main() {
   testWidgets('a right click anywhere on a list row opens its panel', (
     tester,
   ) async {
-    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
+    await pumpScreen(tester, [listedRow('a', 'watching', name: 'Alpha')]);
     await showList(tester);
     final rowRect = tester.getRect(find.byType(LibraryListRow));
     // the bare end of the row, past the last column
@@ -2477,7 +2376,7 @@ void main() {
   ) async {
     await pumpScreen(
       tester,
-      [row('a', 'watching', name: 'Alpha')],
+      [listedRow('a', 'watching', name: 'Alpha')],
       overrides: [quickSearchProvider.overrideWith(_OpensWithoutReading.new)],
     );
     await showList(tester);
@@ -2497,7 +2396,9 @@ void main() {
   testWidgets('Remove from list removes every season with undo and closes', (
     tester,
   ) async {
-    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha', seasons: 2)]);
+    await pumpScreen(tester, [
+      listedRow('a', 'watching', name: 'Alpha', seasons: 2),
+    ]);
     await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -2509,7 +2410,7 @@ void main() {
   });
 
   testWidgets('Delete removes and Enter opens from the panel', (tester) async {
-    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
+    await pumpScreen(tester, [listedRow('a', 'watching', name: 'Alpha')]);
     await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -2527,7 +2428,7 @@ void main() {
   });
 
   testWidgets('the episode keys step the count back and on', (tester) async {
-    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
+    await pumpScreen(tester, [listedRow('a', 'watching', name: 'Alpha')]);
     await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -2543,7 +2444,7 @@ void main() {
   testWidgets('focus stays inside the open panel, never on the card copy', (
     tester,
   ) async {
-    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
+    await pumpScreen(tester, [listedRow('a', 'watching', name: 'Alpha')]);
     await showList(tester);
     await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
     await tester.pump();
@@ -2568,7 +2469,7 @@ void main() {
   });
 
   testWidgets('a window resize closes the open panel', (tester) async {
-    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
+    await pumpScreen(tester, [listedRow('a', 'watching', name: 'Alpha')]);
     await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -2581,19 +2482,13 @@ void main() {
 
   testWidgets('+ leaves the row alone while the panel is open', (tester) async {
     await pumpScreen(tester, sample, keys: true);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
-    await mouse.moveTo(tester.getCenter(find.text('Alpha')));
-    await tester.pump();
+    final mouse = await hoverOver(tester, find.text('Alpha'));
     await mouse.down(tester.getCenter(find.text('Alpha')));
     await mouse.up();
     await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.equal);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await pressPlus(tester);
     await tester.pump();
     expect(edits.calls, isEmpty);
   });
@@ -2601,7 +2496,7 @@ void main() {
   testWidgets('a touchpad scroll closes the panel like the wheel', (
     tester,
   ) async {
-    await pumpScreen(tester, [row('a', 'watching', name: 'Alpha')]);
+    await pumpScreen(tester, [listedRow('a', 'watching', name: 'Alpha')]);
     await tester.tap(find.text('Alpha'), buttons: kSecondaryButton);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -2625,8 +2520,8 @@ void main() {
       asked.add(1);
     });
     final rows = [
-      row('a', 'watching', name: 'Alpha', scorePending: true),
-      row('b', 'watching', name: 'Bravo'),
+      listedRow('a', 'watching', name: 'Alpha', scorePending: true),
+      listedRow('b', 'watching', name: 'Bravo'),
     ];
     await pumpScreen(tester, rows, overrides: [fill]);
     expect(asked, isEmpty);

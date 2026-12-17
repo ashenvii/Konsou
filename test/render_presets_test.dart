@@ -1,21 +1,16 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/screens/library/library_filter_key.dart';
-import 'package:konsou/app/library_providers.dart';
-import 'package:konsou/app/providers.dart';
-import 'package:konsou/design/tokens.dart';
 import 'package:konsou/gallery/library_rows_section.dart';
 import 'package:konsou/library/filter_presets.dart';
 import 'package:konsou/library/library_filter.dart';
-import 'package:konsou/screens/library/library_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/library_screen_app.dart';
 import 'support/render_png.dart';
 
 /// Renders the presets in the Filter panel at their limits: the longest
@@ -55,48 +50,12 @@ void main() {
       'library.layout': 'grid',
       'library.presets': encodePresets(presets),
     });
-    await loadAppFonts();
-    tester.view
-      ..physicalSize = size
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final key = GlobalKey();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          libraryRowsProvider.overrideWith((ref) => Future.value(sampleRows)),
-          coverStoreProvider.overrideWithValue(null),
-          coverSavedProvider.overrideWith((ref) => const Stream.empty()),
-        ],
-        child: RepaintBoundary(
-          key: key,
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: MediaQuery(
-              data: MediaQueryData(
-                size: size,
-                textScaler: TextScaler.linear(textScale),
-              ),
-              child: DefaultTextStyle(
-                style: const TextStyle(fontFamily: Tokens.sans),
-                child: ColoredBox(
-                  color: Tokens.ground,
-                  child: Overlay(
-                    initialEntries: [
-                      OverlayEntry(
-                        builder: (_) => LibraryScreen(onOpen: (_) {}),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+    final key = await pumpLibraryShot(
+      tester,
+      rows: Future.value(sampleRows),
+      size: size,
+      textScale: textScale,
     );
-    await tester.pump();
-    await tester.pump();
     await tester.tap(find.byType(LibraryFilterKey));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
