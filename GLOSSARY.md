@@ -137,7 +137,7 @@ The small pop number on a key: how many of its choices are on.
 _Avoid_: Badge
 
 **Quick panel**:
-What right click, the three dots or the Menu key opens on a Library title: its details, then the status keys, +1 while watching, Open details and Hold to remove.
+What right click, the three dots or the Menu key opens on a Library title: its details, then the status keys, +1 while watching, Open details and Remove.
 _Avoid_: Context menu, popover, hover card
 
 **Header bar**:
@@ -147,10 +147,6 @@ _Avoid_: Table head, column labels
 **Key cap**:
 A key drawn like a keyboard key, wherever a shortcut is shown.
 _Avoid_: Shortcut hint, badge
-
-**Hold to remove**:
-Removing by holding the Remove row until its red bar fills, in place of a second click.
-_Avoid_: Confirm, are you sure
 
 **Watching**:
 Both a status an entry can have and a screen. The screen shows what is ready to watch and what is waiting for its next episode.

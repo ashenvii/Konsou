@@ -100,20 +100,8 @@ abstract final class Tokens {
     const screen = 'final a = Tokens.corners + Tokens.gap;';
 
     test('lists a token nothing reads', () {
-      expect(
-        unusedTokens({
-          'tokens.dart': tokens,
-          'screen.dart': screen,
-        }, awaiting: {}),
-        ['spare in tokens.dart is read by nothing; remove it or use it'],
-      );
-    });
-
-    test('a token waiting on the owner passes until it is used', () {
-      final files = {'tokens.dart': tokens, 'screen.dart': screen};
-      expect(unusedTokens(files, awaiting: {'spare'}), isEmpty);
-      expect(unusedTokens(files, awaiting: {'spare', 'gap'}), [
-        'gap is used now; take it off awaitingOwner',
+      expect(unusedTokens({'tokens.dart': tokens, 'screen.dart': screen}), [
+        'spare in tokens.dart is read by nothing; remove it or use it',
       ]);
     });
   });

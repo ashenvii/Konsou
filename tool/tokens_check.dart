@@ -80,26 +80,10 @@ String _normalize(String value) {
   return v;
 }
 
-/// Tokens nothing reads yet, each waiting on the owner to keep or remove it
-/// (ticket 025, item 10). A token leaves this list when it is used or gone.
-const awaitingOwner = {
-  'holdTime',
-  'keyCornersEnd',
-  'keyCornersStart',
-  'railDash',
-  'railLaneHeight',
-  'raised',
-  'square',
-  'stateSquare',
-};
-
 /// Tokens that nothing in [lib] reads: not as `Class.name` outside the file
 /// that declares it, and not by bare name inside it. [lib] maps a path to its
 /// source and holds the token files too.
-List<String> unusedTokens(
-  Map<String, String> lib, {
-  Set<String> awaiting = awaitingOwner,
-}) {
+List<String> unusedTokens(Map<String, String> lib) {
   final code = {
     for (final MapEntry(key: path, value: source) in lib.entries)
       path: source.replaceAll(RegExp(r'//.*'), ''),
@@ -116,10 +100,8 @@ List<String> unusedTokens(
             RegExp('\\b${owner.group(1)}\\.$name\\b').hasMatch(other.value),
       );
       final used = inside || outside;
-      if (!used && !awaiting.contains(name)) {
+      if (!used) {
         problems.add('$name in $path is read by nothing; remove it or use it');
-      } else if (used && awaiting.contains(name)) {
-        problems.add('$name is used now; take it off awaitingOwner');
       }
     }
   }

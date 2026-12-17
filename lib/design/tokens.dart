@@ -28,14 +28,11 @@ abstract final class Tokens {
   static const Color red = Color(0xFFFF453A);
   // fill of secondary buttons, fields and panels
   static const Color surface = Color(0xFF131315);
-  // floating panels and hairlines: halfway between ground and surface
-  static const Color raised = Color(0xFF0E0E10);
   static const Color line = Color(0xFF3A383B);
   static const Color shadow = Color(0x8C000000);
 
-  // radius: square for anything flat; the garnet console's raised and sunk
+  // radius: none for anything flat; the garnet console's raised and sunk
   // parts get small corners (owner, 2026-11-22)
-  static const BorderRadius square = BorderRadius.zero;
   static const double coverRadius = 3;
   static const double keyRadius = 5;
   static const double wellRadius = 6;
@@ -44,14 +41,6 @@ abstract final class Tokens {
   );
   static const BorderRadius keyCorners = BorderRadius.all(
     Radius.circular(keyRadius),
-  );
-  // a split key's two halves (DECISIONS "Detail, round 8", Action row C):
-  // round only on their outer side
-  static const BorderRadius keyCornersStart = BorderRadius.horizontal(
-    left: Radius.circular(keyRadius),
-  );
-  static const BorderRadius keyCornersEnd = BorderRadius.horizontal(
-    right: Radius.circular(keyRadius),
   );
   static const BorderRadius wellCorners = BorderRadius.all(
     Radius.circular(wellRadius),
@@ -344,10 +333,6 @@ abstract final class Tokens {
   static const double peekShare = 0.4;
   // a trailer's picture in a peeking row is never narrower than this
   static const double videoMinWidth = 240;
-  // the watch order rail (owner, 2026-11-19): a state square on a line
-  static const double stateSquare = 16;
-  static const double railLaneHeight = 24;
-  static const double railDash = 4;
 
   // line height for text that can wrap onto a second line (owner, 2026-11-13);
   // single-line labels stay at 1 inside their fixed controls.
@@ -433,7 +418,6 @@ abstract final class Tokens {
   static const Duration hoverOpenDelay = Duration(milliseconds: 60);
   // long enough to cross from the anchor onto the popover, no longer
   static const Duration hoverCloseDelay = Duration(milliseconds: 100);
-  static const Duration holdTime = Duration(seconds: 1);
   static const Duration toastMessageTime = Duration(seconds: 4);
   static const Duration toastActionTime = Duration(seconds: 6);
   static const double flapShade = 0.55;

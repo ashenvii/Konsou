@@ -9,7 +9,7 @@ void main() {
   final fills = {
     'ground': Tokens.ground,
     'surface': Tokens.surface,
-    'raised': Tokens.raised,
+    'panelFill': Tokens.panelFill,
   };
   final inks = {
     'ink': Tokens.ink,

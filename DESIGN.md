@@ -4,7 +4,7 @@ description: A flat, square, near-black anime tracker where one garnet pop marks
 colors:
   ground: "#09090B"
   surface: "#131315"
-  raised: "#0E0E10"
+  panel-fill: "#1B1A1E"
   line: "#3A383B"
   ink: "#F6F4F5"
   ink-soft: "#CFC9CC"
@@ -70,7 +70,7 @@ components:
     rounded: "{rounded.square}"
     height: "36px"
   popover:
-    backgroundColor: "{colors.raised}"
+    backgroundColor: "{colors.panel-fill}"
     textColor: "{colors.ink-soft}"
     rounded: "{rounded.square}"
   key-cap:
@@ -122,7 +122,7 @@ A neutral near-black ground with warm-white inks and one garnet pop. Black and g
 ### Named Rules
 **The Rare Color Rule.** Pop and red together cover a small part of any screen. If a screen needs a second place to look, it is wrong.
 **The No Color Alone Rule.** Every state has a shape, word or position as well as its color. The Completed check is a check mark in Ink, no hue.
-**The Muted Ink Rule.** Muted Ink (#9A9296) is 6.6:1 on the ground, 6.1:1 on Panel Slate and 6.4:1 on Raised Slate, so it passes 4.5:1 on every fill. Check any new fill before putting meta text on it.
+**The Muted Ink Rule.** Muted Ink (#9A9296) is 6.6:1 on the ground, 6.1:1 on Panel Slate and 5.7:1 on Panel Fill, so it passes 4.5:1 on every fill. Check any new fill before putting meta text on it.
 
 ## Typography
 
@@ -148,7 +148,7 @@ A 4-point rhythm (4, 8, 12, 16, 24). The top bar is 44, with 36 keys; the Window
 
 ## Elevation & Depth
 
-Flat by default. Depth comes from tone steps (ground, panel, raised), not shadow. The only shadow is under popovers and the toast (blur 24, drop 8, 55% black). Text fields and the top search are filled boxes a step lighter than the page, lighter under the pointer, ringed in garnet while typing; a search field has a clear key once it holds text. Tools are flat keys: nothing at rest, a white wash on hover, a deeper one pressed with a slight shrink. Menus and Find open on a click, never on a hover.
+Flat by default. Depth comes from tone steps (ground, surface, panel), not shadow. The only shadow is under popovers and the toast (blur 24, drop 8, 55% black). Text fields and the top search are filled boxes a step lighter than the page, lighter under the pointer, ringed in garnet while typing; a search field has a clear key once it holds text. Tools are flat keys: nothing at rest, a white wash on hover, a deeper one pressed with a slight shrink. Menus and Find open on a click, never on a hover.
 
 ### Named Rules
 **The Flat At Rest Rule.** Nothing has a box, border or shadow at rest. State appears on hover, focus or selection only.
@@ -168,10 +168,10 @@ Radius is 0 everywhere. No pills, no circles except the mascot's own geometry. I
 ### Menus and popovers
 - **Style:** Panel Fill with its edge, rows inset 4 and washed like the flat keys, status names left, counts or shortcut keys right, a divider between groups, an optional footnote. One `AppMenu` serves every dropdown, including the sort and the status switcher.
 - **Arrow:** a popover of controls (the Filter panel, a caption's funnel, Display, a date, Your score) opens flush with its key's left edge and points at the key with an arrow 12 wide and 6 tall in Panel Fill, edged like the panel, 4 clear of the key. A menu of choices (Sort, status, a row's menu, a preset's right click) opens flush under its key with no arrow. Both grow out of the key.
-- **Quick panel:** 290 wide on Raised Slate with the soft shadow, opened by right click, the three dots or the Menu key, never by hover. The title's details on top, a hairline, the statuses as keys (the current one primary), progress with a +1 key while watching, a hairline, Open details and Remove from list (one click, with Undo).
+- **Quick panel:** 290 wide on Panel Fill with the soft shadow, opened by right click, the three dots or the Menu key, never by hover. The title's details on top, a hairline, the statuses as keys (the current one primary), progress with a +1 key while watching, a hairline, Open details and Remove from list (one click, with Undo).
 
 - **Grid card:** the cover, one 28 row under it, then the name at 16 on two held lines. Type is a key cap at the cover's top left; status over your score (pop LED, 12) in one stack at its top right, each cap 28 wide. The row holds the year and MAL's score at the left, a franchise's season cap ("s2", ringed in the checkbox edge) and the count at the right; the count is 12, fills in pop at 0.18 by episodes watched on a key-cap-slab base, and spans the row when the facts are off. A crowded row drops the year, then MAL's score, never the count.
-- **Display panel:** 290 wide on Raised Slate, opened by the Display half of the Library's split view key or Shift V, never by hover. Groups under small muted headings; choices are chips 28 tall in a Well Fill with a hairline, corners 5, muted text, pop with On Pop text when on. Row height is three raised keys, the chosen one primary. Card size is an Auto key beside a slider of cards across, fewer at the left: a 4 tall Line track, Pop up to the thumb, a 16 square Ink thumb edged in Pop; while Auto is on the fill and thumb go Ink Muted, the thumb edged in Line, and it takes nothing; it stays on its count whatever the window. A set count holds at every window size. How many cards go across sits right of the heading.
+- **Display panel:** 290 wide on Panel Fill, opened by the Display half of the Library's split view key or Shift V, never by hover. Groups under small muted headings; choices are chips 28 tall in a Well Fill with a hairline, corners 5, muted text, pop with On Pop text when on. Row height is three raised keys, the chosen one primary. Card size is an Auto key beside a slider of cards across, fewer at the left: a 4 tall Line track, Pop up to the thumb, a 16 square Ink thumb edged in Pop; while Auto is on the fill and thumb go Ink Muted, the thumb edged in Line, and it takes nothing; it stays on its count whatever the window. A set count holds at every window size. How many cards go across sits right of the heading.
 - **Filter panel:** 290 wide, opened under the Filter key with an arrow (or Shift F), as tall as the room under it, scrolling past that. It stays open while filters are set; a click outside, Escape or the key closes it. Presets on top under a group heading: the name in Soft Ink (Ink and bold with a pop check while on), a pencil and an X in muted ink; a right click or a long press gives Rename, then Delete in red. Rename and Save preset share one name field with a quiet Cancel and a secondary key; Delete asks in place. Then the Filters heading and a row per field: the name, what is set at the right (Ink Muted Any, else Pop) and a chevron, down while the field's controls are open under it, set in 12; one field open at a time. Each field is check-marked menu rows with counts, From and To wells over a two-handled slider, or for Your score two steppers and Unrated only. The foot: how many match of how many, then Clear all (quiet) and Save preset (Pop), both text actions, Ink Muted while they cannot be used. On a phone it is a sheet from the foot with Clear all, Filter and Done along its head; a field's row slides its controls in with Back. With the panel shut, the filters that are on are pop chips with an X on one line under the heading.
 
 ### Inputs / Fields
@@ -200,7 +200,7 @@ Radius is 0 everywhere. No pills, no circles except the mascot's own geometry. I
 
 ### Don't:
 - **Don't** round anything or add a border, box or shadow at rest.
-- **Don't** use Muted Ink on Panel Slate or Raised Slate.
+- **Don't** use Muted Ink on Panel Slate.
 - **Don't** let an icon pass redraw the Nekomimi.
 - **Don't** add a modal where an inline or popover answer exists.
 - **Don't** add a token or color without the owner's approval.
