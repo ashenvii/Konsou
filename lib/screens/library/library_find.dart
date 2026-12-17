@@ -51,7 +51,7 @@ class LibraryFind extends ConsumerWidget {
                   child: FindField(
                     initial: find ?? '',
                     width: openWidth,
-                    placeholder: 'Search your library',
+                    hint: 'Search your library',
                     onChanged: choice.change,
                     onClose: choice.close,
                   ),

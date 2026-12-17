@@ -71,7 +71,7 @@ class _FilterValuesState extends State<FilterValues> {
           child: LayoutBuilder(
             builder: (context, constraints) => FindField(
               initial: _query,
-              placeholder: 'Find $name, e.g. $example',
+              hint: 'Find $name, e.g. $example',
               width: constraints.maxWidth,
               closeWhenEmpty: false,
               onChanged: (text) => setState(() => _query = text),

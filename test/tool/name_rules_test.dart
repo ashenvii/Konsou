@@ -4,14 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../tool/name_rules.dart';
 
-List<String> _check(
-  String source, {
-  Map<String, Set<String>> avoidedOk = const {},
-}) => nameProblems(
+List<String> _check(String source) => nameProblems(
   {'lib/a.dart': source},
   verbList: {'read', 'format'},
   avoided: {'poster', 'catch up'},
-  avoidedOk: avoidedOk,
 );
 
 void main() {
@@ -43,18 +39,6 @@ void main() {
     expect(_check('void readF(int posterGap) {}'), hasLength(1));
     expect(_check('void _catchUp() {}'), hasLength(1));
     expect(_check('final posterior = 1;'), isEmpty);
-  });
-
-  test('a name allowed in its file passes', () {
-    expect(
-      _check(
-        'class DetailPoster {}',
-        avoidedOk: {
-          'lib/a.dart': {'DetailPoster'},
-        },
-      ),
-      isEmpty,
-    );
   });
 
   test('every avoided word is in a GLOSSARY.md avoid line', () {

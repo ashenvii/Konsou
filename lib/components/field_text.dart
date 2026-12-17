@@ -4,17 +4,17 @@ import 'package:flutter/widgets.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 
-/// The typing part of a field: the text, with the placeholder under it until
+/// The typing part of a field: the text, with the hint under it until
 /// something is typed. The box around it belongs to the field.
 class FieldText extends StatelessWidget {
   const FieldText({
     super.key,
     required this.controller,
     required this.focusNode,
-    required this.placeholder,
+    required this.hint,
     required this.style,
     // soft ink: muted ink on the surface fill is under 4.5:1
-    this.placeholderColor = Tokens.inkSoft,
+    this.hintColor = Tokens.inkSoft,
     this.cursorColor = Tokens.pop,
     this.autofocus = false,
     this.multiline = false,
@@ -27,9 +27,9 @@ class FieldText extends StatelessWidget {
 
   final TextEditingController controller;
   final FocusNode focusNode;
-  final String placeholder;
+  final String hint;
   final TextStyle style;
-  final Color placeholderColor;
+  final Color hintColor;
   final Color cursorColor;
   final bool autofocus;
   final bool multiline;
@@ -53,10 +53,10 @@ class FieldText extends StatelessWidget {
           listenable: controller,
           builder: (context, _) => controller.text.isEmpty
               ? Text(
-                  placeholder,
+                  hint,
                   maxLines: multiline ? null : 1,
                   softWrap: multiline,
-                  style: style.copyWith(color: placeholderColor),
+                  style: style.copyWith(color: hintColor),
                 )
               : const SizedBox.shrink(),
         ),

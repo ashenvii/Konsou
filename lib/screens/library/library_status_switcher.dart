@@ -43,7 +43,7 @@ class LibraryStatusSwitcher extends StatelessWidget {
           selected: tab == selected,
           count: countOf(tab) ?? '0',
           // a hairline after All and before On hold
-          dividerAbove: tab == LibraryTab.watching || tab == LibraryTab.onHold,
+          hairlineAbove: tab == LibraryTab.watching || tab == LibraryTab.onHold,
           onPressed: () => onSelect(tab),
         ),
     ];

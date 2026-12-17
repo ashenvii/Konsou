@@ -15,7 +15,7 @@ class FindField extends StatefulWidget {
   const FindField({
     super.key,
     required this.initial,
-    required this.placeholder,
+    required this.hint,
     required this.onChanged,
     required this.onClose,
     this.width = Tokens.findFieldWidth,
@@ -24,7 +24,7 @@ class FindField extends StatefulWidget {
   });
 
   final String initial;
-  final String placeholder;
+  final String hint;
   final ValueChanged<String> onChanged;
   final VoidCallback onClose;
 
@@ -103,7 +103,7 @@ class _FindFieldState extends State<FindField> {
                 child: FieldText(
                   controller: _controller,
                   focusNode: _focus,
-                  placeholder: widget.placeholder,
+                  hint: widget.hint,
                   style: AppText.label(Tokens.ink),
                   autofocus: widget.autofocus,
                   onChanged: (text) {

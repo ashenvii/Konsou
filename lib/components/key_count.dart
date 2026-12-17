@@ -6,8 +6,8 @@ import '../design/tokens.dart';
 /// A small pop count, always the real number; the badge grows to fit it.
 /// [onAccent] is for a badge on a pop fill, where pop would vanish: it
 /// turns dark with a pop number.
-class CountBadge extends StatelessWidget {
-  const CountBadge(this.count, {super.key, this.onAccent = false});
+class KeyCount extends StatelessWidget {
+  const KeyCount(this.count, {super.key, this.onAccent = false});
 
   final int count;
   final bool onAccent;
@@ -20,9 +20,9 @@ class CountBadge extends StatelessWidget {
       excludeSemantics: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(
-          minWidth: Tokens.badgeSize,
-          minHeight: Tokens.badgeSize,
-          maxHeight: Tokens.badgeSize,
+          minWidth: Tokens.keyCountSize,
+          minHeight: Tokens.keyCountSize,
+          maxHeight: Tokens.keyCountSize,
         ),
         child: ColoredBox(
           color: onAccent ? Tokens.onPop : Tokens.pop,

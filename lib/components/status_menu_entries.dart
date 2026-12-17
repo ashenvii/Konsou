@@ -26,7 +26,7 @@ List<MenuEntry> buildStatusMenuEntries({
       label: status.label,
       shortcut: keyed.contains(status) ? '${keyed.indexOf(status) + 1}' : null,
       selected: status == current,
-      dividerAbove: status == EntryStatus.onHold,
+      hairlineAbove: status == EntryStatus.onHold,
       onPressed: () => onPick(status),
     ),
 ];

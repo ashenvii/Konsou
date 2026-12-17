@@ -28,11 +28,11 @@ class ListCounts {
 /// A trailer or promotional video on MAL, opened in the browser, with the
 /// picture YouTube shows for it.
 class TitleVideo {
-  const TitleVideo({required this.title, required this.url, this.thumbnail});
+  const TitleVideo({required this.title, required this.url, this.pictureUrl});
 
   final String title;
   final Uri url;
-  final String? thumbnail;
+  final String? pictureUrl;
 }
 
 /// Another title MAL links to this one: a recommendation with how many
@@ -282,7 +282,7 @@ TitleDetails _parseTitleDetails(Detail row, TitleLanguage language) {
             TitleVideo(
               title: title,
               url: uri,
-              thumbnail: _text(_map(item)['thumbnail']),
+              pictureUrl: _text(_map(item)['thumbnail']),
             ),
     ],
     pictures: [

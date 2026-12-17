@@ -47,7 +47,11 @@ class CardFoot extends StatelessWidget {
     final spans = stretch && facts.isEmpty;
     Widget? display;
     if (count != null) {
-      final pill = CountDisplay.of(count, size: countSize, progress: progress);
+      final countDisplay = CountDisplay.of(
+        count,
+        size: countSize,
+        progress: progress,
+      );
       display = Row(
         mainAxisSize: spans ? MainAxisSize.max : MainAxisSize.min,
         children: [
@@ -55,7 +59,7 @@ class CardFoot extends StatelessWidget {
             SeasonCap(season),
             const SizedBox(width: Tokens.space2),
           ],
-          spans ? Expanded(child: pill) : pill,
+          spans ? Expanded(child: countDisplay) : countDisplay,
         ],
       );
     }

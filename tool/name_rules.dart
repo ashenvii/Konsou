@@ -1,7 +1,6 @@
 /// Naming rules a script can see: a public top-level function starts with a
 /// verb (notes/RULES.md, Names), and no name we write uses a word GLOSSARY.md
-/// says to avoid. Names with an avoided word written before the rule ran are
-/// listed below until renamed.
+/// says to avoid.
 library;
 
 import 'package:analyzer/dart/analysis/utilities.dart';
@@ -153,34 +152,6 @@ const avoidedWords = {
   'view options',
 };
 
-/// Names that carry an avoided word, written before the rule ran (ticket 025,
-/// item 12). Some mean something else (a text field's placeholder, MAL's and
-/// Drive's own field names); the owner decides which get renamed.
-const avoidedBefore = {
-  'lib/components/app_menu.dart': {'dividerAbove'},
-  'lib/components/card_foot.dart': {'pill'},
-  'lib/components/count_badge.dart': {'CountBadge'},
-  'lib/components/dithered_gradient.dart': {'ditherTileWidth'},
-  'lib/components/field_text.dart': {'placeholder', 'placeholderColor'},
-  'lib/components/find_field.dart': {'placeholder'},
-  'lib/components/hold_while_scrolling.dart': {'_catchUp'},
-  'lib/components/notes_field.dart': {'placeholder'},
-  'lib/components/number_field.dart': {'placeholder'},
-  'lib/design/tokens.dart': {'badgeSize', 'detailPosterWidth'},
-  'lib/detail/title_details.dart': {'thumbnail'},
-  'lib/mal/trickle.dart': {'backfill'},
-  'lib/screens/detail/detail_top.dart': {
-    '_Poster',
-    '_PosterState',
-    '_posterGap',
-    'poster',
-  },
-  'lib/screens/detail/entry_ways.dart': {'dividerAbove'},
-  'lib/screens/detail/trailers_part.dart': {'_VideoTile', 'thumbnail'},
-  'lib/screens/detail/your_entry_sheet.dart': {'relink'},
-  'lib/sync/drive_client.dart': {'metadata'},
-};
-
 /// The words of [name], lowercased: `quickPanelIsSheet` is quick panel is
 /// sheet, `_VideoTile` is video tile.
 List<String> splitWords(String name) => [
@@ -208,7 +179,6 @@ List<String> nameProblems(
   Map<String, String> files, {
   Set<String> verbList = verbs,
   Set<String> avoided = avoidedWords,
-  Map<String, Set<String>> avoidedOk = avoidedBefore,
 }) {
   final problems = <String>[];
   for (final path in files.keys.toList()..sort()) {
@@ -240,7 +210,6 @@ List<String> nameProblems(
     final names = _Declared();
     unit.accept(names);
     for (final name in names.found) {
-      if (avoidedOk[path]?.contains(name) ?? false) continue;
       final words = splitWords(name);
       for (final phrase in avoided) {
         if (_carries(words, phrase)) {

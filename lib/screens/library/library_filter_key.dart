@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
 import '../../components/app_popover.dart';
-import '../../components/count_badge.dart';
+import '../../components/key_count.dart';
 import '../../components/hover_tip.dart';
 import '../../components/page_dim.dart';
 import '../../components/presence.dart';
@@ -113,7 +113,7 @@ class _LibraryFilterKeyState extends ConsumerState<LibraryFilterKey> {
                 sunk: state.pressed,
                 on: handle.isOpen,
                 iconOnly: true,
-                trailing: count > 0 ? CountBadge(count) : null,
+                trailing: count > 0 ? KeyCount(count) : null,
               ),
             ),
           );

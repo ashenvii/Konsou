@@ -36,7 +36,7 @@ class TrailersPart extends StatelessWidget {
         minItemWidth: Tokens.videoMinWidth,
         arrowTop: (width) => (pictureHeight(width) - Tokens.controlHeight) / 2,
         itemBuilder: (context, i, width) =>
-            _VideoTile(malId: malId, video: videos[i], width: width),
+            _Trailer(malId: malId, video: videos[i], width: width),
       ),
     );
   }
@@ -44,8 +44,8 @@ class TrailersPart extends StatelessWidget {
 
 /// A trailer: its picture with a play mark that turns pop under the
 /// pointer, its name, and where it plays.
-class _VideoTile extends ConsumerWidget {
-  const _VideoTile({
+class _Trailer extends ConsumerWidget {
+  const _Trailer({
     required this.malId,
     required this.video,
     required this.width,
@@ -57,10 +57,10 @@ class _VideoTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final thumbnail = video.thumbnail;
-    final picture = thumbnail == null
+    final pictureUrl = video.pictureUrl;
+    final picture = pictureUrl == null
         ? null
-        : ref.watch(titlePictureProvider(malId, thumbnail));
+        : ref.watch(titlePictureProvider(malId, pictureUrl));
     final host = video.url.host;
     final site = host.contains('youtu') ? 'YouTube' : host;
     return Pressable(

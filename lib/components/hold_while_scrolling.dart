@@ -32,16 +32,16 @@ class _HoldWhileScrollingState<T> extends State<HoldWhileScrolling<T>> {
     if (notification is ScrollStartNotification) _scrolling = true;
     if (notification is ScrollEndNotification) {
       _scrolling = false;
-      if (_shown != widget.value) _catchUp();
+      if (_shown != widget.value) _showLatest();
     }
     return false;
   }
 
-  void _catchUp() {
+  void _showLatest() {
     // the end can be reported mid-layout, where a rebuild is not allowed
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
-      SchedulerBinding.instance.addPostFrameCallback((_) => _catchUp());
+      SchedulerBinding.instance.addPostFrameCallback((_) => _showLatest());
       return;
     }
     if (mounted && !_scrolling) setState(() => _shown = widget.value);

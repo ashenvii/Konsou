@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/app_button.dart';
 import 'package:konsou/components/app_checkbox.dart';
 import 'package:konsou/components/app_tab.dart';
-import 'package:konsou/components/count_badge.dart';
+import 'package:konsou/components/key_count.dart';
 import 'package:konsou/gallery/gallery_screen.dart';
 import 'package:konsou/icons/app_icon.dart';
 
@@ -25,7 +25,7 @@ void main() {
     await pumpGallery(tester, 1200);
     expect(find.byType(AppButton), findsWidgets);
     expect(find.byType(AppTab), findsWidgets);
-    expect(find.byType(CountBadge), findsWidgets);
+    expect(find.byType(KeyCount), findsWidgets);
     expect(find.byType(AppCheckbox), findsWidgets);
     expect(find.byType(AppIcon), findsWidgets);
   });

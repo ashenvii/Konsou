@@ -65,7 +65,7 @@ class ToneGlow extends StatelessWidget {
   final double strength;
 
   /// How far the glow reaches past the poster's edges.
-  static const reach = Tokens.toneGlowReach * Tokens.detailPosterWidth;
+  static const reach = Tokens.toneGlowReach * Tokens.detailCoverWidth;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(

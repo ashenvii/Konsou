@@ -73,7 +73,7 @@ class PagePicker extends StatelessWidget {
         const SizedBox(height: Tokens.space3),
         FindField(
           initial: '',
-          placeholder: 'Search MyAnimeList',
+          hint: 'Search MyAnimeList',
           width: double.infinity,
           closeWhenEmpty: false,
           autofocus: false,

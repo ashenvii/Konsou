@@ -177,12 +177,12 @@ class _QuickSearchFieldState extends State<QuickSearchField> {
                                         ? FieldText(
                                             controller: _text,
                                             focusNode: _focus,
-                                            placeholder: 'Type a title',
+                                            hint: 'Type a title',
                                             style: AppText.label(
                                               Tokens.ink,
                                               size: Tokens.text2,
                                             ),
-                                            placeholderColor: Tokens.inkMuted,
+                                            hintColor: Tokens.inkMuted,
                                             cursorColor: Tokens.ink,
                                             autofocus: true,
                                             // a click in the panel keeps the keyboard here

@@ -50,24 +50,24 @@ class Trickle {
   /// [stop] is called.
   Future<void> run() async {
     _stopped = false;
-    final missing = await _drain(backfill: false);
+    final missing = await _drain(refetch: false);
     leftBehind = missing.leftBehind;
     if (!missing.finished) return;
     await matching.run();
     if (_stopped) return;
-    final backfill = await _drain(backfill: true);
-    leftBehind = missing.leftBehind || backfill.leftBehind;
+    final refetch = await _drain(refetch: true);
+    leftBehind = missing.leftBehind || refetch.leftBehind;
   }
 
-  Future<({bool finished, bool leftBehind})> _drain({required bool backfill}) {
+  Future<({bool finished, bool leftBehind})> _drain({required bool refetch}) {
     // a title comes once a run, even if MAL still sent no studios or no
     // related titles
     final tried = <int>{};
     return drainQueue<int>(
-      tag: backfill ? 'trickle backfill' : 'trickle',
+      tag: refetch ? 'trickle refetch' : 'trickle',
       isStopped: () => _stopped,
       next: (skip) async {
-        final malId = await _nextTitle({...skip, ...tried}, backfill: backfill);
+        final malId = await _nextTitle({...skip, ...tried}, refetch: refetch);
         if (malId != null) tried.add(malId);
         return malId;
       },
@@ -85,7 +85,7 @@ class Trickle {
     matching.stop();
   }
 
-  Future<int?> _nextTitle(Set<int> skip, {required bool backfill}) async {
+  Future<int?> _nextTitle(Set<int> skip, {required bool refetch}) async {
     final passOver = {...skip, ...await readGonePages(record, _now())};
     final rows = await record.customSelect('''
       SELECT entry_reference.provider_id
@@ -94,7 +94,7 @@ class Trickle {
         AND entry_reference.provider = 'mal'
       LEFT JOIN details.detail ON detail.provider = 'mal'
         AND detail.provider_id = entry_reference.provider_id
-      WHERE ${backfill ? _savedBeforeStudios : 'NOT COALESCE(detail.has_relations, 0)'}
+      WHERE ${refetch ? _savedBeforeStudios : 'NOT COALESCE(detail.has_relations, 0)'}
         AND entry_reference.provider_id NOT IN (${passOver.join(', ')})
       ORDER BY $trickleOrder
       LIMIT 1

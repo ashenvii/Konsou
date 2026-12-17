@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/app_button.dart';
 import 'package:konsou/components/app_checkbox.dart';
 import 'package:konsou/components/app_tab.dart';
-import 'package:konsou/components/count_badge.dart';
+import 'package:konsou/components/key_count.dart';
 import 'package:konsou/design/tokens.dart';
 
 import 'support/pump_widget.dart';
@@ -130,10 +130,10 @@ void main() {
     tester,
   ) async {
     for (final (count, shown) in [(0, '0'), (-4, '-4'), (1000000, '1000000')]) {
-      await pumpWidget(tester, CountBadge(count));
+      await pumpWidget(tester, KeyCount(count));
       expect(tester.takeException(), isNull);
       expect(find.text(shown), findsOneWidget);
-      expect(tester.getSize(find.byType(CountBadge)).height, Tokens.badgeSize);
+      expect(tester.getSize(find.byType(KeyCount)).height, Tokens.keyCountSize);
     }
   });
 

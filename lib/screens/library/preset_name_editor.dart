@@ -104,7 +104,7 @@ class _PresetNameEditorState extends State<PresetNameEditor> {
       child: FieldText(
         controller: _controller,
         focusNode: _focus,
-        placeholder: 'Preset name',
+        hint: 'Preset name',
         style: AppText.label(Tokens.ink),
         autofocus: true,
         onSubmitted: (_) => _done(),

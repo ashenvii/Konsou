@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 
 /// Width of the noise tile. The pattern repeats sideways, which a one-step
 /// noise never shows.
-const ditherTileWidth = 64;
+const ditherRepeatWidth = 64;
 
 /// A top to bottom gradient as 8-bit pixels with the rounding left to chance:
 /// each pixel lands on the level above or below its true value, with the
@@ -19,7 +19,7 @@ Uint8List buildDitheredRows(
   int height, {
   int seed = 1,
 }) {
-  final pixels = Uint8List(ditherTileWidth * height * 4);
+  final pixels = Uint8List(ditherRepeatWidth * height * 4);
   var state = seed * 2654435761 + 1;
   double next() {
     // xorshift, kept to 32 bits
@@ -36,7 +36,7 @@ Uint8List buildDitheredRows(
   for (var y = 0; y < height; y++) {
     final t = height == 1 ? 0.0 : y / (height - 1);
     final level = [for (var c = 0; c < 3; c++) from[c] + (to[c] - from[c]) * t];
-    for (var x = 0; x < ditherTileWidth; x++) {
+    for (var x = 0; x < ditherRepeatWidth; x++) {
       for (var c = 0; c < 3; c++) {
         pixels[at++] = (level[c] + next()).floor().clamp(0, 255);
       }
@@ -80,7 +80,7 @@ class _DitheredGradientState extends State<DitheredGradient> {
     final colors = (widget.top, widget.bottom);
     ui.decodeImageFromPixels(
       buildDitheredRows(colors.$1, colors.$2, rows),
-      ditherTileWidth,
+      ditherRepeatWidth,
       rows,
       ui.PixelFormat.rgba8888,
       (image) {

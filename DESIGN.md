@@ -109,7 +109,7 @@ A neutral near-black ground with warm-white inks and one garnet pop. Black and g
 
 ### The cover's own colour (Detail page only)
 - The Detail top is lit by the title's cover: the cover blurred 60 at 0.5 brightness, and one of MyAnimeList's pictures over it as a band 270 tall, blurred 40 at 0.85, fading out down its height. Both are saturated by 1.4 so the cover's colours come through.
-- **Cover tone:** the cover's most common hue, drawn at OKLCH lightness 0.62 and chroma at most 0.09, as a glow behind the poster (0.16 at its middle) and a wash at the top of the facts band (0.06, gone by half its height). Nowhere else: never on keys, text, tags or rules. A grey cover gets none; a tone near garnet's hue is drawn at half. It is light from the art, not a second accent.
+- **Cover tone:** the cover's most common hue, drawn at OKLCH lightness 0.62 and chroma at most 0.09, as a glow behind the cover (0.16 at its middle) and a wash at the top of the facts band (0.06, gone by half its height). Nowhere else: never on keys, text, tags or rules. A grey cover gets none; a tone near garnet's hue is drawn at half. It is light from the art, not a second accent.
 
 ### Neutral
 - **Night Ground** (#09090B): the page, rail and top bar.

@@ -135,7 +135,7 @@ abstract final class Tokens {
 
   // component sizes from the comp (2026-11-08); focusRing is not in it
   static const double controlHeight = 36;
-  static const double badgeSize = 16;
+  static const double keyCountSize = 16;
   // the checkbox is a flat rounded square (owner, 2026-12-10, from the Quick
   // search options): a ring in checkboxEdge when empty (3.3:1 on the row), pop
   // filled with an ink check when checked
@@ -288,7 +288,7 @@ abstract final class Tokens {
   // the top lit by its own cover: blurred this much, darkened to this share
   // and saturated by this, then fading into the bar from this share of its
   // height (Light B, owner, 2026-12-03)
-  static const double detailPosterWidth = 200;
+  static const double detailCoverWidth = 200;
   static const double heroBlur = 60;
   static const double heroBrightness = 0.5;
   static const double heroSaturate = 1.4;

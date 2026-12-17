@@ -13,7 +13,7 @@ void main() {
       tester,
       FindField(
         initial: '',
-        placeholder: 'Search your library',
+        hint: 'Search your library',
         onChanged: typed.add,
         onClose: () {},
       ),

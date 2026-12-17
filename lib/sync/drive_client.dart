@@ -53,7 +53,7 @@ class DriveClient {
 
   Future<DriveFile> createFile(String name, String content) async {
     const boundary = 'konsou-record';
-    final metadata = jsonEncode({
+    final fileInfo = jsonEncode({
       'name': name,
       'parents': ['appDataFolder'],
     });
@@ -64,7 +64,7 @@ class DriveClient {
     request.headers['Content-Type'] = 'multipart/related; boundary=$boundary';
     request.body =
         '--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'
-        '$metadata\r\n--$boundary\r\nContent-Type: application/json\r\n\r\n'
+        '$fileInfo\r\n--$boundary\r\nContent-Type: application/json\r\n\r\n'
         '$content\r\n--$boundary--';
     final reply = await sendForMap(
       await _authorize(request),

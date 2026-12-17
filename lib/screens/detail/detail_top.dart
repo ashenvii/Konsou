@@ -12,14 +12,14 @@ import 'detail_frame.dart';
 import 'hero_ground.dart';
 import 'tone_light.dart';
 
-/// The top of the Detail page: the cover as a poster at the left,
-/// and beside it, standing on the poster's foot, the [header], then the
+/// The top of the Detail page: the cover, lifted off the page, at the left,
+/// and beside it, standing on the cover's foot, the [header], then the
 /// user's [controls]. Behind it all, the
 /// page lit by the cover with one of MAL's pictures as a banner across it
-/// ([HeroGround]), and the cover's tone glowing behind the poster; the top
-/// stands a step lower to show the banner. A click on the poster opens the
-/// cover full size. The back button floats above. On a phone width the
-/// poster sits on top, centred, and the rest centred under it.
+/// ([HeroGround]), and the cover's tone glowing behind it; the top
+/// stands a step lower to show the banner. A click on the cover opens it
+/// full size. The back button floats above. On a phone width the
+/// cover sits on top, centred, and the rest centred under it.
 class DetailTop extends StatelessWidget {
   const DetailTop({
     super.key,
@@ -35,8 +35,8 @@ class DetailTop extends StatelessWidget {
   final int? malId;
   final Widget header;
 
-  /// The Library entry the page was opened from: its cover flies into the
-  /// poster.
+  /// The Library entry the page was opened from: its cover flies into
+  /// place.
   final String? entryId;
 
   /// One of MAL's pictures of the title, for the banner; the cover stands in
@@ -56,13 +56,13 @@ class DetailTop extends StatelessWidget {
   static const titleTop = PageFrame.edge + Tokens.controlHeight + Tokens.space3;
 
   /// How much lower the content starts when the banner shows, so it reads as
-  /// a band above the poster.
+  /// a band above the cover.
   static double bannerDrop({required bool phone}) =>
       phone ? Tokens.heroBannerDropPhone : Tokens.heroBannerDrop;
 
   // the gaps between the parts, from the one scale
   static const _controlsGap = Tokens.space4 + Tokens.space1;
-  static const _posterGap = Tokens.space5 + Tokens.space2;
+  static const _coverGap = Tokens.space5 + Tokens.space2;
 
   @override
   Widget build(BuildContext context) {
@@ -84,8 +84,8 @@ class DetailTop extends StatelessWidget {
         ],
       ),
     );
-    final poster = pictures
-        ? _Poster(malId: malId, entryId: entryId, loading: loading)
+    final liftedCover = pictures
+        ? _LiftedCover(malId: malId, entryId: entryId, loading: loading)
         : const SizedBox.shrink();
     return Stack(
       clipBehavior: Clip.none,
@@ -94,7 +94,7 @@ class DetailTop extends StatelessWidget {
           Positioned.fill(
             child: HeroGround(malId: malId, bannerUrl: bannerUrl),
           ),
-        // the poster's glow ends at the top's foot
+        // the cover's glow ends at the top's foot
         ClipRect(
           child: Padding(
             padding: EdgeInsets.fromLTRB(
@@ -107,8 +107,8 @@ class DetailTop extends StatelessWidget {
                 ? Column(
                     children: [
                       if (pictures) ...[
-                        poster,
-                        const SizedBox(height: _posterGap),
+                        liftedCover,
+                        const SizedBox(height: _coverGap),
                       ],
                       text,
                     ],
@@ -117,8 +117,8 @@ class DetailTop extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       if (pictures) ...[
-                        poster,
-                        const SizedBox(width: _posterGap),
+                        liftedCover,
+                        const SizedBox(width: _coverGap),
                       ],
                       Flexible(child: text),
                     ],
@@ -133,8 +133,8 @@ class DetailTop extends StatelessWidget {
 /// The cover with rounded corners, lifted off the picture behind by a shadow,
 /// with the cover's tone glowing behind it as light off the art. A click
 /// opens it full size in a [CoverViewer].
-class _Poster extends StatefulWidget {
-  const _Poster({
+class _LiftedCover extends StatefulWidget {
+  const _LiftedCover({
     required this.malId,
     required this.entryId,
     required this.loading,
@@ -145,10 +145,11 @@ class _Poster extends StatefulWidget {
   final bool loading;
 
   @override
-  State<_Poster> createState() => _PosterState();
+  State<_LiftedCover> createState() => _LiftedCoverState();
 }
 
-class _PosterState extends State<_Poster> with FadingPortalOwner<_Poster> {
+class _LiftedCoverState extends State<_LiftedCover>
+    with FadingPortalOwner<_LiftedCover> {
   @override
   Widget build(BuildContext context) => Stack(
     clipBehavior: Clip.none,
@@ -180,7 +181,7 @@ class _PosterState extends State<_Poster> with FadingPortalOwner<_Poster> {
       child: Pressable(
         label: 'Open the cover full size',
         onPressed: openPortal,
-        // the poster stands off the page on a drop shadow
+        // the cover stands off the page on a drop shadow
         builder: (context, state) => DecoratedBox(
           decoration: const BoxDecoration(
             borderRadius: Tokens.coverCorners,
@@ -199,7 +200,7 @@ class _PosterState extends State<_Poster> with FadingPortalOwner<_Poster> {
               child: CoverView(
                 lane: Lane.page,
                 malId: widget.malId,
-                width: Tokens.detailPosterWidth,
+                width: Tokens.detailCoverWidth,
                 loading: widget.loading,
               ),
             ),

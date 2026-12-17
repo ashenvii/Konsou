@@ -14,13 +14,13 @@ class NumberField extends StatefulWidget {
   const NumberField({
     super.key,
     required this.value,
-    required this.placeholder,
+    required this.hint,
     required this.onChanged,
     this.decimals = false,
   });
 
   final String value;
-  final String placeholder;
+  final String hint;
 
   /// Called with each edit; empty text is null.
   final ValueChanged<num?> onChanged;
@@ -62,7 +62,7 @@ class _NumberFieldState extends State<NumberField> {
     final field = FieldText(
       controller: _controller,
       focusNode: _focus,
-      placeholder: widget.placeholder,
+      hint: widget.hint,
       style: AppText.tally(Tokens.ink),
       inputFormatters: [
         FilteringTextInputFormatter.allow(

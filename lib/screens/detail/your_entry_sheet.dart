@@ -83,14 +83,14 @@ class _YourEntrySheetState extends ConsumerState<YourEntrySheet> {
     final entry = widget.entry;
     final linking = ref.watch(pageLinkingProvider);
     final rewatch = entry.status == EntryStatus.completed;
-    final relink = !entry.isNotLinked && linking != null;
+    final wrongTitle = !entry.isNotLinked && linking != null;
     final ways = [
       if (rewatch)
         MenuEntry(
           label: 'Rewatch',
           onPressed: () => _saveAndClose(() => _actions.rewatch(_id)),
         ),
-      if (relink)
+      if (wrongTitle)
         ?buildWrongTitleEntry(
           linking,
           _id,
@@ -101,7 +101,7 @@ class _YourEntrySheetState extends ConsumerState<YourEntrySheet> {
       removeEntry(
         () => _actions,
         _id,
-        dividerAbove: rewatch || relink,
+        hairlineAbove: rewatch || wrongTitle,
         before: widget.onClose,
       ),
     ];
@@ -130,7 +130,7 @@ class _YourEntrySheetState extends ConsumerState<YourEntrySheet> {
           const SizedBox(height: Tokens.space2),
           NotesField(
             controller: _note,
-            placeholder: 'Anything you want to remember about it',
+            hint: 'Anything you want to remember about it',
             fill: Tokens.ground,
           ),
           const SizedBox(height: Tokens.space4),

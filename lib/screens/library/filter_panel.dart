@@ -603,7 +603,7 @@ class _PresetRow extends StatelessWidget {
           MenuEntry(
             label: 'Delete',
             destructive: true,
-            dividerAbove: true,
+            hairlineAbove: true,
             onPressed: () {
               handle.close();
               onRemove();

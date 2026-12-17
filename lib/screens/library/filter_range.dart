@@ -46,7 +46,7 @@ class FilterRangeControl extends StatelessWidget {
 
     Widget box(num? value, num end, ValueChanged<num?> onTyped) => NumberField(
       value: value == null ? '' : formatFilterNumber(value),
-      placeholder: formatFilterNumber(end),
+      hint: formatFilterNumber(end),
       decimals: decimals,
       onChanged: onTyped,
     );

@@ -47,7 +47,7 @@ class SkeletonClock extends ChangeNotifier {
   }
 }
 
-/// A placeholder block while content loads: a still, rounded shape that
+/// A stand-in block while content loads: a still, rounded shape that
 /// breathes, dimming and brightening in step with every other one. It waits
 /// [Tokens.skeletonWait] before it fades in, so a quick answer never flashes
 /// it. With animations off it shows at once and stays still.

@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/app_button.dart';
-import 'package:konsou/components/count_badge.dart';
+import 'package:konsou/components/key_count.dart';
 import 'package:konsou/design/tokens.dart';
 
 import '../support/pump_widget.dart';
@@ -42,7 +42,7 @@ void main() {
         onPressed: () {},
       ),
     );
-    expect(find.byType(CountBadge), findsOneWidget);
+    expect(find.byType(KeyCount), findsOneWidget);
     expect(find.text('571'), findsOneWidget);
     expect(tester.getSize(find.byType(AppButton)).height, Tokens.controlHeight);
   });

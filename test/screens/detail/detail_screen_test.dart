@@ -682,7 +682,7 @@ void main() {
       expect(light.center, tester.getRect(poster).center);
       expect(
         light.width - tester.getRect(poster).width,
-        2 * Tokens.toneGlowReach * Tokens.detailPosterWidth,
+        2 * Tokens.toneGlowReach * Tokens.detailCoverWidth,
       );
       expect(wash(tester), blue.withValues(alpha: Tokens.toneWash));
     });
@@ -981,7 +981,7 @@ void main() {
     final poster = coverRect(tester);
     final name = nameRect(tester);
     expect(poster.left, lessThan(top.left + Tokens.space5));
-    expect(poster.width, closeTo(Tokens.detailPosterWidth, 1));
+    expect(poster.width, closeTo(Tokens.detailCoverWidth, 1));
     expect(name.left, greaterThan(poster.right));
     // the text stands on the poster's foot
     final controls = tester.getRect(find.byType(EntryControls).first);

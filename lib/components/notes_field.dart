@@ -11,12 +11,12 @@ class NotesField extends StatefulWidget {
   const NotesField({
     super.key,
     required this.controller,
-    required this.placeholder,
+    required this.hint,
     this.fill = Tokens.fieldFill,
   });
 
   final TextEditingController controller;
-  final String placeholder;
+  final String hint;
 
   /// See [FieldBox.fill].
   final Color fill;
@@ -58,7 +58,7 @@ class _NotesFieldState extends State<NotesField> {
           child: FieldText(
             controller: widget.controller,
             focusNode: _focus,
-            placeholder: widget.placeholder,
+            hint: widget.hint,
             style: AppText.paragraph(Tokens.ink),
             multiline: true,
           ),

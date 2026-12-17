@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../components/app_button.dart';
 import '../components/app_checkbox.dart';
 import '../components/app_tab.dart';
-import '../components/count_badge.dart';
+import '../components/key_count.dart';
 import '../components/app_menu.dart';
 import '../components/icon_square_button.dart';
 import '../components/page_frame.dart';
@@ -102,11 +102,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
             const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CountBadge(5),
+                KeyCount(5),
                 SizedBox(width: Tokens.space3),
-                CountBadge(42),
+                KeyCount(42),
                 SizedBox(width: Tokens.space3),
-                CountBadge(250),
+                KeyCount(250),
               ],
             ),
             const _Section('Checkbox'),
@@ -591,7 +591,7 @@ class _Sizes extends StatelessWidget {
     ('railItemSize', Tokens.railItemSize),
     ('windowButtonWidth', Tokens.windowButtonWidth),
     ('controlHeight', Tokens.controlHeight),
-    ('badgeSize', Tokens.badgeSize),
+    ('keyCountSize', Tokens.keyCountSize),
     ('checkboxSize', Tokens.checkboxSize),
     ('touchTarget', Tokens.touchTarget),
     ('scrollbarWidth', Tokens.scrollbarWidth),

@@ -28,12 +28,12 @@ MenuEntry? buildWrongTitleEntry(
 MenuEntry removeEntry(
   EntryActions Function() actions,
   String entryId, {
-  bool dividerAbove = true,
+  bool hairlineAbove = true,
   VoidCallback? before,
 }) => MenuEntry(
   label: 'Remove from list',
   destructive: true,
-  dividerAbove: dividerAbove,
+  hairlineAbove: hairlineAbove,
   onPressed: () {
     before?.call();
     actions().removeWithUndo([entryId]);

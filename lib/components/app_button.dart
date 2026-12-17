@@ -5,7 +5,7 @@ import '../design/tokens.dart';
 import '../icons/app_icon.dart';
 import '../icons/icon_def.dart';
 import 'cap_centered_text.dart';
-import 'count_badge.dart';
+import 'key_count.dart';
 import 'menu_chevron.dart';
 import 'pressable.dart';
 import 'raised_key.dart';
@@ -81,7 +81,7 @@ class AppButton extends StatelessWidget {
                 if (opensMenu) MenuChevron(color: ink, open: menuOpen),
                 if (count != null) ...[
                   const SizedBox(width: Tokens.space2),
-                  CountBadge(count!, onAccent: primary && enabled),
+                  KeyCount(count!, onAccent: primary && enabled),
                 ],
               ],
             ),

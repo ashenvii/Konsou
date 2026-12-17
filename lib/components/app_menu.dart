@@ -24,7 +24,7 @@ class MenuEntry {
     this.destructive = false,
     this.count,
     this.value,
-    this.dividerAbove = false,
+    this.hairlineAbove = false,
     this.showKeys = false,
     this.opensMenu = false,
   });
@@ -51,7 +51,7 @@ class MenuEntry {
   /// opens a menu sets.
   final String? value;
 
-  final bool dividerAbove;
+  final bool hairlineAbove;
 
   /// The same entry, running [after] once it is picked. A disabled entry stays
   /// disabled.
@@ -70,7 +70,7 @@ class MenuEntry {
       destructive: destructive,
       count: count,
       value: value,
-      dividerAbove: dividerAbove,
+      hairlineAbove: hairlineAbove,
       showKeys: showKeys,
       opensMenu: opensMenu,
     );
@@ -111,7 +111,7 @@ class AppMenu extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final entry in entries) ...[
-            if (entry.dividerAbove) const Hairline(),
+            if (entry.hairlineAbove) const Hairline(),
             _MenuRow(entry, showMarks: marks),
           ],
           if (footnote != null) ...[

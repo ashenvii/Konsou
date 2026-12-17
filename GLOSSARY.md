@@ -132,6 +132,10 @@ _Avoid_: Tile, item, result
 A card's or row's episodes in one small sunk display, "4 / 12", the slash muted.
 _Avoid_: Chip, badge, count wells
 
+**Key count**:
+The small pop number on a key: how many of its choices are on.
+_Avoid_: Badge
+
 **Quick panel**:
 What right click, the three dots or the Menu key opens on a Library title: its details, then the status keys, +1 while watching, Open details and Hold to remove.
 _Avoid_: Context menu, popover, hover card

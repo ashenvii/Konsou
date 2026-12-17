@@ -63,7 +63,7 @@ void main() {
     expect(size.hasMatch('maxHeight: 48,'), isTrue);
     expect(sizeNumber.hasMatch('Size(300, 200)'), isTrue);
     expect(sizeNumber.hasMatch('Size.square(Tokens.x)'), isFalse);
-    expect(size.hasMatch('minWidth: Tokens.badgeSize,'), isFalse);
+    expect(size.hasMatch('minWidth: Tokens.keyCountSize,'), isFalse);
     expect(size.hasMatch('SizedBox(width: Tokens.railWidth)'), isFalse);
     expect(size.hasMatch('height: 1,'), isFalse);
     expect(size.hasMatch('EdgeInsets.all(Tokens.space4)'), isFalse);
