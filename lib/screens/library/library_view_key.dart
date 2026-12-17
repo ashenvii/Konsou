@@ -22,7 +22,7 @@ String _layoutName(LibraryLayout layout) => switch (layout) {
 /// The Library's split view key: an icon key showing the layout, which
 /// switches grid and list on a tap, joined to a Display key that opens
 /// [display] under it, as Shift V does. With no [display] the Display key is
-/// off. Display and the filter bar are never open together: opening one
+/// off. Display and the Filter panel are never open together: opening one
 /// closes the other.
 class LibraryViewKey extends StatelessWidget {
   const LibraryViewKey({
@@ -57,7 +57,7 @@ class LibraryViewKey extends StatelessWidget {
       builder: (context, handle) => Consumer(
         builder: (context, ref, _) {
           void open() {
-            ref.read(libraryFilterBarOpenProvider.notifier).close();
+            ref.read(libraryFilterOpenProvider.notifier).close();
             final box = context.findRenderObject()! as RenderBox;
             handle.openOver(box.localToGlobal(Offset.zero) & box.size);
           }
@@ -65,7 +65,7 @@ class LibraryViewKey extends StatelessWidget {
           ref.listen(libraryDisplayRequestProvider, (_, _) {
             if (display != null && !handle.isOpen) open();
           });
-          ref.listen(libraryFilterBarOpenProvider, (_, filtersOpen) {
+          ref.listen(libraryFilterOpenProvider, (_, filtersOpen) {
             if (filtersOpen) handle.close();
           });
           if (display == null && handle.isOpen) {

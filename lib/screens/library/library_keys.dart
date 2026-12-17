@@ -10,7 +10,7 @@ import 'quick_panel.dart';
 import 'row_marker.dart';
 import 'status_keys.dart';
 
-/// The Library's keys: a row's menu, the filter bar, Display, status 1 to 4,
+/// The Library's keys: a row's menu, the Filter panel, Display, status 1 to 4,
 /// +1 and letter jumps.
 KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
   if (event is! KeyDownEvent) return KeyEventResult.ignored;
@@ -34,14 +34,13 @@ KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
   if (keys.isControlPressed || keys.isAltPressed || keys.isMetaPressed) {
     return KeyEventResult.ignored;
   }
-  // Escape closes the filter bar; an open dropdown takes it first
-  if (key == LogicalKeyboardKey.escape &&
-      ref.read(libraryFilterBarOpenProvider)) {
-    ref.read(libraryFilterBarOpenProvider.notifier).close();
+  // Escape closes the Filter panel; a name being typed in it takes it first
+  if (key == LogicalKeyboardKey.escape && ref.read(libraryFilterOpenProvider)) {
+    ref.read(libraryFilterOpenProvider.notifier).close();
     return KeyEventResult.handled;
   }
   if (key == LogicalKeyboardKey.keyF && keys.isShiftPressed) {
-    ref.read(libraryFilterBarOpenProvider.notifier).toggle();
+    ref.read(libraryFilterOpenProvider.notifier).toggle();
     return KeyEventResult.handled;
   }
   if (key == LogicalKeyboardKey.keyV && keys.isShiftPressed) {

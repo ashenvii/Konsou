@@ -13,10 +13,9 @@ import '../../library/library_row.dart';
 import '../../library/library_view.dart';
 import 'library_captions.dart';
 import 'library_content.dart';
-import 'library_filter_layer.dart';
 import 'library_heading.dart';
 import 'filters_on_line.dart';
-import 'library_filter_bar.dart';
+import 'library_filter_key.dart';
 import 'library_top.dart';
 import 'list_columns.dart';
 
@@ -36,20 +35,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   // nothing
   final _lift = ValueNotifier<double>(0);
   String? _shownKey;
-
-  // how many of the top's popovers are open
-  int _menusOpen = 0;
-
-  void _menuOpen(bool open) {
-    if (open) {
-      _menusOpen++;
-      return;
-    }
-    // counted down after the frame: the click that closed a dropdown must
-    // still find it open when the filter bar and the heading hear it, in
-    // whatever order they do, and the close can come mid-build
-    SchedulerBinding.instance.addPostFrameCallback((_) => _menusOpen--);
-  }
 
   @override
   void dispose() {
@@ -118,7 +103,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final bar = list;
     final matches = ref.watch(libraryFindMatchesProvider).value;
     final filter = ref.watch(libraryFilterChoiceProvider);
-    final filtersOpen = ref.watch(libraryFilterBarOpenProvider);
     // find narrows the rows first, then the filters, so the counts follow both
     final found = loadedRows == null
         ? null
@@ -183,19 +167,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   counts: counts,
                   sort: sort,
                   layout: layout,
-                  filter: filter,
-                  filtersOpen: filtersOpen,
+                  rows: found == null ? null : filterRowsByTab(found, tab),
                   listDisplay: listDisplay,
                   gridDisplay: gridDisplay,
-                  menusOpen: () => _menusOpen,
                 ),
                 lineHeight: line,
-                // in the filter bar's tap group: the bar opens under the line,
-                // and its chips and Clear all work without closing the bar
+                // in the Filter key's tap group: its chips and Clear all work
+                // without closing the key's panel
                 line: line == 0
                     ? null
                     : TapRegion(
-                        groupId: LibraryFilterBar,
+                        groupId: LibraryFilterKey,
                         child: FiltersOnLine(
                           filter: filter,
                           onClear: filterChoice.clear,
@@ -214,24 +196,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ),
             ),
           ),
-          LibraryFilterLayer(
-            found: found,
-            tab: tab,
-            filter: filter,
-            lineHeight: line,
-            menusOpen: () => _menusOpen,
-            onMenuOpen: _menuOpen,
-          ),
         ],
       ),
     );
   }
 
   // the top's popovers leave the rows scrolling, and a tap in them counts as
-  // inside the filter bar
-  Widget _topScope({required Widget child}) => ScrollThroughPopovers(
-    group: LibraryFilterBar,
-    onOpen: _menuOpen,
-    child: child,
-  );
+  // inside the Filter key's panel
+  Widget _topScope({required Widget child}) =>
+      ScrollThroughPopovers(group: LibraryFilterKey, child: child);
 }

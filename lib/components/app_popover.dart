@@ -45,7 +45,12 @@ class AppPopover extends StatefulWidget {
     this.onOpenChanged,
     this.ownLayer = false,
     this.arrow = false,
+    this.scrollThrough = true,
   });
+
+  /// Under [ScrollThroughPopovers], leaves the page scrolling under it; off
+  /// for a sheet that dims the page with its [backdrop] instead.
+  final bool scrollThrough;
 
   /// Points at the anchor with an arrow, for a popover of controls; a menu
   /// of choices has none (owner, 2026-12-15). The arrow's tip stands
@@ -97,8 +102,8 @@ class _AppPopoverState extends State<AppPopover>
   Rect _anchor = Rect.zero;
   Rect _lift = Rect.zero;
 
-  // the scope this one told it was open, until it closes
-  ScrollThroughPopovers? _told;
+  // the scope it opened under, until it closes
+  ScrollThroughPopovers? _scope;
 
   // the entry of an [AppPopover.ownLayer], while it is in the overlay
   OverlayEntry? _entry;
@@ -121,10 +126,10 @@ class _AppPopoverState extends State<AppPopover>
       overlayBox.globalToLocal(global.topLeft) & global.size;
 
   void _show(Rect anchor, {Rect? lift}) {
-    if (_told == null) {
-      _told = ScrollThroughPopovers.maybeOf(context);
-      _told?.onOpen(true);
-      if (_told?.closeOnScroll ?? false) {
+    _window = View.of(context).physicalSize;
+    if (_scope == null) {
+      _scope = _scopeHere();
+      if (_scope?.closeOnScroll ?? false) {
         _page = Scrollable.maybeOf(context)?.position;
         _page?.addListener(_pageScrolled);
       }
@@ -152,7 +157,7 @@ class _AppPopoverState extends State<AppPopover>
       _rebuildEntry();
       return;
     }
-    final scope = ScrollThroughPopovers.maybeOf(context);
+    final scope = _scopeHere();
     final made = _entry = OverlayEntry(
       builder: (context) => _layer(context, scope),
     );
@@ -215,9 +220,11 @@ class _AppPopoverState extends State<AppPopover>
     );
   }
 
-  void _untell() {
-    _told?.onOpen(false);
-    _told = null;
+  ScrollThroughPopovers? _scopeHere() =>
+      widget.scrollThrough ? ScrollThroughPopovers.maybeOf(context) : null;
+
+  void _leaveScope() {
+    _scope = null;
     _page?.removeListener(_pageScrolled);
     _page = null;
   }
@@ -241,7 +248,7 @@ class _AppPopoverState extends State<AppPopover>
   @override
   void close() {
     if (portalOpen) widget.onOpenChanged?.call(false, this);
-    _untell();
+    _leaveScope();
     closePortal();
     _rebuildEntry();
   }
@@ -258,17 +265,22 @@ class _AppPopoverState extends State<AppPopover>
     if (portalOpen) _rebuildEntry();
   }
 
+  // the window's size when it opened: a keyboard coming up changes the
+  // metrics too, and leaves it open
+  Size? _window;
+
   // the anchor was measured against the old window and the page has moved
   @override
   void didChangeMetrics() {
-    if (portalOpen) close();
+    if (!portalOpen) return;
+    if (View.of(context).physicalSize != _window) close();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     if (portalOpen) widget.onOpenChanged?.call(false, this);
-    _untell();
+    _leaveScope();
     _entry?.remove();
     _entry?.dispose();
     _entry = null;
@@ -278,7 +290,7 @@ class _AppPopoverState extends State<AppPopover>
   @override
   Widget build(BuildContext context) {
     if (widget.ownLayer) return widget.builder(context, this);
-    final scope = ScrollThroughPopovers.maybeOf(context);
+    final scope = _scopeHere();
     return FadingPortal(
       controller: portal,
       visible: portalOpen,

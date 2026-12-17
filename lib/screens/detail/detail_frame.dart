@@ -193,7 +193,6 @@ class _DetailFrameState extends State<DetailFrame> {
           // one closes it
           child: ScrollThroughPopovers(
             group: DetailFrame,
-            onOpen: (_) {},
             closeOnScroll: true,
             child: _page(parts, keys),
           ),

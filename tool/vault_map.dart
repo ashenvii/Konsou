@@ -14,17 +14,35 @@ const everyoneUses = {'lib/design', 'lib/components', 'lib/icons'};
 
 /// Rows of the map, top to bottom, with a name for each.
 const layers = <String, List<String>>{
-  'What you see': ['lib/screens/library', 'lib/screens/detail', 'lib/gallery', 'lib/shell'],
+  'What you see': [
+    'lib/screens/library',
+    'lib/screens/detail',
+    'lib/gallery',
+    'lib/shell',
+  ],
   'Wiring': ['lib/app'],
-  'What the app works out': ['lib/library', 'lib/detail', 'lib/search', 'lib/covers'],
-  'Talking and storing': ['lib/mal', 'lib/sync', 'lib/import', 'lib/net', 'lib/data'],
+  'What the app works out': [
+    'lib/library',
+    'lib/detail',
+    'lib/search',
+    'lib/covers',
+  ],
+  'Talking and storing': [
+    'lib/mal',
+    'lib/sync',
+    'lib/import',
+    'lib/net',
+    'lib/data',
+  ],
 };
 
 void main(List<String> args) {
   final home = Platform.environment['USERPROFILE'] ?? '.';
-  final vault = Directory(args.isNotEmpty
-      ? args.first
-      : Platform.environment['KONSOU_VAULT'] ?? '$home\\Konsou-Map');
+  final vault = Directory(
+    args.isNotEmpty
+        ? args.first
+        : Platform.environment['KONSOU_VAULT'] ?? '$home\\Konsou-Map',
+  );
   vault.createSync(recursive: true);
 
   final purposes = readPurposes();
@@ -60,7 +78,8 @@ Map<String, Set<String>> readEdges() {
     if (e.path.endsWith('.g.dart')) continue;
     final from = folderOf(e.path);
     for (final line in e.readAsLinesSync()) {
-      final m = RegExp(r'''^(?:import|export) ['"]([^'"]+)['"]''').firstMatch(line);
+      final m = RegExp(r'''^(?:import|export) ['"]([^'"]+)['"]''')
+          .firstMatch(line);
       if (m == null) continue;
       final target = m.group(1)!;
       String? to;
@@ -90,9 +109,11 @@ String mapPage(Map<String, String> purposes, Map<String, Set<String>> edges) {
   final b = StringBuffer()
     ..writeln('# How the app is built')
     ..writeln()
-    ..writeln('Each box is a folder in `lib/`. An arrow means "reads from". '
-        'Arrows run downward: screens on top, storage at the bottom. '
-        'Written by `tool/vault_map.dart`; do not edit by hand.')
+    ..writeln(
+      'Each box is a folder in `lib/`. An arrow means "reads from". '
+      'Arrows run downward: screens on top, storage at the bottom. '
+      'Written by `tool/vault_map.dart`; do not edit by hand.',
+    )
     ..writeln()
     ..writeln('```mermaid')
     ..writeln('flowchart TB');
@@ -129,8 +150,10 @@ String mapPage(Map<String, String> purposes, Map<String, Set<String>> edges) {
     ..writeln('  class ${layers.values.last.map(id).join(',')} store')
     ..writeln('```')
     ..writeln()
-    ..writeln('$n arrows drawn. Arrows into the bottom band are left out '
-        'because every folder uses it.')
+    ..writeln(
+      '$n arrows drawn. Arrows into the bottom band are left out '
+      'because every folder uses it.',
+    )
     ..writeln()
     ..writeln('## What each folder is for')
     ..writeln();
@@ -160,7 +183,9 @@ class Ticket {
 /// done, ready (agent or human), waiting (needs-*), open (no label), wontfix.
 Ticket readTicket(File f) {
   final lines = f.readAsLinesSync();
-  final title = lines.isEmpty ? f.path : lines.first.replaceFirst(RegExp(r'^#\s*'), '');
+  final title = lines.isEmpty
+      ? f.path
+      : lines.first.replaceFirst(RegExp(r'^#\s*'), '');
   var state = 'open';
   for (final line in lines.take(12)) {
     if (line.startsWith('Done')) {
@@ -170,7 +195,11 @@ Ticket readTicket(File f) {
     final m = RegExp(r'^Status:\s*(\S+)').firstMatch(line);
     if (m != null) {
       final s = m.group(1)!;
-      state = s.startsWith('ready') ? 'ready' : s.startsWith('needs') ? 'waiting' : s;
+      state = s.startsWith('ready')
+          ? 'ready'
+          : s.startsWith('needs')
+          ? 'waiting'
+          : s;
       break;
     }
   }
@@ -179,8 +208,13 @@ Ticket readTicket(File f) {
 
 String boardCanvas() {
   final dir = Directory('notes/tickets');
-  final tickets = dir.listSync().whereType<File>().where((f) => f.path.endsWith('.md')).toList()
-    ..sort((a, b) => a.path.compareTo(b.path));
+  final tickets =
+      dir
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.md'))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
   final cols = <String, (String, String)>{
     'open': ('Not marked done', '3'),
     'ready': ('Ready to build', '5'),
@@ -191,7 +225,9 @@ String boardCanvas() {
   final byState = <String, List<Ticket>>{};
   for (final f in tickets) {
     final t = readTicket(f);
-    byState.putIfAbsent(cols.containsKey(t.state) ? t.state : 'open', () => []).add(t);
+    byState
+        .putIfAbsent(cols.containsKey(t.state) ? t.state : 'open', () => [])
+        .add(t);
   }
   const w = 320, h = 80, gap = 20, colGap = 60;
   final nodes = <Map<String, Object>>[];
@@ -224,15 +260,18 @@ String boardCanvas() {
     }
     x += w + colGap;
   }
-  return const JsonEncoder.withIndent('  ').convert({'nodes': nodes, 'edges': <Object>[]});
+  return const JsonEncoder.withIndent('  ')
+      .convert({'nodes': nodes, 'edges': <Object>[]});
 }
 
 String screensPage(Directory vault) {
   final b = StringBuffer()
     ..writeln('# Screens')
     ..writeln()
-    ..writeln('Pictures from `renders/`, copied here. Under each group, the '
-        'widget names to look for in the code (VS Code: Ctrl+P, type the name).')
+    ..writeln(
+      'Pictures from `renders/`, copied here. Under each group, the '
+      'widget names to look for in the code (VS Code: Ctrl+P, type the name).',
+    )
     ..writeln();
   final out = Directory('${Directory.current.path}/renders');
   if (!out.existsSync()) return b.toString();

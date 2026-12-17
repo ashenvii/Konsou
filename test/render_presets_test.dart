@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/render_png.dart';
 
-/// Renders the presets line in the filter bar at its limits: the longest
+/// Renders the presets in the Filter panel at their limits: the longest
 /// name, many presets, a narrow window, large text, and each step of saving,
 /// renaming and deleting. Does nothing in `check`. Set KONSOU_SHOTS to an
 /// output folder and run this file.
@@ -153,7 +154,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Movie').last);
     await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Type, ')));
     await settle(tester);
     await tester.tap(find.text('Save preset'));
     await settle(tester);
@@ -167,24 +168,24 @@ void main() {
     await capturePng(tester, key, '$folder/presets_saved.png');
   }, skip: folder == null);
 
-  testWidgets('render the Presets key: its list, rename and delete', (
-    tester,
-  ) async {
+  testWidgets('render rename, delete and the right click menu', (tester) async {
     final key = await pump(tester, presets: few);
-    await tester.tap(find.bySemanticsLabel(RegExp('^Presets')));
-    await settle(tester);
-    await capturePng(tester, key, '$folder/presets_panel.png');
     await tester.tap(find.bySemanticsLabel('Rename $longest'));
     await settle(tester);
     await capturePng(tester, key, '$folder/presets_rename.png');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await settle(tester);
-    if (find.bySemanticsLabel('Delete $longest').evaluate().isEmpty) {
-      await tester.tap(find.bySemanticsLabel(RegExp('^Presets')));
-      await settle(tester);
-    }
     await tester.tap(find.bySemanticsLabel('Delete $longest'));
     await settle(tester);
     await capturePng(tester, key, '$folder/presets_delete.png');
+    await tester.tap(find.text('Keep it'));
+    await settle(tester);
+    await tester.tapAt(
+      tester.getCenter(find.text('Films')),
+      buttons: kSecondaryMouseButton,
+      kind: PointerDeviceKind.mouse,
+    );
+    await settle(tester);
+    await capturePng(tester, key, '$folder/presets_context_menu.png');
   }, skip: folder == null);
 }

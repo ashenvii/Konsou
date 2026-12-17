@@ -2,8 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
 
-/// The drop shadow of what stands off the page: menus, popovers, the
-/// Library's filter bar.
+/// The drop shadow of what stands off the page: menus and popovers.
 const dropShadow = [
   BoxShadow(
     color: Tokens.shadow,

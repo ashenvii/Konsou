@@ -152,30 +152,23 @@ void main() {
     await capturePng(tester, key, '$folder/display_list.png');
   }, skip: folder == null);
 
-  testWidgets('render the filter bar and its panels', (tester) async {
+  testWidgets('render the Filter panel and its fields', (tester) async {
     final key = await pump(tester, rows: sampleRows, layout: 'grid');
     await tester.tap(find.byType(LibraryFilterKey));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    await capturePng(tester, key, '$folder/filter_bar.png');
+    await capturePng(tester, key, '$folder/filter_panel.png');
     await tester.tap(find.bySemanticsLabel(RegExp('^Type, ')));
     await tester.pump();
     await tester.tap(find.text('TV').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     await capturePng(tester, key, '$folder/filter_type.png');
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump();
     await tester.tap(find.bySemanticsLabel(RegExp('^Your score, ')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     await capturePng(tester, key, '$folder/filter_score.png');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.byType(LibraryFilterKey));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     await capturePng(tester, key, '$folder/filter_line.png');

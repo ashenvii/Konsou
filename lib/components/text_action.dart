@@ -40,15 +40,18 @@ class TextAction extends StatelessWidget {
         child: Container(
           height: Tokens.controlHeight,
           padding: const EdgeInsets.symmetric(horizontal: Tokens.space3),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            maxLines: 1,
-            softWrap: false,
-            style: _style(
-              onPressed == null
-                  ? Tokens.inkMuted
-                  : (quiet ? Tokens.ink : Tokens.pop),
+          // as wide as its label, wherever it is put
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: _style(
+                onPressed == null
+                    ? Tokens.inkMuted
+                    : (quiet ? Tokens.ink : Tokens.pop),
+              ),
             ),
           ),
         ),

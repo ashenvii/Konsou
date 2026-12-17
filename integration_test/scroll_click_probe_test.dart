@@ -65,9 +65,7 @@ void main() {
     final mouse = TestPointer(1, PointerDeviceKind.mouse);
     await tester.sendEventToBinding(mouse.hover(at));
     final position = Scrollable.of(tester.element(rows.first)).position;
-    final report = <String, Object>{
-      'ratio': tester.view.devicePixelRatio,
-    };
+    final report = <String, Object>{'ratio': tester.view.devicePixelRatio};
     for (final (i, dy) in [60.0, 60.0, 120.0, -60.0, 60.0, 180.0].indexed) {
       await tester.sendEventToBinding(mouse.scroll(Offset(0, dy)));
       await Future<void>.delayed(const Duration(milliseconds: 40));

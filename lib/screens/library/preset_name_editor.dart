@@ -62,6 +62,11 @@ class _PresetNameEditorState extends State<PresetNameEditor> {
     super.initState();
     _focus.addListener(_redraw);
     _controller.addListener(_typed);
+    // the field takes the focus even from a key that had it, as the pencil
+    // that opened it, which autofocus alone leaves where it is
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
   }
 
   void _redraw() => setState(() {});

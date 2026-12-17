@@ -108,9 +108,9 @@ _Avoid_: Fields, columns (for the choice)
 A small choice that is on or off, as Properties' are.
 _Avoid_: Pill, tag (for this), toggle
 
-**Filter bar**:
-The dropdowns the Library's Filter key opens over the rows under its heading, narrowing them by Airing, Type, Genre, Year, Your score, Season, Studio, Episodes, Watched, MAL score and Other, wrapping to more lines in a narrow window. In list view a column that shows is filtered from a funnel on its caption instead. The filters that are on show as a line under the heading while it fits on one line. Each filter lists its values A to Z. Not saved between runs.
-_Avoid_: Filter panel, filter builder, query
+**Filter panel**:
+What the Library's Filter key opens: the presets, then a row per field (Airing, Type, Genre, Year, Your score, Season, Studio, Episodes, Watched, MAL score and Other) that opens the field under it, and a foot with how many match, Clear all and Save preset. A sheet on a phone. In list view a column that shows can also be filtered from a funnel on its caption. The filters that are on show as a line under the heading while it fits on one line. Each filter lists its values A to Z. Not saved between runs.
+_Avoid_: Filter bar, filter menu, filter builder, query
 
 **Behind on episodes**:
 A Watching or Rewatching title with fewer episodes seen than are out so far.

@@ -13,9 +13,14 @@ class LinkRow extends StatelessWidget {
     required this.label,
     required this.onPressed,
     required this.children,
+    this.expanded,
   });
 
   final String label;
+
+  /// Whether what it opens under itself is open, for a row that opens
+  /// something; null for one that does not.
+  final bool? expanded;
   final VoidCallback onPressed;
   final List<Widget> Function(bool lit) children;
 
@@ -23,6 +28,7 @@ class LinkRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       label: label,
+      expanded: expanded,
       onPressed: onPressed,
       builder: (context, state) {
         final lit = state.hovered || state.focused;

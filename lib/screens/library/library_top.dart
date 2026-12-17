@@ -11,8 +11,7 @@ import 'filters_on_line.dart';
 /// it ([lift]) a chassis scrim comes in behind, solid over the top and fading
 /// out just below it, so no row shows through the heading. Under the heading,
 /// the filters that are on ([line], [lineHeight] tall, which slides) show in
-/// a line of their own. The filter bar is not part of it: it lies over the
-/// rows.
+/// a line of their own.
 class LibraryTop extends StatelessWidget {
   const LibraryTop({
     super.key,

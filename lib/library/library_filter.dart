@@ -4,7 +4,7 @@ import 'library_row.dart';
 import 'library_view.dart';
 import 'row_labels.dart';
 
-/// What the Library's filter bar can narrow the rows by, in the bar's order.
+/// What the Library's Filter panel can narrow the rows by, in its order.
 enum FilterField {
   airing,
   type,

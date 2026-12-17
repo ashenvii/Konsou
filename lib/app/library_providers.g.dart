@@ -836,35 +836,38 @@ abstract class _$LibraryPresets extends $AsyncNotifier<List<FilterPreset>> {
   }
 }
 
-/// Whether the filter bar shows under the Library's heading. Filters still
-/// apply while it is hidden; the Filter key counts them.
+/// Whether the Filter key's panel is open. Shift F and Escape ask through it,
+/// and Display closes it; the key tells it when the panel opens or closes.
+/// Filters still apply while it is shut; the Filter key counts them.
 
-@ProviderFor(LibraryFilterBarOpen)
-final libraryFilterBarOpenProvider = LibraryFilterBarOpenProvider._();
+@ProviderFor(LibraryFilterOpen)
+final libraryFilterOpenProvider = LibraryFilterOpenProvider._();
 
-/// Whether the filter bar shows under the Library's heading. Filters still
-/// apply while it is hidden; the Filter key counts them.
-final class LibraryFilterBarOpenProvider
-    extends $NotifierProvider<LibraryFilterBarOpen, bool> {
-  /// Whether the filter bar shows under the Library's heading. Filters still
-  /// apply while it is hidden; the Filter key counts them.
-  LibraryFilterBarOpenProvider._()
+/// Whether the Filter key's panel is open. Shift F and Escape ask through it,
+/// and Display closes it; the key tells it when the panel opens or closes.
+/// Filters still apply while it is shut; the Filter key counts them.
+final class LibraryFilterOpenProvider
+    extends $NotifierProvider<LibraryFilterOpen, bool> {
+  /// Whether the Filter key's panel is open. Shift F and Escape ask through it,
+  /// and Display closes it; the key tells it when the panel opens or closes.
+  /// Filters still apply while it is shut; the Filter key counts them.
+  LibraryFilterOpenProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'libraryFilterBarOpenProvider',
+        name: r'libraryFilterOpenProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$libraryFilterBarOpenHash();
+  String debugGetCreateSourceHash() => _$libraryFilterOpenHash();
 
   @$internal
   @override
-  LibraryFilterBarOpen create() => LibraryFilterBarOpen();
+  LibraryFilterOpen create() => LibraryFilterOpen();
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(bool value) {
@@ -875,13 +878,13 @@ final class LibraryFilterBarOpenProvider
   }
 }
 
-String _$libraryFilterBarOpenHash() =>
-    r'35bccfbfda7598ef0e1c8b4a51ee9586d07b7f02';
+String _$libraryFilterOpenHash() => r'08fa164cdac5fc24b8174f280f0c7878f4108b74';
 
-/// Whether the filter bar shows under the Library's heading. Filters still
-/// apply while it is hidden; the Filter key counts them.
+/// Whether the Filter key's panel is open. Shift F and Escape ask through it,
+/// and Display closes it; the key tells it when the panel opens or closes.
+/// Filters still apply while it is shut; the Filter key counts them.
 
-abstract class _$LibraryFilterBarOpen extends $Notifier<bool> {
+abstract class _$LibraryFilterOpen extends $Notifier<bool> {
   bool build();
   @$mustCallSuper
   @override

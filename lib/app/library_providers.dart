@@ -303,14 +303,17 @@ class LibraryPresets extends _$LibraryPresets {
   }
 }
 
-/// Whether the filter bar shows under the Library's heading. Filters still
-/// apply while it is hidden; the Filter key counts them.
+/// Whether the Filter key's panel is open. Shift F and Escape ask through it,
+/// and Display closes it; the key tells it when the panel opens or closes.
+/// Filters still apply while it is shut; the Filter key counts them.
 @Riverpod(keepAlive: true)
-class LibraryFilterBarOpen extends _$LibraryFilterBarOpen {
+class LibraryFilterOpen extends _$LibraryFilterOpen {
   @override
   bool build() => false;
 
   void toggle() => state = !state;
+
+  void show() => state = true;
 
   void close() => state = false;
 }

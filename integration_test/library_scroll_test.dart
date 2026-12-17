@@ -182,9 +182,7 @@ Map<String, Object> _summarise(List<FrameTiming> timings, List<double> steps) {
       jumps++;
       final from = i < 3 ? 0 : i - 3;
       final to = i + 3 > steps.length ? steps.length : i + 3;
-      around.add(
-        '$i: ${[for (final s in steps.sublist(from, to)) s.round()]}',
-      );
+      around.add('$i: ${[for (final s in steps.sublist(from, to)) s.round()]}');
     }
     if (now == 0 && before > 2 && after > 2) stalls++;
   }

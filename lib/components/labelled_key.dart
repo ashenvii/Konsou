@@ -32,7 +32,7 @@ class LabelledKey extends StatelessWidget {
   final bool lit;
   final bool sunk;
 
-  /// Its setting is in use (the filter bar shows, a menu is open): garnet.
+  /// Its setting is in use (its panel or menu is open): garnet.
   final bool on;
 
   /// The word is left off and only its icon shows, as a toolbar's key does;

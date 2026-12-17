@@ -20,18 +20,18 @@ import 'package:konsou/data/databases.dart';
 import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/main.dart';
 import 'package:konsou/screens/library/caption_funnel.dart';
-import 'package:konsou/screens/library/filter_dropdown.dart';
 import 'package:konsou/screens/library/filter_field_panel.dart';
-import 'package:konsou/screens/library/library_filter_bar.dart';
+import 'package:konsou/screens/library/filter_panel.dart';
+import 'package:konsou/screens/library/library_filter_key.dart';
 import 'package:konsou/screens/library/library_grid_card.dart';
 import 'package:konsou/screens/library/library_list_row.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
 /// Uses the Library's filters in the real window on a copy of a data folder:
-/// every dropdown in the bar, a value picked in each, Your score stepped, a
-/// year typed, the bar closed on the rows, both layouts, a narrow and a phone
-/// wide window. Any overflow or exception fails it. Run from the repo root:
+/// every field in the Filter panel, a value picked in each, Your score
+/// stepped, a year typed, the panel closed on the rows, both layouts, a
+/// narrow and a phone wide window. Any overflow or exception fails it. Run from the repo root:
 ///
 /// flutter test integration_test/library_filter_probe_test.dart -d windows
 ///   --dart-define=KONSOU_PERF_DATA=(a copied folder)
@@ -81,35 +81,38 @@ void main() {
             .widget<HeadingSwitcher>(find.byType(HeadingSwitcher).first)
             .count ??
         '';
-    Finder dropdown(FilterField field) => find.descendant(
-      of: find.byType(LibraryFilterBar),
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is FilterDropdown &&
-            widget.label == formatFilterField(field),
-      ),
+    final panel = find.byType(FilterPanel);
+    // a field's row reads its name, then what is set
+    Finder fieldRow(FilterField field) => find.descendant(
+      of: panel,
+      matching: find.bySemanticsLabel(RegExp('^${formatFilterField(field)}, ')),
     );
     Future<void> escape() async {
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await wait();
     }
 
-    Future<void> openBar() async {
-      if (find.byType(LibraryFilterBar).evaluate().isEmpty) {
-        await tester.tap(find.text('Filter').first);
+    Future<void> openPanel() async {
+      if (panel.evaluate().isEmpty) {
+        await tester.tap(find.byType(LibraryFilterKey));
         await wait();
       }
     }
 
+    // opens a field under its row, scrolled into view first
+    Future<void> openField(FilterField field) async {
+      await openPanel();
+      await tester.ensureVisible(fieldRow(field));
+      await wait(100);
+      await tester.tap(fieldRow(field));
+      await wait();
+    }
+
     report['all'] = count();
-    await openBar();
     // a value in each field of picked values, then cleared
     for (final field in FilterField.values) {
       if (isRangeFilter(field)) continue;
-      final shown = dropdown(field);
-      if (shown.evaluate().isEmpty) continue;
-      await tester.tap(shown);
-      await wait();
+      await openField(field);
       final values = find.descendant(
         of: find.byType(FilterFieldPanel),
         matching: find.byType(Pressable),
@@ -118,20 +121,18 @@ void main() {
         await tester.tap(values.first);
         await wait();
       }
-      await escape();
       report[formatFilterField(field)] = count();
       await tester.tap(
-        find.descendant(
-          of: find.byType(LibraryFilterBar),
-          matching: find.text('Clear all'),
-        ),
+        find.descendant(of: panel, matching: find.text('Clear all')),
       );
+      await wait();
+      // shut the field again, so the next opens under its own row
+      await tester.tap(fieldRow(field));
       await wait();
     }
 
     // Your score stepped from both ends, then Unrated only
-    await tester.tap(dropdown(FilterField.yourScore));
-    await wait();
+    await openField(FilterField.yourScore);
     for (final label in ['Raise From', 'Raise From', 'Lower To']) {
       await tester.tap(
         find.byWidgetPredicate(
@@ -144,30 +145,26 @@ void main() {
     await tester.tap(find.text('Unrated only'));
     await wait();
     report['unrated'] = count();
-    await escape();
-    expect(find.byType(LibraryFilterBar), findsOneWidget);
+    await tester.tap(fieldRow(FilterField.yourScore));
+    await wait();
 
     // a year typed past the list's end, then MAL score from 8
-    await tester.tap(dropdown(FilterField.year));
-    await wait();
+    await openField(FilterField.year);
     await tester.enterText(find.byType(EditableText).first, '1900');
     await wait();
     await tester.enterText(find.byType(EditableText).last, '2010');
     await wait();
-    await escape();
     report['year to 2010'] = count();
-    await tester.tap(dropdown(FilterField.malScore));
-    await wait();
+    await openField(FilterField.malScore);
     await tester.enterText(find.byType(EditableText).first, '8');
     await wait();
-    await escape();
     report['and mal 8 up'] = count();
 
-    // a click on the rows closes the bar and opens nothing
+    // a click on the rows closes the panel and opens nothing
     final size = tester.view.physicalSize / tester.view.devicePixelRatio;
-    await tester.tapAt(Offset(size.width / 2, size.height - 40));
+    await tester.tapAt(Offset(size.width / 4, size.height - 40));
     await wait();
-    expect(find.byType(LibraryFilterBar), findsNothing);
+    expect(panel, findsNothing);
 
     // the list keeps the filters; its captions have the funnels
     await tester.tap(
@@ -186,22 +183,20 @@ void main() {
     );
     await wait();
 
-    // narrower windows: columns drop, the bar takes their filters back
+    // narrower windows: columns drop, the panel keeps every field; a phone
+    // wide one has the sheet
     for (final width in [900.0, 640.0, 420.0]) {
       await windowManager.setSize(Size(width, 900));
       await wait(800);
-      await openBar();
+      await openPanel();
       report['funnels at $width'] = find
           .byType(CaptionFunnel)
           .evaluate()
           .length;
-      report['bar at $width'] = find
-          .descendant(
-            of: find.byType(LibraryFilterBar),
-            matching: find.byType(FilterDropdown),
-          )
-          .evaluate()
-          .length;
+      report['fields at $width'] = [
+        for (final field in FilterField.values)
+          if (fieldRow(field).evaluate().isNotEmpty) field,
+      ].length;
       await escape();
     }
     await windowManager.setSize(const Size(1400, 900));
