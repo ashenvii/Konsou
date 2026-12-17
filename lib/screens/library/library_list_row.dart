@@ -21,6 +21,7 @@ import '../../library/library_row.dart';
 import '../../library/row_labels.dart';
 import 'list_columns.dart';
 import 'row_tap_area.dart';
+import '../../components/skeleton_line.dart';
 
 /// A Library title as a row: the checkbox, the cover, the name over its type,
 /// then the columns Display shows (status word, episode display, MAL, Your

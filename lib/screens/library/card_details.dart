@@ -5,7 +5,6 @@ import '../../components/held_lines.dart';
 import '../../components/mal_score_line.dart';
 import '../../components/measure_text.dart';
 import '../../components/one_line_text.dart';
-import '../../components/skeleton_lines.dart';
 import '../../components/skeleton_swap.dart';
 import '../../components/status_chip.dart';
 import '../../design/text_styles.dart';
@@ -15,6 +14,7 @@ import '../../library/entry_status.dart';
 import '../../library/library_row.dart';
 import '../../library/row_labels.dart';
 import 'list_columns.dart';
+import '../../components/skeleton_line.dart';
 
 /// The short preview at the top of a title's quick panel: the name (room for
 /// two lines) with your status in a tag beside its first line, or on a line

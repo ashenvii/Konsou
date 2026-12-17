@@ -94,8 +94,7 @@ Future<TitleEntry?> readEntryOnPage(
       .customSelect(
         '''
         SELECT entry.entry_id
-        FROM entry JOIN entry_reference reference
-          ON reference.entry_id = entry.entry_id AND reference.provider = 'mal'
+        FROM entry JOIN $malReferenceJoin
         WHERE reference.provider_id = ?
         ORDER BY entry.entry_id = ? DESC, entry.updated_at DESC, entry.entry_id
         LIMIT 1

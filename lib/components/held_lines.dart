@@ -2,8 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
 import '../library/row_labels.dart';
-import 'skeleton_lines.dart';
 import 'skeleton_swap.dart';
+import 'skeleton_line.dart';
 
 /// Text cut to [lines] lines with an ellipsis, always as tall as that many
 /// lines at any text size, so what sits under it never moves. While

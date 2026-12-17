@@ -16,11 +16,7 @@ Future<TitleTree<TitleKey>> loadTitleTree(Databases databases) async {
   final rows = await databases.record.customSelect('''
     SELECT entry.entry_id, entry.name, NULL AS provider_id, detail.title,
       json_extract(detail.json, '\$.alternative_titles') AS alternative
-    FROM entry
-    LEFT JOIN entry_reference reference
-      ON reference.entry_id = entry.entry_id AND reference.provider = 'mal'
-    LEFT JOIN details.detail ON detail.provider = 'mal'
-      AND detail.provider_id = reference.provider_id
+    FROM $entryWithMalDetails
     UNION ALL
     SELECT NULL, NULL, provider_id, title,
       json_extract(json, '\$.alternative_titles')

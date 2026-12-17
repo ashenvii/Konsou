@@ -30,7 +30,7 @@ final _rules = <String, (RegExp, Set<String>)>{
   ),
   'a loading bar, use SkeletonLine or SkeletonLines': (
     RegExp(r'\bSkeleton\(\s*height:'),
-    {'lib/components/skeleton_lines.dart'},
+    {'lib/components/skeleton_line.dart'},
   ),
   'the page dim, use PageDim': (
     RegExp(r'Tokens\.dimAlpha'),

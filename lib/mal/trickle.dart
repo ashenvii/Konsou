@@ -1,3 +1,4 @@
+import '../data/databases.dart';
 import '../data/record_database.dart';
 import '../net/drain_queue.dart';
 import 'detail_request.dart';
@@ -88,14 +89,12 @@ class Trickle {
   Future<int?> _nextTitle(Set<int> skip, {required bool refetch}) async {
     final passOver = {...skip, ...await readGonePages(record, _now())};
     final rows = await record.customSelect('''
-      SELECT entry_reference.provider_id
+      SELECT reference.provider_id
       FROM entry
-      JOIN entry_reference ON entry_reference.entry_id = entry.entry_id
-        AND entry_reference.provider = 'mal'
-      LEFT JOIN details.detail ON detail.provider = 'mal'
-        AND detail.provider_id = entry_reference.provider_id
+      JOIN $malReferenceJoin
+      LEFT JOIN $malDetailJoin
       WHERE ${refetch ? _savedBeforeStudios : 'NOT COALESCE(detail.has_relations, 0)'}
-        AND entry_reference.provider_id NOT IN (${passOver.join(', ')})
+        AND reference.provider_id NOT IN (${passOver.join(', ')})
       ORDER BY $trickleOrder
       LIMIT 1
       ''').get();

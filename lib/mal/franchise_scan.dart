@@ -218,9 +218,8 @@ class FranchiseScan {
     final malIdsByEntry = <String, int>{};
     final idleIds = <int>{};
     for (final row in await record.customSelect('''
-      SELECT entry_reference.entry_id, entry_reference.provider_id, entry.status
-      FROM entry_reference JOIN entry USING (entry_id)
-      WHERE entry_reference.provider = 'mal'
+      SELECT entry.entry_id, reference.provider_id, entry.status
+      FROM entry JOIN $malReferenceJoin
     ''').get()) {
       final malId = row.read<int>('provider_id');
       malIdsByEntry[row.read<String>('entry_id')] = malId;

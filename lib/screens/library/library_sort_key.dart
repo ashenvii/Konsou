@@ -8,9 +8,9 @@ import '../../components/labelled_key.dart';
 import '../../components/panel_column.dart';
 import '../../components/pressable.dart';
 import '../../design/tokens.dart';
-import '../../icons/app_icon.dart';
 import '../../icons/app_icons.dart';
 import '../../library/library_view.dart';
+import 'sort_arrow.dart';
 
 /// The Library's one Sort key, in the heading for both layouts: the sort in
 /// use and its direction, opening the sorts (a click starts one, or flips
@@ -95,26 +95,6 @@ class LibrarySortKey extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Which way the sort runs, as the list's captions and the Sort key draw it:
-/// down for descending.
-class SortArrow extends StatelessWidget {
-  const SortArrow({super.key, required this.sort});
-
-  final LibrarySort sort;
-
-  @override
-  Widget build(BuildContext context) {
-    return RotatedBox(
-      quarterTurns: sort.descending ? 0 : 2,
-      child: const AppIcon(
-        AppIcons.chevronDown,
-        size: Tokens.text1,
-        color: Tokens.pop,
-      ),
     );
   }
 }

@@ -33,8 +33,7 @@ Future<List<EarlierTitle>> findEarlierTitles(
   final onList = {
     for (final row in await record.customSelect('''
       SELECT entry.entry_id, entry.status, reference.provider_id
-      FROM entry JOIN entry_reference reference
-        ON reference.entry_id = entry.entry_id AND reference.provider = 'mal'
+      FROM entry JOIN $malReferenceJoin
     ''').get())
       row.read<int>('provider_id'): (
         entryId: row.read<String>('entry_id'),

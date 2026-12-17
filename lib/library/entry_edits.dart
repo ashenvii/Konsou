@@ -650,12 +650,7 @@ class EntryEdits {
             detail.start_date,
             json_extract(detail.json, '\$.broadcast.start_time') AS broadcast,
             json_extract(detail.json, '\$.average_episode_duration') AS seconds
-          FROM entry
-          LEFT JOIN entry_reference reference
-            ON reference.entry_id = entry.entry_id AND reference.provider = 'mal'
-          LEFT JOIN details.detail detail
-            ON detail.provider = 'mal'
-            AND detail.provider_id = reference.provider_id
+          FROM $entryWithMalDetails
           WHERE entry.entry_id = ?
           ''',
           variables: [Variable.withString(entryId)],

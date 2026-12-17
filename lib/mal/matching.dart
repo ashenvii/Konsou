@@ -340,11 +340,7 @@ class Matching {
           '''
       SELECT entry.name, entry.episodes_watched, reference.provider_id,
         detail.title
-      FROM entry
-      LEFT JOIN entry_reference reference
-        ON reference.entry_id = entry.entry_id AND reference.provider = 'mal'
-      LEFT JOIN details.detail ON detail.provider = 'mal'
-        AND detail.provider_id = reference.provider_id
+      FROM $entryWithMalDetails
       WHERE entry.entry_id = ?
       ''',
           variables: [Variable.withString(entryId)],
@@ -375,8 +371,7 @@ class Matching {
           '''
       SELECT entry.entry_id
       FROM entry
-      LEFT JOIN entry_reference reference
-        ON reference.entry_id = entry.entry_id AND reference.provider = 'mal'
+      LEFT JOIN $malReferenceJoin
       LEFT JOIN details.gone_page ON gone_page.provider = 'mal'
         AND gone_page.provider_id = reference.provider_id
       LEFT JOIN details.match_attempt

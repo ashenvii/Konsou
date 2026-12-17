@@ -58,10 +58,8 @@ Future<({LoadCount details, LoadCount covers})> readLoadCounts(
   final row = await databases.record.customSelect('''
     WITH linked AS (
       SELECT DISTINCT reference.provider_id AS id
-      FROM entry_reference reference
-      JOIN entry ON entry.entry_id = reference.entry_id
-      WHERE reference.provider = 'mal'
-        AND reference.provider_id NOT IN (SELECT provider_id
+      FROM entry JOIN $malReferenceJoin
+      WHERE reference.provider_id NOT IN (SELECT provider_id
           FROM details.gone_page WHERE provider = 'mal')
     )
     SELECT

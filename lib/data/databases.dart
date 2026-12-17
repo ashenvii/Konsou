@@ -22,6 +22,23 @@ class Databases {
   }
 }
 
+/// Joins `entry` to its MAL reference, named `reference`. Goes after JOIN, or
+/// LEFT JOIN to keep entries with none.
+const malReferenceJoin =
+    "entry_reference reference ON reference.entry_id = entry.entry_id "
+    "AND reference.provider = 'mal'";
+
+/// Joins a `reference` to its MAL details, named `detail`. Goes after JOIN, or
+/// LEFT JOIN to keep entries with none.
+const malDetailJoin =
+    "details.detail detail ON detail.provider = 'mal' "
+    "AND detail.provider_id = reference.provider_id";
+
+/// Every entry with its MAL reference and details where it has them, for
+/// FROM.
+const entryWithMalDetails =
+    'entry LEFT JOIN $malReferenceJoin LEFT JOIN $malDetailJoin';
+
 /// Opens konsou.db and details.db in [folder]. The record connection has
 /// details.db attached as `details`, so one query can read both files.
 Future<Databases> openDatabases(Directory folder) async {

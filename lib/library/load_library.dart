@@ -43,11 +43,7 @@ Future<List<LibraryEntry>> _readEntries(
       coalesce(entry.notes, '') != '' AS has_notes,
       json_type(detail.json, '\$.studios') IS NOT NULL AS has_genres,
       link.franchise_provider_id, link.is_extra
-    FROM entry
-    LEFT JOIN entry_reference reference
-      ON reference.entry_id = entry.entry_id AND reference.provider = 'mal'
-    LEFT JOIN details.detail detail
-      ON detail.provider = 'mal' AND detail.provider_id = reference.provider_id
+    FROM $entryWithMalDetails
     LEFT JOIN details.franchise_link link
       ON link.entry_id = entry.entry_id AND link.is_placeholder = 0
     ''').get();
@@ -202,8 +198,7 @@ readEntriesOnPages(RecordDatabase record, Iterable<int> malIds) async => {
   for (final row in await record.customSelect('''
     SELECT entry.entry_id, entry.status, entry.episodes_watched, entry.score,
       reference.provider_id
-    FROM entry JOIN entry_reference reference
-      ON reference.entry_id = entry.entry_id AND reference.provider = 'mal'
+    FROM entry JOIN $malReferenceJoin
     WHERE reference.provider_id IN (${malIds.join(', ')})
     ORDER BY entry.updated_at, entry.entry_id DESC
     ''').get())

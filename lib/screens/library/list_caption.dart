@@ -4,8 +4,8 @@ import '../../components/one_line_text.dart';
 import '../../components/pressable.dart';
 import '../../design/tokens.dart';
 import '../../library/library_view.dart';
-import 'library_sort_key.dart';
 import 'list_columns.dart';
+import 'sort_arrow.dart';
 
 /// One caption in the Library list's header bar: a column's name, with a sort
 /// arrow when the list is sorted by it, and a press that sorts.

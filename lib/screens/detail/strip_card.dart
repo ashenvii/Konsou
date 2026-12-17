@@ -11,11 +11,11 @@ import '../../components/hover_mark.dart';
 import '../../components/key_cap.dart';
 import '../../components/mal_score_line.dart';
 import '../../components/one_line_text.dart';
-import '../../components/skeleton_lines.dart';
 import '../../components/skeleton_swap.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../detail/strip_title.dart';
+import '../../components/skeleton_line.dart';
 
 /// A [title] in a strip on Detail: an optional [top] (the watch order's number
 /// line and rail), the cover in its well with the footer under it, the name

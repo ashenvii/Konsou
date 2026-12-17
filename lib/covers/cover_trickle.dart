@@ -45,10 +45,8 @@ class CoverTrickle {
     final rows = await databases.record.customSelect('''
       SELECT reference.provider_id
       FROM entry
-      JOIN entry_reference reference
-        ON reference.entry_id = entry.entry_id AND reference.provider = 'mal'
-      JOIN details.detail detail
-        ON detail.provider = 'mal' AND detail.provider_id = reference.provider_id
+      JOIN $malReferenceJoin
+      JOIN $malDetailJoin
       LEFT JOIN details.cover cover
         ON cover.provider = 'mal' AND cover.provider_id = detail.provider_id
         AND cover.size = 'medium'
