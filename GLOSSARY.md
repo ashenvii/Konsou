@@ -8,6 +8,10 @@ An offline-first anime tracker for your own record. The user's list is theirs; t
 One anime on the user's list, with the user's own status, progress, score and notes.
 _Avoid_: Item, show, row
 
+**Shown entry**:
+An entry's status, episode count and score as every screen shows them: a press not saved yet over the saved values, and absent while its removal waits on its toast. One for each entry, read by every list; never a word on screen.
+_Avoid_: Override, entry source
+
 **Record**:
 The user's own data in `konsou.db`: entries, finished watches, alerts, deletions and settings. Only the record is backed up to Drive, and only not-linked entries take their names with them.
 _Avoid_: User data, save file

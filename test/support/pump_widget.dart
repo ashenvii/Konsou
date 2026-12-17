@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Sizes the test window to [physicalSize] at [pixelRatio] pixels a point,
@@ -63,6 +64,28 @@ Future<void> pumpInOverlay(WidgetTester tester, Widget child) =>
         ),
       ),
     );
+
+/// Sizes the window to [size] and puts [child] in it, reading [container].
+Future<void> pumpInWindow(
+  WidgetTester tester,
+  ProviderContainer container,
+  Size size,
+  Widget child,
+) async {
+  setWindow(tester, size);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: MediaQueryData(size: size),
+          child: child,
+        ),
+      ),
+    ),
+  );
+}
 
 /// The fill color of the first ColoredBox or Container color under [of].
 Color? fillOf(WidgetTester tester, Finder of) {

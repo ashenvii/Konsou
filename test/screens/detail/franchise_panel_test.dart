@@ -101,36 +101,29 @@ void main() {
     Size size = const Size(1000, 900),
   }) async {
     await loadAppFonts();
-    setWindow(tester, size);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: MediaQuery(
-            data: MediaQueryData(size: size),
-            child: Overlay(
-              initialEntries: [
-                OverlayEntry(
-                  builder: (_) => Consumer(
-                    builder: (context, ref, _) {
-                      final order = ref.watch(watchOrderProvider(3)).value;
-                      return SingleChildScrollView(
-                        child: order == null
-                            ? const SizedBox.shrink()
-                            : FranchiseSection(
-                                order: order,
-                                onOpen: (row) => opened.add(row.malId),
-                                onWrongTitle: unlinked.add,
-                              ),
-                      );
-                    },
-                  ),
-                ),
-              ],
+    await pumpInWindow(
+      tester,
+      container,
+      size,
+      Overlay(
+        initialEntries: [
+          OverlayEntry(
+            builder: (_) => Consumer(
+              builder: (context, ref, _) {
+                final order = ref.watch(watchOrderProvider(3)).value;
+                return SingleChildScrollView(
+                  child: order == null
+                      ? const SizedBox.shrink()
+                      : FranchiseSection(
+                          order: order,
+                          onOpen: (row) => opened.add(row.malId),
+                          onWrongTitle: unlinked.add,
+                        ),
+                );
+              },
             ),
           ),
-        ),
+        ],
       ),
     );
     await realTime(tester, rounds: 10);
