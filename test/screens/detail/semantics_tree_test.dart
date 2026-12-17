@@ -22,7 +22,7 @@ void main() {
     setWindow(tester, const Size(1200, 800));
     await pushInApp(
       tester,
-      titlePath(frierenId),
+      buildTitlePath(frierenId),
       (router) => detailApp(
         router,
         page: DetailPageData(details: frierenDetails(), entry: frierenEntry),

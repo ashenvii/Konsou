@@ -45,7 +45,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/detail_app.dart';
 
-
 /// Entry edits as the sheet makes them, recorded.
 class SheetActions implements EntryActions {
   final calls = <String>[];
@@ -72,7 +71,7 @@ JumpBar bar(WidgetTester tester) =>
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  final title = titlePath(frierenId);
+  final title = buildTitlePath(frierenId);
 
   // Frieren's page unless [path] says another
   Future<GoRouter> open(
@@ -344,7 +343,7 @@ void main() {
   testWidgets('a not-linked entry shows the page picker and its controls', (
     tester,
   ) async {
-    await open(tester, path: entryPath('n'));
+    await open(tester, path: buildEntryPath('n'));
 
     expect(find.text('Scott Pilgrim Takes Off'), findsOneWidget);
     expect(find.byType(PagePicker), findsOneWidget);

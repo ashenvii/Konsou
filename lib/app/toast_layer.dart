@@ -25,10 +25,10 @@ const _reviewWords = EarlierReviewWords(
   storiesHeading: storiesHeading,
   all: selectAllLabel,
   none: selectNoneLabel,
-  selected: selectedCount,
+  selected: formatSelectedCount,
   mediaType: formatType,
   episodes: formatEpisodes,
-  status: earlierStatusLabel,
+  status: formatEarlierStatus,
   setTo: reviewSetTo,
 );
 
@@ -159,7 +159,7 @@ class ToastLayer extends ConsumerWidget {
           : StarRating(
               spread: true,
               value: state.rating,
-              labelFor: rateStarLabel,
+              labelFor: formatRateStarLabel,
               clearLabel: clearRatingLabel,
               onChanged: (score) {
                 host.rate(score);

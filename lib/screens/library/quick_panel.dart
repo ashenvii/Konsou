@@ -383,7 +383,7 @@ class _EpisodeStep extends StatelessWidget {
           ignoring: !listed,
           child: TypedCount(
             count: countLibraryRow(row),
-            progress: watchedShare(row),
+            progress: getWatchedShare(row),
             onSet: onSet,
           ),
         ),

@@ -15,7 +15,6 @@ import 'package:konsou/library/library_row.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-
 import 'package:konsou/design/timings.dart';
 
 import '../support/detail_rows.dart';
@@ -303,7 +302,7 @@ void main() {
     Set<String> hidden() => container.read(libraryRemovingProvider);
     final rows = [row('a'), row('b')];
     removing.hide(['a']);
-    expect(withoutRemoving(rows, hidden()).map((row) => row.entryId), ['b']);
+    expect(filterOutRemoving(rows, hidden()).map((row) => row.entryId), ['b']);
     // still on the list: still hidden
     removing.settle(rows);
     expect(hidden(), {'a'});
@@ -312,6 +311,6 @@ void main() {
     expect(hidden(), isEmpty);
     removing.hide(['b']);
     removing.show(['b']);
-    expect(withoutRemoving(rows, hidden()), rows);
+    expect(filterOutRemoving(rows, hidden()), rows);
   });
 }

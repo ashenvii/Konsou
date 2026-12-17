@@ -116,7 +116,7 @@ CardCount countLibraryRow(LibraryRow row) =>
 
 /// How much of the season a Library row stands for is watched, 0 to 1, as
 /// its count fills; null when MAL gives no total.
-double? watchedShare(LibraryRow row) =>
+double? getWatchedShare(LibraryRow row) =>
     shareWatched(row.episodesWatched, row.episodes);
 
 /// [watched] of [total], 0 to 1, as a count fills; null with no total.

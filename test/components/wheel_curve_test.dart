@@ -3,11 +3,11 @@ import 'package:konsou/components/wheel_curve.dart';
 
 void main() {
   test('a segment runs 0.2 s up to 120 px and 0.1 s from 480 px', () {
-    expect(wheelSegmentSeconds(100), closeTo(0.2, 1e-9));
-    expect(wheelSegmentSeconds(120), closeTo(0.2, 1e-9));
-    expect(wheelSegmentSeconds(300), closeTo(0.15, 1e-9));
-    expect(wheelSegmentSeconds(480), closeTo(0.1, 1e-9));
-    expect(wheelSegmentSeconds(-2000), closeTo(0.1, 1e-9));
+    expect(getWheelSegmentSeconds(100), closeTo(0.2, 1e-9));
+    expect(getWheelSegmentSeconds(120), closeTo(0.2, 1e-9));
+    expect(getWheelSegmentSeconds(300), closeTo(0.15, 1e-9));
+    expect(getWheelSegmentSeconds(480), closeTo(0.1, 1e-9));
+    expect(getWheelSegmentSeconds(-2000), closeTo(0.1, 1e-9));
   });
 
   test('it eases in and out from start to target', () {
@@ -49,7 +49,7 @@ void main() {
       expect(place, lessThanOrEqualTo(101 + 1e-9));
       last = place;
     }
-    expect(curve.end - 0.15, lessThan(wheelSegmentSeconds(16)));
+    expect(curve.end - 0.15, lessThan(getWheelSegmentSeconds(16)));
   });
 
   test('the same target again changes nothing', () {

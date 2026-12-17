@@ -175,7 +175,7 @@ class EntryActions {
     burst.subject ??= _subject(entryId).catchError((Object _) => null);
     // said as the press was made, though the title is read a moment later
     final text = burst.status == burst.firstStatus
-        ? episodeAdded(burst.episodes)
+        ? formatEpisodeAdded(burst.episodes)
         : burst.status.label;
     final subject = await burst.subject;
     if (!burst.undone) {
@@ -312,7 +312,7 @@ class EntryActions {
     // a lock the caller could not see leaves it Planned, and the toast says so
     show(
       ToastMessage(
-        addedAs(added.status),
+        formatAddedAs(added.status),
         undo: _undoable(mark.undo.run),
         subject: await _subject(added.entryId),
       ),
@@ -351,7 +351,7 @@ class EntryActions {
     final subject = await _subjectOf(entryIds);
     await edits.remove(entryIds);
     onEdited?.call();
-    show(ToastMessage(removed(entryIds.length), subject: subject));
+    show(ToastMessage(formatRemoved(entryIds.length), subject: subject));
   });
 
   /// Takes [entryIds] out of the Library at once, with Undo on the toast.
@@ -381,7 +381,7 @@ class EntryActions {
     final subject = await _subjectOf(entryIds).catchError((Object _) => null);
     show(
       ToastMessage(
-        removed(entryIds.length),
+        formatRemoved(entryIds.length),
         undo: () async {
           if (_waiting.remove(finish) == null) return;
           hide?.call(entryIds, hidden: false);
@@ -444,7 +444,7 @@ class EntryActions {
     onEdited?.call();
     answerReview(
       ToastMessage(
-        reviewMarkedAs(mark.applied, status),
+        formatReviewMarked(mark.applied, status),
         undo: _backToReview(offer, mark.undo.run),
         rateEntryId: offer.entryId,
         subject: await _subject(offer.entryId),
@@ -484,7 +484,7 @@ class EntryActions {
   }) {
     final undoFinish = offer.undoFinish;
     return ToastMessage(
-      reviewOffered(offer.titles.length),
+      formatReviewOffered(offer.titles.length),
       subject: subject,
       undo: undoFinish == null ? null : _undoable(undoFinish),
       review: offer,
@@ -572,7 +572,7 @@ class EntryActions {
   var _lastRefusalAt = Duration.zero;
 
   void _explainRefusal(EditResult result) {
-    final reason = refusal(result);
+    final reason = formatRefusal(result);
     if (reason == null) return;
     final now = _clock.elapsed;
     // a held key presses again and again: a reason is said once while its
@@ -596,7 +596,7 @@ class EntryActions {
       final subject = await _subject(entryId);
       show(
         ToastMessage(
-          autoMarked(titles.length),
+          formatAutoMarked(titles.length),
           subject: subject,
           undo: _undoable(() async {
             await marked.undo.run();
@@ -626,7 +626,9 @@ class EntryActions {
   String _describe(
     ({EntryStatus status, int episodes}) was,
     ({EntryStatus status, int episodes}) now,
-  ) => was.status == now.status ? episodeAdded(now.episodes) : now.status.label;
+  ) => was.status == now.status
+      ? formatEpisodeAdded(now.episodes)
+      : now.status.label;
 
   Undo _undoable(Undo run, {String? entryId}) =>
       () => _inTurn(() async {

@@ -91,7 +91,7 @@ class _YourEntrySheetState extends ConsumerState<YourEntrySheet> {
           onPressed: () => _saveAndClose(() => _actions.rewatch(_id)),
         ),
       if (relink)
-        ?wrongTitleEntry(
+        ?buildWrongTitleEntry(
           linking,
           _id,
           onUnlinked: widget.onUnlinked,

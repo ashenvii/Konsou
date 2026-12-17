@@ -118,7 +118,7 @@ class QuickRow {
 
 /// A title not on the list, as the quick panel draws one: no progress, no
 /// score, and an id of its own that no entry has.
-LibraryRow panelRowOf(QuickRow row) {
+LibraryRow buildPanelRow(QuickRow row) {
   final entry = LibraryEntry(
     entryId: 'm${row.malId}',
     name: row.name,
@@ -141,7 +141,7 @@ LibraryRow panelRowOf(QuickRow row) {
 }
 
 /// A Quick search row for one of the user's entries.
-QuickRow quickRowFromEntry(LibraryEntry entry) {
+QuickRow buildQuickRowFromEntry(LibraryEntry entry) {
   return QuickRow(
     name: formatTitle(entry.name),
     line: entry.malId == null
@@ -161,7 +161,10 @@ QuickRow quickRowFromEntry(LibraryEntry entry) {
 }
 
 /// A title MAL found, as a row for a title not on the list.
-QuickRow quickRowFromPage(Map<String, dynamic> page, TitleLanguage language) {
+QuickRow buildQuickRowFromPage(
+  Map<String, dynamic> page,
+  TitleLanguage language,
+) {
   final alternatives = page['alternative_titles'] as Map?;
   final name =
       orderTitles(
@@ -203,7 +206,7 @@ QuickRow quickRowFromPage(Map<String, dynamic> page, TitleLanguage language) {
 /// order.
 List<QuickRow> rankQuickRows(String query, List<QuickRow> rows) {
   final typed = query.trim().toLowerCase();
-  final words = typedWords(typed);
+  final words = splitTypedWords(typed);
   // lowered and split once per name, not inside the sort
   _Ranked rank(int index, QuickRow row) {
     final name = row.name.toLowerCase();

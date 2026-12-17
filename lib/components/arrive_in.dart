@@ -42,7 +42,7 @@ class _ArriveInState extends State<ArriveIn>
     _controller.value = 0;
     _wait = Timer(
       Tokens.arriveStagger * widget.order,
-      () => _controller.springTo(1, appSpring()),
+      () => _controller.springTo(1, buildSpring()),
     );
   }
 

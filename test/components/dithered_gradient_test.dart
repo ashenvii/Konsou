@@ -8,7 +8,7 @@ void main() {
 
   test('every row averages to the exact gradient', () {
     const height = 900;
-    final pixels = ditheredRows(top, bottom, height);
+    final pixels = buildDitheredRows(top, bottom, height);
     for (final y in [0, 150, 450, 899]) {
       var sum = 0;
       for (var x = 0; x < ditherTileWidth; x++) {
@@ -21,7 +21,7 @@ void main() {
   });
 
   test('a row mixes two levels, so no band has a hard edge', () {
-    final pixels = ditheredRows(top, bottom, 900);
+    final pixels = buildDitheredRows(top, bottom, 900);
     final y = 310;
     final levels = {
       for (var x = 0; x < ditherTileWidth; x++)
@@ -31,7 +31,7 @@ void main() {
   });
 
   test('the ends are the end colours and every pixel is opaque', () {
-    final pixels = ditheredRows(top, bottom, 100);
+    final pixels = buildDitheredRows(top, bottom, 100);
     expect(pixels[0], inInclusiveRange(0x1C, 0x1D));
     expect(pixels[3], 255);
   });

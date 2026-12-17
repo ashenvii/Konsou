@@ -8,7 +8,7 @@ import 'pressable.dart';
 
 /// The well an on or off choice sits in: a hairline, ringed brighter when
 /// [lit], pop when [on]. A chip and a filter dropdown share it.
-BoxDecoration choiceDecoration({required bool on, required bool lit}) =>
+BoxDecoration buildChoiceDecoration({required bool on, required bool lit}) =>
     BoxDecoration(
       color: on ? Tokens.pop : Tokens.wellFill,
       borderRadius: Tokens.keyCorners,
@@ -17,8 +17,8 @@ BoxDecoration choiceDecoration({required bool on, required bool lit}) =>
       ),
     );
 
-/// The text colour on [choiceDecoration].
-Color choiceInk({required bool on, required bool lit}) =>
+/// The text colour on [buildChoiceDecoration].
+Color getChoiceInk({required bool on, required bool lit}) =>
     on ? Tokens.onPop : (lit ? Tokens.ink : Tokens.inkMuted);
 
 /// A small choice that is on or off, as the Display panel's Properties chips
@@ -49,7 +49,7 @@ class ToggleChip extends StatelessWidget {
   /// its hairline and the label, both sides.
   static double widthOf(String label, TextScaler textScaler) =>
       _padding.horizontal +
-      choiceDecoration(on: false, lit: false).padding.horizontal +
+      buildChoiceDecoration(on: false, lit: false).padding.horizontal +
       measureText(
         label,
         AppText.caption(Tokens.ink),
@@ -64,11 +64,11 @@ class ToggleChip extends StatelessWidget {
       onPressed: onPressed,
       builder: (context, state) {
         final lit = state.hovered || state.focused;
-        final color = choiceInk(on: on, lit: lit);
+        final color = getChoiceInk(on: on, lit: lit);
         return Container(
           height: Tokens.controlHeight,
           padding: _padding,
-          decoration: choiceDecoration(on: on, lit: lit),
+          decoration: buildChoiceDecoration(on: on, lit: lit),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

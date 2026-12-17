@@ -111,15 +111,17 @@ List<LibraryRow>? libraryShownRows(Ref ref) {
       .watch(libraryRowsProvider.select((rows) => RowsSnapshot(rows.value)))
       .rows;
   if (saved == null) return null;
-  return withPatches(
-    withoutRemoving(saved, ref.watch(libraryRemovingProvider)),
+  return mergePatches(
+    filterOutRemoving(saved, ref.watch(libraryRemovingProvider)),
     ref.watch(entryOverridesProvider),
   );
 }
 
 /// [rows] without the entries whose removal waits on its toast.
-List<LibraryRow> withoutRemoving(List<LibraryRow> rows, Set<String> removing) =>
-    removing.isEmpty
+List<LibraryRow> filterOutRemoving(
+  List<LibraryRow> rows,
+  Set<String> removing,
+) => removing.isEmpty
     ? rows
     : [
         for (final row in rows)
@@ -337,7 +339,7 @@ class LibrarySortChoice extends _$LibrarySortChoice {
       if (by == null) return recentFirst;
       final descending = saved.getBool(_sortDescendingKey);
       return descending == null
-          ? firstOrder(by)
+          ? getFirstOrder(by)
           : (by: by, descending: descending);
     } on Exception {
       return recentFirst;
@@ -347,12 +349,12 @@ class LibrarySortChoice extends _$LibrarySortChoice {
   /// A row of the Sort menu or a list caption: flips the sort on, starts any
   /// other.
   Future<void> pickSort(SortBy by) =>
-      _select(nextPickedSort(state.value ?? recentFirst, by));
+      _select(getNextSort(state.value ?? recentFirst, by));
 
   /// One of the Sort menu's two orders: the sort's first order or flipped.
   Future<void> pickOrder({required bool first}) {
     final now = state.value ?? recentFirst;
-    final start = firstOrder(now.by);
+    final start = getFirstOrder(now.by);
     return _select(first ? start : (by: now.by, descending: !start.descending));
   }
 

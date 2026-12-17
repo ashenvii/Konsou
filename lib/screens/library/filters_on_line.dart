@@ -33,7 +33,7 @@ class FiltersOnLine extends StatelessWidget {
 
   static const _gap = Tokens.besideGap;
 
-  static final _decoration = choiceDecoration(on: true, lit: false);
+  static final _decoration = buildChoiceDecoration(on: true, lit: false);
 
   static TextStyle _style(Color color) => AppText.caption(color);
 

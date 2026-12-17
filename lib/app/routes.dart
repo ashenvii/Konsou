@@ -22,32 +22,32 @@ import 'toast_layer.dart';
 const _galleryPath = '/gallery';
 
 /// Route of a title's page by MAL id, with the entry to show if given.
-String titlePath(int malId, {String? entryId}) => Uri(
+String buildTitlePath(int malId, {String? entryId}) => Uri(
   path: '/title/$malId',
   queryParameters: entryId == null ? null : {'entry': entryId},
 ).toString();
 
 /// Route of an entry's own page, for an entry with no MAL page.
-String entryPath(String entryId) => '/entry/$entryId';
+String buildEntryPath(String entryId) => '/entry/$entryId';
 
 /// A title's page when it has a MAL page, else the entry's own page.
 String _detailPath({int? malId, String? entryId}) => switch (malId) {
-  final malId? => titlePath(malId, entryId: entryId),
-  null => entryPath(entryId!),
+  final malId? => buildTitlePath(malId, entryId: entryId),
+  null => buildEntryPath(entryId!),
 };
 
 /// The page route for a Library row.
-String detailPathFor(LibraryRow row) =>
+String buildDetailPath(LibraryRow row) =>
     _detailPath(malId: row.malId, entryId: row.entryId);
 
 DetailScreen _detailScreen(BuildContext context, GoRouterState state) {
   void back() => goBack(context);
   void openTitle(int malId, {String? entryId}) =>
-      context.push(titlePath(malId, entryId: entryId));
+      context.push(buildTitlePath(malId, entryId: entryId));
   // the picker takes this page's place, so Back does not return to a title
   // the entry no longer belongs to
   void showPicker(String entryId) =>
-      context.pushReplacement(entryPath(entryId));
+      context.pushReplacement(buildEntryPath(entryId));
   final entryId = state.pathParameters['entryId'];
   return entryId != null
       ? DetailScreen.entry(
@@ -126,7 +126,7 @@ GoRouter buildRouter({
               pageBuilder: (context, state) => QuietPage(
                 child: switch (destination.path) {
                   libraryPath => LibraryScreen(
-                    onOpen: (row) => context.push(detailPathFor(row)),
+                    onOpen: (row) => context.push(buildDetailPath(row)),
                   ),
                   settingsPath => TitlePage(
                     destination.label,

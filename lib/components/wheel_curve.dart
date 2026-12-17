@@ -3,7 +3,7 @@ import 'dart:math' as math;
 /// How long one wheel segment of [delta] pixels runs: 0.2 s up to 120 px,
 /// shorter as the jump grows, down to 0.1 s from 480 px, so a bigger jump is
 /// not slower.
-double wheelSegmentSeconds(double delta) {
+double getWheelSegmentSeconds(double delta) {
   const short = (pixels: 120.0, seconds: 0.2);
   const long = (pixels: 480.0, seconds: 0.1);
   final along = ((delta.abs() - short.pixels) / (long.pixels - short.pixels))
@@ -22,7 +22,7 @@ class WheelCurve {
   WheelCurve({required double from, required double to})
     : _from = from,
       _target = to,
-      _end = wheelSegmentSeconds(to - from);
+      _end = getWheelSegmentSeconds(to - from);
 
   // the segment in use: where and how fast it began, in pixels and pixels a
   // second, and when it began and lands, in seconds from the glide's start
@@ -73,7 +73,7 @@ class WheelCurve {
     final place = valueAt(t);
     final speed = velocityAt(t);
     final delta = to - place;
-    var duration = wheelSegmentSeconds(delta);
+    var duration = getWheelSegmentSeconds(delta);
     // a segment that starts at speed toward its target runs past it and back
     // unless it lands within 3 times the time the distance takes at that
     // speed, so a fast run that needs only a little more lands sooner

@@ -99,7 +99,7 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
     // a removal waiting on its toast is off the list here at once, as on
     // the entry bar; Undo brings it back
     final order = _withoutRemoving(
-      withOrderPatches(widget.order, patches),
+      mergeOrderPatches(widget.order, patches),
       ref.watch(libraryRemovingProvider),
     );
     final view =

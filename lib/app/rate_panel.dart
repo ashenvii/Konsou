@@ -39,7 +39,7 @@ class RatePanel extends ConsumerWidget {
           children: [
             StarRating(
               value: score,
-              labelFor: rateStarLabel,
+              labelFor: formatRateStarLabel,
               clearLabel: clearRatingLabel,
               onChanged: pick,
             ),

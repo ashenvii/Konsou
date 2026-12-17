@@ -1,7 +1,7 @@
 /// Naming rules a script can see: a public top-level function starts with a
 /// verb (notes/RULES.md, Names), and no name we write uses a word GLOSSARY.md
-/// says to avoid. Names written before the rules ran are listed below, so only
-/// new names have to follow them; a name leaves its list when it is renamed.
+/// says to avoid. Names with an avoided word written before the rule ran are
+/// listed below until renamed.
 library;
 
 import 'package:analyzer/dart/analysis/utilities.dart';
@@ -67,45 +67,6 @@ const verbs = {
   'suggest',
   'toggle',
   'write',
-};
-
-/// Public functions named before the verb rule ran (ticket 025, item 11).
-const namedBeforeVerbRule = {
-  'addedAs',
-  'appSpring',
-  'autoMarked',
-  'captionFilter',
-  'choiceDecoration',
-  'choiceInk',
-  'cropAlignment',
-  'detailPathFor',
-  'ditheredRows',
-  'earlierStatusLabel',
-  'entryPath',
-  'episodeAdded',
-  'firstOrder',
-  'forceFor',
-  'nextPickedSort',
-  'panelRowOf',
-  'quickRowFromEntry',
-  'quickRowFromPage',
-  'rateStarLabel',
-  'refusal',
-  'removed',
-  'reviewMarkedAs',
-  'reviewOffered',
-  'rowDetail',
-  'selectedCount',
-  'statusMenuEntries',
-  'stretchFor',
-  'titlePath',
-  'typedWords',
-  'watchedShare',
-  'wheelSegmentSeconds',
-  'withOrderPatches',
-  'withPatches',
-  'withoutRemoving',
-  'wrongTitleEntry',
 };
 
 /// Words from the `_Avoid_` lines of GLOSSARY.md that a name can carry. Left
@@ -246,7 +207,6 @@ bool _carries(List<String> words, String phrase) {
 List<String> nameProblems(
   Map<String, String> files, {
   Set<String> verbList = verbs,
-  Set<String> before = namedBeforeVerbRule,
   Set<String> avoided = avoidedWords,
   Map<String, Set<String>> avoidedOk = avoidedBefore,
 }) {
@@ -268,7 +228,6 @@ List<String> nameProblems(
           isProvider) {
         continue;
       }
-      if (before.contains(name)) continue;
       final first = splitWords(name).first;
       if (!verbList.contains(first)) {
         problems.add(

@@ -4,15 +4,15 @@ import 'package:konsou/components/edge_stretch.dart';
 void main() {
   test('a push stretches a fifth as far at first, and never past a tenth of '
       'the list', () {
-    expect(stretchFor(1, 600), closeTo(0.2, 0.01));
-    expect(stretchFor(100000, 600), lessThanOrEqualTo(60));
-    expect(stretchFor(300, 600), greaterThan(stretchFor(200, 600)));
-    expect(forceFor(stretchFor(150, 600), 600), closeTo(150, 0.01));
+    expect(getStretch(1, 600), closeTo(0.2, 0.01));
+    expect(getStretch(100000, 600), lessThanOrEqualTo(60));
+    expect(getStretch(300, 600), greaterThan(getStretch(200, 600)));
+    expect(getForce(getStretch(150, 600), 600), closeTo(150, 0.01));
   });
 
   test('each notch gives less than the last', () {
-    final first = stretchFor(100, 600);
-    final second = stretchFor(200, 600) - first;
+    final first = getStretch(100, 600);
+    final second = getStretch(200, 600) - first;
     expect(second, lessThan(first));
   });
 
@@ -22,7 +22,7 @@ void main() {
     expect(edge.valueAt(0.1), greaterThan(0));
     edge.settle(0.25);
     final out = edge.valueAt(0.2);
-    expect(out, closeTo(stretchFor(100, 600), 0.01));
+    expect(out, closeTo(getStretch(100, 600), 0.01));
     // it eases back all the way, a little less each frame
     var last = out;
     for (var t = 0.21; t < 0.5; t += 0.016) {

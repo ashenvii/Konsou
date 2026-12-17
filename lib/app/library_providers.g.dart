@@ -262,7 +262,7 @@ final class LibraryShownRowsProvider
   }
 }
 
-String _$libraryShownRowsHash() => r'ce9a4f0adde14a76b3ac7227d0423e91e617303e';
+String _$libraryShownRowsHash() => r'ef70a67079a7b4f3e2922d8eca0ab4218d155e00';
 
 /// The status tab the Library shows.
 
@@ -933,7 +933,7 @@ final class LibrarySortChoiceProvider
   LibrarySortChoice create() => LibrarySortChoice();
 }
 
-String _$librarySortChoiceHash() => r'6ad38587755ffdf437d2a09acf4bdad9a8b60435';
+String _$librarySortChoiceHash() => r'b6ad2b629a5b02a83bbd6b8fdc82d9e6b07ce528';
 
 /// The Library's one sort, saved between runs. The Sort key and the list's
 /// column captions both change it.

@@ -9,7 +9,7 @@ import '../../components/app_menu.dart';
 /// one, and runs [onUnlinked] as soon as the page is let go of. [then] wraps
 /// what the row does, as the sheet saves first. Null when nothing can be
 /// linked.
-MenuEntry? wrongTitleEntry(
+MenuEntry? buildWrongTitleEntry(
   PageLinking? linking,
   String entryId, {
   required VoidCallback onUnlinked,

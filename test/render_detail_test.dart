@@ -12,7 +12,6 @@ import 'package:konsou/gallery/detail_parts_section.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-
 import 'support/detail_app.dart';
 import 'support/render_png.dart';
 import 'support/pump_widget.dart';
@@ -128,7 +127,7 @@ void main() {
       details: frierenDetails(),
       entry: frierenEntry,
     );
-    final title = titlePath(frierenId);
+    final title = buildTitlePath(frierenId);
     await shot('on_list', title, page: onList, order: sampleWatchOrder);
     await shot(
       'scrolled',
@@ -205,6 +204,6 @@ void main() {
       title,
       page: const DetailPageData(fetch: DetailFetch.offline),
     );
-    await shot('not_linked', entryPath('n'));
+    await shot('not_linked', buildEntryPath('n'));
   }, skip: folder == null);
 }

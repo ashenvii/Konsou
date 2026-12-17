@@ -207,7 +207,7 @@ const _suggestions = [
 ];
 
 List<MenuEntry> _statusEntries() =>
-    statusMenuEntries(current: EntryStatus.watching, onPick: (_) {});
+    buildStatusMenuEntries(current: EntryStatus.watching, onPick: (_) {});
 
 /// The Detail page's parts as the page will draw them: the jump bar in both
 /// states, the top, the rating and date controls, the entry controls in each

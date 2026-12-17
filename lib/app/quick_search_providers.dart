@@ -316,7 +316,7 @@ class QuickSearch extends _$QuickSearch {
     return [
       for (final page in pages)
         if (unlisted.contains(page['id'] as int) && seen.add(page['id'] as int))
-          quickRowFromPage(page, _language),
+          buildQuickRowFromPage(page, _language),
     ];
   }
 
@@ -343,7 +343,7 @@ class QuickSearch extends _$QuickSearch {
   final _added = <int, String>{};
 
   QuickRow _rowOf(LibraryEntry entry) {
-    final row = quickRowFromEntry(entry);
+    final row = buildQuickRowFromEntry(entry);
     final kept = _added[entry.malId];
     return kept == null ? row : row.withKey(kept);
   }

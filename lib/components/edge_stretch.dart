@@ -7,11 +7,11 @@ import 'wheel_curve.dart';
 /// How far past its end a list stretches, in pixels, for the wheel push
 /// [force] it was given, in pixels pushed, on a list [extent] tall: the first
 /// pixels give a fifth as much, and no push takes it past a tenth of [extent].
-double stretchFor(double force, double extent) =>
+double getStretch(double force, double extent) =>
     _reachShare * extent * _tanh(2 * force / extent);
 
-/// The push [stretchFor] turns into [stretch].
-double forceFor(double stretch, double extent) {
+/// The push [getStretch] turns into [stretch].
+double getForce(double stretch, double extent) {
   final share = (stretch / (_reachShare * extent)).clamp(0.0, 0.999);
   return _atanh(share) / 2 * extent;
 }
@@ -57,7 +57,7 @@ class EdgeStretch {
       piece.force.retarget(t - piece.start, piece.force.target + pixels);
       return;
     }
-    final force = forceFor(valueAt(t), extent);
+    final force = getForce(valueAt(t), extent);
     _piece = _Push(
       start: t,
       extent: extent,
@@ -163,7 +163,7 @@ class _Push extends _Piece {
   double get end => start + force.end;
 
   @override
-  double valueAt(double t) => stretchFor(force.valueAt(t - start), extent);
+  double valueAt(double t) => getStretch(force.valueAt(t - start), extent);
 }
 
 class _Out extends _Piece {

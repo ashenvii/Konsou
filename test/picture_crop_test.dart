@@ -15,31 +15,39 @@ PictureLook look(int width, int height) => PictureLook(
 void main() {
   test('a busy band low down wins over a flat top', () {
     final rows = [for (var i = 0; i < 60; i++) i >= 40 ? 100.0 : 1.0];
-    final at = cropAlignment(rows, const Size(400, 600), const Size(1200, 300));
+    final at = findCropAlignment(
+      rows,
+      const Size(400, 600),
+      const Size(1200, 300),
+    );
     expect(at.y, greaterThan(0.5));
   });
 
   test('the same detail everywhere sits at the top', () {
     final rows = List.filled(60, 10.0);
-    final at = cropAlignment(rows, const Size(400, 600), const Size(1200, 300));
+    final at = findCropAlignment(
+      rows,
+      const Size(400, 600),
+      const Size(1200, 300),
+    );
     expect(at.y, -1);
   });
 
   test('a picture wider than its box is centred', () {
     final rows = [for (var i = 0; i < 30; i++) i * 1.0];
     expect(
-      cropAlignment(rows, const Size(1600, 400), const Size(1200, 400)),
+      findCropAlignment(rows, const Size(1600, 400), const Size(1200, 400)),
       Alignment.center,
     );
   });
 
   test('rows score detail, flat rows nothing', () {
     final flat = Uint8List(4 * 4 * 3)..fillRange(0, 48, 128);
-    expect(rowDetail(flat, 4, 3), [0, 0]);
+    expect(measureRowDetail(flat, 4, 3), [0, 0]);
     final striped = Uint8List.fromList([
       for (var y = 0; y < 3; y++)
         for (var x = 0; x < 4; x++) ...[x.isEven ? 0 : 255, 0, 0, 255],
     ]);
-    expect(rowDetail(striped, 4, 3).first, greaterThan(0));
+    expect(measureRowDetail(striped, 4, 3).first, greaterThan(0));
   });
 }

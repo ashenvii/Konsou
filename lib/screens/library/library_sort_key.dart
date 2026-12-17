@@ -57,7 +57,7 @@ class LibrarySortKey extends StatelessWidget {
   // the sorts, then the two orders of the one in use
   Widget _panel() {
     final (first, flipped) = formatSortOrders(sort.by);
-    final isFirst = sort == firstOrder(sort.by);
+    final isFirst = sort == getFirstOrder(sort.by);
     Widget order(String label, {required bool first}) => Expanded(
       child: ChoiceKey(
         label: label,

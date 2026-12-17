@@ -10,7 +10,7 @@ import '../../library/library_display.dart';
 import '../../library/library_filter.dart';
 
 /// The filter a list column's caption sets with its funnel, when it has one.
-FilterField? captionFilter(TitleProperty property) => switch (property) {
+FilterField? getCaptionFilter(TitleProperty property) => switch (property) {
   TitleProperty.episodes => FilterField.episodes,
   TitleProperty.malScore => FilterField.malScore,
   TitleProperty.yourScore => FilterField.yourScore,

@@ -43,7 +43,7 @@ class LibraryCaptions extends ConsumerWidget {
       endInset: isLettered(sort) ? LetteredRows.stripGutter : 0,
       showStatus: tab == LibraryTab.all,
       funnel: (property, {required shown}) {
-        final field = captionFilter(property);
+        final field = getCaptionFilter(property);
         final rows = found;
         if (field == null || rows == null) return null;
         return CaptionFunnel(

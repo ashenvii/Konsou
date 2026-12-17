@@ -118,7 +118,7 @@ class _PresenceState extends State<Presence>
   // straight back
   void _springTo(double target, double response) => _controller.springTo(
     target,
-    appSpring(response: response),
+    buildSpring(response: response),
     tolerance: const Tolerance(distance: _gone, velocity: 0.05),
   );
 

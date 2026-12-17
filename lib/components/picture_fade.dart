@@ -108,7 +108,7 @@ class _PictureFadeState extends State<PictureFade>
                 child: Image(
                   image: layer.image,
                   fit: BoxFit.cover,
-                  alignment: cropAlignment(
+                  alignment: findCropAlignment(
                     layer.look.rows,
                     Size(
                       layer.look.width.toDouble(),

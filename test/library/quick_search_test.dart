@@ -9,8 +9,11 @@ import 'package:konsou/search/title_tree.dart';
 
 void main() {
   // a MAL search answer of title 1 with [page]'s fields
-  QuickRow found(Map<String, dynamic> page) =>
-      quickRowFromPage({'id': 1, 'title': 'x', ...page}, TitleLanguage.romaji);
+  QuickRow found(Map<String, dynamic> page) => buildQuickRowFromPage({
+    'id': 1,
+    'title': 'x',
+    ...page,
+  }, TitleLanguage.romaji);
 
   test('a found title gives its type and year, or its whole date', () {
     expect(
@@ -47,19 +50,19 @@ void main() {
   });
 
   test('a found title brings MAL\'s score to its panel row', () {
-    final row = quickRowFromPage({
+    final row = buildQuickRowFromPage({
       'id': 1,
       'title': 'x',
       'mean': 8.5,
     }, TitleLanguage.romaji);
-    final noScore = quickRowFromPage({
+    final noScore = buildQuickRowFromPage({
       'id': 2,
       'title': 'y',
     }, TitleLanguage.romaji);
 
-    expect(panelRowOf(row).current.malScore, 8.5);
-    expect(panelRowOf(row.withKey('m1')).current.malScore, 8.5);
-    expect(panelRowOf(noScore).current.malScore, isNull);
+    expect(buildPanelRow(row).current.malScore, 8.5);
+    expect(buildPanelRow(row.withKey('m1')).current.malScore, 8.5);
+    expect(buildPanelRow(noScore).current.malScore, isNull);
   });
 
   test('a title on the list gives its type and year', () {
@@ -75,7 +78,7 @@ void main() {
       mediaType: 'tv',
       startDate: '2023-09-29',
     );
-    final row = quickRowFromEntry(entry);
+    final row = buildQuickRowFromEntry(entry);
     expect(row.line, 'TV · 2023');
   });
 

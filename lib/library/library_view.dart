@@ -67,14 +67,14 @@ const recentFirst = (by: SortBy.recent, descending: true);
 
 /// The order a sort starts in when picked: A to Z for Name, newest, most or
 /// highest first for the rest.
-LibrarySort firstOrder(SortBy by) => (by: by, descending: by != SortBy.name);
+LibrarySort getFirstOrder(SortBy by) => (by: by, descending: by != SortBy.name);
 
 /// What a row of the Sort key's menu and a click on a list caption do: the
 /// sort already on flips its order, any other starts in its first order.
 /// Only the Sort key goes back to Recent.
-LibrarySort nextPickedSort(LibrarySort current, SortBy by) => current.by == by
+LibrarySort getNextSort(LibrarySort current, SortBy by) => current.by == by
     ? (by: by, descending: !current.descending)
-    : firstOrder(by);
+    : getFirstOrder(by);
 
 /// Name sorts keep the rows under a heading for each letter.
 bool isLettered(LibrarySort sort) => sort.by == SortBy.name;
@@ -99,7 +99,7 @@ String formatSortBy(SortBy by) => switch (by) {
 /// The order a sort runs in, in words: "Newest first", "A to Z".
 String formatSortOrder(LibrarySort sort) {
   final (first, flipped) = formatSortOrders(sort.by);
-  return sort == firstOrder(sort.by) ? first : flipped;
+  return sort == getFirstOrder(sort.by) ? first : flipped;
 }
 
 /// [rows] in [sort]'s order. A title with no value (no MAL score, not

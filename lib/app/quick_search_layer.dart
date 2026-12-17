@@ -520,7 +520,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
     // a title not on the list opens the same panel, which adds it when a
     // status is picked; its key stays the same once it is on the list
     return LibraryRowMenu(
-      row: row.libraryRow ?? panelRowOf(row),
+      row: row.libraryRow ?? buildPanelRow(row),
       menuKey: ValueKey(row.key),
       onAdd: row.entry == null ? widget.onAdd : null,
       grid: false,

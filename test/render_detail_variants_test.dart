@@ -116,7 +116,7 @@ void main() {
       final key = GlobalKey();
       await pushInApp(
         tester,
-        titlePath(frierenId),
+        buildTitlePath(frierenId),
         (router) => RepaintBoundary(
           key: key,
           child: detailApp(router, page: page, order: order),

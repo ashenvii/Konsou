@@ -118,7 +118,7 @@ void main() {
       'd',
       'c',
     ]);
-    expect(ids(sortRows(rows, firstOrder(SortBy.yourScore))), [
+    expect(ids(sortRows(rows, getFirstOrder(SortBy.yourScore))), [
       'd',
       'a',
       'b',
@@ -134,31 +134,31 @@ void main() {
 
   group('picking a sort', () {
     test('each sort starts in its first order: Name A to Z, the rest down', () {
-      expect(firstOrder(SortBy.name), nameUp);
+      expect(getFirstOrder(SortBy.name), nameUp);
       for (final by in [
         SortBy.recent,
         SortBy.episodes,
         SortBy.malScore,
         SortBy.yourScore,
       ]) {
-        expect(firstOrder(by), (by: by, descending: true));
+        expect(getFirstOrder(by), (by: by, descending: true));
       }
     });
 
     test(
       'a Sort menu row or caption starts its sort, flips the one in use',
       () {
-        final mal = nextPickedSort(recentFirst, SortBy.malScore);
+        final mal = getNextSort(recentFirst, SortBy.malScore);
         expect(mal, (by: SortBy.malScore, descending: true));
-        final flipped = nextPickedSort(mal, SortBy.malScore);
+        final flipped = getNextSort(mal, SortBy.malScore);
         expect(flipped, (by: SortBy.malScore, descending: false));
-        expect(nextPickedSort(flipped, SortBy.malScore), mal);
+        expect(getNextSort(flipped, SortBy.malScore), mal);
       },
     );
 
     test('another caption starts again at its first order', () {
       expect(
-        nextPickedSort((by: SortBy.malScore, descending: false), SortBy.name),
+        getNextSort((by: SortBy.malScore, descending: false), SortBy.name),
         nameUp,
       );
     });
@@ -171,12 +171,12 @@ void main() {
       );
       expect(formatSortOrder(nameUp), 'A to Z');
       expect(formatSortOrder((by: SortBy.name, descending: true)), 'Z to A');
-      expect(formatSortOrder(firstOrder(SortBy.episodes)), 'Most first');
+      expect(formatSortOrder(getFirstOrder(SortBy.episodes)), 'Most first');
       expect(
         formatSortOrder((by: SortBy.episodes, descending: false)),
         'Fewest first',
       );
-      expect(formatSortOrder(firstOrder(SortBy.malScore)), 'Highest first');
+      expect(formatSortOrder(getFirstOrder(SortBy.malScore)), 'Highest first');
       expect(
         formatSortOrder((by: SortBy.yourScore, descending: false)),
         'Lowest first',

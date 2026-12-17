@@ -10,7 +10,7 @@ LibraryRow row(String id) => buildRow(id, episodesWatched: 2, addedAt: 1);
 
 void main() {
   test('a patch shows on its row and on no other', () {
-    final shown = withPatches(
+    final shown = mergePatches(
       [row('a'), row('b')],
       {'b': const EntryPatch(EntryStatus.completed, 12, 1)},
     );
@@ -21,7 +21,7 @@ void main() {
 
   test('no patches leave the rows as they are', () {
     final rows = [row('a')];
-    expect(identical(withPatches(rows, {}), rows), isTrue);
+    expect(identical(mergePatches(rows, {}), rows), isTrue);
   });
 
   test('a later press is not cleared by the settle of an earlier one', () {

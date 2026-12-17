@@ -61,7 +61,7 @@ class EntryOverrides extends _$EntryOverrides {
 }
 
 /// [rows] with the patches shown on the rows they belong to.
-List<LibraryRow> withPatches(
+List<LibraryRow> mergePatches(
   List<LibraryRow> rows,
   Map<String, EntryPatch> patches,
 ) {
@@ -76,7 +76,10 @@ List<LibraryRow> withPatches(
 }
 
 /// [order] with the patches shown on the titles they belong to.
-WatchOrder withOrderPatches(WatchOrder order, Map<String, EntryPatch> patches) {
+WatchOrder mergeOrderPatches(
+  WatchOrder order,
+  Map<String, EntryPatch> patches,
+) {
   if (patches.isEmpty) return order;
   return WatchOrder([
     for (final row in order.rows)

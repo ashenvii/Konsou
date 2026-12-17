@@ -13,7 +13,12 @@ const ditherTileWidth = 64;
 /// odds the value asks for. The rows average to the exact gradient and no
 /// band has a hard edge. The engine's own gradient rounds every pixel the
 /// same way, which on a ramp this dark and this long shows as steps.
-Uint8List ditheredRows(Color top, Color bottom, int height, {int seed = 1}) {
+Uint8List buildDitheredRows(
+  Color top,
+  Color bottom,
+  int height, {
+  int seed = 1,
+}) {
   final pixels = Uint8List(ditherTileWidth * height * 4);
   var state = seed * 2654435761 + 1;
   double next() {
@@ -74,7 +79,7 @@ class _DitheredGradientState extends State<DitheredGradient> {
     _asked = rows;
     final colors = (widget.top, widget.bottom);
     ui.decodeImageFromPixels(
-      ditheredRows(colors.$1, colors.$2, rows),
+      buildDitheredRows(colors.$1, colors.$2, rows),
       ditherTileWidth,
       rows,
       ui.PixelFormat.rgba8888,

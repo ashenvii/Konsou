@@ -6,12 +6,10 @@ import '../../tool/name_rules.dart';
 
 List<String> _check(
   String source, {
-  Set<String> before = const {},
   Map<String, Set<String>> avoidedOk = const {},
 }) => nameProblems(
   {'lib/a.dart': source},
   verbList: {'read', 'format'},
-  before: before,
   avoided: {'poster', 'catch up'},
   avoidedOk: avoidedOk,
 );
@@ -38,10 +36,6 @@ void main() {
       ),
       isEmpty,
     );
-  });
-
-  test('a function named before the rule passes', () {
-    expect(_check('int countOf() => 1;', before: {'countOf'}), isEmpty);
   });
 
   test('a name carrying an avoided word fails', () {

@@ -42,7 +42,7 @@ class LiveEntryControls extends ConsumerWidget {
     if (entry == null) {
       return EntryControls(
         statusOnly: statusOnly,
-        statusEntries: statusMenuEntries(
+        statusEntries: buildStatusMenuEntries(
           onPick: (status) => actions().add(
             EarlierTitle(
               malId: details!.malId,
@@ -74,7 +74,7 @@ class LiveEntryControls extends ConsumerWidget {
       status: patch?.status ?? entry.status,
       watched: watched,
       total: details?.episodes,
-      statusEntries: statusMenuEntries(
+      statusEntries: buildStatusMenuEntries(
         current: patch?.status ?? entry.status,
         onPick: (status) => actions().setStatus(id, status),
       ),

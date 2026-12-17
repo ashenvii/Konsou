@@ -71,7 +71,11 @@ class _EntryMoreKeyState extends ConsumerState<EntryMoreKey>
             entries: [
               MenuEntry(label: 'Edit entry', onPressed: openPortal),
               if (!entry.isNotLinked)
-                ?wrongTitleEntry(linking, id, onUnlinked: widget.onUnlinked),
+                ?buildWrongTitleEntry(
+                  linking,
+                  id,
+                  onUnlinked: widget.onUnlinked,
+                ),
               removeEntry(() => ref.read(entryActionsProvider), id),
             ].map((entry) => entry.thenRun(handle.close)).toList(),
           ),

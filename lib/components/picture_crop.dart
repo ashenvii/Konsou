@@ -32,7 +32,7 @@ class PictureLook {
       file: file,
       width: picture.width,
       height: picture.height,
-      rows: rowDetail(
+      rows: measureRowDetail(
         picture.rgba,
         sampleWidth,
         picture.rgba.length ~/ 4 ~/ sampleWidth,
@@ -80,7 +80,7 @@ Future<({int width, int height, Uint8List rgba})?> shrinkPicture(
 
 /// How much each row of an RGBA picture changes, across and down: busy rows
 /// (faces, lettering) score high, flat sky and fills low.
-List<double> rowDetail(Uint8List rgba, int width, int height) {
+List<double> measureRowDetail(Uint8List rgba, int width, int height) {
   double light(int x, int y) {
     final i = (y * width + x) * 4;
     return 0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2];
@@ -107,7 +107,7 @@ const _topLean = 0.35;
 /// Where a picture of [picture] size sits in a [box] it covers: the band
 /// with the most detail, leaning toward the top. Centred when the picture is
 /// wider than the box, since then it is cropped at the sides instead.
-Alignment cropAlignment(List<double> rows, Size picture, Size box) {
+Alignment findCropAlignment(List<double> rows, Size picture, Size box) {
   if (rows.isEmpty || picture.isEmpty || box.isEmpty) return Alignment.center;
   final drawnHeight = box.width * picture.height / picture.width;
   final share = box.height / drawnHeight;

@@ -7,7 +7,7 @@ import '../design/tokens.dart';
 
 /// A spring by Apple's two numbers: [response], about how many seconds it
 /// takes to get there, and [damping], 1 for no overshoot and less to bounce.
-SpringDescription appSpring({
+SpringDescription buildSpring({
   double response = Tokens.springResponse,
   double damping = Tokens.springDamping,
 }) => SpringDescription(
@@ -74,7 +74,7 @@ class _SpringToState extends State<SpringTo>
     }
     _controller.springTo(
       widget.value,
-      appSpring(response: widget.response, damping: widget.damping),
+      buildSpring(response: widget.response, damping: widget.damping),
     );
   }
 

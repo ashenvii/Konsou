@@ -110,16 +110,16 @@ void main() {
   });
 
   test('a row opens its title, or its own page while it is not linked', () {
-    expect(detailPathFor(row('a', malId: 7)), '/title/7?entry=a');
-    expect(detailPathFor(row('a')), '/entry/a');
-    expect(titlePath(7), '/title/7');
+    expect(buildDetailPath(row('a', malId: 7)), '/title/7?entry=a');
+    expect(buildDetailPath(row('a')), '/entry/a');
+    expect(buildTitlePath(7), '/title/7');
   });
 
   testWidgets('a title opens on its own page, inside the shell', (
     tester,
   ) async {
     final router = await pumpApp(tester);
-    router.push(titlePath(7));
+    router.push(buildTitlePath(7));
     await tester.pumpAndSettle();
 
     // in the top and in the jump bar
@@ -129,7 +129,7 @@ void main() {
 
   testWidgets('a not-linked entry opens on its own page', (tester) async {
     final router = await pumpApp(tester);
-    router.push(entryPath('a'));
+    router.push(buildEntryPath('a'));
     await tester.pumpAndSettle();
 
     expect(find.text('Scott Pilgrim Takes Off'), findsOneWidget);
@@ -146,7 +146,7 @@ void main() {
     }
 
     final router = await pumpApp(tester);
-    router.push(titlePath(7));
+    router.push(buildTitlePath(7));
     await tester.pumpAndSettle();
     await altLeft();
     expect(find.text('Sousou no Frieren'), findsNothing);
@@ -158,7 +158,7 @@ void main() {
 
   testWidgets('the mouse back button goes back', (tester) async {
     final router = await pumpApp(tester);
-    router.push(titlePath(7));
+    router.push(buildTitlePath(7));
     await tester.pumpAndSettle();
     final mouse = await tester.createGesture(
       kind: PointerDeviceKind.mouse,

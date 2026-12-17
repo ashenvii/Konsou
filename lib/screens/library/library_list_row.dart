@@ -307,7 +307,7 @@ class _EpisodeCell extends StatelessWidget {
             child: CountDisplay.of(
               countLibraryRow(row),
               digits: ListColumns.countDigits,
-              progress: watchedShare(row),
+              progress: getWatchedShare(row),
             ),
           ),
         ),

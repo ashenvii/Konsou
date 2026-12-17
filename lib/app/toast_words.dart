@@ -2,10 +2,10 @@ import '../library/entry_edits.dart';
 import '../library/entry_status.dart';
 
 /// Toast text after +1.
-String episodeAdded(int number) => 'Episode $number';
+String formatEpisodeAdded(int number) => 'Episode $number';
 
 /// Why an edit was refused, or null when it went through.
-String? refusal(EditResult result) => switch (result) {
+String? formatRefusal(EditResult result) => switch (result) {
   EditResult.done => null,
   EditResult.notAiredYet => 'Not aired yet.',
   EditResult.stillAiring => 'Still airing.',
@@ -14,10 +14,11 @@ String? refusal(EditResult result) => switch (result) {
 };
 
 /// Toast text when a finish leaves earlier titles unmarked.
-String reviewOffered(int count) => 'Completed. $count earlier not marked.';
+String formatReviewOffered(int count) =>
+    'Completed. $count earlier not marked.';
 
 /// The toast after a review's mark. Completed keeps the old wording.
-String reviewMarkedAs(int count, EntryStatus status) {
+String formatReviewMarked(int count, EntryStatus status) {
   if (count == 0) return 'Nothing changed';
   if (status == EntryStatus.completed) return 'Marked $count earlier';
   return 'Marked $count as ${status.label.toLowerCase()}';
@@ -27,16 +28,16 @@ String reviewMarkedAs(int count, EntryStatus status) {
 const reviewSetTo = 'Set to';
 
 /// Toast text after adding an entry with a status.
-String addedAs(EntryStatus status) => 'Added as ${status.label}';
+String formatAddedAs(EntryStatus status) => 'Added as ${status.label}';
 
 /// Toast text when earlier titles were marked without asking.
-String autoMarked(int count) => 'Also marked $count earlier';
+String formatAutoMarked(int count) => 'Also marked $count earlier';
 
 /// Toast text when the review is put off.
 const reviewSavedForLater = 'Saved for later.';
 
 /// Toast text after removing one or more entries.
-String removed(int count) => count == 1 ? 'Removed' : 'Removed $count';
+String formatRemoved(int count) => count == 1 ? 'Removed' : 'Removed $count';
 
 /// The toast's Undo action.
 const undoLabel = 'Undo';
@@ -48,7 +49,7 @@ const reviewLabel = 'Review';
 const closeToastLabel = 'Close';
 
 /// Label of the star that rates [score].
-String rateStarLabel(int score) => 'Rate $score';
+String formatRateStarLabel(int score) => 'Rate $score';
 
 /// Label of the rating's clear action.
 const clearRatingLabel = 'Clear';
@@ -78,10 +79,10 @@ const selectNoneLabel = 'None';
 const _notOnListLabel = 'Not on your list';
 
 /// How many titles the review has selected.
-String selectedCount(int count, int total) => '$count of $total selected';
+String formatSelectedCount(int count, int total) => '$count of $total selected';
 
 /// A stored status as the review shows it.
-String earlierStatusLabel(String? stored) {
+String formatEarlierStatus(String? stored) {
   if (stored == null) return _notOnListLabel;
   try {
     return EntryStatus.parse(stored).label;

@@ -16,7 +16,7 @@ const _menuStatuses = [
 /// The status rows of the Library's menu, in its order and groups. A locked
 /// status stays in the list; picking it explains why. Each of [keyed] shows
 /// its place in that list as its key.
-List<MenuEntry> statusMenuEntries({
+List<MenuEntry> buildStatusMenuEntries({
   EntryStatus? current,
   required ValueChanged<EntryStatus> onPick,
   List<EntryStatus> keyed = const [],
