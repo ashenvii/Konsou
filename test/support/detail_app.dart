@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
@@ -10,6 +11,7 @@ import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/routes.dart';
+import 'package:konsou/app/shown_entries.dart';
 import 'package:konsou/covers/cover_tone.dart';
 import 'package:konsou/design/timings.dart';
 import 'package:konsou/detail/title_details.dart';
@@ -131,6 +133,10 @@ Widget detailApp(
     ],
     if (actions != null) entryActionsProvider.overrideWithValue(actions),
     libraryRowsProvider.overrideWith((ref) async => <LibraryRow>[]),
+    // never read here, so the page's own entry shows
+    shownEntryProvider.overrideWithBuild(
+      (ref, notifier) => Completer<ShownEntries>().future,
+    ),
     coverStoreProvider.overrideWithValue(null),
     pageLinkingProvider.overrideWithValue(null),
     detailPageProvider(frierenId).overrideWithBuild(

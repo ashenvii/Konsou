@@ -2,8 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/entry_actions.dart';
-import '../../app/entry_overrides.dart';
 import '../../app/library_providers.dart';
+import '../../app/shown_entries.dart';
 import '../../components/status_menu_entries.dart';
 import '../../detail/title_details.dart';
 import '../../detail/title_entry.dart';
@@ -59,11 +59,13 @@ class LiveEntryControls extends ConsumerWidget {
       );
     }
     final id = entry.entryId;
-    // an edit not saved yet shows at once
-    final patch = ref.watch(
-      entryOverridesProvider.select((patches) => patches[id]),
+    // as shown, an edit not saved yet included; the page's own copy until
+    // the shown entries are read
+    final shown = ref.watch(
+      shownEntryProvider.select((map) => map.value?.findEntry(id)),
     );
-    final watched = patch?.episodes ?? entry.episodesWatched;
+    final status = shown?.status ?? entry.status;
+    final watched = shown?.episodes ?? entry.episodesWatched;
     final onUnlinked = this.onUnlinked;
     return EntryControls(
       statusOnly: statusOnly,
@@ -71,11 +73,11 @@ class LiveEntryControls extends ConsumerWidget {
           ? null
           : EntryMoreKey(entry: entry, onUnlinked: onUnlinked),
       score: score,
-      status: patch?.status ?? entry.status,
+      status: status,
       watched: watched,
       total: details?.episodes,
       statusEntries: buildStatusMenuEntries(
-        current: patch?.status ?? entry.status,
+        current: status,
         onPick: (status) => actions().setStatus(id, status),
       ),
       onMinus: watched > 0 ? (by) => actions().stepEpisodes(id, -by) : null,

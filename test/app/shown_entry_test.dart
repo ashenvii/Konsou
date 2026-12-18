@@ -17,7 +17,9 @@ import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/quick_search_layer.dart';
 import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/shortcuts.dart';
+import 'package:konsou/app/shown_entries.dart';
 import 'package:konsou/app/toast_host.dart';
+import 'package:konsou/components/labelled_key.dart';
 import 'package:konsou/components/status_chip.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/record_database.dart';
@@ -188,9 +190,13 @@ void main() {
             under(LiveEntryControls, find.byType(EntryControls)),
           )
         : null;
-    final barScore = only<YourScore>(
+    // the score key's label: the score, or Rate when there is none
+    final barScore = only<LabelledKey>(
       tester,
-      under(LiveEntryControls, find.byType(YourScore)),
+      find.descendant(
+        of: under(LiveEntryControls, find.byType(YourScore)),
+        matching: find.byType(LabelledKey),
+      ),
     );
     final strip = only<StripCard>(
       tester,
@@ -226,7 +232,7 @@ void main() {
           : (
               status: bar!.status!,
               episodes: bar.watched,
-              score: barScore?.entry.score,
+              score: int.tryParse(barScore?.label ?? ''),
             ),
       'Strip card': strip?.title.status == null
           ? null
@@ -527,6 +533,28 @@ void main() {
     if (entries != 1) missed.add('entries for title 3: $entries');
 
     expect(missed, isEmpty);
+    await finish(tester);
+  });
+
+  testWidgets('the entry bar shows what the shown entry map shows, in the '
+      'frame after', (tester) async {
+    container = buildContainer();
+    await pumpScreens(tester);
+    await untilDone(tester, container.read(shownEntryProvider.future));
+    final map = container.read(shownEntryProvider.notifier)
+      ..press('e2', EntryStatus.onHold, 5);
+    map.pressScore('e2', 9);
+
+    await frame(tester);
+    expect(frames.last['Entry bar'], (
+      status: EntryStatus.onHold,
+      episodes: 5,
+      score: 9,
+    ));
+    // a cleared score shows Rate, not the saved 7
+    map.pressScore('e2', null);
+    await frame(tester);
+    expect(frames.last['Entry bar']?.score, isNull);
     await finish(tester);
   });
 
