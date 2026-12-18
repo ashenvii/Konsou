@@ -1,11 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:konsou/app/detail_providers.dart';
-import 'package:konsou/app/entry_overrides.dart';
 import 'package:konsou/app/providers.dart';
+import 'package:konsou/app/shown_entries.dart';
 import 'package:konsou/components/key_cap.dart';
-import 'package:konsou/components/status_chip.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/watch_order.dart';
 import 'package:konsou/library/entry_status.dart';
@@ -53,15 +53,19 @@ final _order = WatchOrder(
   },
 );
 
-Future<void> _pump(WidgetTester tester, {ProviderContainer? container}) async {
+Future<void> _pump(WidgetTester tester) async {
   setWindow(tester, const Size(1000, 2000));
   await tester.pumpWidget(
     UncontrolledProviderScope(
-      container:
-          container ??
-          ProviderContainer.test(
-            overrides: [coverStoreProvider.overrideWithValue(null)],
+      container: ProviderContainer.test(
+        overrides: [
+          coverStoreProvider.overrideWithValue(null),
+          // never read here, so the rows show the order's own entries
+          shownEntryProvider.overrideWithBuild(
+            (ref, notifier) => Completer<ShownEntries>().future,
           ),
+        ],
+      ),
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: MediaQuery(
@@ -88,49 +92,6 @@ Future<void> _pump(WidgetTester tester, {ProviderContainer? container}) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-
-  testWidgets('an edit not saved yet shows on its row at once', (tester) async {
-    final container = ProviderContainer.test(
-      overrides: [coverStoreProvider.overrideWithValue(null)],
-    );
-    await _pump(tester, container: container);
-    EntryStatus? shown() => tester
-        .widget<StatusChip>(
-          find.descendant(
-            of: find.byKey(const ValueKey(6)),
-            matching: find.byType(StatusChip),
-          ),
-        )
-        .status;
-    expect(shown(), EntryStatus.watching);
-    container
-        .read(entryOverridesProvider.notifier)
-        .set('e6', EntryStatus.completed, 12);
-    await tester.pump();
-    expect(shown(), EntryStatus.completed);
-  });
-
-  testWidgets('a saved edit reads the list again before its patch goes', (
-    tester,
-  ) async {
-    var reads = 0;
-    final container = ProviderContainer.test(
-      overrides: [
-        coverStoreProvider.overrideWithValue(null),
-        watchOrderProvider(7).overrideWith((ref) async {
-          reads++;
-          return _order;
-        }),
-      ],
-    );
-    await _pump(tester, container: container);
-    final overrides = container.read(entryOverridesProvider.notifier);
-    await tester.runAsync(() => overrides.reread('e6'));
-    expect(reads, 1);
-    // an entry that is not in the franchise leaves the list alone
-    await tester.runAsync(() => overrides.reread('other'));
-    expect(reads, 1);
-  });
 
   testWidgets('shows the rows round this title until Show more', (
     tester,

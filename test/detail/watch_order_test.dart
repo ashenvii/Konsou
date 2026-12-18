@@ -257,7 +257,7 @@ void main() {
     );
   });
 
-  test('a row given new progress or taken off the list is the same title', () {
+  test('a row given another entry or taken off the list is the same title', () {
     final row = WatchOrderRow(
       malId: 5,
       name: 'Title 5',
@@ -272,8 +272,14 @@ void main() {
       score: 8,
     );
     for (final copy in [
-      row.withProgress(EntryStatus.onHold, 4),
-      row.offList(),
+      WatchOrderRow.withEntry(
+        row,
+        entryId: 'e6',
+        status: EntryStatus.onHold,
+        episodesWatched: 4,
+        score: 9,
+      ),
+      WatchOrderRow.withEntry(row),
     ]) {
       expect(
         (
@@ -288,12 +294,18 @@ void main() {
         (5, 'Title 5', true, true, true, DateTime(2026, 12, 20), 12),
       );
     }
-    final pressed = row.withProgress(EntryStatus.onHold, 4);
+    final pressed = WatchOrderRow.withEntry(
+      row,
+      entryId: 'e6',
+      status: EntryStatus.onHold,
+      episodesWatched: 4,
+      score: 9,
+    );
     expect(
       (pressed.entryId, pressed.status, pressed.episodesWatched, pressed.score),
-      ('e5', EntryStatus.onHold, 4, 8),
+      ('e6', EntryStatus.onHold, 4, 9),
     );
-    final off = row.offList();
+    final off = WatchOrderRow.withEntry(row);
     expect(
       (off.entryId, off.status, off.episodesWatched, off.score),
       (null, null, 0, null),

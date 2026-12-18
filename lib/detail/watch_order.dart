@@ -34,8 +34,9 @@ class WatchOrderRow extends StripTitle {
     this.score,
   });
 
-  // [title] with the entry's part given anew: none is off the list
-  WatchOrderRow._withEntry(
+  /// [title] with [entryId], [status], [episodesWatched] and [score] in
+  /// place of its own; no [entryId] is a title off the list.
+  WatchOrderRow.withEntry(
     WatchOrderRow super.title, {
     super.entryId,
     super.status,
@@ -59,20 +60,6 @@ class WatchOrderRow extends StripTitle {
 
   /// When the next episode airs, when MAL's broadcast time tells.
   final DateTime? nextEpisode;
-
-  /// The same title with [status] and [episodesWatched], as an edit not
-  /// saved yet shows it.
-  WatchOrderRow withProgress(EntryStatus status, int episodesWatched) =>
-      WatchOrderRow._withEntry(
-        this,
-        entryId: entryId,
-        status: status,
-        episodesWatched: episodesWatched,
-        score: score,
-      );
-
-  /// The same title as one not on the list.
-  WatchOrderRow offList() => WatchOrderRow._withEntry(this);
 
   // a finished or rewatched title counts in full, whatever its counter says
   int get episodesSeen {

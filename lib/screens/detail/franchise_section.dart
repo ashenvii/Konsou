@@ -5,9 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/cover_view.dart';
 import '../../app/detail_providers.dart';
-import '../../app/entry_overrides.dart';
 import '../../app/library_providers.dart';
 import '../../app/providers.dart';
+import '../../app/shown_entries.dart';
 import '../../components/app_checkbox.dart';
 import '../../components/key_cap.dart';
 import '../../components/pressable.dart';
@@ -62,46 +62,15 @@ class FranchiseSection extends ConsumerStatefulWidget {
 
 class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
   bool _all = false;
-  late final void Function() _dropReread;
-
-  @override
-  void initState() {
-    super.initState();
-    // a saved edit reaches the rows before its patch goes, so a row never
-    // shows the old status in between
-    _dropReread = ref.read(entryOverridesProvider.notifier).addReread(_reread);
-  }
-
-  @override
-  void dispose() {
-    _dropReread();
-    super.dispose();
-  }
-
-  Future<void> _reread(String entryId) async {
-    final rows = widget.order.rows;
-    if (!rows.any((row) => row.entryId == entryId)) return;
-    // the page's own title keys the list it was read for
-    for (final row in rows) {
-      if (row.isOpenTitle) {
-        final list = watchOrderProvider(row.malId);
-        ref.invalidate(list);
-        await ref.read(list.future);
-        return;
-      }
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
-    // an edit not saved yet shows at once
-    final patches = ref.watch(entryOverridesProvider);
-    // a removal waiting on its toast is off the list here at once, as on
-    // the entry bar; Undo brings it back
-    final order = _withoutRemoving(
-      mergeOrderPatches(widget.order, patches),
-      ref.watch(libraryRemovingProvider),
-    );
+    // every row as the shown entry map has it once it is read: a press not
+    // saved yet, a title just added, a removal waiting on its toast
+    final entries = ref.watch(shownEntryProvider).value;
+    final order = entries == null
+        ? widget.order
+        : _asShown(widget.order, entries);
     final view =
         ref.watch(franchiseViewChoiceProvider).value ??
         (order: FranchiseOrder.story, hideExtras: false);
@@ -230,14 +199,20 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
   }
 }
 
-/// [order] with the titles whose removal waits on its toast off the list.
-WatchOrder _withoutRemoving(WatchOrder order, Set<String> removing) {
-  if (removing.isEmpty) return order;
-  return WatchOrder([
-    for (final row in order.rows)
-      removing.contains(row.entryId) ? row.offList() : row,
-  ], order.sequels);
-}
+/// [order] with each title's entry as [shown] has it.
+WatchOrder _asShown(WatchOrder order, ShownEntries shown) => WatchOrder([
+  for (final row in order.rows)
+    if (shown.findTitle(row.malId) case final entry?)
+      WatchOrderRow.withEntry(
+        row,
+        entryId: entry.entryId,
+        status: entry.status,
+        episodesWatched: entry.episodes,
+        score: entry.score,
+      )
+    else
+      WatchOrderRow.withEntry(row),
+], order.sequels);
 
 /// A hairline under some room, as between the rows.
 class _Rule extends StatelessWidget {

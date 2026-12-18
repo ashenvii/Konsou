@@ -536,8 +536,8 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('the entry bar and the strip card show what the shown entry '
-      'map shows, in the frame after', (tester) async {
+  testWidgets('the entry bar, the strip card and Franchise show what the '
+      'shown entry map shows, in the frame after', (tester) async {
     container = buildContainer();
     await pumpScreens(tester);
     await untilDone(tester, container.read(shownEntryProvider.future));
@@ -556,24 +556,33 @@ void main() {
       episodes: 5,
       score: null,
     ));
+    expect(frames.last['Franchise'], (
+      status: EntryStatus.onHold,
+      episodes: 5,
+      score: 9,
+    ));
     // a cleared score shows Rate, not the saved 7
     map.pressScore('e2', null);
     await frame(tester);
     expect(frames.last['Entry bar']?.score, isNull);
+    expect(frames.last['Franchise']?.score, isNull);
 
-    // a removal waiting on its toast takes the card off the list, and its
-    // Undo puts it back
+    // a removal waiting on its toast takes the card and the row off the
+    // list, and its Undo puts them back
     final removing = container.read(libraryRemovingProvider.notifier)
       ..hide(['e2']);
     await frame(tester);
     expect(frames.last['Strip card'], isNull);
+    expect(frames.last['Franchise'], isNull);
     removing.show(['e2']);
     await frame(tester);
     expect(frames.last['Strip card']?.status, EntryStatus.onHold);
+    expect(frames.last['Franchise']?.status, EntryStatus.onHold);
     // removed for good: off the list before any reload
     map.forget(['e2']);
     await frame(tester);
     expect(frames.last['Strip card'], isNull);
+    expect(frames.last['Franchise'], isNull);
     await finish(tester);
   });
 

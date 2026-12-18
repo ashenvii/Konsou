@@ -1,7 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../data/record_database.dart' show Entry;
-import '../detail/watch_order.dart';
 import '../library/entry_status.dart';
 import '../library/library_row.dart';
 import 'entry_actions.dart';
@@ -75,21 +74,6 @@ List<LibraryRow> mergePatches(
       else
         row,
   ];
-}
-
-/// [order] with the patches shown on the titles they belong to.
-WatchOrder mergeOrderPatches(
-  WatchOrder order,
-  Map<String, EntryPatch> patches,
-) {
-  if (patches.isEmpty) return order;
-  return WatchOrder([
-    for (final row in order.rows)
-      if (patches[row.entryId] case final patch?)
-        row.withProgress(patch.status, patch.episodes)
-      else
-        row,
-  ], order.sequels);
 }
 
 /// Hands [EntryActions] the shown entries and the overrides, and lets an

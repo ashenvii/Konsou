@@ -227,6 +227,35 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
   });
 
+  testWidgets('rows read through the shown entry map keep MAL\'s order', (
+    tester,
+  ) async {
+    // links that run against the release dates: 5, 4, 3, 2, 1
+    container.dispose();
+    container = ProviderContainer(
+      overrides: [
+        coverStoreProvider.overrideWithValue(null),
+        servicesProvider.overrideWithValue(
+          buildOfflineServices(databases, folder),
+        ),
+        watchOrderProvider(3).overrideWith((ref) async {
+          final order = await _readOrder(databases);
+          return WatchOrder(order.rows, {
+            for (var id = 5; id > 1; id--) id: [id - 1],
+          });
+        }),
+      ],
+    );
+    await pumpSection(tester);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey(2)).first,
+        matching: find.text('NEXT UP'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('only the page\'s own title offers Wrong title', (tester) async {
     await pumpSection(tester);
     await rightClick(tester, 'Title 2');
