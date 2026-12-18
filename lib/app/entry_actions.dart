@@ -337,18 +337,10 @@ class EntryActions {
       status: status,
       withName: true,
     );
+    _settleMarked(mark);
     onEdited?.call();
     final added = await readEntryOnPage(databases, title.malId);
     if (added == null) return;
-    if (pending case final sink?) {
-      try {
-        final saved = await _entry(added.entryId);
-        if (saved != null) unawaited(sink.settle(saved, malId: title.malId));
-      } catch (error, stack) {
-        // the record's next read brings it in
-        logError('entries', 'added entry not read back', error, stack);
-      }
-    }
     if (added.status == EntryStatus.completed &&
         await _offerEarlier(added.entryId, mark.undo)) {
       return;
@@ -487,6 +479,7 @@ class EntryActions {
   }) => _inTurn(() async {
     if (chosen.isEmpty) return;
     final mark = await edits.markEarlier(chosen, status: status);
+    _settleMarked(mark);
     onEdited?.call();
     answerReview(
       ToastMessage(
@@ -673,12 +666,20 @@ class EntryActions {
     show(ToastMessage(reason));
   }
 
+  // titles marked or added show at once, before anything else is read
+  void _settleMarked(EarlierMark mark) {
+    for (final MapEntry(key: malId, value: saved) in mark.saved.entries) {
+      unawaited(pending?.settle(saved, malId: malId));
+    }
+  }
+
   Future<bool> _offerEarlier(String entryId, UndoEdit finish) async {
     final language = await readTitleLanguage(databases.record);
     final titles = await findEarlierTitles(databases, entryId, language);
     if (titles.isEmpty) return false;
     if (await edits.readAutoMarkEarlier()) {
       final marked = await edits.markEarlier(titles);
+      _settleMarked(marked);
       onEdited?.call();
       final subject = await _subject(entryId);
       show(

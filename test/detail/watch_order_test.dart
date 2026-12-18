@@ -256,4 +256,47 @@ void main() {
       ['English One', 'Title 2'],
     );
   });
+
+  test('a row given new progress or taken off the list is the same title', () {
+    final row = WatchOrderRow(
+      malId: 5,
+      name: 'Title 5',
+      isExtra: true,
+      isOpenTitle: true,
+      isAiring: true,
+      nextEpisode: DateTime(2026, 12, 20),
+      episodes: 12,
+      entryId: 'e5',
+      status: EntryStatus.watching,
+      episodesWatched: 3,
+      score: 8,
+    );
+    for (final copy in [
+      row.withProgress(EntryStatus.onHold, 4),
+      row.offList(),
+    ]) {
+      expect(
+        (
+          copy.malId,
+          copy.name,
+          copy.isExtra,
+          copy.isOpenTitle,
+          copy.isAiring,
+          copy.nextEpisode,
+          copy.episodes,
+        ),
+        (5, 'Title 5', true, true, true, DateTime(2026, 12, 20), 12),
+      );
+    }
+    final pressed = row.withProgress(EntryStatus.onHold, 4);
+    expect(
+      (pressed.entryId, pressed.status, pressed.episodesWatched, pressed.score),
+      ('e5', EntryStatus.onHold, 4, 8),
+    );
+    final off = row.offList();
+    expect(
+      (off.entryId, off.status, off.episodesWatched, off.score),
+      (null, null, 0, null),
+    );
+  });
 }

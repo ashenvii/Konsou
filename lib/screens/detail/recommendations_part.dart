@@ -2,10 +2,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../app/shown_entries.dart';
 import '../../components/peek_row.dart';
 import '../../components/pressable.dart';
 import '../../design/tokens.dart';
 import '../../detail/recommended_titles.dart';
+import '../../detail/strip_title.dart';
 import '../../library/count_format.dart';
 import 'detail_section.dart';
 import 'section_note.dart';
@@ -60,7 +62,22 @@ class _Recommended extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final shown = title.title;
+    final saved = title.title;
+    // as shown: an edit not saved yet, an add and a removal waiting on its
+    // toast included; the saved copy until the shown entries are read
+    final (:read, :entry) = ref.watch(
+      shownEntryProvider.select(
+        (map) => (read: map.hasValue, entry: map.value?.findTitle(saved.malId)),
+      ),
+    );
+    final shown = read
+        ? StripTitle.withEntry(
+            saved,
+            entryId: entry?.entryId,
+            status: entry?.status,
+            episodesWatched: entry?.episodes ?? 0,
+          )
+        : saved;
     if (shown.isLoadingDetails || shown.isScorePending) {
       ref.watch(detailOnScreenProvider(shown.malId, lane: Lane.page));
     }

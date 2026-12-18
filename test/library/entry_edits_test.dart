@@ -555,10 +555,12 @@ void main() {
     test('adds a title that is not on the list as Completed', () async {
       final record = databases.record;
       await addDetail(databases, 7, _detail(episodes: 24));
-      await edits.markEarlier([earlier(7, episodes: 24)]);
+      final mark = await edits.markEarlier([earlier(7, episodes: 24)]);
       final entries = await record.select(record.entry).get();
       expect(entries, hasLength(1));
       final entry = entries.single;
+      // the entry as saved comes back with the marking
+      expect(mark.saved, {7: entry});
       expect((entry.status, entry.episodesWatched), ('completed', 24));
       expect(entry.name, isNull);
       final refs = await record.select(record.entryReference).get();

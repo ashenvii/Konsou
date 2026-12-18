@@ -211,6 +211,16 @@ void main() {
       expect(looks.single, matches(RegExp(r'^settle \S+ title 3$')));
     });
 
+    test('titles marked from the review are written through with their MAL '
+        'titles', () async {
+      await addPair();
+      await early.setStatus('e2', EntryStatus.completed);
+      final offer = shown.single.review!;
+      looks.clear();
+      await early.acceptReview(offer, offer.titles);
+      expect(looks, ['settle e1 title 1']);
+    });
+
     test('a refused press shows nothing early', () async {
       await addPlanned(5);
       await early.addEpisode('e5');

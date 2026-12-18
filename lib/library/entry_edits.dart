@@ -21,10 +21,14 @@ class UndoEdit {
 /// What an earlier-titles mark did: how many titles it changed, and the way
 /// back.
 class EarlierMark {
-  const EarlierMark(this.undo, this.applied);
+  const EarlierMark(this.undo, this.applied, this.saved);
 
   final UndoEdit undo;
   final int applied;
+
+  /// Each title's entry as it was saved, by MAL id, read in the same
+  /// transaction, so it is known the moment the marking is.
+  final Map<int, Entry> saved;
 }
 
 /// Setting key: on a finish, mark earlier titles without asking.
@@ -439,6 +443,7 @@ class EntryEdits {
     final onList = [for (final entryId in known.values) ?entryId];
     final restore = await snapshot(onList);
     final created = <String>[];
+    final saved = <int, Entry>{};
     var applied = 0;
     await _edit((time) async {
       for (final title in titles) {
@@ -495,6 +500,9 @@ class EntryEdits {
         }
         applied++;
       }
+      for (final MapEntry(key: malId, value: entryId) in known.entries) {
+        saved[malId] = (await _readEntry(entryId!))!;
+      }
     });
     return EarlierMark(
       UndoEdit(() async {
@@ -502,6 +510,7 @@ class EntryEdits {
         await remove(created);
       }),
       applied,
+      saved,
     );
   }
 

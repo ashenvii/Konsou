@@ -20,6 +20,24 @@ class StripTitle {
     this.episodesWatched = 0,
   });
 
+  /// [title] with [entryId], [status] and [episodesWatched] in place of its
+  /// own; no [entryId] is a title off the list.
+  StripTitle.withEntry(
+    StripTitle title, {
+    this.entryId,
+    this.status,
+    this.episodesWatched = 0,
+  }) : malId = title.malId,
+       name = title.name,
+       isLoadingDetails = title.isLoadingDetails,
+       isScorePending = title.isScorePending,
+       isNotAired = title.isNotAired,
+       mediaType = title.mediaType,
+       startDate = title.startDate,
+       episodes = title.episodes,
+       malScore = title.malScore,
+       airedEpisodes = title.airedEpisodes;
+
   final int malId;
   final String name;
 
