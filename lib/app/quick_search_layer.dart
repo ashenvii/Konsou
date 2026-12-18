@@ -10,7 +10,7 @@ import '../components/page_dim.dart';
 import '../components/app_checkbox.dart';
 import '../components/app_popover.dart';
 import '../screens/library/library_row_menu.dart';
-import 'entry_overrides.dart';
+import 'shown_entries.dart';
 import '../components/icon_square_button.dart';
 import '../components/touch_target.dart';
 import '../icons/app_icons.dart';
@@ -256,7 +256,7 @@ class _ResultsState extends State<_Results> {
     final typed = state.typing ? state.rankedFor : null;
     if (!state.typing) {
       children.add(const _GroupLabel('Recent'));
-      if (state.recent.isEmpty) {
+      if (rows.isEmpty) {
         children.add(
           const _Note('Type a title to search your list and all anime.'),
         );
@@ -510,13 +510,15 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
   @override
   Widget build(BuildContext context) {
     final id = widget.row.entryId;
-    // an edit not saved yet shows at once
-    final patch = id == null
+    // the entry as shown: a press not saved yet shows at once
+    final shown = id == null
         ? null
-        : ref.watch(entryOverridesProvider.select((patches) => patches[id]));
-    final row = patch == null
+        : ref.watch(
+            shownEntryProvider.select((map) => map.value?.findEntry(id)),
+          );
+    final row = shown == null
         ? widget.row
-        : widget.row.withProgress(patch.status, patch.episodes);
+        : widget.row.withProgress(shown.status, shown.episodes, shown.score);
     // a title not on the list opens the same panel, which adds it when a
     // status is picked; its key stays the same once it is on the list
     return LibraryRowMenu(
@@ -653,14 +655,14 @@ class _SkeletonRow extends StatelessWidget {
   }
 }
 
-class _Footer extends StatelessWidget {
+class _Footer extends ConsumerWidget {
   const _Footer({required this.row});
 
   /// The highlighted row, for what Ctrl+Enter does to it.
   final QuickRow? row;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     Widget hint(List<String> keys, String words) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -673,6 +675,16 @@ class _Footer extends StatelessWidget {
       ],
     );
     final row = this.row;
+    final id = row?.entryId;
+    // the status shown, which the rows may not have read yet
+    final status = id == null
+        ? row?.status
+        : ref.watch(
+                shownEntryProvider.select(
+                  (map) => map.value?.findEntry(id)?.status,
+                ),
+              ) ??
+              row?.status;
     return ColoredBox(
       color: Tokens.ground,
       child: SizedBox(
@@ -693,7 +705,7 @@ class _Footer extends StatelessWidget {
                   const ['Ctrl+Enter'],
                   !row.onList
                       ? 'Add'
-                      : row.completed
+                      : status == EntryStatus.completed
                       ? 'Uncheck'
                       : 'Complete',
                 ),

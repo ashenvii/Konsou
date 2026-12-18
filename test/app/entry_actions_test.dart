@@ -228,6 +228,16 @@ void main() {
       expect(shown.single.text, 'Set it to Watching first.');
     });
 
+    test('an uncheck while a finish waits to be saved takes the finish '
+        'back', () async {
+      await addTitle(databases, 5, '2020-01-01', entryId: 'e5', watched: 11);
+      final finish = early.addEpisode('e5');
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await early.uncheck('e5');
+      await finish;
+      expect((await readEntry('e5')).status, isNot('completed'));
+    });
+
     test('closing the app saves the presses still waiting', () async {
       await addTitle(databases, 5, '2020-01-01', entryId: 'e5');
       final done = early.addEpisode('e5');

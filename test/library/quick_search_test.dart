@@ -227,6 +227,39 @@ void main() {
       expect(state.focus, 0);
     });
 
+    test('a hidden row is left out and the highlight stays on a row shown', () {
+      final recent = [for (var i = 0; i < 3; i++) found('R$i', entryId: 'r$i')];
+      var state = QuickState(recent: recent, focus: 2);
+      state = state.copyWith(hidden: {'r1'});
+      expect([for (final row in state.rows) row.name], ['R0', 'R2']);
+      expect(state.focus, 1);
+    });
+
+    test('a row hidden or back above the highlight leaves it on its row', () {
+      final recent = [for (var i = 0; i < 4; i++) found('R$i', entryId: 'r$i')];
+      var state = QuickState(recent: recent, focus: 2);
+      state = state.copyWith(hidden: {'r0'});
+      expect(state.rows[state.focus].name, 'R2');
+      state = state.copyWith(hidden: const {});
+      expect(state.rows[state.focus].name, 'R2');
+    });
+
+    test('a new answer keeps the highlight on its title past a hidden row', () {
+      var state = const QuickState().copyWith(
+        query: 'bleach',
+        mine: [
+          found('Bleach', entryId: 'a'),
+          found('Bleach 2', entryId: 'b'),
+          found('Bleach 33', entryId: 'c'),
+        ],
+        hidden: {'a'},
+        focus: 1,
+      );
+      expect(state.rows[state.focus].name, 'Bleach 33');
+      state = state.copyWith(online: [found('Bleach 4444', malId: 9)]);
+      expect(state.rows[state.focus].name, 'Bleach 33');
+    });
+
     test('rows are ranked when the results change, not when they are read', () {
       final rows = [
         for (final name in ['Alpha', 'Beta', 'Alpine'])

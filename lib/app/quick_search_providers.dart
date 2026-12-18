@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show VoidCallback;
 
-import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:flutter/foundation.dart' show ValueNotifier, setEquals;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -14,9 +14,9 @@ import '../library/quick_search.dart';
 import '../library/title_language.dart';
 import '../mal/search_request.dart';
 import '../search/entry_search.dart';
-import 'entry_overrides.dart';
 import 'library_providers.dart';
 import 'providers.dart';
+import 'shown_entries.dart';
 
 part 'quick_search_providers.g.dart';
 
@@ -42,12 +42,18 @@ class QuickSearch extends _$QuickSearch {
 
   @override
   QuickState build() {
-    // a count saved from the panel reaches the rows before its patch goes
-    final dropReread = ref
-        .read(entryOverridesProvider.notifier)
-        .addReread(rereadEntry);
+    // an entry the shown entry map leaves out leaves the rows at once, and
+    // comes back with it
+    ref.listen(shownEntryProvider, (was, now) {
+      _hide();
+      // a title removed for good is off the list now, so it can be among
+      // the titles found online
+      final gone = now.value?.gone;
+      if (gone != null && !setEquals(gone, was?.value?.gone)) {
+        unawaited(_showOnlineAgain());
+      }
+    });
     ref.onDispose(() {
-      dropReread();
       _debounce?.cancel();
       _listWait?.cancel();
       menuAsked.dispose();
@@ -68,7 +74,7 @@ class QuickSearch extends _$QuickSearch {
 
   Future<void> open() async {
     if (state.open) return;
-    state = QuickState(open: true, recent: _recent);
+    state = QuickState(open: true, recent: _recent, hidden: _hiddenNow());
     // the first open, before the list was ever read, has to wait for it;
     // after that the list is read again once the panel has settled, not
     // while it grows
@@ -214,7 +220,14 @@ class QuickSearch extends _$QuickSearch {
   /// title that is not on the list as Completed.
   Future<void> toggleComplete(QuickRow row) async {
     final entryId = row.entryId;
-    if (entryId != null && row.completed) {
+    // the status shown, which the rows may not have read yet
+    final shown = entryId == null
+        ? null
+        : ref.read(shownEntryProvider).value?.findEntry(entryId);
+    final completed = shown == null
+        ? row.completed
+        : shown.status == EntryStatus.completed;
+    if (entryId != null && completed) {
       await ref.read(entryActionsProvider).uncheck(entryId);
       await _refreshAfterEdit();
     } else {
@@ -326,6 +339,7 @@ class QuickSearch extends _$QuickSearch {
     final entries = await loadLibraryEntries(databases, _language);
     _entries = {for (final entry in entries) entry.entryId: entry};
     _search = await readEntrySearch(ref);
+    _hide();
   }
 
   Future<List<QuickRow>> _recentRows() async => [
@@ -348,25 +362,29 @@ class QuickSearch extends _$QuickSearch {
     return kept == null ? row : row.withKey(kept);
   }
 
-  /// After an edit: the rows read again, and a title just added moves from the
-  /// online group to the list.
-  /// Reads the list again and puts [entryId]'s saved status and count on the
-  /// rows shown, where they stand: rows keep their order under an open panel.
-  Future<void> rereadEntry(String entryId) async {
-    if (!state.open || _search == null) return;
-    final databases = ref.read(servicesProvider).databases;
-    final entries = await loadLibraryEntries(databases, _language);
-    _entries = {for (final entry in entries) entry.entryId: entry};
-    final entry = _entries[entryId];
-    if (entry == null || !state.open) return;
-    List<QuickRow> swap(List<QuickRow> rows) => [
-      for (final row in rows) row.entryId == entryId ? _rowOf(entry) : row,
-    ];
-    _recent = swap(_recent);
-    state = state.copyWith(
-      recent: swap(state.recent),
-      mine: state.typing ? swap(state.mine) : null,
-    );
+  // the entries the rows may hold that are off the list; none before the
+  // map is read
+  Set<String> _hiddenNow() =>
+      ref.read(shownEntryProvider).value?.removed ?? const {};
+
+  void _hide() {
+    if (!state.open) return;
+    final hidden = _hiddenNow();
+    if (!setEquals(hidden, state.hidden)) {
+      state = state.copyWith(hidden: hidden);
+    }
+  }
+
+  Future<void> _showOnlineAgain() async {
+    final search = _search;
+    // only once the words typed have their answer: one still coming filters
+    // its own rows
+    bool answered() =>
+        state.open && state.typing && !state.searching && _answeredRun == _run;
+    if (search == null || !answered()) return;
+    final online = await _filterOnline(search);
+    if (online == null || !answered()) return;
+    state = state.copyWith(online: online);
   }
 
   Future<void> _refreshAfterEdit() async {

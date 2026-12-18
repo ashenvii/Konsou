@@ -385,9 +385,11 @@ void main() {
     removing.hide(['e1']);
     expect(entryIn(container, 'e1'), isNull);
     expect(container.read(shownEntryProvider).value?.findTitle(1), isNull);
+    expect(container.read(shownEntryProvider).value?.removed, {'e1'});
 
     removing.show(['e1']);
     expect(entryIn(container, 'e1')?.status, EntryStatus.watching);
+    expect(container.read(shownEntryProvider).value?.removed, isEmpty);
   });
 
   test('an entry removed for good is gone as its removal finishes, never '
@@ -404,6 +406,7 @@ void main() {
 
     expect(entryIn(container, 'e1'), isNull);
     expect(container.read(shownEntryProvider).value?.findTitle(1), isNull);
+    expect(container.read(shownEntryProvider).value?.removed, {'e1'});
   });
 
   test('an entry kept by Undo is back at once, though the Library has not '

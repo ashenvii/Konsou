@@ -39,6 +39,7 @@ class ShownEntries {
     this._pressed,
     this._scored,
     this._removing,
+    this.gone,
   );
 
   final Map<String, _Saved> _saved;
@@ -46,6 +47,15 @@ class ShownEntries {
   final Map<String, _Press> _pressed;
   final Map<String, _ScorePress> _scored;
   final Set<String> _removing;
+
+  /// The entries removed for good, which a list read earlier may still
+  /// hold.
+  final Set<String> gone;
+
+  /// The entries off the list that a list read earlier may still hold: a
+  /// removal waiting on its toast, or one [gone] for good. An entry the map
+  /// has not read yet is not among them.
+  Set<String> get removed => {..._removing, ...gone};
 
   /// The entry as shown, or null when it is not on the list or its removal
   /// waits on its toast.
@@ -84,6 +94,8 @@ class ShownEntry extends _$ShownEntry {
   var _pressed = <String, _Press>{};
   var _scored = <String, _ScorePress>{};
   var _removing = <String>{};
+  // entries removed for good, which a list read earlier may still hold
+  var _gone = <String>{};
   var _serial = 0;
   var _loaded = false;
 
@@ -195,6 +207,7 @@ class ShownEntry extends _$ShownEntry {
     }
     _saved = {..._saved}
       ..removeWhere((entryId, _) => entryIds.contains(entryId));
+    _gone = {..._gone, ...entryIds};
     _publish();
   }
 
@@ -212,7 +225,7 @@ class ShownEntry extends _$ShownEntry {
   }
 
   ShownEntries _snapshot() =>
-      ShownEntries._(_saved, _titles, _pressed, _scored, _removing);
+      ShownEntries._(_saved, _titles, _pressed, _scored, _removing, _gone);
 
   void _publish() {
     if (_loaded && ref.mounted) state = AsyncData(_snapshot());

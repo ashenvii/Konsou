@@ -536,8 +536,8 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('the entry bar, the strip card and Franchise show what the '
-      'shown entry map shows, in the frame after', (tester) async {
+  testWidgets('every screen but the Library shows what the shown entry map '
+      'shows, in the frame after', (tester) async {
     container = buildContainer();
     await pumpScreens(tester);
     await untilDone(tester, container.read(shownEntryProvider.future));
@@ -556,33 +556,40 @@ void main() {
       episodes: 5,
       score: null,
     ));
-    expect(frames.last['Franchise'], (
-      status: EntryStatus.onHold,
-      episodes: 5,
-      score: 9,
-    ));
+    for (final screen in ['Franchise', 'Quick search']) {
+      expect(frames.last[screen], (
+        status: EntryStatus.onHold,
+        episodes: 5,
+        score: 9,
+      ), reason: screen);
+    }
     // a cleared score shows Rate, not the saved 7
     map.pressScore('e2', null);
     await frame(tester);
-    expect(frames.last['Entry bar']?.score, isNull);
-    expect(frames.last['Franchise']?.score, isNull);
+    for (final screen in ['Entry bar', 'Franchise', 'Quick search']) {
+      expect(frames.last[screen]?.score, isNull, reason: screen);
+    }
 
-    // a removal waiting on its toast takes the card and the row off the
+    // a removal waiting on its toast takes the card and the rows off the
     // list, and its Undo puts them back
+    const lists = ['Strip card', 'Franchise', 'Quick search'];
     final removing = container.read(libraryRemovingProvider.notifier)
       ..hide(['e2']);
     await frame(tester);
-    expect(frames.last['Strip card'], isNull);
-    expect(frames.last['Franchise'], isNull);
+    for (final screen in lists) {
+      expect(frames.last[screen], isNull, reason: screen);
+    }
     removing.show(['e2']);
     await frame(tester);
-    expect(frames.last['Strip card']?.status, EntryStatus.onHold);
-    expect(frames.last['Franchise']?.status, EntryStatus.onHold);
+    for (final screen in lists) {
+      expect(frames.last[screen]?.status, EntryStatus.onHold, reason: screen);
+    }
     // removed for good: off the list before any reload
     map.forget(['e2']);
     await frame(tester);
-    expect(frames.last['Strip card'], isNull);
-    expect(frames.last['Franchise'], isNull);
+    for (final screen in lists) {
+      expect(frames.last[screen], isNull, reason: screen);
+    }
     await finish(tester);
   });
 

@@ -14,6 +14,8 @@ import 'package:konsou/app/quick_search_layer.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/quick_search.dart' show quickLimit;
 import 'package:konsou/app/quick_search_providers.dart';
+import 'package:konsou/app/shown_entries.dart';
+import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/components/skeleton_lines.dart';
 import 'package:konsou/components/sweep_button.dart';
 import 'package:konsou/data/databases.dart';
@@ -224,6 +226,13 @@ void main() {
     await openIt(tester);
     // the recent entry is completed, so its second key unticks it
     expect(find.text('Uncheck'), findsOneWidget);
+    // a status the rows have not read yet: the key says what it will do
+    await tester.runAsync(() => container.read(shownEntryProvider.future));
+    container
+        .read(shownEntryProvider.notifier)
+        .press('a', EntryStatus.watching, 0);
+    await tester.pump();
+    expect(find.text('Complete'), findsOneWidget);
   });
 
   testWidgets('a click on the closed field opens it', (tester) async {

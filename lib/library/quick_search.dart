@@ -76,11 +76,12 @@ class QuickRow {
   bool get onList => entryId != null;
   bool get completed => status == EntryStatus.completed;
 
-  /// The same row with an edit not saved yet showing.
-  QuickRow withProgress(EntryStatus status, int episodesWatched) => _copy(
-    status: status,
-    entry: entry?.withProgress(status, episodesWatched),
-  );
+  /// The same row with the status, episode count and score its entry shows.
+  QuickRow withProgress(EntryStatus status, int episodesWatched, int? score) =>
+      _copy(
+        status: status,
+        entry: entry?.withProgress(status, episodesWatched, score),
+      );
 
   /// The same row with whatever is given in place of its own.
   QuickRow _copy({
@@ -260,6 +261,7 @@ class QuickState {
     this.searching = false,
     this.failed = false,
     this.focus = 0,
+    this.hidden = const {},
   });
 
   final bool open;
@@ -295,10 +297,15 @@ class QuickState {
   /// The highlighted row.
   final int focus;
 
+  /// Entries off the list as the shown entry has it, though the rows were
+  /// read with them: a removal waiting on its toast, or one gone for good.
+  /// Their rows are left out of [rows].
+  final Set<String> hidden;
+
   bool get typing => query.isNotEmpty;
 
   /// The rows in order, for moving through them.
-  List<QuickRow> get rows => typing ? found : recent;
+  List<QuickRow> get rows => _shownOf(typing ? found : recent, hidden);
 
   QuickState copyWith({
     bool? open,
@@ -309,8 +316,10 @@ class QuickState {
     bool? searching,
     bool? failed,
     int? focus,
+    Set<String>? hidden,
   }) {
     final nextQuery = query ?? this.query;
+    final nextHidden = hidden ?? this.hidden;
     final nextMine = mine ?? this.mine;
     final nextOnline = online ?? this.online;
     final reranked = mine != null || online != null;
@@ -324,21 +333,36 @@ class QuickState {
     if (focus == null && reranked && nextQuery.isNotEmpty) {
       // the top row stays the top; a row the person moved to keeps it
       nextFocus = 0;
-      if (this.focus > 0 && this.focus < found.length) {
-        final was = found[this.focus];
-        var at = ranked.indexWhere((row) => row.key == was.key);
+      final before = rows;
+      if (this.focus > 0 && this.focus < before.length) {
+        final was = before[this.focus];
+        final after = _shownOf(ranked, nextHidden);
+        var at = after.indexWhere((row) => row.key == was.key);
         // a title ticked from the online rows is an entry now, same MAL page
         if (at < 0 && was.malId != null) {
-          at = ranked.indexWhere((row) => row.malId == was.malId);
+          at = after.indexWhere((row) => row.malId == was.malId);
         }
-        final last = ranked.isEmpty ? 0 : ranked.length - 1;
+        final last = after.isEmpty ? 0 : after.length - 1;
         nextFocus = at >= 0 ? at : this.focus.clamp(0, last);
+      }
+    } else if (focus == null && hidden != null) {
+      // a row hidden or back above the highlight leaves it on its row; a
+      // hidden highlighted row hands it to the row after
+      final before = rows;
+      if (this.focus < before.length) {
+        final after = _shownOf(
+          nextQuery.isNotEmpty ? ranked : (recent ?? this.recent),
+          nextHidden,
+        );
+        final at = after.indexWhere((row) => row.key == before[this.focus].key);
+        if (at >= 0) nextFocus = at;
       }
     }
     if (focus == null) {
-      final shown = nextQuery.isNotEmpty
-          ? ranked.length
-          : (recent ?? this.recent).length;
+      final shown = _shownOf(
+        nextQuery.isNotEmpty ? ranked : (recent ?? this.recent),
+        nextHidden,
+      ).length;
       nextFocus = nextFocus.clamp(0, shown == 0 ? 0 : shown - 1);
     }
     return QuickState(
@@ -352,6 +376,16 @@ class QuickState {
       searching: searching ?? this.searching,
       failed: failed ?? this.failed,
       focus: nextFocus,
+      hidden: nextHidden,
     );
   }
 }
+
+/// [rows] without the entries in [hidden].
+List<QuickRow> _shownOf(List<QuickRow> rows, Set<String> hidden) =>
+    hidden.isEmpty
+    ? rows
+    : [
+        for (final row in rows)
+          if (!hidden.contains(row.entryId)) row,
+      ];

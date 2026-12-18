@@ -50,7 +50,7 @@ final class EntryOverridesProvider
   }
 }
 
-String _$entryOverridesHash() => r'c7253af8c1a2ad74b5196442fc67a854725e2a88';
+String _$entryOverridesHash() => r'723bcd9b27f65e2bdfcd230fa32843d984feece8';
 
 /// The edits made and not yet saved and reloaded, by entry. Screens read an
 /// entry through its patch, so a press shows at once and the saved copy

@@ -9,8 +9,10 @@ import 'package:http/testing.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/quick_search_providers.dart';
+import 'package:konsou/app/shown_entries.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/search/entry_search.dart';
+import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/quick_search.dart';
 
 import 'package:konsou/design/timings.dart';
@@ -519,6 +521,109 @@ void main() {
     expect(state().mine.single.completed, isTrue);
     await search().toggleComplete(state().mine.single);
     expect(state().mine.single.completed, isFalse);
+  });
+
+  test('a tick goes by the status shown, not the one the rows were read '
+      'with', () async {
+    await start([]);
+    await addEntry(databases, 'a', name: 'Bleach');
+    await search().open();
+    search().setQuery('bleach');
+    await settle();
+    await container.read(shownEntryProvider.future);
+    // Completed is shown before the rows read it
+    container
+        .read(shownEntryProvider.notifier)
+        .press('a', EntryStatus.completed, 0);
+    await search().toggleComplete(state().mine.single);
+    final saved = await (databases.record.select(
+      databases.record.entry,
+    )..where((row) => row.entryId.equals('a'))).getSingle();
+    expect(saved.status, isNot(EntryStatus.completed.name));
+  });
+
+  test('an entry whose removal waits on its toast is not in the rows, from '
+      'the first open on', () async {
+    await start([]);
+    await addEntry(databases, 'a', name: 'Bleach');
+    await addEntry(databases, 'b', name: 'Naruto');
+    await container.read(shownEntryProvider.future);
+    container.read(libraryRemovingProvider.notifier).hide(['a']);
+    await search().open();
+    expect([for (final row in state().rows) row.entryId], ['b']);
+    search().close();
+    final opening = search().open();
+    // no await: the rows on the panel's first frame
+    expect([for (final row in state().rows) row.entryId], ['b']);
+    await opening;
+  });
+
+  test(
+    'an entry the shown entry map has not read yet stays in the rows',
+    () async {
+      await start([]);
+      await addEntry(databases, 'a', name: 'Bleach');
+      await container.read(shownEntryProvider.future);
+      // written without telling the map, as a write it has not read yet
+      await databases.record.customStatement(
+        "INSERT INTO entry (entry_id, status, added_at, progress_changed_at, "
+        "name) VALUES ('c', 'watching', 2, 2, 'Claymore')",
+      );
+      await search().open();
+      expect([for (final row in state().rows) row.entryId], contains('c'));
+    },
+  );
+
+  test('a title removed for good while the search is open shows among the '
+      'titles found online', () async {
+    await start([_page(269, 'Bleach')]);
+    await addEntry(databases, 'a', malId: 269, name: 'Bleach');
+    await container.read(shownEntryProvider.future);
+    await search().open();
+    search().setQuery('bleach');
+    await settle();
+    expect([for (final row in state().rows) row.key], ['a']);
+    final actions = container.read(entryActionsProvider);
+    await actions.removeWithUndo(['a']);
+    await actions.finishRemovals();
+    await settle();
+    expect([for (final row in state().rows) row.key], ['m269']);
+  });
+
+  test('a removal that goes through while a new word waits on MAL leaves '
+      'the old word\'s titles out', () async {
+    await start(
+      [],
+      byQuery: (query) => query == 'bleach' ? [_page(269, 'Bleach')] : [],
+      answerAfter: const Duration(seconds: 2),
+    );
+    await addEntry(databases, 'a', malId: 269, name: 'Bleach');
+    await container.read(shownEntryProvider.future);
+    await search().open();
+    Future<void> answered() async {
+      await Future<void>.delayed(Timings.searchDebounce);
+      while (state().searching) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    }
+
+    search().setQuery('bleach');
+    await answered();
+    final actions = container.read(entryActionsProvider);
+    await actions.removeWithUndo(['a']);
+    // the list's rows for the new word show while MAL is still asked
+    search().setQuery('naruto');
+    await Future<void>.delayed(
+      Timings.searchDebounce +
+          Timings.searchListWait +
+          const Duration(milliseconds: 200),
+    );
+    expect(state().searching, isTrue);
+    await actions.finishRemovals();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect([for (final row in state().rows) row.key], isNot(contains('m269')));
+    await answered();
+    expect(state().rows, isEmpty);
   });
 
   test('closing clears the search', () async {

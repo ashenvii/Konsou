@@ -318,8 +318,11 @@ class EntryActions {
     }
   }
 
-  Future<EditResult> uncheck(String entryId) =>
-      _run(entryId, () => edits.uncheck(entryId));
+  Future<EditResult> uncheck(String entryId) async {
+    // a finish still waiting is saved first, so there is one to take back
+    await _flush(entryId);
+    return _run(entryId, () => edits.uncheck(entryId));
+  }
 
   Future<EditResult> rewatch(String entryId) =>
       _run(entryId, () => edits.rewatch(entryId));

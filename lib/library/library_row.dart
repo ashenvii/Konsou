@@ -76,35 +76,38 @@ class LibraryEntry {
   /// saved before they were asked for are still waiting on.
   final bool hasGenres;
 
-  /// The entry with another status and episode count, as an edit not saved
-  /// yet shows it.
-  LibraryEntry withProgress(EntryStatus status, int episodesWatched) =>
-      LibraryEntry(
-        entryId: entryId,
-        name: name,
-        status: status,
-        episodesWatched: episodesWatched,
-        addedAt: addedAt,
-        changedAt: changedAt,
-        score: score,
-        malScore: malScore,
-        malId: malId,
-        hasDetails: hasDetails,
-        scorePending: scorePending,
-        episodes: episodes,
-        mediaType: mediaType,
-        startDate: startDate,
-        franchiseId: franchiseId,
-        isExtra: isExtra,
-        isNotAired: isNotAired,
-        airingStatus: airingStatus,
-        season: season,
-        genres: genres,
-        studios: studios,
-        hasNotes: hasNotes,
-        airedEpisodes: airedEpisodes,
-        hasGenres: hasGenres,
-      );
+  /// The entry with another status, episode count and score, as the shown
+  /// entry has them.
+  LibraryEntry withProgress(
+    EntryStatus status,
+    int episodesWatched,
+    int? score,
+  ) => LibraryEntry(
+    entryId: entryId,
+    name: name,
+    status: status,
+    episodesWatched: episodesWatched,
+    addedAt: addedAt,
+    changedAt: changedAt,
+    score: score,
+    malScore: malScore,
+    malId: malId,
+    hasDetails: hasDetails,
+    scorePending: scorePending,
+    episodes: episodes,
+    mediaType: mediaType,
+    startDate: startDate,
+    franchiseId: franchiseId,
+    isExtra: isExtra,
+    isNotAired: isNotAired,
+    airingStatus: airingStatus,
+    season: season,
+    genres: genres,
+    studios: studios,
+    hasNotes: hasNotes,
+    airedEpisodes: airedEpisodes,
+    hasGenres: hasGenres,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -223,7 +226,7 @@ class LibraryRow {
   /// The row with its current entry at another status and count.
   LibraryRow withProgress(EntryStatus status, int episodesWatched) =>
       LibraryRow(
-        current: current.withProgress(status, episodesWatched),
+        current: current.withProgress(status, episodesWatched, current.score),
         entryIds: entryIds,
         addedAt: addedAt,
         changedAt: changedAt,
