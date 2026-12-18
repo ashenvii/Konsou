@@ -13,6 +13,7 @@ import '../components/toast_timer.dart';
 import '../components/toast_view.dart';
 import '../design/tokens.dart';
 import '../library/row_labels.dart';
+import '../net/log.dart';
 import 'library_providers.dart';
 import 'toast_host.dart';
 import 'toast_words.dart';
@@ -31,6 +32,12 @@ const _reviewWords = EarlierReviewWords(
   status: formatEarlierStatus,
   setTo: reviewSetTo,
 );
+
+// star taps are counted, so a failed save puts the stars back only when no
+// tap came after it, and back to the last score that was saved on that toast
+var _starTaps = 0;
+ToastMessage? _starsToast;
+int? _starsSaved;
 
 /// Draws the toast host's toast over the page, clear of the rail.
 class ToastLayer extends ConsumerWidget {
@@ -162,8 +169,30 @@ class ToastLayer extends ConsumerWidget {
               labelFor: formatRateStarLabel,
               clearLabel: clearRatingLabel,
               onChanged: (score) {
+                if (!identical(_starsToast, shown)) {
+                  _starsToast = shown;
+                  _starsSaved = ref.read(toastHostProvider).rating;
+                }
+                final tap = ++_starTaps;
                 host.rate(score);
-                ref.read(entryActionsProvider).rate(rateEntryId, score);
+                // a failed save keeps the toast, and its review or Undo, with
+                // the stars back where they were unless another star or toast
+                // came since
+                ref
+                    .read(entryActionsProvider)
+                    .rate(rateEntryId, score, quietFailure: true)
+                    .then(
+                      (_) {
+                        if (identical(_starsToast, shown)) _starsSaved = score;
+                      },
+                      onError: (Object error, StackTrace stack) {
+                        logError('entries', 'score save failed', error, stack);
+                        final now = ref.read(toastHostProvider);
+                        if (tap == _starTaps && identical(now.shown, shown)) {
+                          host.rate(_starsSaved);
+                        }
+                      },
+                    );
               },
             ),
       timer: ToastTimer(countdown: host.time),

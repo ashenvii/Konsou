@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,9 +25,23 @@ import '../support/pump_widget.dart';
 class FakeActions implements EntryActions {
   final calls = <String>[];
 
+  /// The score saves that fail, by their place among the calls.
+  final failingCalls = <int>{};
+
+  /// Score saves wait for this, when set, before they answer.
+  Completer<void>? holdScores;
+
   @override
-  Future<void> rate(String entryId, int? score) async =>
-      calls.add('rate $entryId $score');
+  Future<void> rate(
+    String entryId,
+    int? score, {
+    bool quietFailure = false,
+  }) async {
+    final call = calls.length;
+    calls.add('rate $entryId $score${quietFailure ? ' quiet' : ''}');
+    await holdScores?.future;
+    if (failingCalls.contains(call)) throw StateError('disk full');
+  }
 
   @override
   Future<void> acceptReview(
@@ -376,9 +392,84 @@ void main() {
       await showReview(tester);
       await tester.tap(find.bySemanticsLabel('Rate 8'));
       await tester.pump();
-      expect(actions.calls, ['rate e9 8']);
+      expect(actions.calls, ['rate e9 8 quiet']);
       expect(container.read(toastHostProvider).rating, 8);
       expect(find.byType(ToastView), findsOneWidget);
+    });
+
+    testToast('a star whose score fails to save keeps the review, the stars '
+        'back where they were', (tester) async {
+      actions.failingCalls.add(0);
+      await showReview(tester);
+      await tester.tap(find.bySemanticsLabel('Rate 8'));
+      await tester.pump();
+      await tester.pump();
+      expect(container.read(toastHostProvider).rating, isNull);
+      expect(container.read(toastHostProvider).shown?.review, isNotNull);
+    });
+
+    testToast('a later star is not put back by an earlier one that failed', (
+      tester,
+    ) async {
+      actions
+        ..failingCalls.add(0)
+        ..holdScores = Completer();
+      await showReview(tester);
+      await tester.tap(find.bySemanticsLabel('Rate 8'));
+      await tester.tap(find.bySemanticsLabel('Rate 6'));
+      await tester.tap(find.bySemanticsLabel('Rate 8'));
+      actions.holdScores!.complete();
+      await tester.pump();
+      await tester.pump();
+      // the last 8 was saved; the first 8, failed, does not take it back
+      expect(container.read(toastHostProvider).rating, 8);
+    });
+
+    // stars 8 then 6 on the review, both saves answering after the second
+    // tap; [failing] are the saves that fail, by order
+    Future<int?> tapEightThenSix(WidgetTester tester, List<int> failing) async {
+      actions
+        ..failingCalls.addAll(failing)
+        ..holdScores = Completer();
+      await showReview(tester);
+      await tester.tap(find.bySemanticsLabel('Rate 8'));
+      await tester.tap(find.bySemanticsLabel('Rate 6'));
+      actions.holdScores!.complete();
+      await tester.pump();
+      await tester.pump();
+      return container.read(toastHostProvider).rating;
+    }
+
+    testToast('two stars that both fail go back to the score saved before', (
+      tester,
+    ) async {
+      expect(await tapEightThenSix(tester, [0, 1]), isNull);
+    });
+
+    testToast('a star that fails after one that saved goes back to that one', (
+      tester,
+    ) async {
+      expect(await tapEightThenSix(tester, [1]), 8);
+    });
+
+    testToast('a star that fails on a toast with Undo keeps the toast', (
+      tester,
+    ) async {
+      actions.failingCalls.add(0);
+      await pumpLayer(tester);
+      final marked = ToastMessage(
+        'Marked 3 earlier',
+        undo: () async {},
+        rateEntryId: 'e9',
+      );
+      host().show(marked);
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Rate 8'));
+      await tester.pump();
+      await tester.pump();
+      expect(actions.calls, ['rate e9 8 quiet']);
+      expect(container.read(toastHostProvider).shown, same(marked));
+      expect(container.read(toastHostProvider).rating, isNull);
     });
 
     testToast('the number follows the pointer, and the score can be cleared', (
@@ -410,7 +501,7 @@ void main() {
       expect(tester.getSize(find.byType(StarRating)).width, width);
       await tester.tap(find.bySemanticsLabel('Rate 8'));
       await tester.pump();
-      expect(actions.calls, ['rate e9 8', 'rate e9 null']);
+      expect(actions.calls, ['rate e9 8 quiet', 'rate e9 null quiet']);
     });
 
     testToast('Review opens the list: stories ticked, extras not', (

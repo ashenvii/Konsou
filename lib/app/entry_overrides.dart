@@ -1,10 +1,12 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../data/record_database.dart' show Entry;
 import '../detail/watch_order.dart';
 import '../library/entry_status.dart';
 import '../library/library_row.dart';
 import 'entry_actions.dart';
 import 'library_providers.dart';
+import 'shown_entries.dart';
 
 part 'entry_overrides.g.dart';
 
@@ -90,30 +92,60 @@ WatchOrder mergeOrderPatches(
   ], order.sequels);
 }
 
-/// Hands [EntryActions] the overrides, and lets one go once the Library has
-/// read what was saved.
+/// Hands [EntryActions] the shown entries and the overrides, and lets an
+/// override go once the Library has read what was saved.
 class PendingOverrides implements PendingEdits {
   PendingOverrides(this._ref);
 
   final Ref _ref;
 
+  // each entry's newest press, with the override shown for it
+  final _patches = <String, ({int serial, int patch})>{};
+
   EntryOverrides get _overrides => _ref.read(entryOverridesProvider.notifier);
 
-  @override
-  int show(String entryId, EntryStatus status, int episodes) =>
-      _overrides.set(entryId, status, episodes);
+  ShownEntry get _shown => _ref.read(shownEntryProvider.notifier);
 
   @override
-  void drop(String entryId) => _overrides.clear(entryId);
+  int show(String entryId, EntryStatus status, int episodes) {
+    final serial = _shown.press(entryId, status, episodes);
+    _patches[entryId] = (
+      serial: serial,
+      patch: _overrides.set(entryId, status, episodes),
+    );
+    return serial;
+  }
 
   @override
-  Future<void> settle(String entryId, int serial) async {
+  int showScore(String entryId, int? score) =>
+      _shown.pressScore(entryId, score);
+
+  @override
+  void drop(String entryId, int serial) {
+    _shown.drop(entryId, serial);
+    final patch = _patches[entryId];
+    if (patch?.serial != serial) return;
+    _patches.remove(entryId);
+    _overrides.clear(entryId, serial: patch!.patch);
+  }
+
+  @override
+  void settleRemoved(List<String> entryIds) => _shown.forget(entryIds);
+
+  @override
+  Future<void> settle(Entry saved, {int? serial, int? malId}) async {
+    _shown.write(saved, serial: serial, malId: malId);
+    if (serial == null) return;
+    final entryId = saved.entryId;
+    final patch = _patches[entryId];
+    final mine = patch?.serial == serial;
+    if (mine) _patches.remove(entryId);
     try {
       await _ref.read(libraryRowsProvider.future);
       if (_ref.mounted) await _overrides.reread(entryId);
     } catch (_) {
       // the patch goes either way: the saved copy is what is true
     }
-    if (_ref.mounted) _overrides.clear(entryId, serial: serial);
+    if (mine && _ref.mounted) _overrides.clear(entryId, serial: patch!.patch);
   }
 }

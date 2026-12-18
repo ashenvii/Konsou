@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:drift/drift.dart' show TableUpdate;
 import 'package:sqlite3/sqlite3.dart';
 
 import '../data/databases.dart';
@@ -232,7 +233,7 @@ Future<ImportReport> _importScratch(
         ? null
         : languageRows.single.read<String>('value');
 
-    return await record.transaction(() async {
+    final report = await record.transaction(() async {
       for (final statement in _importStatements(language)) {
         await record.customStatement(statement);
       }
@@ -248,6 +249,12 @@ Future<ImportReport> _importScratch(
         rowsSkipped: skippedEarlier + counts.read<int>('old_entries') - entries,
       );
     });
+    // raw statements tell drift nothing: readers of entries hear of it here
+    record.notifyUpdates({
+      TableUpdate.onTable(record.entry),
+      TableUpdate.onTable(record.entryReference),
+    });
+    return report;
   } finally {
     await record.customStatement('DETACH DATABASE old');
   }

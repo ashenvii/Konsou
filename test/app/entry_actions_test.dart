@@ -202,6 +202,15 @@ void main() {
       expect((await readEntry('e5')).status, 'completed');
     });
 
+    test('a title added is written through with its MAL title', () async {
+      await addTitle(databases, 3, '2021-01-01');
+      await early.add(
+        const EarlierTitle(malId: 3, name: 'Title 3', isExtra: false),
+        EntryStatus.watching,
+      );
+      expect(looks.single, matches(RegExp(r'^settle \S+ title 3$')));
+    });
+
     test('a refused press shows nothing early', () async {
       await addPlanned(5);
       await early.addEpisode('e5');
@@ -607,9 +616,20 @@ class _Looks implements PendingEdits {
   }
 
   @override
-  void drop(String entryId) => log.add('drop $entryId');
+  int showScore(String entryId, int? score) {
+    log.add('show score $score');
+    return ++_serial;
+  }
 
   @override
-  Future<void> settle(String entryId, int serial) async =>
-      log.add('settle $entryId');
+  void drop(String entryId, int serial) => log.add('drop $entryId');
+
+  @override
+  void settleRemoved(List<String> entryIds) =>
+      log.add('removed ${entryIds.join(',')}');
+
+  @override
+  Future<void> settle(Entry saved, {int? serial, int? malId}) async => log.add(
+    ['settle ${saved.entryId}', if (malId != null) 'title $malId'].join(' '),
+  );
 }

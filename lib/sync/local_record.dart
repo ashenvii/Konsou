@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart' show TableUpdate;
+
 import '../data/record_database.dart';
 import 'merge_records.dart';
 import 'sync_record.dart';
@@ -85,6 +87,12 @@ Future<void> writeLocalRecord(RecordDatabase record, SyncRecord merged) {
             .read<String>('name'),
     };
 
+    // raw statements tell drift nothing, so the entry tables are named once:
+    // readers of entries hear of the merge
+    final entryTables = [
+      TableUpdate.onTable(record.entry),
+      TableUpdate.onTable(record.entryReference),
+    ];
     await record.batch((batch) {
       void insertAll(String table, List<String> columns, Iterable<Row> rows) {
         final sql =
@@ -139,7 +147,11 @@ Future<void> writeLocalRecord(RecordDatabase record, SyncRecord merged) {
         'match_decline',
         'entry_alias',
       ]) {
-        batch.customStatement('DELETE FROM $table');
+        batch.customStatement(
+          'DELETE FROM $table',
+          null,
+          table == 'entry_reference' ? entryTables : const [],
+        );
       }
       insertAll(
         'entry_reference',

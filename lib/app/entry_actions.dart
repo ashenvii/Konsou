@@ -23,12 +23,20 @@ abstract interface class PendingEdits {
   /// this showing.
   int show(String entryId, EntryStatus status, int episodes);
 
-  /// Takes the entry's pending look away at once.
-  void drop(String entryId);
+  /// Shows [score] for the entry now; returns the serial of this showing.
+  int showScore(String entryId, int? score);
 
-  /// Takes the showing with [serial] away once the saved copy has reached the
-  /// screens.
-  Future<void> settle(String entryId, int serial);
+  /// Takes the showing with [serial] away at once, unless a newer one
+  /// replaced it.
+  void drop(String entryId, int serial);
+
+  /// Puts what a save left in the record on the screens, and takes the
+  /// showing with [serial] away in the same step. [malId] is the title of an
+  /// entry just added.
+  Future<void> settle(Entry saved, {int? serial, int? malId});
+
+  /// Takes entries removed for good off the screens at once.
+  void settleRemoved(List<String> entryIds);
 }
 
 /// A run of episode presses on one title, shown as they come and saved once
@@ -192,20 +200,45 @@ class EntryActions {
       ..started = true;
     final entryId = burst.id;
     final serial = burst.serial;
-    final before = burst.before ??= await edits.snapshot([entryId]);
-    final was = await _progress(entryId);
-    var result = EditResult.done;
+    final firstSave = burst.before == null;
+    final UndoEdit before;
+    final ({EntryStatus status, int episodes}) was;
+    final EditResult result;
     try {
+      before = burst.before ??= await edits.snapshot([entryId]);
+      was = await _progress(entryId);
       result = await edits.setEpisodes(entryId, burst.episodes);
     } catch (error, stack) {
       logError('entries', 'episode save failed', error, stack);
-      pending?.drop(entryId);
+      // presses made while it ran are taken back with it, not saved after;
+      // an earlier save of the run stands, and its Undo stays on offer
+      burst
+        ..timer?.cancel()
+        ..dirty = false
+        ..undone = firstSave;
+      pending?.drop(entryId, burst.serial);
       _end(burst);
+      unawaited(
+        _explainFailure(entryId, undo: firstSave ? null : _undoBurst(burst)),
+      );
       return;
     }
-    final now = await _progress(entryId);
     onEdited?.call();
-    if (serial != 0) unawaited(pending!.settle(entryId, serial));
+    final Entry saved;
+    try {
+      saved = (await _entry(entryId))!;
+    } catch (error, stack) {
+      // saved, but not read back: the record's next read shows what was
+      // saved, and presses still waiting are saved as usual
+      logError('entries', 'saved count not read back', error, stack);
+      if (!burst.dirty) {
+        pending?.drop(entryId, burst.serial);
+        _end(burst);
+      }
+      return;
+    }
+    final now = _progressOf(saved);
+    unawaited(pending?.settle(saved, serial: serial));
     final changed = was.status != now.status || was.episodes != now.episodes;
     final finished =
         now.status == EntryStatus.completed &&
@@ -236,12 +269,13 @@ class EntryActions {
   }
 
   Undo _undoBurst(_Burst burst) => () async {
+    if (burst.undone) return;
     burst.timer?.cancel();
     final entryId = burst.id;
     if (!burst.started) {
       // nothing was saved: the screens go back to what they had
       burst.undone = true;
-      pending?.drop(entryId);
+      pending?.drop(entryId, burst.serial);
       _end(burst);
       return;
     }
@@ -258,9 +292,10 @@ class EntryActions {
   Future<void> _showSaved(String entryId) async {
     final sink = pending;
     if (sink == null) return;
-    final facts = await edits.readFacts(entryId);
+    final saved = (await _entry(entryId))!;
+    final now = _progressOf(saved);
     unawaited(
-      sink.settle(entryId, sink.show(entryId, facts.status, facts.episodes)),
+      sink.settle(saved, serial: sink.show(entryId, now.status, now.episodes)),
     );
   }
 
@@ -305,6 +340,15 @@ class EntryActions {
     onEdited?.call();
     final added = await readEntryOnPage(databases, title.malId);
     if (added == null) return;
+    if (pending case final sink?) {
+      try {
+        final saved = await _entry(added.entryId);
+        if (saved != null) unawaited(sink.settle(saved, malId: title.malId));
+      } catch (error, stack) {
+        // the record's next read brings it in
+        logError('entries', 'added entry not read back', error, stack);
+      }
+    }
     if (added.status == EntryStatus.completed &&
         await _offerEarlier(added.entryId, mark.undo)) {
       return;
@@ -350,6 +394,7 @@ class EntryActions {
     // read before the entry is gone
     final subject = await _subjectOf(entryIds);
     await edits.remove(entryIds);
+    pending?.settleRemoved(entryIds);
     onEdited?.call();
     show(ToastMessage(formatRemoved(entryIds.length), subject: subject));
   });
@@ -365,6 +410,7 @@ class EntryActions {
       await _inTurn(() async {
         try {
           await edits.remove(entryIds);
+          pending?.settleRemoved(entryIds);
         } catch (error, stack) {
           // not removed after all: the titles come back
           logError('entries', 'remove failed', error, stack);
@@ -501,11 +547,32 @@ class EntryActions {
     databases.record.entry,
   )..where((row) => row.entryId.equals(entryId))).getSingleOrNull();
 
-  Future<void> rate(String entryId, int? score) {
+  /// Sets the entry's score. A failed save is taken back and said on a toast,
+  /// unless [quietFailure]: the caller says it then.
+  Future<void> rate(String entryId, int? score, {bool quietFailure = false}) {
     _keep(entryId);
+    final serial = pending?.showScore(entryId, score);
     return _inTurn(() async {
-      await edits.setScore(entryId, score);
+      try {
+        await edits.setScore(entryId, score);
+      } catch (_) {
+        if (serial != null) pending!.drop(entryId, serial);
+        if (!quietFailure) unawaited(_explainFailure(entryId));
+        rethrow;
+      }
       onEdited?.call();
+      Entry? saved;
+      try {
+        saved = await _entry(entryId);
+      } catch (error, stack) {
+        logError('entries', 'saved score not read back', error, stack);
+      }
+      // an entry removed meanwhile, or not read back, keeps no press
+      if (saved == null) {
+        if (serial != null) pending!.drop(entryId, serial);
+        return;
+      }
+      unawaited(pending?.settle(saved, serial: serial));
     });
   }
 
@@ -526,10 +593,11 @@ class EntryActions {
     _keep(entryId);
     return _inTurn(() async {
       try {
-        return await _runNow(entryId, edit);
-      } finally {
-        // the screens drop their early look once they have read what saved
-        if (serial != null) unawaited(pending!.settle(entryId, serial));
+        return await _runNow(entryId, edit, serial);
+      } catch (_) {
+        // however it failed, the press does not stay over the saved values
+        if (serial != null) pending!.drop(entryId, serial);
+        rethrow;
       }
     });
   }
@@ -537,12 +605,31 @@ class EntryActions {
   Future<EditResult> _runNow(
     String entryId,
     Future<EditResult> Function() edit,
+    int? serial,
   ) async {
-    final before = await edits.snapshot([entryId]);
-    final was = await _progress(entryId);
-    final result = await edit();
-    final now = await _progress(entryId);
+    final UndoEdit before;
+    final ({EntryStatus status, int episodes}) was;
+    final EditResult result;
+    try {
+      before = await edits.snapshot([entryId]);
+      was = await _progress(entryId);
+      result = await edit();
+    } catch (_) {
+      unawaited(_explainFailure(entryId));
+      rethrow;
+    }
     onEdited?.call();
+    final Entry saved;
+    try {
+      saved = (await _entry(entryId))!;
+    } catch (error, stack) {
+      // saved, but not read back: the record's next read shows it
+      logError('entries', 'saved entry not read back', error, stack);
+      if (serial != null) pending!.drop(entryId, serial);
+      return result;
+    }
+    final now = _progressOf(saved);
+    unawaited(pending?.settle(saved, serial: serial));
     final changed = was.status != now.status || was.episodes != now.episodes;
     if (!changed) {
       _explainRefusal(result);
@@ -615,13 +702,24 @@ class EntryActions {
     return true;
   }
 
-  Future<({EntryStatus status, int episodes})> _progress(String entryId) async {
-    final entry = (await _entry(entryId))!;
-    return (
-      status: EntryStatus.parse(entry.status),
-      episodes: entry.episodesWatched,
-    );
-  }
+  Future<({EntryStatus status, int episodes})> _progress(
+    String entryId,
+  ) async => _progressOf((await _entry(entryId))!);
+
+  ({EntryStatus status, int episodes}) _progressOf(Entry entry) => (
+    status: EntryStatus.parse(entry.status),
+    episodes: entry.episodesWatched,
+  );
+
+  // a save that failed: its press is already taken back. [undo] takes back
+  // what an earlier save of the same run did
+  Future<void> _explainFailure(String entryId, {Undo? undo}) async => show(
+    ToastMessage(
+      saveFailedText,
+      undo: undo,
+      subject: await _subject(entryId).catchError((Object _) => null),
+    ),
+  );
 
   String _describe(
     ({EntryStatus status, int episodes}) was,

@@ -36,6 +36,9 @@ String formatAutoMarked(int count) => 'Also marked $count earlier';
 /// Toast text when the review is put off.
 const reviewSavedForLater = 'Saved for later.';
 
+/// Toast text when an edit could not be saved and was taken back.
+const saveFailedText = "Couldn't save.";
+
 /// Toast text after removing one or more entries.
 String formatRemoved(int count) => count == 1 ? 'Removed' : 'Removed $count';
 

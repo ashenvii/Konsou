@@ -10,8 +10,6 @@ import 'package:drift/drift.dart' hide Column, isNull, isNotNull;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/library_providers.dart';
@@ -125,12 +123,7 @@ void main() {
     overrides: [
       // MAL off: nothing is fetched, so only the edits change what is shown
       servicesProvider.overrideWithValue(
-        buildServices(
-          databases,
-          folder,
-          client: MockClient((_) async => http.Response('', 404)),
-          malClientId: '',
-        ),
+        buildOfflineServices(databases, folder),
       ),
       coverStoreProvider.overrideWithValue(null),
       coverSavedProvider.overrideWith((ref) => const Stream.empty()),

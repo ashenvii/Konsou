@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:konsou/app/keys.dart';
 import 'package:konsou/app/services.dart';
 import 'package:konsou/data/databases.dart';
@@ -30,3 +31,13 @@ Services buildServices(
   openBrowser: (_) async {},
   gate: gate ?? RequestGate(gap: Duration.zero),
 );
+
+/// Services over [databases] with MAL and Google off: nothing is fetched, so
+/// only the test's own writes change what is shown.
+Services buildOfflineServices(Databases databases, Directory folder) =>
+    buildServices(
+      databases,
+      folder,
+      client: MockClient((_) async => http.Response('', 404)),
+      malClientId: '',
+    );

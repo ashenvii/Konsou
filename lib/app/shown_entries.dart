@@ -1,0 +1,325 @@
+import 'package:drift/drift.dart' show TableUpdateQuery;
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../data/databases.dart';
+import '../data/record_database.dart' show Entry, RecordDatabase;
+import '../library/entry_status.dart';
+import '../net/log.dart';
+import 'library_providers.dart';
+import 'providers.dart';
+
+part 'shown_entries.g.dart';
+
+/// An entry's status, episode count and score as every screen shows it.
+typedef ShownValues = ({
+  String entryId,
+  EntryStatus status,
+  int episodes,
+  int? score,
+});
+
+typedef _Saved = ({
+  EntryStatus status,
+  int episodes,
+  int? score,
+  int? malId,
+  int updatedAt,
+});
+
+typedef _Press = ({EntryStatus status, int episodes, int serial});
+
+typedef _ScorePress = ({int? score, int serial});
+
+/// Every entry as the screens show it: a press not saved yet over the saved
+/// values, and absent while its removal waits on its toast.
+class ShownEntries {
+  const ShownEntries._(
+    this._saved,
+    this._titles,
+    this._pressed,
+    this._scored,
+    this._removing,
+  );
+
+  final Map<String, _Saved> _saved;
+  final Map<int, List<String>> _titles;
+  final Map<String, _Press> _pressed;
+  final Map<String, _ScorePress> _scored;
+  final Set<String> _removing;
+
+  /// The entry as shown, or null when it is not on the list or its removal
+  /// waits on its toast.
+  ShownValues? findEntry(String entryId) {
+    final saved = _saved[entryId];
+    if (saved == null || _removing.contains(entryId)) return null;
+    final press = _pressed[entryId];
+    final scored = _scored[entryId];
+    return (
+      entryId: entryId,
+      status: press?.status ?? saved.status,
+      episodes: press?.episodes ?? saved.episodes,
+      score: scored == null ? saved.score : scored.score,
+    );
+  }
+
+  /// The entry of the MAL title [malId] as shown, or null when the title is
+  /// not on the list. A title on two entries is the one edited last, as on
+  /// its page.
+  ShownValues? findTitle(int malId) {
+    for (final entryId in _titles[malId] ?? const <String>[]) {
+      if (findEntry(entryId) case final shown?) return shown;
+    }
+    return null;
+  }
+}
+
+/// The one shown entry of every entry, kept for the life of the app. Presses
+/// lie over it until their save writes the saved values through; writes the
+/// app did not make come in through the database's table updates.
+@Riverpod(keepAlive: true)
+class ShownEntry extends _$ShownEntry {
+  var _saved = <String, _Saved>{};
+  // each title's entries, the one edited last first
+  var _titles = <int, List<String>>{};
+  var _pressed = <String, _Press>{};
+  var _scored = <String, _ScorePress>{};
+  var _removing = <String>{};
+  var _serial = 0;
+  var _loaded = false;
+
+  // write-throughs are counted, so a read that began before one does not put
+  // back the older values it found
+  var _writes = 0;
+  final _writtenAt = <String, int>{};
+
+  // a read of an earlier build lands in nothing
+  var _build = 0;
+  var _reading = false;
+  var _readAgain = false;
+  // build publishes its own first read
+  var _building = false;
+
+  @override
+  Future<ShownEntries> build() async {
+    // presses stay: their saves still write them through
+    _saved = {};
+    _titles = {};
+    _loaded = false;
+    _writtenAt.clear();
+    _build++;
+    _reading = false;
+    _readAgain = false;
+    _building = true;
+    final record = ref.watch(servicesProvider).databases.record;
+    // drift reports a transaction's writes once, after it commits
+    final listener = record
+        .tableUpdates(
+          TableUpdateQuery.onAllTables([record.entry, record.entryReference]),
+        )
+        .listen(
+          (_) => _reread().catchError((Object error, StackTrace stack) {
+            logError('entries', 'shown entries read failed', error, stack);
+          }),
+        );
+    ref.onDispose(listener.cancel);
+    ref.listen(libraryRemovingProvider, (_, removing) {
+      _removing = removing;
+      _publish();
+    }, fireImmediately: true);
+    try {
+      await _reread();
+    } finally {
+      _building = false;
+    }
+    _loaded = true;
+    return _snapshot();
+  }
+
+  /// Shows [status] and [episodes] for the entry before they are saved;
+  /// returns the serial of this press.
+  int press(String entryId, EntryStatus status, int episodes) {
+    final serial = ++_serial;
+    _pressed = {
+      ..._pressed,
+      entryId: (status: status, episodes: episodes, serial: serial),
+    };
+    _publish();
+    return serial;
+  }
+
+  /// Shows [score] for the entry before it is saved; returns the serial of
+  /// this press.
+  int pressScore(String entryId, int? score) {
+    final serial = ++_serial;
+    _scored = {..._scored, entryId: (score: score, serial: serial)};
+    _publish();
+    return serial;
+  }
+
+  /// Lets go of the press with [serial], unless a newer press replaced it.
+  void drop(String entryId, int serial) {
+    if (_let(entryId, serial)) _publish();
+  }
+
+  /// Puts what a save left in the record into the map and lets go of the
+  /// press with [serial] in the same step. [malId] is the title of an entry
+  /// just added.
+  void write(Entry saved, {int? serial, int? malId}) {
+    final entryId = saved.entryId;
+    _writtenAt[entryId] = ++_writes;
+    final title = malId ?? _saved[entryId]?.malId;
+    _saved = {
+      ..._saved,
+      entryId: (
+        status: EntryStatus.parse(saved.status),
+        episodes: saved.episodesWatched,
+        score: saved.score,
+        malId: title,
+        updatedAt: saved.updatedAt ?? 0,
+      ),
+    };
+    if (title != null) {
+      _titles = {
+        ..._titles,
+        title: _place([...?_titles[title]], entryId, _saved),
+      };
+    }
+    if (serial != null) _let(entryId, serial);
+    _publish();
+  }
+
+  /// Takes entries removed for good out of the map at once.
+  void forget(List<String> entryIds) {
+    for (final entryId in entryIds) {
+      _writtenAt[entryId] = ++_writes;
+    }
+    _saved = {..._saved}
+      ..removeWhere((entryId, _) => entryIds.contains(entryId));
+    _publish();
+  }
+
+  bool _let(String entryId, int serial) {
+    var changed = false;
+    if (_pressed[entryId]?.serial == serial) {
+      _pressed = {..._pressed}..remove(entryId);
+      changed = true;
+    }
+    if (_scored[entryId]?.serial == serial) {
+      _scored = {..._scored}..remove(entryId);
+      changed = true;
+    }
+    return changed;
+  }
+
+  ShownEntries _snapshot() =>
+      ShownEntries._(_saved, _titles, _pressed, _scored, _removing);
+
+  void _publish() {
+    if (_loaded && ref.mounted) state = AsyncData(_snapshot());
+  }
+
+  // one read at a time; updates that come while one runs are read once after
+  Future<void> _reread() async {
+    if (_reading) {
+      _readAgain = true;
+      return;
+    }
+    final build = _build;
+    _reading = true;
+    try {
+      do {
+        _readAgain = false;
+        await _read(build);
+      } while (_readAgain && ref.mounted && build == _build);
+    } finally {
+      if (build == _build) _reading = false;
+    }
+    if (build != _build || _building) return;
+    // a later read can bring the map in after a first one that failed
+    _loaded = true;
+    _publish();
+  }
+
+  Future<void> _read(int build) async {
+    final start = _writes;
+    // on an isolate of its own: several thousand rows never hold up a frame,
+    // and the maps come back without being copied
+    final read = await ref
+        .read(servicesProvider)
+        .databases
+        .record
+        .computeWithDatabase(
+          connect: RecordDatabase.new,
+          computation: _readSaved,
+        );
+    if (build != _build) return;
+    final saved = read.saved;
+    final titles = read.titles;
+    _writtenAt.removeWhere((entryId, at) {
+      if (at <= start) return true;
+      // another writer may have saved after the write-through read its
+      // entry, so one more read, begun after it, has the last word
+      _readAgain = true;
+      final written = _saved[entryId];
+      if (written == null) {
+        saved.remove(entryId);
+        for (final ids in titles.values) {
+          ids.remove(entryId);
+        }
+      } else {
+        saved[entryId] = written;
+        if (written.malId case final malId?) {
+          titles[malId] = _place(titles[malId] ?? [], entryId, saved);
+        }
+      }
+      return false;
+    });
+    _saved = saved;
+    _titles = titles;
+  }
+}
+
+Future<({Map<String, _Saved> saved, Map<int, List<String>> titles})> _readSaved(
+  RecordDatabase record,
+) async {
+  final rows = await record
+      .customSelect(
+        'SELECT entry.entry_id, entry.status, entry.episodes_watched, '
+        'entry.score, entry.updated_at, reference.provider_id AS mal_id '
+        'FROM entry LEFT JOIN $malReferenceJoin '
+        // a title on two entries goes to the one edited last, as its page
+        'ORDER BY entry.updated_at DESC, entry.entry_id',
+      )
+      .get();
+  final saved = <String, _Saved>{};
+  final titles = <int, List<String>>{};
+  for (final row in rows) {
+    final entryId = row.read<String>('entry_id');
+    final malId = row.readNullable<int>('mal_id');
+    saved[entryId] = (
+      status: EntryStatus.parse(row.read<String>('status')),
+      episodes: row.read<int>('episodes_watched'),
+      score: row.readNullable<int>('score'),
+      malId: malId,
+      updatedAt: row.read<int>('updated_at'),
+    );
+    if (malId != null) titles.putIfAbsent(malId, () => []).add(entryId);
+  }
+  return (saved: saved, titles: titles);
+}
+
+// [ids] with [entryId] placed among them by when each was edited, the one
+// edited last first, as a title's page picks its entry
+List<String> _place(
+  List<String> ids,
+  String entryId,
+  Map<String, _Saved> saved,
+) {
+  final others = [
+    for (final id in ids)
+      if (id != entryId) id,
+  ];
+  final time = saved[entryId]!.updatedAt;
+  final at = others.indexWhere((id) => (saved[id]?.updatedAt ?? 0) < time);
+  return others..insert(at < 0 ? others.length : at, entryId);
+}
