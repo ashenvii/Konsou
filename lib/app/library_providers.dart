@@ -14,6 +14,7 @@ import '../library/library_view.dart';
 import '../library/load_library.dart';
 import '../search/entry_search.dart';
 import 'entry_overrides.dart';
+import 'shown_entries.dart';
 import 'entry_actions.dart';
 import 'providers.dart';
 import 'toast_host.dart';
@@ -102,31 +103,45 @@ class LibraryRemoving extends _$LibraryRemoving {
   }
 }
 
-/// The rows the Library shows: the saved ones less those whose removal waits
-/// on its toast, worked out again only when either changes. A reload that
-/// found nothing new is not a change.
+/// The rows the Library shows: the saved ones as the shown entry map has
+/// them, worked out again only when either changes. A reload that found
+/// nothing new is not a change. Until the map is first read, the saved rows.
 @riverpod
 List<LibraryRow>? libraryShownRows(Ref ref) {
   final saved = ref
       .watch(libraryRowsProvider.select((rows) => RowsSnapshot(rows.value)))
       .rows;
   if (saved == null) return null;
-  return mergePatches(
-    filterOutRemoving(saved, ref.watch(libraryRemovingProvider)),
-    ref.watch(entryOverridesProvider),
-  );
+  final shown = ref.watch(shownEntryProvider).value;
+  return shown == null ? saved : _asShown(saved, shown);
 }
 
-/// [rows] without the entries whose removal waits on its toast.
-List<LibraryRow> filterOutRemoving(
-  List<LibraryRow> rows,
-  Set<String> removing,
-) => removing.isEmpty
-    ? rows
-    : [
-        for (final row in rows)
-          if (!row.entryIds.any(removing.contains)) row,
-      ];
+/// [rows] with each row's entry as [shown] has it, less the rows with an
+/// entry removed, whether its removal waits on its toast or went through.
+/// [rows] itself when that changes none of them, so the screen has nothing
+/// to work out again.
+List<LibraryRow> _asShown(List<LibraryRow> rows, ShownEntries shown) {
+  final removed = shown.removed;
+  var changed = false;
+  final out = <LibraryRow>[];
+  for (final row in rows) {
+    if (row.entryIds.any(removed.contains)) {
+      changed = true;
+      continue;
+    }
+    final entry = shown.findEntry(row.entryId);
+    if (entry != null &&
+        (entry.status != row.status ||
+            entry.episodes != row.episodesWatched ||
+            entry.score != row.score)) {
+      changed = true;
+      out.add(row.withProgress(entry.status, entry.episodes, entry.score));
+    } else {
+      out.add(row);
+    }
+  }
+  return changed ? out : rows;
+}
 
 /// The status tab the Library shows.
 @Riverpod(keepAlive: true)

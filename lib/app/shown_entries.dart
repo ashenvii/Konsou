@@ -289,6 +289,10 @@ class ShownEntry extends _$ShownEntry {
     });
     _saved = saved;
     _titles = titles;
+    // an entry saved again, as a new import or sync can, is back
+    if (_gone.any(saved.containsKey)) {
+      _gone = _gone.difference(saved.keys.toSet());
+    }
   }
 }
 

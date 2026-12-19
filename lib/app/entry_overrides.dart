@@ -2,7 +2,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../data/record_database.dart' show Entry;
 import '../library/entry_status.dart';
-import '../library/library_row.dart';
 import 'entry_actions.dart';
 import 'library_providers.dart';
 import 'shown_entries.dart';
@@ -44,21 +43,6 @@ class EntryOverrides extends _$EntryOverrides {
     if (patch == null || (serial != null && patch.serial != serial)) return;
     state = {...state}..remove(entryId);
   }
-}
-
-/// [rows] with the patches shown on the rows they belong to.
-List<LibraryRow> mergePatches(
-  List<LibraryRow> rows,
-  Map<String, EntryPatch> patches,
-) {
-  if (patches.isEmpty) return rows;
-  return [
-    for (final row in rows)
-      if (patches[row.entryId] case final patch?)
-        row.withProgress(patch.status, patch.episodes)
-      else
-        row,
-  ];
 }
 
 /// Hands [EntryActions] the shown entries and the overrides, and lets an

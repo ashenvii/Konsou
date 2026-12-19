@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
+import 'package:konsou/app/shown_entries.dart';
 import 'package:konsou/app/services.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/library/entry_status.dart';
@@ -76,6 +77,21 @@ void main() {
       Timings.reloadGap + const Duration(milliseconds: 200),
     );
     expect((await container.read(libraryRowsProvider.future)).length, 2);
+  });
+
+  test('a press on an entry the Library does not hold leaves its rows as '
+      'they are', () async {
+    await addEntry(databases, 'a', name: 'Alpha');
+    final sub = container.listen(libraryShownRowsProvider, (_, _) {});
+    addTearDown(sub.close);
+    await container.read(libraryRowsProvider.future);
+    await container.read(shownEntryProvider.future);
+    final before = container.read(libraryShownRowsProvider);
+    expect(before, isNotNull);
+    container
+        .read(shownEntryProvider.notifier)
+        .press('elsewhere', EntryStatus.watching, 1);
+    expect(identical(container.read(libraryShownRowsProvider), before), isTrue);
   });
 
   test('the tab starts at All and keeps what is picked', () {
@@ -296,13 +312,13 @@ void main() {
     },
   );
 
-  test('a removal waiting on its toast hides its rows until they are gone', () {
+  test('a removal waiting on its toast is held until its rows are gone', () {
     LibraryRow row(String id) => buildRow(id);
     final removing = container.read(libraryRemovingProvider.notifier);
     Set<String> hidden() => container.read(libraryRemovingProvider);
     final rows = [row('a'), row('b')];
     removing.hide(['a']);
-    expect(filterOutRemoving(rows, hidden()).map((row) => row.entryId), ['b']);
+    expect(hidden(), {'a'});
     // still on the list: still hidden
     removing.settle(rows);
     expect(hidden(), {'a'});
@@ -311,6 +327,6 @@ void main() {
     expect(hidden(), isEmpty);
     removing.hide(['b']);
     removing.show(['b']);
-    expect(filterOutRemoving(rows, hidden()), rows);
+    expect(hidden(), isEmpty);
   });
 }

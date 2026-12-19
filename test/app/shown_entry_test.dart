@@ -536,8 +536,8 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('every screen but the Library shows what the shown entry map '
-      'shows, in the frame after', (tester) async {
+  testWidgets('every screen shows what the shown entry map shows, in the '
+      'frame after', (tester) async {
     container = buildContainer();
     await pumpScreens(tester);
     await untilDone(tester, container.read(shownEntryProvider.future));
@@ -556,7 +556,7 @@ void main() {
       episodes: 5,
       score: null,
     ));
-    for (final screen in ['Franchise', 'Quick search']) {
+    for (final screen in ['Library', 'Franchise', 'Quick search']) {
       expect(frames.last[screen], (
         status: EntryStatus.onHold,
         episodes: 5,
@@ -566,13 +566,18 @@ void main() {
     // a cleared score shows Rate, not the saved 7
     map.pressScore('e2', null);
     await frame(tester);
-    for (final screen in ['Entry bar', 'Franchise', 'Quick search']) {
+    for (final screen in [
+      'Library',
+      'Entry bar',
+      'Franchise',
+      'Quick search',
+    ]) {
       expect(frames.last[screen]?.score, isNull, reason: screen);
     }
 
     // a removal waiting on its toast takes the card and the rows off the
     // list, and its Undo puts them back
-    const lists = ['Strip card', 'Franchise', 'Quick search'];
+    const lists = ['Library', 'Strip card', 'Franchise', 'Quick search'];
     final removing = container.read(libraryRemovingProvider.notifier)
       ..hide(['e2']);
     await frame(tester);

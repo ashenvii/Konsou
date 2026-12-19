@@ -392,21 +392,35 @@ void main() {
     expect(container.read(shownEntryProvider).value?.removed, isEmpty);
   });
 
-  test('an entry removed for good is gone as its removal finishes, never '
-      'back for a moment', () async {
+  // entry e1 of title 1, read into the map and then removed for good; the
+  // Library's reload lets go of it before the map's own read lands
+  Future<ProviderContainer> removeForGood() async {
     await addEntry(databases, 'e1', malId: 1);
     final container = buildContainer();
     await container.read(shownEntryProvider.future);
     final actions = container.read(entryActionsProvider);
-
     await actions.removeWithUndo(['e1']);
     await actions.finishRemovals();
-    // the Library's reload lets go of it before the map's own read lands
     container.read(libraryRemovingProvider.notifier).show(['e1']);
+    return container;
+  }
+
+  test('an entry removed for good is gone as its removal finishes, never '
+      'back for a moment', () async {
+    final container = await removeForGood();
 
     expect(entryIn(container, 'e1'), isNull);
     expect(container.read(shownEntryProvider).value?.findTitle(1), isNull);
     expect(container.read(shownEntryProvider).value?.removed, {'e1'});
+  });
+
+  test('an entry removed for good and saved again, as a new import or sync '
+      'can, is back', () async {
+    final container = await removeForGood();
+
+    await addEntry(databases, 'e1', malId: 1);
+    await until(() => entryIn(container, 'e1') != null);
+    expect(container.read(shownEntryProvider).value?.removed, isEmpty);
   });
 
   test('an entry kept by Undo is back at once, though the Library has not '

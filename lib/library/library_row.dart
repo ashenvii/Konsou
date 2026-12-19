@@ -223,17 +223,20 @@ class LibraryRow {
   /// list is done.
   bool get allSeasonsDone => !isFranchise || seasonsDone == seasonsTotal;
 
-  /// The row with its current entry at another status and count.
-  LibraryRow withProgress(EntryStatus status, int episodesWatched) =>
-      LibraryRow(
-        current: current.withProgress(status, episodesWatched, current.score),
-        entryIds: entryIds,
-        addedAt: addedAt,
-        changedAt: changedAt,
-        seasonsDone: seasonsDone,
-        seasonsTotal: seasonsTotal,
-        seasonNumber: seasonNumber,
-      );
+  /// The row with its current entry at another status, count and score.
+  LibraryRow withProgress(
+    EntryStatus status,
+    int episodesWatched,
+    int? score,
+  ) => LibraryRow(
+    current: current.withProgress(status, episodesWatched, score),
+    entryIds: entryIds,
+    addedAt: addedAt,
+    changedAt: changedAt,
+    seasonsDone: seasonsDone,
+    seasonsTotal: seasonsTotal,
+    seasonNumber: seasonNumber,
+  );
 
   @override
   bool operator ==(Object other) =>

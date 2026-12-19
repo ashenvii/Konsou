@@ -206,16 +206,16 @@ abstract class _$LibraryRemoving extends $Notifier<Set<String>> {
   }
 }
 
-/// The rows the Library shows: the saved ones less those whose removal waits
-/// on its toast, worked out again only when either changes. A reload that
-/// found nothing new is not a change.
+/// The rows the Library shows: the saved ones as the shown entry map has
+/// them, worked out again only when either changes. A reload that found
+/// nothing new is not a change. Until the map is first read, the saved rows.
 
 @ProviderFor(libraryShownRows)
 final libraryShownRowsProvider = LibraryShownRowsProvider._();
 
-/// The rows the Library shows: the saved ones less those whose removal waits
-/// on its toast, worked out again only when either changes. A reload that
-/// found nothing new is not a change.
+/// The rows the Library shows: the saved ones as the shown entry map has
+/// them, worked out again only when either changes. A reload that found
+/// nothing new is not a change. Until the map is first read, the saved rows.
 
 final class LibraryShownRowsProvider
     extends
@@ -225,9 +225,9 @@ final class LibraryShownRowsProvider
           List<LibraryRow>?
         >
     with $Provider<List<LibraryRow>?> {
-  /// The rows the Library shows: the saved ones less those whose removal waits
-  /// on its toast, worked out again only when either changes. A reload that
-  /// found nothing new is not a change.
+  /// The rows the Library shows: the saved ones as the shown entry map has
+  /// them, worked out again only when either changes. A reload that found
+  /// nothing new is not a change. Until the map is first read, the saved rows.
   LibraryShownRowsProvider._()
     : super(
         from: null,
@@ -262,7 +262,7 @@ final class LibraryShownRowsProvider
   }
 }
 
-String _$libraryShownRowsHash() => r'ef70a67079a7b4f3e2922d8eca0ab4218d155e00';
+String _$libraryShownRowsHash() => r'ccfd743639cc724fa2d30241227d4e4220737125';
 
 /// The status tab the Library shows.
 
