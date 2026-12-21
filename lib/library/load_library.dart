@@ -76,18 +76,24 @@ Future<List<LibraryEntry>> _readEntries(
         // a finished title has every episode out
         airedEpisodes: row.read<String?>('airing_status') == 'finished_airing'
             ? row.read<int?>('episodes')
-            : countAiredEpisodes(
-                airingStatus: row.read<String?>('airing_status'),
-                mediaType: row.read<String?>('media_type'),
-                startDate: row.read<String?>('start_date'),
-                broadcastTime: row.read<String?>('broadcast_time'),
-                total: row.read<int?>('episodes'),
-                now: asOf,
-                zeroBeforeAiring: true,
-              ),
+            : _countAired(row, asOf, zeroBeforeAiring: true),
       ),
   ];
 }
+
+int? _countAired(
+  QueryRow row,
+  DateTime now, {
+  required bool zeroBeforeAiring,
+}) => countAiredEpisodes(
+  airingStatus: row.read<String?>('airing_status'),
+  mediaType: row.read<String?>('media_type'),
+  startDate: row.read<String?>('start_date'),
+  broadcastTime: row.read<String?>('broadcast_time'),
+  total: row.read<int?>('episodes'),
+  now: now,
+  zeroBeforeAiring: zeroBeforeAiring,
+);
 
 List<String> _readNames(QueryRow row, String column) {
   final names = row.read<String?>(column);
@@ -173,15 +179,7 @@ Future<Map<int, TitleFacts>> readTitleFacts(
       malScore: row.read<double?>('mal_score'),
       scorePending: row.read<bool>('score_pending'),
       airingStatus: row.read<String?>('airing_status'),
-      airedEpisodes: countAiredEpisodes(
-        airingStatus: row.read<String?>('airing_status'),
-        mediaType: row.read<String?>('media_type'),
-        startDate: row.read<String?>('start_date'),
-        broadcastTime: row.read<String?>('broadcast_time'),
-        total: row.read<int?>('episodes'),
-        now: now,
-        zeroBeforeAiring: false,
-      ),
+      airedEpisodes: _countAired(row, now, zeroBeforeAiring: false),
       broadcastTime: row.read<String?>('broadcast_time'),
     ),
 };

@@ -64,26 +64,22 @@ typedef EntryFacts = ({
   String? airing,
 });
 
+/// What an edit does to an entry: the count and status it ends at, and
+/// whether it goes through.
+typedef EditPlan = ({int episodes, EntryStatus status, EditResult result});
+
+/// [facts] as they are, with [result] as the answer.
+EditPlan _unchanged(EntryFacts facts, EditResult result) =>
+    (episodes: facts.episodes, status: facts.status, result: result);
+
 /// What setting the episode count to [count] does to an entry with [facts]:
 /// the count and status it ends at, and whether it goes through. Nothing
 /// changes when the count stays or the edit is refused. The count is held to
 /// the total, reaching it finishes the title, and a count past what has
 /// aired is refused.
-({int episodes, EntryStatus status, EditResult result}) planEpisodes(
-  EntryFacts facts,
-  int count,
-) {
-  final unchanged = (
-    episodes: facts.episodes,
-    status: facts.status,
-    result: EditResult.done,
-  );
+EditPlan planEpisodes(EntryFacts facts, int count) {
   if (!facts.status.isWatching) {
-    return (
-      episodes: facts.episodes,
-      status: facts.status,
-      result: EditResult.notWatching,
-    );
+    return _unchanged(facts, EditResult.notWatching);
   }
   final total = facts.total;
   final episodes = count < 0
@@ -91,14 +87,10 @@ typedef EntryFacts = ({
       : total != null && count > total
       ? total
       : count;
-  if (episodes == facts.episodes) return unchanged;
+  if (episodes == facts.episodes) return _unchanged(facts, EditResult.done);
   final aired = facts.aired;
   if (aired != null && episodes > aired && episodes > facts.episodes) {
-    return (
-      episodes: facts.episodes,
-      status: facts.status,
-      result: EditResult.notAiredYet,
-    );
+    return _unchanged(facts, EditResult.notAiredYet);
   }
   final finishes = total != null && episodes >= total;
   final locked = finishes
@@ -114,24 +106,14 @@ typedef EntryFacts = ({
 /// What setting [target] does to an entry with [facts]: the count and status
 /// it ends at, and whether it goes through. Finishing fills the count; a
 /// finished title set to Rewatching starts again from none.
-({int episodes, EntryStatus status, EditResult result}) planStatus(
-  EntryFacts facts,
-  EntryStatus target,
-) {
-  final unchanged = (
-    episodes: facts.episodes,
-    status: facts.status,
-    result: EditResult.done,
-  );
-  if (facts.status == target) return unchanged;
+EditPlan planStatus(EntryFacts facts, EntryStatus target) {
+  if (facts.status == target) return _unchanged(facts, EditResult.done);
   if (target == EntryStatus.rewatching &&
       facts.status == EntryStatus.completed) {
     return (episodes: 0, status: target, result: EditResult.done);
   }
   final locked = findAiringLock(facts.airing, target);
-  if (locked != null) {
-    return (episodes: facts.episodes, status: facts.status, result: locked);
-  }
+  if (locked != null) return _unchanged(facts, locked);
   final total = facts.total;
   final filled = total == null || total < facts.episodes
       ? facts.episodes
