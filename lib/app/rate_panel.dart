@@ -9,10 +9,10 @@ import 'library_providers.dart';
 import 'toast_words.dart';
 
 /// The ten stars that set or clear your score for an entry, on a floating
-/// panel, with Clear at their end once there is a score (clicking the same
-/// star clears it too). Detail's score and the Library's quick panel open
-/// it; a pick saves and calls [onPicked].
-class RatePanel extends ConsumerWidget {
+/// panel, with Clear at their end when there was a score as it opened
+/// (clicking the same star clears it too). Detail's score and the Library's
+/// quick panel open it; a pick saves and calls [onPicked].
+class RatePanel extends ConsumerStatefulWidget {
   const RatePanel({
     super.key,
     required this.entryId,
@@ -25,10 +25,22 @@ class RatePanel extends ConsumerWidget {
   final VoidCallback onPicked;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RatePanel> createState() => _RatePanelState();
+}
+
+class _RatePanelState extends ConsumerState<RatePanel> {
+  // held for as long as the panel is up: a pick changes the score while it
+  // closes, and a panel that changes width is placed again, on the other side
+  // of its row when that is where it now fits
+  late final bool _clear = widget.score != null;
+
+  @override
+  Widget build(BuildContext context) {
+    final score = widget.score;
+
     void pick(int? score) {
-      ref.read(entryActionsProvider).rate(entryId, score);
-      onPicked();
+      ref.read(entryActionsProvider).rate(widget.entryId, score);
+      widget.onPicked();
     }
 
     return FloatingPanel(
@@ -43,7 +55,7 @@ class RatePanel extends ConsumerWidget {
               clearLabel: clearRatingLabel,
               onChanged: pick,
             ),
-            if (score != null) ...[
+            if (_clear) ...[
               const SizedBox(width: Tokens.space2),
               const SizedBox(
                 width: 1,

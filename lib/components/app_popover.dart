@@ -108,6 +108,10 @@ class _AppPopoverState extends State<AppPopover>
   // the entry of an [AppPopover.ownLayer], while it is in the overlay
   OverlayEntry? _entry;
 
+  // counts the openings, so a panel opened again while the last one is still
+  // fading starts afresh
+  int _opening = 0;
+
   @override
   bool get isOpen => portalOpen;
 
@@ -126,6 +130,7 @@ class _AppPopoverState extends State<AppPopover>
       overlayBox.globalToLocal(global.topLeft) & global.size;
 
   void _show(Rect anchor, {Rect? lift}) {
+    if (!portalOpen) _opening++;
     _window = View.of(context).physicalSize;
     if (_scope == null) {
       _scope = _scopeHere();
@@ -216,7 +221,10 @@ class _AppPopoverState extends State<AppPopover>
       },
       onAnchorHover: widget.onAnchorHover,
       onClose: close,
-      child: widget.popoverBuilder(context, this),
+      child: KeyedSubtree(
+        key: ValueKey(_opening),
+        child: widget.popoverBuilder(context, this),
+      ),
     );
   }
 
