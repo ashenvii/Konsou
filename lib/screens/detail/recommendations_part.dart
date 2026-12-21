@@ -64,10 +64,13 @@ class _Recommended extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final saved = title.title;
     // as shown: an edit not saved yet, an add and a removal waiting on its
-    // toast included; the saved copy until the shown entries are read
+    // toast included; the saved copy until the shown entries are up
     final (:read, :entry) = ref.watch(
       shownEntryProvider.select(
-        (map) => (read: map.hasValue, entry: map.value?.findTitle(saved.malId)),
+        (map) => (
+          read: map.hasValue,
+          entry: map.value?.findTitle(saved.malId, own: buildOwnEntry(saved)),
+        ),
       ),
     );
     final shown = read

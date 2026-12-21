@@ -65,8 +65,8 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
 
   @override
   Widget build(BuildContext context) {
-    // every row as the shown entry map has it once it is read: a press not
-    // saved yet, a title just added, a removal waiting on its toast
+    // every row as the shown entry map has it: a press not saved yet, a
+    // title just added, a removal waiting on its toast
     final entries = ref.watch(shownEntryProvider).value;
     final order = entries == null
         ? widget.order
@@ -202,7 +202,8 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
 /// [order] with each title's entry as [shown] has it.
 WatchOrder _asShown(WatchOrder order, ShownEntries shown) => WatchOrder([
   for (final row in order.rows)
-    if (shown.findTitle(row.malId) case final entry?)
+    if (shown.findTitle(row.malId, own: buildOwnEntry(row, score: row.score))
+        case final entry?)
       WatchOrderRow.withEntry(
         row,
         entryId: entry.entryId,

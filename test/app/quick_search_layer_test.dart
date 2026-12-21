@@ -16,8 +16,10 @@ import 'package:konsou/library/quick_search.dart' show quickLimit;
 import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/shown_entries.dart';
 import 'package:konsou/library/entry_status.dart';
+import 'package:konsou/components/app_checkbox.dart';
 import 'package:konsou/components/skeleton_lines.dart';
 import 'package:konsou/components/sweep_button.dart';
+import 'package:konsou/screens/library/library_row_menu.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/record_database.dart';
 
@@ -233,6 +235,44 @@ void main() {
         .press('a', EntryStatus.watching, 0);
     await tester.pump();
     expect(find.text('Complete'), findsOneWidget);
+  });
+
+  testWidgets('a title found online and added since shows on the list by its '
+      'MAL title, before the search reads it again', (tester) async {
+    await searchFrieren(tester);
+    final rows = container.read(quickSearchProvider).rows;
+    final recap = rows.indexWhere((row) => row.name == 'Frieren Recap');
+    while (container.read(quickSearchProvider).focus < recap) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+    }
+    expect(find.text('Uncheck'), findsNothing);
+    // the add's save writes its entry through, as the add does
+    final record = databases.record;
+    final saved = await tester.runAsync(
+      () => (record.select(
+        record.entry,
+      )..where((row) => row.entryId.equals('a'))).getSingle(),
+    );
+    await tester.runAsync(() => container.read(shownEntryProvider.future));
+    container
+        .read(shownEntryProvider.notifier)
+        .write(saved!.copyWith(entryId: 'b'), malId: 5);
+    await tester.pump();
+
+    expect(find.text('Uncheck'), findsOneWidget);
+    final ticked = tester
+        .widgetList<AppCheckbox>(find.byType(AppCheckbox))
+        .where((box) => box.value == CheckValue.checked);
+    // Frieren on the list, and the recap just added
+    expect(ticked, hasLength(2));
+    // its panel edits the entry the add made
+    final menu = tester.widget<LibraryRowMenu>(
+      find.byWidgetPredicate((w) => w is LibraryRowMenu && w.row.malId == 5),
+    );
+    expect(menu.row.current.entryId, 'b');
+    expect(menu.row.current.status, EntryStatus.completed);
+    expect(menu.onAdd, isNull);
   });
 
   testWidgets('a click on the closed field opens it', (tester) async {

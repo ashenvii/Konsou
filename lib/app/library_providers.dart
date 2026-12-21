@@ -4,8 +4,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../components/countdown.dart';
+import '../data/record_database.dart' show Entry;
 import '../design/timings.dart';
 import '../library/entry_edits.dart';
+import '../library/entry_status.dart';
 import '../library/filter_presets.dart';
 import '../library/library_display.dart';
 import '../library/library_filter.dart';
@@ -13,7 +15,6 @@ import '../library/library_row.dart';
 import '../library/library_view.dart';
 import '../library/load_library.dart';
 import '../search/entry_search.dart';
-import 'entry_overrides.dart';
 import 'shown_entries.dart';
 import 'entry_actions.dart';
 import 'providers.dart';
@@ -67,12 +68,39 @@ EntryActions entryActions(Ref ref) {
     show: host.show,
     answerReview: host.answerReview,
     onEdited: () => ref.invalidate(libraryRowsProvider),
-    pending: PendingOverrides(ref),
+    pending: _ShownEdits(ref),
     hide: (entryIds, {required hidden}) {
       final removing = ref.read(libraryRemovingProvider.notifier);
       hidden ? removing.hide(entryIds) : removing.show(entryIds);
     },
   );
+}
+
+// edits shown on the shown entry map before they are saved
+class _ShownEdits implements PendingEdits {
+  _ShownEdits(this._ref);
+
+  final Ref _ref;
+
+  ShownEntry get _shown => _ref.read(shownEntryProvider.notifier);
+
+  @override
+  int show(String entryId, EntryStatus status, int episodes) =>
+      _shown.press(entryId, status, episodes);
+
+  @override
+  int showScore(String entryId, int? score) =>
+      _shown.pressScore(entryId, score);
+
+  @override
+  void drop(String entryId, int serial) => _shown.drop(entryId, serial);
+
+  @override
+  void settle(Entry saved, {int? serial, int? malId}) =>
+      _shown.write(saved, serial: serial, malId: malId);
+
+  @override
+  void settleRemoved(List<String> entryIds) => _shown.forget(entryIds);
 }
 
 /// Entries removed from the Library whose toast is still up: hidden at once,
@@ -129,7 +157,15 @@ List<LibraryRow> _asShown(List<LibraryRow> rows, ShownEntries shown) {
       changed = true;
       continue;
     }
-    final entry = shown.findEntry(row.entryId);
+    final entry = shown.findEntry(
+      row.entryId,
+      own: (
+        entryId: row.entryId,
+        status: row.status,
+        episodes: row.episodesWatched,
+        score: row.score,
+      ),
+    );
     if (entry != null &&
         (entry.status != row.status ||
             entry.episodes != row.episodesWatched ||

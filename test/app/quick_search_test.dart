@@ -10,6 +10,7 @@ import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/shown_entries.dart';
+import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/search/entry_search.dart';
 import 'package:konsou/library/entry_status.dart';
@@ -397,6 +398,48 @@ void main() {
     // it moved from the online group to the list
     expect(state().online, isEmpty);
     expect(state().mine.single.completed, isTrue);
+  });
+
+  // Frieren Recap found online, [first] done on its row as drawn until the
+  // search reads the list again, and [then] on the same row once that add is
+  // saved
+  Future<void> actTwiceOnline(
+    Future<void> Function(QuickRow row) first,
+    Future<void> Function(QuickRow row) then,
+  ) async {
+    await start([_page(7, 'Frieren Recap')]);
+    await search().open();
+    search().setQuery('frieren');
+    await settle();
+    await container.read(shownEntryProvider.future);
+    final online = state().online.single;
+    final firstDone = first(online);
+    await until(
+      () => container.read(shownEntryProvider).value?.findTitle(7) != null,
+    );
+    await then(online);
+    await firstDone;
+  }
+
+  test('a second tick on a title found online, once its add is saved, takes '
+      'it back and never adds it again', () async {
+    // the search opens in the step, so its notifier is read there
+    Future<void> tick(QuickRow row) => search().toggleComplete(row);
+    await actTwiceOnline(tick, tick);
+
+    final record = databases.record;
+    final entries = await record.select(record.entry).get();
+    expect(entries.single.status, isNot(EntryStatus.completed.name));
+  });
+
+  test('a status picked on a title found online, once its add is saved, is '
+      'set on its entry, not added again', () async {
+    await actTwiceOnline(
+      (row) => search().setStatus(row, EntryStatus.planned),
+      (row) => search().setStatus(row, EntryStatus.watching),
+    );
+
+    expect(container.read(toastHostProvider).shown?.text, 'Watching');
   });
 
   test('a title still airing is not added as Completed', () async {

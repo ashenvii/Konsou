@@ -62,7 +62,17 @@ class LiveEntryControls extends ConsumerWidget {
     // as shown, an edit not saved yet included; the page's own copy until
     // the shown entries are read
     final shown = ref.watch(
-      shownEntryProvider.select((map) => map.value?.findEntry(id)),
+      shownEntryProvider.select(
+        (map) => map.value?.findEntry(
+          id,
+          own: (
+            entryId: id,
+            status: entry.status,
+            episodes: entry.episodesWatched,
+            score: entry.score,
+          ),
+        ),
+      ),
     );
     final status = shown?.status ?? entry.status;
     final watched = shown?.episodes ?? entry.episodesWatched;

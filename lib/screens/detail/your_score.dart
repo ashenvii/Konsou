@@ -24,7 +24,17 @@ class YourScore extends ConsumerWidget {
     // as shown, a score not saved yet included; the page's own copy until the
     // shown entries are read
     final shown = ref.watch(
-      shownEntryProvider.select((map) => map.value?.findEntry(entry.entryId)),
+      shownEntryProvider.select(
+        (map) => map.value?.findEntry(
+          entry.entryId,
+          own: (
+            entryId: entry.entryId,
+            status: entry.status,
+            episodes: entry.episodesWatched,
+            score: entry.score,
+          ),
+        ),
+      ),
     );
     final score = shown == null ? entry.score : shown.score;
     return AppPopover(

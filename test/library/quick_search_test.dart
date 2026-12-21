@@ -244,6 +244,14 @@ void main() {
       expect(state.rows[state.focus].name, 'R2');
     });
 
+    test('a highlighted row hidden with one above it hands the highlight to '
+        'the row after it', () {
+      final recent = [for (var i = 0; i < 5; i++) found('R$i', entryId: 'r$i')];
+      var state = QuickState(recent: recent, focus: 2);
+      state = state.copyWith(hidden: {'r0', 'r2'});
+      expect(state.rows[state.focus].name, 'R3');
+    });
+
     test('a new answer keeps the highlight on its title past a hidden row', () {
       var state = const QuickState().copyWith(
         query: 'bleach',

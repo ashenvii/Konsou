@@ -94,6 +94,43 @@ void main() {
     expect(identical(container.read(libraryShownRowsProvider), before), isTrue);
   });
 
+  // the rows read, and then the map's first read failing
+  Future<void> readRowsWithoutMap() async {
+    final sub = container.listen(libraryShownRowsProvider, (_, _) {});
+    addTearDown(sub.close);
+    await container.read(libraryRowsProvider.future);
+    await databases.record.customStatement(
+      'ALTER TABLE entry RENAME TO entry_away',
+    );
+    expect((await container.read(shownEntryProvider.future)).read, isFalse);
+  }
+
+  test('a removal waiting on its toast is hidden from the rows though the '
+      'map could not read the saved entries', () async {
+    await addEntry(databases, 'a', name: 'Alpha');
+    await addEntry(databases, 'b', name: 'Bravo');
+    await readRowsWithoutMap();
+
+    container.read(libraryRemovingProvider.notifier).hide(['a']);
+
+    expect(
+      [for (final row in container.read(libraryShownRowsProvider)!) row.name],
+      ['Bravo'],
+    );
+  });
+
+  test('a press shows on the rows though the map could not read the saved '
+      'entries', () async {
+    await addEntry(databases, 'a', name: 'Alpha');
+    await readRowsWithoutMap();
+
+    container
+        .read(shownEntryProvider.notifier)
+        .press('a', EntryStatus.watching, 5);
+
+    expect(container.read(libraryShownRowsProvider)!.single.episodesWatched, 5);
+  });
+
   test('the tab starts at All and keeps what is picked', () {
     expect(container.read(libraryTabChoiceProvider), LibraryTab.all);
     container

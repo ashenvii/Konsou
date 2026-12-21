@@ -30,7 +30,7 @@ class QuickRow {
     this.malScore,
     this.entry,
     this.pictureUrl,
-    this.keyOverride,
+    this.keptKey,
   });
 
   final String name;
@@ -65,13 +65,13 @@ class QuickRow {
 
   /// The key a title found online keeps once it is added, so the row (and the
   /// panel open on it) is the same row before and after.
-  final String? keyOverride;
+  final String? keptKey;
 
   /// What tells this row from every other: the entry's id, or the MAL page's.
-  String get key => keyOverride ?? entryId ?? 'm$malId';
+  String get key => keptKey ?? entryId ?? 'm$malId';
 
   /// The same row under [key].
-  QuickRow withKey(String key) => _copy(keyOverride: key);
+  QuickRow withKey(String key) => _copy(keptKey: key);
 
   bool get onList => entryId != null;
   bool get completed => status == EntryStatus.completed;
@@ -84,24 +84,21 @@ class QuickRow {
       );
 
   /// The same row with whatever is given in place of its own.
-  QuickRow _copy({
-    EntryStatus? status,
-    LibraryEntry? entry,
-    String? keyOverride,
-  }) => QuickRow(
-    name: name,
-    line: line,
-    entryId: entryId,
-    malId: malId,
-    status: status ?? this.status,
-    episodes: episodes,
-    airing: airing,
-    isScorePending: isScorePending,
-    malScore: malScore,
-    entry: entry ?? this.entry,
-    pictureUrl: pictureUrl,
-    keyOverride: keyOverride ?? this.keyOverride,
-  );
+  QuickRow _copy({EntryStatus? status, LibraryEntry? entry, String? keptKey}) =>
+      QuickRow(
+        name: name,
+        line: line,
+        entryId: entryId,
+        malId: malId,
+        status: status ?? this.status,
+        episodes: episodes,
+        airing: airing,
+        isScorePending: isScorePending,
+        malScore: malScore,
+        entry: entry ?? this.entry,
+        pictureUrl: pictureUrl,
+        keptKey: keptKey ?? this.keptKey,
+      );
 
   /// The row as the Library's panel takes it, for a title on the list.
   LibraryRow? get libraryRow {
@@ -118,13 +115,18 @@ class QuickRow {
 }
 
 /// A title not on the list, as the quick panel draws one: no progress, no
-/// score, and an id of its own that no entry has.
-LibraryRow buildPanelRow(QuickRow row) {
+/// score, and an id of its own that no entry has. Once it is added and the
+/// row not read again, [added] is its entry, which the panel then edits.
+LibraryRow buildPanelRow(
+  QuickRow row, {
+  ({String entryId, EntryStatus status, int episodes, int? score})? added,
+}) {
   final entry = LibraryEntry(
-    entryId: 'm${row.malId}',
+    entryId: added?.entryId ?? 'm${row.malId}',
     name: row.name,
-    status: EntryStatus.planned,
-    episodesWatched: 0,
+    status: added?.status ?? EntryStatus.planned,
+    episodesWatched: added?.episodes ?? 0,
+    score: added?.score,
     addedAt: 0,
     changedAt: 0,
     malId: row.malId,
@@ -354,8 +356,13 @@ class QuickState {
           nextQuery.isNotEmpty ? ranked : (recent ?? this.recent),
           nextHidden,
         );
-        final at = after.indexWhere((row) => row.key == before[this.focus].key);
-        if (at >= 0) nextFocus = at;
+        for (final row in before.skip(this.focus)) {
+          final at = after.indexWhere((shown) => shown.key == row.key);
+          if (at >= 0) {
+            nextFocus = at;
+            break;
+          }
+        }
       }
     }
     if (focus == null) {

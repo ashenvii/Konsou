@@ -119,6 +119,7 @@ const avoidedWords = {
   'modal portal',
   'my list',
   'orphan',
+  'override',
   'partial row',
   'pill',
   'placeholder',

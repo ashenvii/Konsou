@@ -53,6 +53,35 @@ void main() {
     status: 'plan_to_watch',
   );
 
+  // titles 1 and 2 in a chain, neither on the list
+  Future<void> addSequelPair() async {
+    await addTitle(
+      databases,
+      1,
+      '2019-01-01',
+      relations: [relate(2, 'sequel')],
+    );
+    await addTitle(
+      databases,
+      2,
+      '2020-01-01',
+      relations: [relate(1, 'prequel')],
+    );
+  }
+
+  Future<void> turnOnAutoMark() async {
+    final record = databases.record;
+    await record
+        .into(record.setting)
+        .insert(
+          SettingCompanion.insert(
+            key: autoMarkEarlierKey,
+            value: 'true',
+            updatedAt: const Value(1),
+          ),
+        );
+  }
+
   // S1 (1) and S2 (2) in a chain; S2 is on the list at 11 of 12 episodes
   Future<void> addPair({
     String s1Status = 'plan_to_watch',
@@ -154,6 +183,59 @@ void main() {
       );
     });
 
+    test('an Add that finds the title already at that status still puts it '
+        'on the screens', () async {
+      await addTitle(
+        databases,
+        5,
+        '2020-01-01',
+        entryId: 'e5',
+        status: 'watching',
+      );
+
+      await early.add(
+        const EarlierTitle(malId: 5, name: 'Title 5', isExtra: false),
+        EntryStatus.watching,
+      );
+
+      expect(looks, ['settle e5 title 5']);
+      expect(shown, isEmpty);
+    });
+
+    test('Undo on the review an Add offers takes the entry it made off the '
+        'screens', () async {
+      await addSequelPair();
+      await early.add(
+        const EarlierTitle(malId: 2, name: 'Title 2', isExtra: false),
+        EntryStatus.completed,
+      );
+
+      await shown.single.review!.undoFinish!();
+
+      expect(looks.last, startsWith('removed '));
+    });
+
+    test('Undo on an Add puts the marked entry back on the screens as it '
+        'was', () async {
+      await addTitle(
+        databases,
+        5,
+        '2020-01-01',
+        entryId: 'e5',
+        status: 'plan_to_watch',
+      );
+      await early.add(
+        const EarlierTitle(malId: 5, name: 'Title 5', isExtra: false),
+        EntryStatus.watching,
+      );
+      looks.clear();
+
+      await shown.single.undo!();
+
+      expect(looks, ['settle e5 title 5']);
+      expect((await readEntry('e5')).status, 'plan_to_watch');
+    });
+
     test('each press shows at once and the save is one edit', () async {
       await addTitle(databases, 5, '2020-01-01', entryId: 'e5');
       final done = [
@@ -219,6 +301,25 @@ void main() {
       looks.clear();
       await early.acceptReview(offer, offer.titles);
       expect(looks, ['settle e1 title 1']);
+
+      // and written through again as they were on its Undo
+      looks.clear();
+      await answered.single.undo!();
+      expect(looks, ['settle e1 title 1']);
+      expect((await readEntry('e1')).status, 'plan_to_watch');
+    });
+
+    test('titles marked on their own are written through again as they were '
+        'on Undo', () async {
+      await turnOnAutoMark();
+      await addPair();
+      await early.setStatus('e2', EntryStatus.completed);
+      looks.clear();
+
+      await shown.single.undo!();
+
+      expect(looks, contains('settle e1 title 1'));
+      expect((await readEntry('e1')).status, 'plan_to_watch');
     });
 
     test('a refused press shows nothing early', () async {
@@ -313,18 +414,7 @@ void main() {
   });
 
   group('with auto-mark on', () {
-    setUp(() async {
-      final record = databases.record;
-      await record
-          .into(record.setting)
-          .insert(
-            SettingCompanion.insert(
-              key: autoMarkEarlierKey,
-              value: 'true',
-              updatedAt: const Value(1),
-            ),
-          );
-    });
+    setUp(turnOnAutoMark);
 
     test('marks the earlier titles and says so, with Undo for all', () async {
       await addPair();
@@ -483,6 +573,88 @@ void main() {
       expect(await entries(), hasLength(1));
     });
 
+    test('an Add of the title while its toast is up keeps it, with the new '
+        'status', () async {
+      await addPlanned(5);
+      await undoable.removeWithUndo(['e5']);
+
+      await undoable.add(
+        const EarlierTitle(malId: 5, name: 'Title 5', isExtra: false),
+        EntryStatus.watching,
+      );
+      shown.first.onMissed!();
+      await undoable.finishRemovals();
+
+      expect(hides, ['hide e5', 'show e5']);
+      expect((await entries()).single.status, 'watching');
+    });
+
+    test('an Add at the status it had, while its toast is up, says it is '
+        'back', () async {
+      await addPlanned(5);
+      await undoable.removeWithUndo(['e5']);
+      shown.clear();
+
+      await undoable.add(
+        const EarlierTitle(malId: 5, name: 'Title 5', isExtra: false),
+        EntryStatus.planned,
+      );
+
+      expect(hides, ['hide e5', 'show e5']);
+      expect(shown.single.text, 'Added as Planned');
+    });
+
+    test('an Add that a toast ending is waiting on keeps it, though the toast '
+        'ends first', () async {
+      await addPlanned(5);
+      await undoable.removeWithUndo(['e5']);
+      final adding = undoable.add(
+        const EarlierTitle(malId: 5, name: 'Title 5', isExtra: false),
+        EntryStatus.watching,
+      );
+      // the toast ends while the add waits for its turn
+      shown.first.onMissed!();
+      await adding;
+      await undoable.finishRemovals();
+
+      expect((await entries()).single.status, 'watching');
+    });
+
+    test('Undo on an Add that kept a title waiting on a toast removes it '
+        'again', () async {
+      await addPlanned(5);
+      await undoable.removeWithUndo(['e5']);
+      await undoable.add(
+        const EarlierTitle(malId: 5, name: 'Title 5', isExtra: false),
+        EntryStatus.watching,
+      );
+
+      await shown.last.undo!();
+
+      // removed again with Undo, not for good at once
+      expect(hides.last, 'hide e5');
+      expect(shown.last.text, 'Removed');
+      expect(await entries(), hasLength(1));
+      shown.last.onMissed!();
+      await undoable.finishRemovals();
+      expect(await entries(), isEmpty);
+    });
+
+    test('Undo on an Add that kept one of several titles starts their whole '
+        'removal again', () async {
+      await addPlanned(5);
+      await addPlanned(6);
+      await undoable.removeWithUndo(['e5', 'e6']);
+      await undoable.add(
+        const EarlierTitle(malId: 5, name: 'Title 5', isExtra: false),
+        EntryStatus.watching,
+      );
+
+      await shown.last.undo!();
+
+      expect(hides, ['hide e5,e6', 'show e5,e6', 'hide e5,e6']);
+    });
+
     test('a missed toast removes it for good, once', () async {
       await addPlanned(5);
       await undoable.removeWithUndo(['e5']);
@@ -590,19 +762,41 @@ void main() {
       expect((await onlyEntry()).status, 'watching');
     });
 
+    test('a second Add that finds the title already on the list with that '
+        'status changes nothing and says nothing', () async {
+      await addTitle(databases, 1, '2020-01-01');
+      await actions.add(title(1), EntryStatus.completed);
+      shown.clear();
+
+      await actions.add(title(1), EntryStatus.completed);
+
+      expect(shown, isEmpty);
+      expect((await onlyEntry()).status, 'completed');
+    });
+
+    test('a second Add that changes the status says so', () async {
+      await addTitle(databases, 1, '2020-01-01');
+      await actions.add(title(1), EntryStatus.planned);
+      shown.clear();
+
+      await actions.add(title(1), EntryStatus.watching);
+
+      expect(shown.single.text, 'Added as Watching');
+    });
+
+    test('a second Add that a lock refuses still says so', () async {
+      await addTitle(databases, 1, '2024-01-01', airing: 'currently_airing');
+      await actions.add(title(1), EntryStatus.planned);
+      shown.clear();
+
+      await actions.add(title(1), EntryStatus.completed);
+
+      expect(shown, isNotEmpty);
+      expect((await onlyEntry()).status, 'plan_to_watch');
+    });
+
     test('added as Completed, it offers the earlier titles', () async {
-      await addTitle(
-        databases,
-        1,
-        '2019-01-01',
-        relations: [relate(2, 'sequel')],
-      );
-      await addTitle(
-        databases,
-        2,
-        '2020-01-01',
-        relations: [relate(1, 'prequel')],
-      );
+      await addSequelPair();
 
       await actions.add(title(2), EntryStatus.completed);
 
@@ -649,7 +843,7 @@ class _Looks implements PendingEdits {
       log.add('removed ${entryIds.join(',')}');
 
   @override
-  Future<void> settle(Entry saved, {int? serial, int? malId}) async => log.add(
+  void settle(Entry saved, {int? serial, int? malId}) => log.add(
     ['settle ${saved.entryId}', if (malId != null) 'title $malId'].join(' '),
   );
 }

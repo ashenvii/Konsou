@@ -33,7 +33,7 @@ abstract interface class PendingEdits {
   /// Puts what a save left in the record on the screens, and takes the
   /// showing with [serial] away in the same step. [malId] is the title of an
   /// entry just added.
-  Future<void> settle(Entry saved, {int? serial, int? malId});
+  void settle(Entry saved, {int? serial, int? malId});
 
   /// Takes entries removed for good off the screens at once.
   void settleRemoved(List<String> entryIds);
@@ -238,7 +238,7 @@ class EntryActions {
       return;
     }
     final now = _progressOf(saved);
-    unawaited(pending?.settle(saved, serial: serial));
+    pending?.settle(saved, serial: serial);
     final changed = was.status != now.status || was.episodes != now.episodes;
     final finished =
         now.status == EntryStatus.completed &&
@@ -288,15 +288,13 @@ class EntryActions {
     _end(burst);
   };
 
-  // what is saved for the entry, shown until the screens have read it
+  // what is saved for the entry, put on the screens at once
   Future<void> _showSaved(String entryId) async {
     final sink = pending;
     if (sink == null) return;
     final saved = (await _entry(entryId))!;
     final now = _progressOf(saved);
-    unawaited(
-      sink.settle(saved, serial: sink.show(entryId, now.status, now.episodes)),
-    );
+    sink.settle(saved, serial: sink.show(entryId, now.status, now.episodes));
   }
 
   // the title's waiting presses are saved now
@@ -340,19 +338,38 @@ class EntryActions {
       status: status,
       withName: true,
     );
+    // an entry still waiting on its removal's toast is added back, not lost
+    // when the toast ends, and the toast says so
+    final kept = [
+      for (final saved in mark.saved.values) ..._keep(saved.entryId),
+    ];
     _settleMarked(mark);
+    // a second press on a title the first one added already finds it so; a
+    // lock that refused it still says so below
+    if (kept.isEmpty &&
+        mark.applied == 0 &&
+        mark.added.isEmpty &&
+        mark.saved[title.malId]?.status == status.value) {
+      return;
+    }
     onEdited?.call();
+    // its Undo takes back the add and starts the removal it stopped again,
+    // with Undo of its own
+    final undo = UndoEdit(() async {
+      await _undoMark(mark);
+      if (kept.isNotEmpty) await removeWithUndo(kept);
+    });
     final added = await readEntryOnPage(databases, title.malId);
     if (added == null) return;
     if (added.status == EntryStatus.completed &&
-        await _offerEarlier(added.entryId, mark.undo)) {
+        await _offerEarlier(added.entryId, undo)) {
       return;
     }
     // a lock the caller could not see leaves it Planned, and the toast says so
     show(
       ToastMessage(
         formatAddedAs(added.status),
-        undo: _undoable(mark.undo.run),
+        undo: _undoable(undo.run),
         subject: await _subject(added.entryId),
       ),
     );
@@ -399,21 +416,14 @@ class EntryActions {
   /// app closes ([finishRemovals]), so sync never hears of a removal that is
   /// taken back. Done once the toast is up.
   Future<void> removeWithUndo(List<String> entryIds) async {
-    // a removal leaves the waiting set once, by Undo, an edit or finishing
-    Future<void> finish() async {
-      if (_waiting.remove(finish) == null) return;
-      await _inTurn(() async {
-        try {
-          await edits.remove(entryIds);
-          pending?.settleRemoved(entryIds);
-        } catch (error, stack) {
-          // not removed after all: the titles come back
-          logError('entries', 'remove failed', error, stack);
-          hide?.call(entryIds, hidden: false);
-        }
-        onEdited?.call();
-      });
-    }
+    // a removal leaves the waiting set once, by Undo, an edit or finishing;
+    // finishing takes it in its own turn, so an edit queued before still
+    // keeps its entry
+    Future<void> finish() => _inTurn(() async {
+      final left = _waiting.remove(finish);
+      if (left == null) return;
+      await _removeNow(left);
+    });
 
     hide?.call(entryIds, hidden: true);
     _waiting[finish] = entryIds;
@@ -463,16 +473,33 @@ class EntryActions {
     }
   }
 
+  // removes [entryIds] for good, now
+  Future<void> _removeNow(List<String> entryIds) async {
+    try {
+      await edits.remove(entryIds);
+      pending?.settleRemoved(entryIds);
+    } catch (error, stack) {
+      // not removed after all: the titles come back
+      logError('entries', 'remove failed', error, stack);
+      hide?.call(entryIds, hidden: false);
+    }
+    onEdited?.call();
+  }
+
   // an edit to an entry whose removal waits on its toast, from Quick search
-  // or its page, keeps the entry: the removal is dropped and it shows again
-  void _keep(String entryId) {
-    for (final MapEntry(key: finish, value: entryIds) in [
-      ..._waiting.entries,
-    ]) {
+  // or its page, keeps the entry: the removal is dropped and its titles show
+  // again, as the Library shows a row of several titles whole. Returns the
+  // titles it brought back
+  List<String> _keep(String entryId) {
+    final kept = <String>[];
+    for (final MapEntry(key: finish, value: entryIds)
+        in _waiting.entries.toList()) {
       if (!entryIds.contains(entryId)) continue;
       _waiting.remove(finish);
       hide?.call(entryIds, hidden: false);
+      kept.addAll(entryIds);
     }
+    return kept;
   }
 
   Future<void> acceptReview(
@@ -487,7 +514,7 @@ class EntryActions {
     answerReview(
       ToastMessage(
         formatReviewMarked(mark.applied, status),
-        undo: _backToReview(offer, mark.undo.run),
+        undo: _backToReview(offer, () => _undoMark(mark)),
         rateEntryId: offer.entryId,
         subject: await _subject(offer.entryId),
       ),
@@ -568,7 +595,7 @@ class EntryActions {
         if (serial != null) pending!.drop(entryId, serial);
         return;
       }
-      unawaited(pending?.settle(saved, serial: serial));
+      pending?.settle(saved, serial: serial);
     });
   }
 
@@ -625,7 +652,7 @@ class EntryActions {
       return result;
     }
     final now = _progressOf(saved);
-    unawaited(pending?.settle(saved, serial: serial));
+    pending?.settle(saved, serial: serial);
     final changed = was.status != now.status || was.episodes != now.episodes;
     if (!changed) {
       _explainRefusal(result);
@@ -672,7 +699,21 @@ class EntryActions {
   // titles marked or added show at once, before anything else is read
   void _settleMarked(EarlierMark mark) {
     for (final MapEntry(key: malId, value: saved) in mark.saved.entries) {
-      unawaited(pending?.settle(saved, malId: malId));
+      pending?.settle(saved, malId: malId);
+    }
+  }
+
+  // takes [mark] back and puts each entry on the screens as it is again: the
+  // ones it made leave, and are not read, the ones it changed show what they
+  // were
+  Future<void> _undoMark(EarlierMark mark) async {
+    await mark.undo.run();
+    final sink = pending;
+    if (sink == null) return;
+    if (mark.added.isNotEmpty) sink.settleRemoved(mark.added);
+    for (final MapEntry(key: malId, value: marked) in mark.saved.entries) {
+      final saved = await _entry(marked.entryId);
+      if (saved != null) sink.settle(saved, malId: malId);
     }
   }
 
@@ -690,7 +731,7 @@ class EntryActions {
           formatAutoMarked(titles.length),
           subject: subject,
           undo: _undoable(() async {
-            await marked.undo.run();
+            await _undoMark(marked);
             await finish.run();
           }),
         ),

@@ -509,22 +509,22 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
 
   @override
   Widget build(BuildContext context) {
-    final id = widget.row.entryId;
-    // the entry as shown: a press not saved yet shows at once
-    final shown = id == null
-        ? null
-        : ref.watch(
-            shownEntryProvider.select((map) => map.value?.findEntry(id)),
-          );
+    // the entry as shown: a press not saved yet shows at once, and a title
+    // found online shows on the list once its add is saved
+    final shown = ref.watch(
+      shownEntryProvider.select((map) => findShownRow(map.value, widget.row)),
+    );
     final row = shown == null
         ? widget.row
         : widget.row.withProgress(shown.status, shown.episodes, shown.score);
     // a title not on the list opens the same panel, which adds it when a
-    // status is picked; its key stays the same once it is on the list
+    // status is picked; its key stays the same once it is on the list, and
+    // once its add is saved the panel edits the entry it made
+    final added = row.entry == null ? shown : null;
     return LibraryRowMenu(
-      row: row.libraryRow ?? buildPanelRow(row),
+      row: row.libraryRow ?? buildPanelRow(row, added: added),
       menuKey: ValueKey(row.key),
-      onAdd: row.entry == null ? widget.onAdd : null,
+      onAdd: row.entry == null && added == null ? widget.onAdd : null,
       grid: false,
       coverOf: _coverOf,
       onOpen: (_) => widget.onOpen(),
@@ -675,16 +675,13 @@ class _Footer extends ConsumerWidget {
       ],
     );
     final row = this.row;
-    final id = row?.entryId;
-    // the status shown, which the rows may not have read yet
-    final status = id == null
-        ? row?.status
+    // the entry shown, which the rows may not have read yet
+    final shown = row == null
+        ? null
         : ref.watch(
-                shownEntryProvider.select(
-                  (map) => map.value?.findEntry(id)?.status,
-                ),
-              ) ??
-              row?.status;
+            shownEntryProvider.select((map) => findShownRow(map.value, row)),
+          );
+    final status = shown?.status ?? row?.status;
     return ColoredBox(
       color: Tokens.ground,
       child: SizedBox(
@@ -703,7 +700,7 @@ class _Footer extends ConsumerWidget {
                 const SizedBox(width: Tokens.space4),
                 hint(
                   const ['Ctrl+Enter'],
-                  !row.onList
+                  !row.onList && shown == null
                       ? 'Add'
                       : status == EntryStatus.completed
                       ? 'Uncheck'

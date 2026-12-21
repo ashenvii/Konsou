@@ -21,10 +21,13 @@ class UndoEdit {
 /// What an earlier-titles mark did: how many titles it changed, and the way
 /// back.
 class EarlierMark {
-  const EarlierMark(this.undo, this.applied, this.saved);
+  const EarlierMark(this.undo, this.applied, this.added, this.saved);
 
   final UndoEdit undo;
   final int applied;
+
+  /// The entries it made, for the titles not on the list.
+  final List<String> added;
 
   /// Each title's entry as it was saved, by MAL id, read in the same
   /// transaction, so it is known the moment the marking is.
@@ -510,6 +513,7 @@ class EntryEdits {
         await remove(created);
       }),
       applied,
+      created,
       saved,
     );
   }

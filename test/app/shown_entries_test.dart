@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
+import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/shown_entries.dart';
 import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/app/toast_words.dart';
@@ -16,10 +17,12 @@ import 'package:konsou/import/import_old_list.dart';
 import 'package:konsou/library/earlier_titles.dart';
 import 'package:konsou/library/entry_edits.dart';
 import 'package:konsou/library/entry_status.dart';
+import 'package:konsou/library/quick_search.dart';
 import 'package:konsou/sync/local_record.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/detail_rows.dart';
+import '../support/library_rows.dart';
 import '../support/test_list.dart';
 import '../support/test_services.dart';
 
@@ -121,14 +124,6 @@ void main() {
   Future<void> heardNext() => databases.record
       .tableUpdates(TableUpdateQuery.onTable(databases.record.entry))
       .first;
-
-  // waits for [done] to hold, as reads of the files take real time
-  Future<void> until(bool Function() done) async {
-    for (var i = 0; i < 100 && !done(); i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-    }
-    expect(done(), isTrue);
-  }
 
   // two presses on e1, the second while the first one's save waits on
   // [release]
@@ -263,10 +258,7 @@ void main() {
       final container = buildContainer();
       final listener = container.listen(shownEntryProvider, (_, _) {});
       addTearDown(listener.close);
-      await expectLater(
-        container.read(shownEntryProvider.future),
-        throwsA(anything),
-      );
+      expect((await container.read(shownEntryProvider.future)).read, isFalse);
 
       await record.customStatement('ALTER TABLE entry_away RENAME TO entry');
       await writeEpisodes('e1', 4);
@@ -274,6 +266,177 @@ void main() {
       await until(() => entryIn(container, 'e1')?.episodes == 4);
     },
   );
+
+  test('a first read that fails leaves the map up: no saved entry is in, but '
+      'removals and entries written through since are', () async {
+    await addEntry(databases, 'e1', malId: 1);
+    await addEntry(databases, 'e2', malId: 2);
+    final e2 = await readEntry('e2');
+    final record = databases.record;
+    await record.customStatement('ALTER TABLE entry RENAME TO entry_away');
+    final container = buildContainer();
+
+    final map = await container.read(shownEntryProvider.future);
+    expect(map.read, isFalse);
+    expect(map.findEntry('e1'), isNull);
+
+    container.read(libraryRemovingProvider.notifier).hide(['e1']);
+    mapOf(container).write(e2, malId: 2);
+    final now = container.read(shownEntryProvider).value!;
+    expect(now.removed, {'e1'});
+    expect(now.findTitle(2)?.entryId, 'e2');
+  });
+
+  test('until the saved entries are in, a screen\'s own copy stands in, a '
+      'press over it and a removal taking it off', () async {
+    await addEntry(databases, 'e1', malId: 1, watched: 3);
+    await addEntry(databases, 'e2', malId: 2);
+    final e1 = await readEntry('e1');
+    final e2 = await readEntry('e2');
+    final record = databases.record;
+    await record.customStatement('ALTER TABLE entry RENAME TO entry_away');
+    final container = buildContainer();
+    await container.read(shownEntryProvider.future);
+    const own = (
+      entryId: 'e1',
+      status: EntryStatus.watching,
+      episodes: 3,
+      score: 7,
+    );
+    ShownValues? shown() =>
+        container.read(shownEntryProvider).value?.findTitle(1, own: own);
+    expect(shown(), own);
+
+    mapOf(container).press('e1', EntryStatus.watching, 4);
+    expect(shown()?.episodes, 4);
+    expect(shown()?.score, 7);
+    // a Quick search row hands its entry as its copy
+    final entry = buildRow('e1', episodesWatched: 3, score: 7).current;
+    final row = QuickRow(
+      name: 'One',
+      line: '',
+      entryId: 'e1',
+      status: entry.status,
+      entry: entry,
+    );
+    expect(
+      findShownRow(container.read(shownEntryProvider).value, row)?.episodes,
+      4,
+    );
+
+    // a save before any read writes e1 through with no title known: the
+    // copy still places it
+    mapOf(container).write(e1.copyWith(score: const Value(9)));
+    expect(shown()?.score, 9);
+
+    container.read(libraryRemovingProvider.notifier).hide(['e1']);
+    expect(shown(), isNull);
+
+    // an entry written through is under its own title, whatever a copy says
+    mapOf(container).write(e2, malId: 2);
+    final copyOfE2 = (
+      entryId: 'e2',
+      status: EntryStatus.watching,
+      episodes: 0,
+      score: null,
+    );
+    expect(
+      container.read(shownEntryProvider).value?.findTitle(3, own: copyOfE2),
+      isNull,
+    );
+
+    // removed for good: no copy brings it back
+    mapOf(container).forget(['e1']);
+    container.read(libraryRemovingProvider.notifier).show(['e1']);
+    expect(shown(), isNull);
+  });
+
+  test('once the saved entries are in, a screen\'s own copy of an entry '
+      'not on the list counts for nothing', () async {
+    final container = buildContainer();
+    final map = await container.read(shownEntryProvider.future);
+    expect(map.read, isTrue);
+    const own = (
+      entryId: 'e1',
+      status: EntryStatus.watching,
+      episodes: 3,
+      score: null,
+    );
+    expect(map.findEntry('e1', own: own), isNull);
+    expect(map.findTitle(1, own: own), isNull);
+  });
+
+  test(
+    'a screen\'s own copy never puts an entry under a title it has left',
+    () async {
+      await addEntry(databases, 'e1', malId: 1);
+      // unlinked: on no title now
+      await addEntry(databases, 'e2');
+      final container = buildContainer();
+      final map = await container.read(shownEntryProvider.future);
+      // the page still holds e1 as title 2's, as it was before a relink
+      const own = (
+        entryId: 'e1',
+        status: EntryStatus.watching,
+        episodes: 0,
+        score: null,
+      );
+      expect(map.findTitle(2, own: own), isNull);
+
+      expect(
+        map.findTitle(
+          2,
+          own: (
+            entryId: 'e2',
+            status: EntryStatus.watching,
+            episodes: 0,
+            score: null,
+          ),
+        ),
+        isNull,
+      );
+    },
+  );
+
+  test(
+    'a first read that fails is tried again on its own until it lands',
+    () async {
+      await addEntry(databases, 'e1', malId: 1);
+      final record = databases.record;
+      await record.customStatement('ALTER TABLE entry RENAME TO entry_away');
+      final container = buildContainer();
+      final listener = container.listen(shownEntryProvider, (_, _) {});
+      addTearDown(listener.close);
+      await container.read(shownEntryProvider.future);
+      // the first try again fails too
+      await Future<void>.delayed(Timings.entriesReadRetry * 2);
+
+      // nothing is written, so no table update calls for a read
+      await record.customStatement('ALTER TABLE entry_away RENAME TO entry');
+
+      await until(() => container.read(shownEntryProvider).value?.read == true);
+      expect(entryIn(container, 'e1'), isNotNull);
+    },
+  );
+
+  test('the Undo of an add takes its entry off at once', () async {
+    await addTitle(databases, 1, '2020-01-01');
+    final container = buildContainer();
+    await container.read(shownEntryProvider.future);
+    await container
+        .read(entryActionsProvider)
+        .add(
+          const EarlierTitle(malId: 1, name: 'One', isExtra: false),
+          EntryStatus.watching,
+        );
+    ShownValues? one() =>
+        container.read(shownEntryProvider).value?.findTitle(1);
+    expect(one(), isNotNull);
+
+    await container.read(toastHostProvider).shown!.undo!();
+
+    expect(one(), isNull);
+  });
 
   test('a merge from sync comes in', () async {
     await addEntry(databases, 'e1', watched: 3);

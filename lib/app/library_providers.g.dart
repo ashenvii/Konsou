@@ -142,7 +142,7 @@ final class EntryActionsProvider
   }
 }
 
-String _$entryActionsHash() => r'e559a5b46d59097d7fe3e0605ce4fac422674859';
+String _$entryActionsHash() => r'd4c0bf615591a74158fe77d0cd1dc0a854b86814';
 
 /// Entries removed from the Library whose toast is still up: hidden at once,
 /// and gone from the rows once the removal is finished.

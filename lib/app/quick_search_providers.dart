@@ -20,6 +20,30 @@ import 'shown_entries.dart';
 
 part 'quick_search_providers.g.dart';
 
+/// The entry of [row] as [shown] has it: by its entry, or by its MAL title
+/// for a title found online, which shows on the list the moment its add is
+/// saved. Null until the map is read.
+ShownValues? findShownRow(ShownEntries? shown, QuickRow row) {
+  final entryId = row.entryId;
+  if (shown == null) return null;
+  if (entryId != null) {
+    final entry = row.entry;
+    return shown.findEntry(
+      entryId,
+      own: entry == null
+          ? null
+          : (
+              entryId: entryId,
+              status: entry.status,
+              episodes: entry.episodesWatched,
+              score: entry.score,
+            ),
+    );
+  }
+  final malId = row.malId;
+  return malId == null ? null : shown.findTitle(malId);
+}
+
 /// Quick search's state and actions: open, type, move focus, open a row.
 @Riverpod(keepAlive: true)
 class QuickSearch extends _$QuickSearch {
@@ -219,11 +243,9 @@ class QuickSearch extends _$QuickSearch {
   /// The checkbox: complete a title on the list or take that back, or add a
   /// title that is not on the list as Completed.
   Future<void> toggleComplete(QuickRow row) async {
-    final entryId = row.entryId;
     // the status shown, which the rows may not have read yet
-    final shown = entryId == null
-        ? null
-        : ref.read(shownEntryProvider).value?.findEntry(entryId);
+    final shown = _shownRow(row);
+    final entryId = shown?.entryId ?? row.entryId;
     final completed = shown == null
         ? row.completed
         : shown.status == EntryStatus.completed;
@@ -244,7 +266,8 @@ class QuickSearch extends _$QuickSearch {
   // with that status
   Future<void> _setStatus(QuickRow row, EntryStatus status) async {
     final actions = ref.read(entryActionsProvider);
-    final entryId = row.entryId;
+    // a title found online may be on the list since, by its last add
+    final entryId = _shownRow(row)?.entryId ?? row.entryId;
     final malId = row.malId;
     if (entryId != null) {
       await actions.setStatus(entryId, status);
@@ -263,6 +286,9 @@ class QuickSearch extends _$QuickSearch {
     }
     await _refreshAfterEdit();
   }
+
+  ShownValues? _shownRow(QuickRow row) =>
+      findShownRow(ref.read(shownEntryProvider).value, row);
 
   Future<void> _fetch(String query, int run) async {
     final matching = ref.read(servicesProvider).matching;

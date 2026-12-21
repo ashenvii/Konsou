@@ -7,29 +7,32 @@ import 'package:konsou/gallery/detail_parts_section.dart';
 import 'package:konsou/screens/detail/recommendations_part.dart';
 import 'package:konsou/screens/detail/strip_card.dart';
 
+import '../../support/pump_widget.dart';
 import '../../support/render_png.dart';
+import '../../support/test_services.dart';
+
+Future<void> _pumpStrip(
+  WidgetTester tester,
+  ProviderContainer container,
+) async {
+  await loadAppFonts();
+  await pumpInWindow(
+    tester,
+    container,
+    const Size(1000, 900),
+    RecommendationsPart(titles: sampleRecommended, onOpen: (_) {}),
+  );
+}
 
 void main() {
   group('recommendations', () {
     testWidgets('on the list: its state; off it: how many recommend it', (
       tester,
     ) async {
-      await tester.binding.setSurfaceSize(const Size(1000, 900));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await loadAppFonts();
-      await tester.pumpWidget(
-        ProviderScope(
+      await _pumpStrip(
+        tester,
+        ProviderContainer.test(
           overrides: [coverStoreProvider.overrideWithValue(null)],
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: MediaQuery(
-              data: const MediaQueryData(size: Size(1000, 900)),
-              child: RecommendationsPart(
-                titles: sampleRecommended,
-                onOpen: (_) {},
-              ),
-            ),
-          ),
         ),
       );
       expect(find.byType(StripCard), findsNWidgets(3));
@@ -42,6 +45,14 @@ void main() {
         [('11', '11'), ('8', '24'), (null, '24')],
       );
       expect(find.text('8.36'), findsOneWidget);
+    });
+
+    testWidgets('the saved copy shows while the map has not read the saved '
+        'entries', (tester) async {
+      await _pumpStrip(tester, await openUnreadMap(tester));
+
+      // the title on the list, as saved
+      expect(find.text('Completed'), findsOneWidget);
     });
   });
 }

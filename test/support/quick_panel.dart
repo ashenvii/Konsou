@@ -1,7 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:konsou/app/entry_overrides.dart';
 import 'package:konsou/components/typed_count.dart';
 import 'package:konsou/design/timings.dart';
 
@@ -46,9 +45,8 @@ Future<void> checkEpisodesKept(
   String? shown() =>
       tester.widget<TypedCount>(find.byType(TypedCount)).count.done;
   expect(shown(), '3');
-  // the presses rest, are saved, and the patch over them is let go
+  // the presses rest and are saved
   await tester.pump(Timings.episodeSettle);
   await realTime(tester);
-  expect(container.read(entryOverridesProvider), isEmpty);
   expect(shown(), '3');
 }

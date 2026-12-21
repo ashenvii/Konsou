@@ -6,6 +6,12 @@ abstract final class Timings {
   static const Duration reloadGap = Duration(seconds: 10);
   static const Duration screenReloadGap = Duration(milliseconds: 1500);
 
+  // the shown entry map tries a first read that failed again after the first
+  // wait, twice as long each time it fails again, up to the longest: the
+  // waits Riverpod itself gives a provider that fails
+  static const Duration entriesReadRetry = Duration(milliseconds: 200);
+  static const Duration entriesReadRetryMost = Duration(milliseconds: 6400);
+
   // how long episode presses on a title rest before they are saved as one
   // edit; each press shows at once, and the count on screen never waits for it
   static const Duration episodeSettle = Duration(milliseconds: 500);

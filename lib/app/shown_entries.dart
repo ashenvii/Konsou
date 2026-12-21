@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../data/databases.dart';
 import '../data/record_database.dart' show Entry, RecordDatabase;
+import '../design/timings.dart';
+import '../detail/strip_title.dart';
 import '../library/entry_status.dart';
 import '../net/log.dart';
 import 'library_providers.dart';
@@ -40,6 +44,7 @@ class ShownEntries {
     this._scored,
     this._removing,
     this.gone,
+    this.read,
   );
 
   final Map<String, _Saved> _saved;
@@ -57,31 +62,62 @@ class ShownEntries {
   /// has not read yet is not among them.
   Set<String> get removed => {..._removing, ...gone};
 
+  /// Whether the saved entries are in. Until a first read lands, only the
+  /// entries written through since are; for the rest, a screen's [own] copy
+  /// stands in, with presses over it and removals taking it off.
+  final bool read;
+
   /// The entry as shown, or null when it is not on the list or its removal
-  /// waits on its toast.
-  ShownValues? findEntry(String entryId) {
+  /// waits on its toast. [own] is the caller's copy, used until [read].
+  ShownValues? findEntry(String entryId, {ShownValues? own}) {
     final saved = _saved[entryId];
-    if (saved == null || _removing.contains(entryId)) return null;
+    final base = saved != null
+        ? (status: saved.status, episodes: saved.episodes, score: saved.score)
+        : read || own == null || gone.contains(entryId)
+        ? null
+        : (status: own.status, episodes: own.episodes, score: own.score);
+    if (base == null || _removing.contains(entryId)) return null;
     final press = _pressed[entryId];
     final scored = _scored[entryId];
     return (
       entryId: entryId,
-      status: press?.status ?? saved.status,
-      episodes: press?.episodes ?? saved.episodes,
-      score: scored == null ? saved.score : scored.score,
+      status: press?.status ?? base.status,
+      episodes: press?.episodes ?? base.episodes,
+      score: scored == null ? base.score : scored.score,
     );
   }
 
   /// The entry of the MAL title [malId] as shown, or null when the title is
   /// not on the list. A title on two entries is the one edited last, as on
-  /// its page.
-  ShownValues? findTitle(int malId) {
+  /// its page. [own] is the caller's copy, used until [read].
+  ShownValues? findTitle(int malId, {ShownValues? own}) {
     for (final entryId in _titles[malId] ?? const <String>[]) {
       if (findEntry(entryId) case final shown?) return shown;
     }
-    return null;
+    // once read, or once the map knows the entry's title, an entry is under
+    // its own title, whatever the copy says
+    if (read || own == null || _saved[own.entryId]?.malId != null) return null;
+    return findEntry(own.entryId, own: own);
   }
 }
+
+/// [title]'s own entry, for a screen to hand the shown entry map as its copy,
+/// or null when the title is off the list.
+ShownValues? buildOwnEntry(StripTitle title, {int? score}) {
+  final entryId = title.entryId;
+  final status = title.status;
+  if (entryId == null || status == null) return null;
+  return (
+    entryId: entryId,
+    status: status,
+    episodes: title.episodesWatched,
+    score: score,
+  );
+}
+
+// how many times a first read that failed is tried again, as Riverpod tries
+// a provider that fails
+const _readTries = 10;
 
 /// The one shown entry of every entry, kept for the life of the app. Presses
 /// lie over it until their save writes the saved values through; writes the
@@ -98,6 +134,10 @@ class ShownEntry extends _$ShownEntry {
   var _gone = <String>{};
   var _serial = 0;
   var _loaded = false;
+  // the saved entries are in
+  var _savedIn = false;
+  // a first read that failed, tried again
+  Timer? _retry;
 
   // write-throughs are counted, so a read that began before one does not put
   // back the older values it found
@@ -117,8 +157,10 @@ class ShownEntry extends _$ShownEntry {
     _saved = {};
     _titles = {};
     _loaded = false;
+    _savedIn = false;
+    _retry?.cancel();
     _writtenAt.clear();
-    _build++;
+    final run = ++_build;
     _reading = false;
     _readAgain = false;
     _building = true;
@@ -133,18 +175,50 @@ class ShownEntry extends _$ShownEntry {
             logError('entries', 'shown entries read failed', error, stack);
           }),
         );
-    ref.onDispose(listener.cancel);
+    ref.onDispose(() {
+      listener.cancel();
+      _retry?.cancel();
+    });
     ref.listen(libraryRemovingProvider, (_, removing) {
       _removing = removing;
       _publish();
     }, fireImmediately: true);
     try {
       await _reread();
+    } catch (error, stack) {
+      // presses and removals still show while the read is tried again
+      logError('entries', 'shown entries read failed', error, stack);
+      _readLater(run, Timings.entriesReadRetry);
     } finally {
       _building = false;
     }
     _loaded = true;
     return _snapshot();
+  }
+
+  // tries the read of [build] again after [wait], and again, waiting twice as
+  // long, until one lands or [_readTries] have failed, as Riverpod tries a
+  // provider that fails. The first failure is logged, the same one again is
+  // not; a table update still reads
+  void _readLater(int build, Duration wait, {int tried = 0}) {
+    _retry = Timer(wait, () async {
+      if (build != _build || !ref.mounted || _savedIn) return;
+      try {
+        await _reread();
+      } catch (_) {
+        // tried again below
+      }
+      if (build != _build || !ref.mounted || _savedIn) return;
+      if (tried + 1 >= _readTries) return;
+      final longer = wait * 2;
+      _readLater(
+        build,
+        longer > Timings.entriesReadRetryMost
+            ? Timings.entriesReadRetryMost
+            : longer,
+        tried: tried + 1,
+      );
+    });
   }
 
   /// Shows [status] and [episodes] for the entry before they are saved;
@@ -224,8 +298,15 @@ class ShownEntry extends _$ShownEntry {
     return changed;
   }
 
-  ShownEntries _snapshot() =>
-      ShownEntries._(_saved, _titles, _pressed, _scored, _removing, _gone);
+  ShownEntries _snapshot() => ShownEntries._(
+    _saved,
+    _titles,
+    _pressed,
+    _scored,
+    _removing,
+    _gone,
+    _savedIn,
+  );
 
   void _publish() {
     if (_loaded && ref.mounted) state = AsyncData(_snapshot());
@@ -289,6 +370,7 @@ class ShownEntry extends _$ShownEntry {
     });
     _saved = saved;
     _titles = titles;
+    _savedIn = true;
     // an entry saved again, as a new import or sync can, is back
     if (_gone.any(saved.containsKey)) {
       _gone = _gone.difference(saved.keys.toSet());

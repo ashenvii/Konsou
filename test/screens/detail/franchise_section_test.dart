@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/shown_entries.dart';
 import 'package:konsou/components/key_cap.dart';
@@ -14,6 +15,7 @@ import 'package:konsou/screens/detail/franchise_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/pump_widget.dart';
+import '../../support/test_services.dart';
 
 WatchOrderRow _row(
   int id,
@@ -53,19 +55,22 @@ final _order = WatchOrder(
   },
 );
 
-Future<void> _pump(WidgetTester tester) async {
+// [container] defaults to one whose shown entry map is never read, so the
+// rows show the order's own entries
+Future<void> _pump(WidgetTester tester, {ProviderContainer? container}) async {
   setWindow(tester, const Size(1000, 2000));
   await tester.pumpWidget(
     UncontrolledProviderScope(
-      container: ProviderContainer.test(
-        overrides: [
-          coverStoreProvider.overrideWithValue(null),
-          // never read here, so the rows show the order's own entries
-          shownEntryProvider.overrideWithBuild(
-            (ref, notifier) => Completer<ShownEntries>().future,
+      container:
+          container ??
+          ProviderContainer.test(
+            overrides: [
+              coverStoreProvider.overrideWithValue(null),
+              shownEntryProvider.overrideWithBuild(
+                (ref, notifier) => Completer<ShownEntries>().future,
+              ),
+            ],
           ),
-        ],
-      ),
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: MediaQuery(
@@ -113,6 +118,20 @@ void main() {
     expect(find.text('Title 1'), findsOneWidget);
     expect(find.text('Show less'), findsOneWidget);
     expect(find.byType(KeyCaps), findsOneWidget);
+  });
+
+  testWidgets('rows keep the order\'s own entries while the map has not read '
+      'the saved ones', (tester) async {
+    final container = await openUnreadMap(tester);
+    await _pump(tester, container: container);
+
+    // title 6 is on the list, as the order has it
+    expect(find.text('Watching'), findsOneWidget);
+
+    // a removal waiting on its toast takes it off all the same
+    container.read(libraryRemovingProvider.notifier).hide(['e6']);
+    await tester.pumpAndSettle();
+    expect(find.text('Watching'), findsNothing);
   });
 
   testWidgets('the open row and the others start their content together', (
