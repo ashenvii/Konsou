@@ -1,0 +1,51 @@
+name: Bug report
+description: Something in Konsou is broken or does not behave as it should.
+title: "[Bug] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Konsou version
+      description: The first lines of latest.log show it. On Android it is under the app's info in your phone's settings.
+      placeholder: 1.0.0+1
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Windows or Android
+      options:
+        - Windows
+        - Android
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to get there
+      description: What you pressed or opened, in order.
+      placeholder: |
+        1. Open the Library
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: latest.log
+      description: |
+        Windows: attach `latest.log` by dragging it into this box. It is in the `logs` folder at `%APPDATA%\com.konsou\konsou\logs`. If the app closed on its own, attach `previous.log` from the same folder too. Look through the file before you attach it.
+
+        Android: the log cannot be reached from the phone yet, so leave this empty and say what happened above.

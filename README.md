@@ -7,3 +7,5 @@ The original app lives in `legacy/`. It is reference only: nothing in there is b
 The full old state is also tagged as `legacy-final`.
 
 Privacy policy and terms: https://ashenvii.github.io/Konsou/privacy.html
+
+Found a bug? Report it at https://github.com/ashenvii/Konsou/issues/new/choose
