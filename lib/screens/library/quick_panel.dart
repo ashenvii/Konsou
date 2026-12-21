@@ -5,7 +5,7 @@ import '../../app/rate_panel.dart';
 import '../../components/app_menu.dart';
 import '../../components/app_popover.dart';
 import '../../components/cap_centered_text.dart';
-import '../../components/floating_panel.dart';
+import '../../components/panel_frame.dart';
 import '../../components/hairline.dart';
 import '../../components/hover_tip.dart';
 import '../../components/episode_steppers.dart';
@@ -22,7 +22,6 @@ import '../../library/library_row.dart';
 import '../../library/row_labels.dart';
 import 'card_details.dart';
 import 'status_keys.dart';
-import '../../components/smooth_scroll.dart';
 
 /// What right click (or the three dots, or the Menu key) opens on a Library
 /// title, one height for every title, in three groups as a context menu
@@ -132,156 +131,135 @@ class QuickPanel extends StatelessWidget {
         run();
         return KeyEventResult.handled;
       },
-      child: FloatingPanel(
-        child: Container(
-          width: sheet
-              ? double.infinity
-              : FloatingPanel.widthFor(MediaQuery.textScalerOf(context)),
-          constraints: sheet
-              ? BoxConstraints(
-                  maxHeight:
-                      MediaQuery.sizeOf(context).height - Tokens.barHeight,
-                )
-              : null,
-          padding: sheet
-              ? EdgeInsets.only(
-                  bottom: MediaQuery.viewPaddingOf(context).bottom,
-                )
-              : null,
-          // scrolls only in a window too short for it
-          child: SmoothScroll(
-            builder: (context, controller) => SingleChildScrollView(
-              controller: controller,
+      child: PanelFrame(
+        sheet: sheet,
+        maxHeight: sheet
+            ? MediaQuery.sizeOf(context).height - Tokens.barHeight
+            : null,
+        child: PanelScroll(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(Tokens.space4),
+              child: details,
+            ),
+            const Hairline(),
+            if (onOpen != null) ...[
+              _rows([
+                MenuEntry(
+                  label: 'Open details',
+                  shortcut: openKeys,
+                  showKeys: true,
+                  onPressed: open,
+                ),
+              ]),
+              const Hairline(),
+            ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Tokens.space4,
+                Tokens.space4,
+                Tokens.space4,
+                Tokens.space2,
+              ),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.all(Tokens.space4),
-                    child: details,
-                  ),
-                  const Hairline(),
-                  if (onOpen != null) ...[
-                    _rows([
-                      MenuEntry(
-                        label: 'Open details',
-                        shortcut: openKeys,
-                        showKeys: true,
-                        onPressed: open,
-                      ),
-                    ]),
-                    const Hairline(),
-                  ],
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      Tokens.space4,
-                      Tokens.space4,
-                      Tokens.space4,
-                      Tokens.space2,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            for (final (index, status) in keyed.indexed) ...[
-                              if (index > 0)
-                                const SizedBox(width: Tokens.space2),
-                              Expanded(
-                                child: _StatusKey(
-                                  status,
-                                  current: status == current,
-                                  onPressed: () => onStatus(status),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: Tokens.space3),
-                        _EpisodeStep(
-                          row: row,
-                          listed: listed,
-                          onMinus: onMinus,
-                          onPlus: onPlus,
-                          onSet: onSetEpisodes,
+                  Row(
+                    children: [
+                      for (final (index, status) in keyed.indexed) ...[
+                        if (index > 0) const SizedBox(width: Tokens.space2),
+                        Expanded(
+                          child: _StatusKey(
+                            status,
+                            current: status == current,
+                            onPressed: () => onStatus(status),
+                          ),
                         ),
                       ],
-                    ),
+                    ],
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      Tokens.space1,
-                      0,
-                      Tokens.space1,
-                      Tokens.space1,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _Beside(
-                          entry: (handle) => MenuEntry(
-                            label: 'Your score',
-                            count: row.score?.toString(),
-                            value: row.score == null ? 'Rate' : null,
-                            opensMenu: true,
-                            onPressed: listed ? handle.open : null,
-                          ),
-                          menu: (handle) => RatePanel(
-                            entryId: row.entryId,
-                            score: row.score,
-                            onPicked: handle.close,
-                          ),
-                        ),
-                        _Beside(
-                          entry: (handle) => MenuEntry(
-                            label: 'More statuses',
-                            value: current != null && more.contains(current)
-                                ? current.label
-                                : null,
-                            opensMenu: true,
-                            onPressed: handle.open,
-                          ),
-                          menu: (handle) => AppMenu(
-                            entries: [
-                              for (final status in more)
-                                MenuEntry(
-                                  label: status.label,
-                                  selected: status == current,
-                                  onPressed: () {
-                                    if (status != current) onStatus(status);
-                                    handle.close();
-                                  },
-                                ),
-                            ],
-                          ),
-                        ),
-                        if (onWrongTitle case final wrong?)
-                          AppMenu(
-                            entries: [
-                              MenuEntry(
-                                label: 'Wrong title',
-                                onPressed: () => _closeAfter(wrong),
-                              ),
-                            ],
-                            panel: false,
-                          ),
-                      ],
-                    ),
+                  const SizedBox(height: Tokens.space3),
+                  _EpisodeStep(
+                    row: row,
+                    listed: listed,
+                    onMinus: onMinus,
+                    onPlus: onPlus,
+                    onSet: onSetEpisodes,
                   ),
-                  const Hairline(),
-                  _rows([
-                    MenuEntry(
-                      label: 'Remove from list',
-                      destructive: true,
-                      shortcut: removeKeys,
-                      showKeys: true,
-                      onPressed: listed ? remove : null,
-                    ),
-                  ]),
                 ],
               ),
             ),
-          ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Tokens.space1,
+                0,
+                Tokens.space1,
+                Tokens.space1,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Beside(
+                    entry: (handle) => MenuEntry(
+                      label: 'Your score',
+                      count: row.score?.toString(),
+                      value: row.score == null ? 'Rate' : null,
+                      opensMenu: true,
+                      onPressed: listed ? handle.open : null,
+                    ),
+                    menu: (handle) => RatePanel(
+                      entryId: row.entryId,
+                      score: row.score,
+                      onPicked: handle.close,
+                    ),
+                  ),
+                  _Beside(
+                    entry: (handle) => MenuEntry(
+                      label: 'More statuses',
+                      value: current != null && more.contains(current)
+                          ? current.label
+                          : null,
+                      opensMenu: true,
+                      onPressed: handle.open,
+                    ),
+                    menu: (handle) => AppMenu(
+                      entries: [
+                        for (final status in more)
+                          MenuEntry(
+                            label: status.label,
+                            selected: status == current,
+                            onPressed: () {
+                              if (status != current) onStatus(status);
+                              handle.close();
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (onWrongTitle case final wrong?)
+                    AppMenu(
+                      entries: [
+                        MenuEntry(
+                          label: 'Wrong title',
+                          onPressed: () => _closeAfter(wrong),
+                        ),
+                      ],
+                      panel: false,
+                    ),
+                ],
+              ),
+            ),
+            const Hairline(),
+            _rows([
+              MenuEntry(
+                label: 'Remove from list',
+                destructive: true,
+                shortcut: removeKeys,
+                showKeys: true,
+                onPressed: listed ? remove : null,
+              ),
+            ]),
+          ],
         ),
       ),
     );

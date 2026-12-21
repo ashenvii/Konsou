@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../components/app_menu.dart';
 import '../../components/hairline.dart';
-import '../../components/panel_column.dart';
+import '../../components/panel_frame.dart';
 import '../../design/tokens.dart';
 import '../../library/library_filter.dart';
 import 'filter_field_control.dart';
@@ -41,7 +41,7 @@ class FilterFieldPanel extends StatelessWidget {
         ],
       ),
     ];
-    if (!inline) return PanelColumn(children: children);
+    if (!inline) return PanelFrame(child: PanelScroll(children: children));
     return Padding(
       padding: const EdgeInsets.only(left: Tokens.space3),
       child: Column(

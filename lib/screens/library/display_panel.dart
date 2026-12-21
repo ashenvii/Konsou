@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../../components/panel_column.dart';
+import '../../components/panel_frame.dart';
 import '../../components/hairline.dart';
 import '../../components/text_action.dart';
 import '../../design/tokens.dart';
@@ -19,35 +19,37 @@ class DisplayPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PanelColumn(
-      padding: const EdgeInsets.all(Tokens.space1),
-      children: [
-        if (onReset case final onReset?)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Tokens.space2,
-              Tokens.space1,
-              Tokens.space2,
-              0,
-            ),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: TextAction(
-                label: 'Reset',
-                quiet: true,
-                onPressed: onReset,
+    return PanelFrame(
+      child: PanelScroll(
+        padding: const EdgeInsets.all(Tokens.space1),
+        children: [
+          if (onReset case final onReset?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Tokens.space2,
+                Tokens.space1,
+                Tokens.space2,
+                0,
+              ),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: TextAction(
+                  label: 'Reset',
+                  quiet: true,
+                  onPressed: onReset,
+                ),
               ),
             ),
-          ),
-        for (final (index, group) in groups.indexed) ...[
-          if (index > 0)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: Tokens.space1),
-              child: Hairline(),
-            ),
-          group,
+          for (final (index, group) in groups.indexed) ...[
+            if (index > 0)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: Tokens.space1),
+                child: Hairline(),
+              ),
+            group,
+          ],
         ],
-      ],
+      ),
     );
   }
 }

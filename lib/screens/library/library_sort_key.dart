@@ -5,7 +5,7 @@ import '../../components/app_popover.dart';
 import '../../components/choice_key.dart';
 import '../../components/hairline.dart';
 import '../../components/labelled_key.dart';
-import '../../components/panel_column.dart';
+import '../../components/panel_frame.dart';
 import '../../components/pressable.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
@@ -65,36 +65,38 @@ class LibrarySortKey extends StatelessWidget {
         onPressed: () => onOrder(first: first),
       ),
     );
-    return PanelColumn(
-      padding: const EdgeInsets.all(Tokens.space1),
-      children: [
-        AppMenu(
-          panel: false,
-          marks: true,
-          entries: [
-            for (final by in SortBy.values)
-              MenuEntry(
-                label: formatSortBy(by),
-                selected: by == sort.by,
-                onPressed: () => onPick(by),
-              ),
-          ],
-        ),
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: Tokens.space1),
-          child: Hairline(),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(Tokens.space2),
-          child: Row(
-            children: [
-              order(first, first: true),
-              const SizedBox(width: Tokens.space2),
-              order(flipped, first: false),
+    return PanelFrame(
+      child: PanelScroll(
+        padding: const EdgeInsets.all(Tokens.space1),
+        children: [
+          AppMenu(
+            panel: false,
+            marks: true,
+            entries: [
+              for (final by in SortBy.values)
+                MenuEntry(
+                  label: formatSortBy(by),
+                  selected: by == sort.by,
+                  onPressed: () => onPick(by),
+                ),
             ],
           ),
-        ),
-      ],
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: Tokens.space1),
+            child: Hairline(),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(Tokens.space2),
+            child: Row(
+              children: [
+                order(first, first: true),
+                const SizedBox(width: Tokens.space2),
+                order(flipped, first: false),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

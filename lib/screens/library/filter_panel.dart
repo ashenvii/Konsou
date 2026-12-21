@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/widgets.dart';
 
 import '../../components/app_button.dart';
@@ -7,13 +5,12 @@ import '../../components/app_menu.dart';
 import '../../components/app_popover.dart';
 import '../../components/cap_centered.dart';
 import '../../components/cap_centered_text.dart';
-import '../../components/floating_panel.dart';
+import '../../components/panel_frame.dart';
 import '../../components/group_heading.dart';
 import '../../components/hairline.dart';
 import '../../components/link_row.dart';
 import '../../components/one_line_text.dart';
 import '../../components/pressable.dart';
-import '../../components/smooth_scroll.dart';
 import '../../components/text_action.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
@@ -134,51 +131,32 @@ class _FilterPanelState extends State<FilterPanel> {
   Widget build(BuildContext context) {
     final sheet = widget.sheet;
     final field = _field;
-    final scroll = SmoothScroll(
-      builder: (context, controller) => SingleChildScrollView(
-        controller: controller,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: sheet && field != null
-              ? [_fieldPanel(field)]
-              : [
-                  _presets(),
-                  const Hairline(),
-                  const _Heading('Filters'),
-                  for (final each in FilterField.values) ...[
-                    _fieldRow(each),
-                    if (!sheet && each == field) _fieldPanel(each),
-                  ],
-                ],
-        ),
-      ),
+    final scroll = PanelScroll(
+      children: sheet && field != null
+          ? [_fieldPanel(field)]
+          : [
+              _presets(),
+              const Hairline(),
+              const _Heading('Filters'),
+              for (final each in FilterField.values) ...[
+                _fieldRow(each),
+                if (!sheet && each == field) _fieldPanel(each),
+              ],
+            ],
     );
-    return FloatingPanel(
-      child: Container(
-        width: sheet
-            ? double.infinity
-            : FloatingPanel.widthFor(MediaQuery.textScalerOf(context)),
-        constraints: BoxConstraints(maxHeight: widget.maxHeight),
-        // over the keyboard while a name is typed
-        padding: sheet
-            ? EdgeInsets.only(
-                bottom: max(
-                  MediaQuery.viewPaddingOf(context).bottom,
-                  MediaQuery.viewInsetsOf(context).bottom,
-                ),
-              )
-            : null,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (sheet) ...[_head(), const Hairline()],
-            Flexible(child: scroll),
-            const Hairline(),
-            _foot(),
-          ],
-        ),
+    return PanelFrame(
+      sheet: sheet,
+      maxHeight: widget.maxHeight,
+      liftForKeyboard: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (sheet) ...[_head(), const Hairline()],
+          Flexible(child: scroll),
+          const Hairline(),
+          _foot(),
+        ],
       ),
     );
   }
