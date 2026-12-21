@@ -55,6 +55,7 @@ const verbs = {
   'remove',
   'restore',
   'save',
+  'scrub',
   'send',
   'share',
   'shrink',

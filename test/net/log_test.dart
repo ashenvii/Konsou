@@ -76,7 +76,7 @@ void main() {
       await closeLog();
       final text = named('latest.log').readAsStringSync();
       expect(text, contains('SEVERE  library could not save'));
-      expect(text, contains('  Bad state: disk full'));
+      expect(text, contains('  StateError: Bad state: disk full'));
       expect(text, contains('  last actions:'));
       final underError = text.split('  last actions:').last;
       expect(underError, contains('press ${actionsUnderError + 2}'));
@@ -84,6 +84,62 @@ void main() {
       expect(underError, isNot(contains('press 2\n')));
     },
   );
+
+  group('scrubLogText', () {
+    test('cuts the statement and its values', () {
+      final out = scrubLogText(
+        'SqliteException(1): no such column, SQL logic error '
+        '(Causing statement: SELECT * FROM e WHERE t = ?, parameters: Naruto)',
+      );
+      expect(out, isNot(contains('Naruto')));
+      expect(out, isNot(contains('SELECT')));
+      expect(out, startsWith('SqliteException(1): no such column'));
+    });
+
+    test('hides quoted text', () {
+      expect(
+        scrubLogText('bad "Steins;Gate" and \'Cowboy Bebop\''),
+        'bad <text> and <text>',
+      );
+    });
+
+    test('a link keeps its address but not its query', () {
+      expect(
+        scrubLogText(
+          'failed https://api.example.com/v2/anime?q=Bleach&x=1 now',
+        ),
+        'failed https://api.example.com/v2/anime now',
+      );
+    });
+
+    test('hides credentials', () {
+      final out = scrubLogText('Bearer abc123 and token=zzz and key: k1');
+      expect(out, isNot(contains('abc123')));
+      expect(out, isNot(contains('zzz')));
+      expect(out, isNot(contains('k1')));
+    });
+
+    test('hides the user folder name in both slash styles', () {
+      expect(
+        scrubLogText(r'C:\Users\Jane Doe\app and file:///C:/Users/Jane/app'),
+        isNot(contains('Jane')),
+      );
+      expect(scrubLogText('/home/jane/app'), '/home/<user>/app');
+    });
+
+    test('cuts a long line', () {
+      expect(scrubLogText('a' * 1000).length, 300);
+    });
+  });
+
+  test('an error in the file shows its type, not its quoted text', () async {
+    await openLog(folder);
+    logError('library', 'could not save', StateError('bad "Naruto" row'));
+    await closeLog();
+    final text = named('latest.log').readAsStringSync();
+    expect(text, contains('StateError: Bad state: bad <text> row'));
+    expect(text, isNot(contains('Naruto')));
+  });
 
   test('a warning has no actions under it', () async {
     await openLog(folder);

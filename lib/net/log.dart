@@ -61,8 +61,12 @@ void _write(LogRecord record) {
   final sink = _sink;
   if (sink == null) return;
   final text = StringBuffer(_line(record));
-  if (record.error != null) text.write(_indented('${record.error}'));
-  if (record.stackTrace != null) text.write(_indented('${record.stackTrace}'));
+  final error = record.error;
+  if (error != null) {
+    text.write(_indented(scrubLogText('${error.runtimeType}: $error')));
+  }
+  final stack = record.stackTrace;
+  if (stack != null) text.write(_indented(scrubLogText('$stack')));
   if (record.level >= Level.SEVERE && _recentActions.isNotEmpty) {
     text.write('\n  last actions:');
     for (final action in _recentActions) {
@@ -89,6 +93,43 @@ String _line(LogRecord record) {
   return '$clock $level ${record.loggerName} ${record.message}';
 }
 
+const int _lineCap = 300;
+
+final RegExp _statementTail = RegExp(
+  r'(Causing statement|parameters:).*',
+  dotAll: true,
+  caseSensitive: false,
+);
+final RegExp _quoted = RegExp(r'''(['"`]).*?\1''');
+final RegExp _urlTail = RegExp(r'(https?://[^\s?#]*)[?#]\S*');
+final RegExp _credential = RegExp(
+  r'\b(bearer|basic)\s+\S+|\b(token|key|secret|code|password|authorization)\s*[=:]\s*\S+',
+  caseSensitive: false,
+);
+final RegExp _homeFolder = RegExp(
+  r'(?<=Users[\\/]|home[\\/])[^\\/\s]+',
+  caseSensitive: false,
+);
+
+/// Makes error text safe to leave in a log the user may post: the SQL that
+/// failed and its values are cut, quoted text (a title can sit in it) and
+/// credentials are hidden, a link keeps its address but not its query, the
+/// user's folder name is hidden, and each line is cut to a fixed length.
+String scrubLogText(String text) {
+  final scrubbed = text
+      .replaceAll(_statementTail, '')
+      .replaceAllMapped(_urlTail, (match) => match[1]!)
+      .replaceAll(_credential, '<hidden>')
+      .replaceAll(_quoted, '<text>')
+      .replaceAll(_homeFolder, '<user>');
+  return scrubbed
+      .split('\n')
+      .map(
+        (line) => line.length > _lineCap ? line.substring(0, _lineCap) : line,
+      )
+      .join('\n');
+}
+
 String _indented(String text) =>
     text.trimRight().split('\n').map((line) => '\n  $line').join();
 
@@ -101,7 +142,8 @@ void log(String tag, String message) => Logger(tag).info(message);
 void logWarning(String tag, String message) => Logger(tag).warning(message);
 
 /// A line for something that went wrong and was not handled, with the [error]
-/// and its [stack] under it and the user's latest actions under that.
+/// and its [stack] under it (both through [scrubLogText]) and the user's latest
+/// actions under that.
 void logError(String tag, String message, [Object? error, StackTrace? stack]) =>
     Logger(tag).severe(message, error, stack);
 
