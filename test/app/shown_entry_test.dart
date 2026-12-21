@@ -10,6 +10,7 @@ import 'package:drift/drift.dart' hide Column, isNull, isNotNull;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/search/entry_search.dart';
 import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/library_providers.dart';
@@ -113,6 +114,8 @@ void main() {
       relations: [relate(2, 'prequel')],
     );
     await addEntry(databases, 'e2', malId: 2, watched: 3, score: 7);
+    // picked before, so Quick search opens on its row
+    await EntrySearch(databases).addPick((entryId: 'e2', malId: 2));
   });
 
   tearDown(() async {

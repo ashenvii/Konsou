@@ -1,7 +1,5 @@
-import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/data/databases.dart';
-import 'package:konsou/data/record_database.dart';
 import 'package:konsou/search/entry_search.dart';
 
 import '../support/temp_databases.dart';
@@ -72,28 +70,31 @@ void main() {
     expect(search.findEntries('rick'), ['rick']);
   });
 
-  test('recent entries are the last changed, newest first', () async {
-    for (var number = 1; number <= 7; number++) {
-      await addEntry(databases, 'e$number', changedAt: number * 10);
-    }
+  test('picks come back newest first, each title once', () async {
     final search = await loadedSearch();
-    expect(await search.findRecent(), ['e7', 'e6', 'e5', 'e4', 'e3']);
-    expect(await search.findRecent(count: 2), ['e7', 'e6']);
+    expect(await search.findPicks(), isEmpty);
+    await search.addPick((entryId: 'a', malId: 1));
+    await search.addPick((entryId: null, malId: 2));
+    // the first one again, known only by its MAL page
+    await search.addPick((entryId: null, malId: 1));
+    expect(await search.findPicks(), [
+      (entryId: null, malId: 1),
+      (entryId: null, malId: 2),
+    ]);
   });
 
-  test(
-    'a score change moves an entry to the front of the recent ones',
-    () async {
-      await addEntry(databases, 'old', changedAt: 10);
-      await addEntry(databases, 'new', changedAt: 20);
-      final record = databases.record;
-      await (record.update(record.entry)
-            ..where((row) => row.entryId.equals('old')))
-          .write(const EntryCompanion(scoreChangedAt: Value(30)));
-      final search = await loadedSearch();
-      expect(await search.findRecent(), ['old', 'new']);
-    },
-  );
+  test('only the newest picks are kept, and Clear forgets them', () async {
+    final search = await loadedSearch();
+    for (var mal = 1; mal <= picksKept + 2; mal++) {
+      await search.addPick((entryId: null, malId: mal));
+    }
+    expect(
+      [for (final pick in await search.findPicks()) pick.malId],
+      [7, 6, 5, 4, 3],
+    );
+    await search.removePicks();
+    expect(await search.findPicks(), isEmpty);
+  });
 
   test('MAL pages already linked to an entry are dropped', () async {
     await addEntry(databases, 'frieren', malId: 52991);

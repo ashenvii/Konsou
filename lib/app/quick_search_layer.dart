@@ -28,6 +28,7 @@ import '../components/smooth_scroll.dart';
 import '../components/row_glide.dart';
 import '../components/sweep_button.dart';
 import '../design/text_styles.dart';
+import '../components/text_action.dart';
 import '../design/tokens.dart';
 import '../library/entry_status.dart';
 import '../library/quick_search.dart';
@@ -255,7 +256,12 @@ class _ResultsState extends State<_Results> {
     final rows = holding ? const <QuickRow>[] : state.rows;
     final typed = state.typing ? state.rankedFor : null;
     if (!state.typing) {
-      children.add(const _GroupLabel('Recent'));
+      children.add(
+        _GroupLabel(
+          'Recent',
+          onClear: rows.isEmpty ? null : search.clearRecent,
+        ),
+      );
       if (rows.isEmpty) {
         children.add(
           const _Note('Type a title to search your list and all anime.'),
@@ -316,9 +322,12 @@ class _ResultsState extends State<_Results> {
 }
 
 class _GroupLabel extends StatelessWidget {
-  const _GroupLabel(this.text);
+  const _GroupLabel(this.text, {this.onClear});
 
   final String text;
+
+  /// Puts a Clear key at the label's end.
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -326,9 +335,13 @@ class _GroupLabel extends StatelessWidget {
       height: Tokens.quickLabelHeight,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
-        child: Align(
-          alignment: Alignment.bottomLeft,
-          child: GroupHeading(text),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(child: GroupHeading(text)),
+            if (onClear case final clear?)
+              TextAction(label: 'Clear', quiet: true, onPressed: clear),
+          ],
         ),
       ),
     );

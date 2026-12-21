@@ -14,6 +14,7 @@ import 'package:konsou/app/quick_search_layer.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/quick_search.dart' show quickLimit;
 import 'package:konsou/app/quick_search_providers.dart';
+import 'package:konsou/search/entry_search.dart';
 import 'package:konsou/app/shown_entries.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/components/app_checkbox.dart';
@@ -66,6 +67,8 @@ void main() {
             name: const Value('Frieren'),
           ),
         );
+    // picked before, so Recent has a row on the first open
+    await EntrySearch(databases).addPick((entryId: 'a', malId: null));
     final client = MockClient(
       (request) async => http.Response(
         jsonEncode({
@@ -186,12 +189,27 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
+  testWidgets('a title opened is in Recent next time, until Clear', (
+    tester,
+  ) async {
+    await searchFrieren(tester);
+    await tester.tap(find.textContaining('Recap', findRichText: true));
+    await settleSearch(tester);
+    await openIt(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('Recap', findRichText: true), findsOneWidget);
+    await tester.tap(find.text('Clear'));
+    await settleSearch(tester);
+    expect(find.textContaining('Recap', findRichText: true), findsNothing);
+    expect(find.text('Clear'), findsNothing);
+  });
+
   testWidgets('shows nothing until it is opened', (tester) async {
     await pumpLayer(tester);
     expect(find.text('Type a title'), findsNothing);
   });
 
-  testWidgets('opens on the recent entries with the footer', (tester) async {
+  testWidgets('opens on the titles picked, with the footer', (tester) async {
     await pumpLayer(tester);
     await openIt(tester);
     expect(find.text('Type a title'), findsOneWidget);

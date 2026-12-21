@@ -128,17 +128,25 @@ void main() {
     Timings.searchDebounce + const Duration(milliseconds: 400),
   );
 
+  // Recent holds what was picked, so a test of it picks first
+  Future<void> pick(List<String> ids) async {
+    for (final id in ids) {
+      await EntrySearch(databases).addPick((entryId: id, malId: null));
+    }
+  }
+
   tearDown(() async {
     container.dispose();
     await databases.close();
     folder.deleteSync(recursive: true);
   });
 
-  test('opens on the recent entries', () async {
+  test('opens on the titles picked, the newest five', () async {
     await start([]);
     for (var i = 0; i < 7; i++) {
       await addEntry(databases, 'e$i', name: 'Title $i');
     }
+    await pick([for (var i = 0; i < 7; i++) 'e$i']);
     await search().open();
     expect(state().open, isTrue);
     expect(state().recent, hasLength(5));
@@ -150,6 +158,7 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await addEntry(databases, 'e$i', name: 'Title $i');
     }
+    await pick(['e0', 'e1', 'e2']);
     await search().warm();
     final opening = search().open();
     // no await: the rows are there on the first frame of the panel
@@ -158,20 +167,19 @@ void main() {
     await opening;
   });
 
-  test(
-    'an entry added while it was closed shows once it has settled',
-    () async {
-      await start([]);
-      await addEntry(databases, 'a', name: 'Title a');
-      await search().open();
-      search().close();
-      await addEntry(databases, 'b', name: 'Title b');
-      final opening = search().open();
-      expect(state().recent, hasLength(1));
-      await opening;
-      expect(state().recent, hasLength(2));
-    },
-  );
+  test('a pick made while it was closed shows once it has settled', () async {
+    await start([]);
+    await addEntry(databases, 'a', name: 'Title a');
+    await pick(['a']);
+    await search().open();
+    search().close();
+    await addEntry(databases, 'b', name: 'Title b');
+    await pick(['b']);
+    final opening = search().open();
+    expect(state().recent, hasLength(1));
+    await opening;
+    expect(state().recent, hasLength(2));
+  });
 
   test('closing while it settles reads nothing and stays closed', () async {
     await start([]);
@@ -480,6 +488,8 @@ void main() {
     await settle();
     search().activate();
     expect(opened.single.name, 'One Piece');
+    // the pick is still being written
+    await settle();
   });
 
   test('a slow MAL keeps the list rows waiting only so long', () async {
@@ -592,6 +602,7 @@ void main() {
     await addEntry(databases, 'b', name: 'Naruto');
     await container.read(shownEntryProvider.future);
     container.read(libraryRemovingProvider.notifier).hide(['a']);
+    await pick(['a', 'b']);
     await search().open();
     expect([for (final row in state().rows) row.entryId], ['b']);
     search().close();
@@ -612,6 +623,7 @@ void main() {
         "INSERT INTO entry (entry_id, status, added_at, progress_changed_at, "
         "name) VALUES ('c', 'watching', 2, 2, 'Claymore')",
       );
+      await pick(['a', 'c']);
       await search().open();
       expect([for (final row in state().rows) row.entryId], contains('c'));
     },

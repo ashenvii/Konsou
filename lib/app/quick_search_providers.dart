@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ui' show VoidCallback;
 
 import 'package:flutter/foundation.dart' show ValueNotifier, setEquals;
 
+import 'package:drift/drift.dart' show BooleanExpressionOperators;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../design/timings.dart';
@@ -13,6 +15,7 @@ import '../library/load_library.dart';
 import '../library/quick_search.dart';
 import '../library/title_language.dart';
 import '../mal/search_request.dart';
+import '../net/log.dart';
 import '../search/entry_search.dart';
 import 'library_providers.dart';
 import 'providers.dart';
@@ -89,12 +92,18 @@ class QuickSearch extends _$QuickSearch {
   Future<void> warm() async {
     if (_search != null) return;
     await _readList();
-    _recent = await _recentRows();
+    await _loadRecent();
   }
 
   // the recent rows of the last read, so the panel opens with them in place
   // and nothing pops in while it grows
   List<QuickRow> _recent = const [];
+
+  // the picks Recent shows, read as the search opens and held while it is
+  // open, so a tick does not move rows under the pointer
+  List<SearchPick> _picks = const [];
+  Future<void> _saving = Future.value();
+  var _picked = false;
 
   Future<void> open() async {
     if (state.open) return;
@@ -114,8 +123,13 @@ class QuickSearch extends _$QuickSearch {
     if (state.typing) setQuery(state.query);
   }
 
-  Future<void> _showRecent() async {
+  Future<void> _loadRecent() async {
+    _picks = await _search!.findPicks();
     _recent = await _recentRows();
+  }
+
+  Future<void> _showRecent() async {
+    await _loadRecent();
     if (state.open) state = state.copyWith(recent: _recent);
   }
 
@@ -155,6 +169,36 @@ class QuickSearch extends _$QuickSearch {
     _dropOnline();
     _added.clear();
     state = const QuickState();
+    if (_picked) {
+      _picked = false;
+      // ready before the next open
+      unawaited(_saving.then((_) => _loadRecent()));
+    }
+  }
+
+  // [row] was picked: opened, ticked or given a status
+  void _remember(QuickRow row) {
+    final search = _search;
+    if (search == null) return;
+    _picked = true;
+    final pick = (entryId: row.entryId, malId: row.malId);
+    _saving = _saving.then((_) => search.addPick(pick)).catchError((
+      Object error,
+      StackTrace stack,
+    ) {
+      // the next pick still saves
+      logError('search', 'pick not saved', error, stack);
+    });
+  }
+
+  /// Clear beside Recent: forgets every pick.
+  Future<void> clearRecent() async {
+    _picks = const [];
+    _recent = const [];
+    state = state.copyWith(recent: _recent);
+    final search = _search;
+    if (search == null) return;
+    await (_saving = _saving.then((_) => search.removePicks()));
   }
 
   void toggle() => state.open ? close() : open();
@@ -236,6 +280,7 @@ class QuickSearch extends _$QuickSearch {
   void Function(QuickRow row)? onOpenRow;
 
   void openRow(QuickRow row) {
+    _remember(row);
     close();
     onOpenRow?.call(row);
   }
@@ -243,6 +288,7 @@ class QuickSearch extends _$QuickSearch {
   /// The checkbox: complete a title on the list or take that back, or add a
   /// title that is not on the list as Completed.
   Future<void> toggleComplete(QuickRow row) async {
+    _remember(row);
     // the status shown, which the rows may not have read yet
     final shown = _shownRow(row);
     final entryId = shown?.entryId ?? row.entryId;
@@ -259,8 +305,10 @@ class QuickSearch extends _$QuickSearch {
 
   /// A pick in a row's status menu: sets [status] on a title on the list, or
   /// adds a title found online with it.
-  Future<void> setStatus(QuickRow row, EntryStatus status) =>
-      _setStatus(row, status);
+  Future<void> setStatus(QuickRow row, EntryStatus status) {
+    _remember(row);
+    return _setStatus(row, status);
+  }
 
   // sets [status] on a title on the list, or adds a title that is not on it
   // with that status
@@ -368,10 +416,37 @@ class QuickSearch extends _$QuickSearch {
     _hide();
   }
 
-  Future<List<QuickRow>> _recentRows() async => [
-    for (final id in await _search!.findRecent())
-      if (_entries[id] case final entry?) _rowOf(entry),
-  ];
+  // a pick shows as its entry when it is on the list, else from the details
+  // the search saved for it
+  Future<List<QuickRow>> _recentRows() async {
+    if (_picks.isEmpty) return [];
+    final byMal = {for (final entry in _entries.values) ?entry.malId: entry};
+    final details = ref.read(servicesProvider).databases.details;
+    final saved = {
+      for (final row
+          in await (details.select(details.detail)..where(
+                (row) =>
+                    row.provider.equals('mal') &
+                    row.providerId.isIn([
+                      for (final pick in _picks) ?pick.malId,
+                    ]),
+              ))
+              .get())
+        row.providerId: row.json,
+    };
+    QuickRow? rowFor(SearchPick pick) {
+      final entry = _entries[pick.entryId] ?? byMal[pick.malId];
+      if (entry != null) return _rowOf(entry);
+      final json = saved[pick.malId];
+      if (json == null) return null;
+      return buildQuickRowFromPage({
+        ...jsonDecode(json) as Map<String, dynamic>,
+        'id': pick.malId,
+      }, _language);
+    }
+
+    return [for (final pick in _picks) ?rowFor(pick)];
+  }
 
   List<QuickRow> _mineRows(String query) => [
     for (final id in _search?.findEntries(query) ?? const <String>[])

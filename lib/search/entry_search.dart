@@ -1,9 +1,19 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../data/databases.dart';
+import '../data/record_database.dart';
 import 'title_index.dart';
 import 'title_words.dart';
 import 'title_tree.dart';
+
+/// A title picked from Quick search: its entry when it was on the list, and
+/// its MAL page when it has one.
+typedef SearchPick = ({String? entryId, int? malId});
+
+/// How many picks are kept.
+const picksKept = 5;
 
 /// Search over the user's own entries, for the Library and Quick search.
 /// Titles come from the typo-tolerant tree; notes are not searched.
@@ -42,16 +52,50 @@ class EntrySearch {
     return corrected;
   }
 
-  /// The entries changed last, newest first.
-  Future<List<String>> findRecent({int count = 5}) async {
-    final rows = await _databases.record
-        .customSelect(
-          'SELECT entry_id FROM entry ORDER BY updated_at DESC, entry_id LIMIT ?',
-          variables: [Variable.withInt(count)],
-        )
-        .get();
-    return [for (final row in rows) row.read<String>('entry_id')];
+  static const _picksKey = 'quick_search_picks';
+
+  /// The titles picked from Quick search, newest first.
+  Future<List<SearchPick>> findPicks() async {
+    final saved = await _databases.record.readSetting(_picksKey);
+    if (saved == null) return [];
+    return [
+      for (final pick in jsonDecode(saved) as List)
+        (
+          entryId: (pick as Map)['entry'] as String?,
+          malId: pick['mal'] as int?,
+        ),
+    ];
   }
+
+  /// Puts [pick] first, once, keeping the [picksKept] newest. They stay on
+  /// this device: the setting is not one Drive sync carries.
+  Future<void> addPick(SearchPick pick) async {
+    bool same(SearchPick other) =>
+        (pick.entryId != null && other.entryId == pick.entryId) ||
+        (pick.malId != null && other.malId == pick.malId);
+    final picks = [
+      pick,
+      for (final other in await findPicks())
+        if (!same(other)) other,
+    ].take(picksKept);
+    final record = _databases.record;
+    await record
+        .into(record.setting)
+        .insertOnConflictUpdate(
+          SettingCompanion.insert(
+            key: _picksKey,
+            value: jsonEncode([
+              for (final pick in picks)
+                {'entry': pick.entryId, 'mal': pick.malId},
+            ]),
+          ),
+        );
+  }
+
+  /// Forgets every pick.
+  Future<void> removePicks() => (_databases.record.delete(
+    _databases.record.setting,
+  )..where((row) => row.key.equals(_picksKey))).go();
 
   /// [malIds] without the pages one of the user's entries already uses, so a
   /// MAL result never repeats a row from the list.
