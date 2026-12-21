@@ -208,3 +208,7 @@ class FakeEdits implements EntryActions {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+/// The provider container of the Library screen on show.
+ProviderContainer libraryContainer(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(LibraryScreen)));

@@ -53,6 +53,7 @@ import 'package:konsou/screens/library/quick_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/library_screen_app.dart';
+import '../../support/pump_widget.dart';
 
 void main() {
   late FakeEdits edits;
@@ -66,9 +67,7 @@ void main() {
 
   // a mouse over the middle of [over], kept for the rest of the test
   Future<TestGesture> hoverOver(WidgetTester tester, Finder over) async {
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await hoverMouse(tester);
     await mouse.moveTo(tester.getCenter(over));
     await tester.pump();
     return mouse;
@@ -205,9 +204,7 @@ void main() {
 
   // the view menu has its own test; the rest start in list view directly
   Future<void> showList(WidgetTester tester) async {
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(LibraryScreen)),
-    );
+    final container = libraryContainer(tester);
     await container
         .read(libraryLayoutChoiceProvider.notifier)
         .select(LibraryLayout.list);
@@ -568,9 +565,8 @@ void main() {
     testWidgets('a line too long for its room scrolls sideways, Clear all '
         'stays in place, and the Filter key has no X', (tester) async {
       await pumpScreen(tester, mixed, size: const Size(420, 800));
-      final filters = ProviderScope.containerOf(
-        tester.element(find.byType(LibraryScreen)),
-      ).read(libraryFilterChoiceProvider.notifier);
+      final filters = libraryContainer(tester)
+          .read(libraryFilterChoiceProvider.notifier);
       filters.toggle(FilterField.type, 'Movie');
       filters.setRange(FilterField.year, const FilterRange(from: 2015));
       filters.setRange(FilterField.yourScore, const FilterRange(from: 3));
@@ -607,9 +603,7 @@ void main() {
       tester,
     ) async {
       await pumpScreen(tester, sample, size: const Size(1400, 800));
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(LibraryScreen)),
-      );
+      final container = libraryContainer(tester);
       await container
           .read(libraryListDisplayChoiceProvider.notifier)
           .toggle(TitleProperty.year);
@@ -636,8 +630,7 @@ void main() {
       await showList(tester);
       final header = find.byType(LibraryListHeader);
       // the funnels show while the pointer is over the captions
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      addTearDown(mouse.removePointer);
+      final mouse = await hoverMouse(tester);
       await mouse.moveTo(tester.getCenter(header));
       await tester.pump();
       final caption = tester.getRect(
@@ -679,8 +672,7 @@ void main() {
       for (final name in funneled) {
         expect(funnelAlpha(tester, name), 0, reason: 'at rest: $name');
       }
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      addTearDown(mouse.removePointer);
+      final mouse = await hoverMouse(tester);
       for (final over in funneled) {
         await mouse.moveTo(
           tester.getCenter(
@@ -711,8 +703,7 @@ void main() {
         of: find.byType(LibraryListHeader),
         matching: find.text('MAL'),
       );
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      addTearDown(mouse.removePointer);
+      final mouse = await hoverMouse(tester);
       await mouse.moveTo(tester.getCenter(caption));
       await tester.pump();
       await tester.pump(Tokens.motionHoverIn ~/ 2);
@@ -734,7 +725,7 @@ void main() {
         'pointer', (tester) async {
       await pumpScreen(tester, sample, size: const Size(1400, 800));
       await showList(tester);
-      ProviderScope.containerOf(tester.element(find.byType(LibraryScreen)))
+      libraryContainer(tester)
           .read(libraryFilterChoiceProvider.notifier)
           .setRange(FilterField.yourScore, const FilterRange(from: 5));
       await tester.pumpAndSettle();
@@ -984,9 +975,8 @@ void main() {
         size: const Size(1120, 800),
         textScale: 1.25,
       );
-      final filters = ProviderScope.containerOf(
-        tester.element(find.byType(LibraryScreen)),
-      ).read(libraryFilterChoiceProvider.notifier);
+      final filters = libraryContainer(tester)
+          .read(libraryFilterChoiceProvider.notifier);
       filters.toggle(FilterField.type, 'Movie');
       filters.setRange(FilterField.year, const FilterRange(from: 2015));
       filters.setRange(
@@ -1062,11 +1052,7 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       await tester.pump();
       expect(panel, findsNothing);
-      expect(
-        ProviderScope.containerOf(tester.element(find.byType(LibraryScreen)))
-            .read(libraryFilterOpenProvider),
-        isFalse,
-      );
+      expect(libraryContainer(tester).read(libraryFilterOpenProvider), isFalse);
     });
 
     testWidgets('at phone width and 150% text every field slides in its '
@@ -1168,7 +1154,7 @@ void main() {
         await pumpScreen(tester, mixed);
         await openBar(tester);
         expect(ink(), Tokens.inkMuted);
-        ProviderScope.containerOf(tester.element(find.byType(LibraryScreen)))
+        libraryContainer(tester)
             .read(libraryFilterChoiceProvider.notifier)
             .toggle(FilterField.type, 'Movie');
         await tester.pump();
@@ -1206,7 +1192,7 @@ void main() {
         );
         await tester.pump();
         // another filter on first; the preset replaces it
-        ProviderScope.containerOf(tester.element(find.byType(LibraryScreen)))
+        libraryContainer(tester)
             .read(libraryFilterChoiceProvider.notifier)
             .toggle(FilterField.genre, 'Drama');
         await tester.pump();
@@ -1245,7 +1231,7 @@ void main() {
         await tester.tap(find.text('Save preset'));
         await tester.pump();
         expect(find.text('Save'), findsNothing);
-        ProviderScope.containerOf(tester.element(find.byType(LibraryScreen)))
+        libraryContainer(tester)
             .read(libraryFilterChoiceProvider.notifier)
             .toggle(FilterField.genre, 'Drama');
         await tester.pump();
@@ -1265,9 +1251,7 @@ void main() {
       ) async {
         await pumpScreen(tester, mixed, size: const Size(360, 800));
         final longest = 'L' * presetNameMax;
-        await ProviderScope.containerOf(
-              tester.element(find.byType(LibraryScreen)),
-            )
+        await libraryContainer(tester)
             .read(libraryPresetsProvider.notifier)
             .add(longest, const LibraryFilter().toggle(FilterField.type, 'TV'));
         await openBar(tester);
@@ -1335,7 +1319,7 @@ void main() {
         await tester.tap(find.text('Save preset'));
         await tester.pump();
         expect(find.text('Save'), findsOneWidget);
-        ProviderScope.containerOf(tester.element(find.byType(LibraryScreen)))
+        libraryContainer(tester)
             .read(libraryFilterChoiceProvider.notifier)
             .clearAll();
         await tester.pump();
@@ -1483,9 +1467,7 @@ void main() {
     testWidgets('a set count is kept when the window is resized; the cards '
         'grow or shrink to keep it', (tester) async {
       await pumpScreen(tester, sample, size: const Size(1100, 800));
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(LibraryScreen)),
-      );
+      final container = libraryContainer(tester);
       final grid = container.read(libraryGridDisplayChoiceProvider.notifier);
       await grid.setCount(3);
       await grid.setAuto(false);
@@ -1665,9 +1647,7 @@ void main() {
     tester,
   ) async {
     await pumpScreen(tester, sample);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await hoverMouse(tester);
     await mouse.moveTo(tester.getCenter(switcherButton));
     await tester.pump(const Duration(milliseconds: 500));
     expect(menu, findsNothing);
@@ -1753,9 +1733,7 @@ void main() {
 
   testWidgets('Find opens on a click, never on a hover', (tester) async {
     await pumpScreen(tester, sample);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await hoverMouse(tester);
     await mouse.moveTo(tester.getCenter(find.bySemanticsLabel('Find')));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(FindField), findsNothing);
@@ -2337,9 +2315,7 @@ void main() {
     await showList(tester);
     // the three dots show only on hover
     expect(find.bySemanticsLabel('More'), findsNothing);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: tester.getCenter(find.text('Alpha')));
-    addTearDown(mouse.removePointer);
+    await hoverMouse(tester, location: tester.getCenter(find.text('Alpha')));
     await tester.pump();
     final rowRect = tester.getRect(find.byType(LibraryListRow));
     await tester.tap(find.bySemanticsLabel('More'));
@@ -2384,9 +2360,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Open details'), findsOneWidget);
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(LibraryScreen)),
-    );
+    final container = libraryContainer(tester);
     container.read(quickSearchProvider.notifier).open();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));

@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -98,4 +99,15 @@ Color? fillOf(WidgetTester tester, Finder of) {
     return tester.widget<Container>(container.first).color;
   }
   return null;
+}
+
+/// A mouse pointer placed at [location], taken away after the test.
+Future<TestGesture> hoverMouse(
+  WidgetTester tester, {
+  Offset location = Offset.zero,
+}) async {
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: location);
+  addTearDown(mouse.removePointer);
+  return mouse;
 }

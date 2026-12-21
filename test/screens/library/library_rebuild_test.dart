@@ -1,14 +1,11 @@
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:konsou/screens/library/library_grid_card.dart';
 import 'package:konsou/screens/library/library_list_row.dart';
-import 'package:konsou/screens/library/library_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/library_screen_app.dart';
@@ -34,9 +31,7 @@ void main() {
         for (var i = 0; i < 12; i++)
           listedRow('$i', 'watching', name: 'Title $i'),
       ], edits);
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(LibraryScreen)),
-      );
+      final container = libraryContainer(tester);
       await container.read(libraryLayoutChoiceProvider.notifier).select(layout);
       await tester.pump();
       await tester.pump();

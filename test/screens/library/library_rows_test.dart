@@ -24,6 +24,7 @@ import 'package:konsou/screens/library/library_grid_card.dart';
 import 'package:konsou/screens/library/library_list_row.dart';
 import 'package:konsou/screens/library/library_list_header.dart';
 
+import '../../support/pump_widget.dart';
 import '../../support/render_png.dart';
 
 LibraryRow row({
@@ -479,9 +480,7 @@ void main() {
     }
 
     Future<TestGesture> hover(WidgetTester tester) async {
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: Offset.zero);
-      addTearDown(mouse.removePointer);
+      final mouse = await hoverMouse(tester);
       await mouse.moveTo(tester.getCenter(find.byType(CoverImage)));
       await tester.pumpAndSettle();
       return mouse;
