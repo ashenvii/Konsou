@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/find_field.dart';
@@ -5,22 +6,30 @@ import 'package:konsou/components/find_field.dart';
 import '../support/pump_widget.dart';
 
 void main() {
-  testWidgets('the clear key shows once there is text and empties the field', (
-    tester,
-  ) async {
-    final typed = <String>[];
+  late List<String> typed;
+  late int closed;
+
+  Future<void> pumpTyped(WidgetTester tester) async {
+    typed = [];
+    closed = 0;
     await pumpWidget(
       tester,
       FindField(
         initial: '',
         hint: 'Search your library',
         onChanged: typed.add,
-        onClose: () {},
+        onClose: () => closed++,
       ),
     );
     expect(find.bySemanticsLabel('Clear'), findsNothing);
     await tester.enterText(find.byType(EditableText), 'fate');
     await tester.pump();
+  }
+
+  testWidgets('the clear key shows once there is text and empties the field', (
+    tester,
+  ) async {
+    await pumpTyped(tester);
     expect(find.bySemanticsLabel('Clear'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Clear'));
     await tester.pump();
@@ -28,4 +37,21 @@ void main() {
     expect(find.text('fate'), findsNothing);
     expect(find.bySemanticsLabel('Clear'), findsNothing);
   });
+
+  testWidgets(
+    'Escape clears the text first, and closes only once it is empty',
+    (tester) async {
+      await pumpTyped(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      final field = tester.widget<EditableText>(find.byType(EditableText));
+      expect(field.controller.text, '');
+      expect(field.focusNode.hasFocus, isTrue);
+      expect(typed.last, '');
+      expect(closed, 0);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(closed, 1);
+    },
+  );
 }

@@ -88,6 +88,7 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
     final grid = widget.layout == LibraryLayout.grid;
     return SmoothScroll(
       restart: widget.restart,
+      coveredTop: widget.topInset + (grid ? Tokens.cardLift : 0),
       builder: (context, scroll) => LayoutBuilder(
         builder: (context, constraints) {
           _scroll = scroll;

@@ -1702,12 +1702,23 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Nothing matches that.'), findsOneWidget);
-    // Escape slides the field shut and the rows come back
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
-    await tester.pump(Tokens.motionSlide);
-    await tester.pump(Tokens.motionSlide);
-    await tester.pump();
+    Future<void> escape() async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(Tokens.motionSlide);
+      await tester.pump(Tokens.motionSlide);
+      await tester.pump();
+    }
+
+    // the first Escape empties the field, which stays open with the keyboard
+    // in it, and the rows come back
+    await escape();
+    final field = tester.widget<EditableText>(find.byType(EditableText));
+    expect(field.controller.text, '');
+    expect(field.focusNode.hasFocus, isTrue);
+    expect(order(tester).length, 4);
+    // the second slides it shut
+    await escape();
     expect(find.byType(FindField), findsNothing);
     expect(order(tester).length, 4);
   });

@@ -62,6 +62,9 @@ class _FindFieldState extends State<FindField> {
     _focus.requestFocus();
   }
 
+  // the first press clears the text, the next one closes
+  void _escape() => _controller.text.isEmpty ? widget.onClose() : _clear();
+
   void _leftEmpty() {
     if (widget.closeWhenEmpty && !_focus.hasFocus && _controller.text.isEmpty) {
       widget.onClose();
@@ -80,7 +83,7 @@ class _FindFieldState extends State<FindField> {
   @override
   Widget build(BuildContext context) {
     return CloseOnEscape(
-      onClose: widget.onClose,
+      onClose: _escape,
       // lighter under the pointer, as Quick search's box is
       child: MouseRegion(
         cursor: SystemMouseCursors.text,

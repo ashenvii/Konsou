@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -58,6 +59,8 @@ class _AppShellState extends State<AppShell> with WindowListener {
   bool _maximized = false;
   bool _restoring = true;
   bool _closing = false;
+  bool _fullScreen = false;
+  bool _switchingFullScreen = false;
   var _maximizeButton = MaximizeButtonState.none;
   // saving the window's place waits for it to stop moving
   late final Countdown _saveWait = Countdown(onDone: _save);
@@ -70,6 +73,7 @@ class _AppShellState extends State<AppShell> with WindowListener {
     super.initState();
     if (!Platform.isWindows) return;
     windowManager.addListener(this);
+    HardwareKeyboard.instance.addHandler(_onKey);
     listenToMaximizeButton((state) {
       if (mounted) setState(() => _maximizeButton = state);
     });
@@ -89,6 +93,7 @@ class _AppShellState extends State<AppShell> with WindowListener {
     _restoreWait.dispose();
     if (Platform.isWindows) {
       windowManager.removeListener(this);
+      HardwareKeyboard.instance.removeHandler(_onKey);
       listenToMaximizeButton(null);
     }
     super.dispose();
@@ -139,6 +144,11 @@ class _AppShellState extends State<AppShell> with WindowListener {
     _scheduleSave();
   }
 
+  // the window package keeps quiet when full screen goes back to maximized,
+  // then reports the next restore as leaving full screen
+  @override
+  void onWindowLeaveFullScreen() => onWindowUnmaximize();
+
   @override
   void onWindowResized() => _scheduleSave();
 
@@ -146,11 +156,14 @@ class _AppShellState extends State<AppShell> with WindowListener {
   void onWindowMoved() => _scheduleSave();
 
   void _scheduleSave() {
-    if (_restoring) return;
+    if (_restoring || _fullScreen) return;
     _saveWait.start(Timings.windowSaveDelay);
   }
 
   Future<void> _save() async {
+    // the window comes back to its place from before full screen, so that is
+    // the one to keep
+    if (_fullScreen) return;
     final old = await WindowMemory.load();
     if (_maximized) {
       // keep the last normal size and position, only flip the flag.
@@ -168,8 +181,41 @@ class _AppShellState extends State<AppShell> with WindowListener {
     ).save();
   }
 
+  // F11 is heard here and not with the app's other keys: it moves the window,
+  // which only Windows has
+  bool _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.f11) {
+      return false;
+    }
+    _toggleFullScreen();
+    return true;
+  }
+
+  Future<void> _toggleFullScreen() async {
+    if (_switchingFullScreen) return;
+    _switchingFullScreen = true;
+    try {
+      final full = !_fullScreen;
+      // a move or resize still waiting to be saved
+      if (full && _saveWait.running) {
+        _saveWait.cancel();
+        await _save();
+      }
+      if (full && mounted) setState(() => _fullScreen = true);
+      // Windows would maximize or restore the full screen window itself, so
+      // the button is Flutter's until it is back
+      await linkMaximizeButton(on: !full);
+      await windowManager.setFullScreen(full);
+      if (!full && mounted) setState(() => _fullScreen = false);
+    } finally {
+      _switchingFullScreen = false;
+    }
+  }
+
   Future<void> _toggleMaximize() async {
-    if (_maximized) {
+    if (_fullScreen) {
+      await _toggleFullScreen();
+    } else if (_maximized) {
       await windowManager.unmaximize();
     } else {
       await windowManager.maximize();
@@ -198,9 +244,9 @@ class _AppShellState extends State<AppShell> with WindowListener {
       resizeEdgeSize: Tokens.resizeEdge,
       // Windows gives the other three sides an invisible border outside the
       // drawn window, so only the top, which has none, is a strip in here and
-      // the scrollbars can sit flush. A maximized window has no edges to drag,
-      // and its top right corner has to reach the close button.
-      enableResizeEdges: _maximized
+      // the scrollbars can sit flush. A maximized or full screen window has no
+      // edges to drag, and its top right corner has to reach the close button.
+      enableResizeEdges: _maximized || _fullScreen
           ? const []
           : const [ResizeEdge.top, ResizeEdge.topLeft, ResizeEdge.topRight],
       child: ColoredBox(
@@ -210,7 +256,7 @@ class _AppShellState extends State<AppShell> with WindowListener {
             DecoratedBox(
               decoration: titleBarFill,
               child: TitleBar(
-                maximized: _maximized,
+                maximized: _maximized || _fullScreen,
                 maximizeButton: _maximizeButton,
                 onMinimize: windowManager.minimize,
                 onToggleMaximize: _toggleMaximize,

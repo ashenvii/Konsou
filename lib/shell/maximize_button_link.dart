@@ -10,10 +10,12 @@ enum MaximizeButtonState { none, hovered, pressed }
 
 /// Tells the runner where the maximize button is. Windows then treats it as
 /// the window's own maximize button and shows Snap Layouts over it. From then
-/// on its hover and click come from Windows, not from Flutter.
-Future<void> linkMaximizeButton() =>
+/// on its hover and click come from Windows, not from Flutter. With [on] false
+/// they are Flutter's again.
+Future<void> linkMaximizeButton({bool on = true}) =>
     maximizeButtonChannel.invokeMethod('setMaximizeButton', {
-      'width': Tokens.windowButtonWidth,
+      // no width, no button
+      'width': on ? Tokens.windowButtonWidth : 0.0,
       'height': Tokens.barHeight,
       // the close button sits between it and the window's edge
       'rightInset': Tokens.windowButtonWidth,

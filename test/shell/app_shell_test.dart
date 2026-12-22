@@ -5,9 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/shell/quick_search_field.dart';
 import 'package:konsou/components/flat_key.dart';
 import 'package:konsou/design/tokens.dart';
+import 'package:konsou/design/timings.dart';
 import 'package:konsou/shell/app_shell.dart';
 import 'package:konsou/shell/maximize_button_link.dart';
 import 'package:konsou/shell/window_buttons.dart';
+import 'package:konsou/shell/window_memory.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -126,6 +128,144 @@ void main() {
     await say(MaximizeButtonState.none);
     expect(key().lit, isFalse);
     expect(key().sunk, isFalse);
+  });
+
+  group('F11', () {
+    const normal = Rect.fromLTWH(40, 50, 1100, 700);
+    const screen = Rect.fromLTWH(0, 0, 1600, 900);
+    // a window that covers the screen while it is full screen
+    late Rect bounds;
+    late List<String> calls;
+    late List<Object?> buttonWidths;
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      bounds = normal;
+      calls = [];
+      buttonWidths = [];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('window_manager'),
+        (call) async {
+          if (call.method == 'setFullScreen') {
+            final on = (call.arguments as Map)['isFullScreen'] as bool;
+            calls.add(on ? 'full' : 'back');
+            bounds = on ? screen : normal;
+          }
+          if (call.method == 'maximize' || call.method == 'unmaximize') {
+            calls.add(call.method);
+          }
+          return call.method == 'getBounds'
+              ? {
+                  'x': bounds.left,
+                  'y': bounds.top,
+                  'width': bounds.width,
+                  'height': bounds.height,
+                }
+              : null;
+        },
+      );
+      messenger.setMockMethodCallHandler(maximizeButtonChannel, (call) async {
+        buttonWidths.add((call.arguments as Map)['width']);
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(maximizeButtonChannel, null),
+      );
+    });
+
+    Future<void> pressF11(WidgetTester tester) async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.f11);
+      await tester.pumpAndSettle();
+    }
+
+    // past the start, when window events are not saved yet
+    Future<void> pumpStarted(WidgetTester tester) async {
+      await pumpShell(tester);
+      await tester.pump(Timings.windowRestoreSettle);
+      await tester.pumpAndSettle();
+    }
+
+    void tell(void Function(WindowListener listener) event) =>
+        windowManager.listeners.forEach(event);
+
+    testWidgets('goes to full screen and back, once however long it is held', (
+      tester,
+    ) async {
+      await pumpStarted(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.f11);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.f11);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.f11);
+      await tester.pumpAndSettle();
+      expect(calls, ['full']);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(calls, ['full']);
+      await pressF11(tester);
+      expect(calls, ['full', 'back']);
+    });
+
+    testWidgets('never saves the full screen size', (tester) async {
+      await pumpStarted(tester);
+      // moved, and full screen before that was saved
+      final moved = normal.shift(const Offset(90, 30));
+      bounds = moved;
+      tell((listener) => listener.onWindowMoved());
+      await pressF11(tester);
+      tell((listener) => listener.onWindowMoved());
+      tell((listener) => listener.onWindowResized());
+      await tester.pump(Timings.windowSaveDelay);
+      await tester.pumpAndSettle();
+      final saved = await WindowMemory.load();
+      expect(saved!.position & saved.size, moved);
+      expect(saved.maximized, isFalse);
+    });
+
+    testWidgets('closing from full screen keeps the size from before', (
+      tester,
+    ) async {
+      await pumpStarted(tester);
+      await pressF11(tester);
+      tell((listener) => listener.onWindowResized());
+      await tester.tap(find.bySemanticsLabel('Close'));
+      await tester.pumpAndSettle();
+      final saved = await WindowMemory.load();
+      expect(saved!.position & saved.size, normal);
+    });
+
+    testWidgets('a maximized window is still maximized after it, and the '
+        'restore that follows is noticed', (tester) async {
+      await const WindowMemory(
+        size: Size(1100, 700),
+        position: Offset(40, 50),
+        maximized: true,
+      ).save();
+      await pumpStarted(tester);
+      await pressF11(tester);
+      await pressF11(tester);
+      expect((await WindowMemory.load())!.maximized, isTrue);
+      expect(find.bySemanticsLabel('Restore'), findsOneWidget);
+      // the window package reports the first restore after full screen as
+      // leaving full screen
+      tell((listener) => listener.onWindowLeaveFullScreen());
+      await tester.pump(Timings.windowSaveDelay);
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Maximize'), findsOneWidget);
+      expect((await WindowMemory.load())!.maximized, isFalse);
+    });
+
+    testWidgets('the restore button leaves full screen, and Windows has the '
+        'button back after', (tester) async {
+      await pumpStarted(tester);
+      await pressF11(tester);
+      // Windows would maximize or restore the full screen window itself
+      expect(buttonWidths, [0.0]);
+      await tester.tap(find.bySemanticsLabel('Restore'));
+      await tester.pumpAndSettle();
+      expect(calls, ['full', 'back']);
+      expect(buttonWidths, [0.0, Tokens.windowButtonWidth]);
+    });
   });
 
   testWidgets('hovering the search box lights it', (tester) async {

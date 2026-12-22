@@ -122,17 +122,18 @@ class LibraryRowList extends StatelessWidget {
   Widget _plain() {
     // rows a screen either side are built, so they load ahead of the view
     const ahead = ScrollCacheExtent.viewport(1);
+    // room above the first row, with a hovered card's lift
+    final above =
+        topInset + (layout == LibraryLayout.grid ? Tokens.cardLift : 0);
     return SmoothScroll(
       restart: restart,
+      coveredTop: above,
       builder: (context, controller) => layout == LibraryLayout.grid
           ? LayoutBuilder(
               builder: (context, constraints) => GridView.builder(
                 controller: controller,
                 scrollCacheExtent: ahead,
-                // room above the first row for a hovered card's lift
-                padding: PageFrame.content.copyWith(
-                  top: topInset + Tokens.cardLift,
-                ),
+                padding: PageFrame.content.copyWith(top: above),
                 gridDelegate: GridLayout.forWidth(
                   constraints.maxWidth - PageFrame.content.horizontal,
                   textScaler: MediaQuery.textScalerOf(context),
@@ -147,7 +148,7 @@ class LibraryRowList extends StatelessWidget {
               controller: controller,
               scrollCacheExtent: ahead,
               // only Name's letter strip takes room on the right
-              padding: PageFrame.content.copyWith(top: topInset),
+              padding: PageFrame.content.copyWith(top: above),
               itemExtent: columns.rowExtent,
               itemCount: rows.length,
               itemBuilder: (context, index) => _item(context, rows[index]),

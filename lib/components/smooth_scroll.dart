@@ -42,6 +42,10 @@ abstract final class WheelGlides {
 class SmoothScrollController extends ScrollController {
   SmoothScrollController();
 
+  /// How much of the view's top the page lies over. What the keyboard moves
+  /// to is brought out from under it.
+  double coveredTop = 0;
+
   /// Give this to a [Listener]'s `onPointerSignal` around the list: the list
   /// itself ignores a wheel push at an end it rests on, so the end is told
   /// here. A list inside another takes the push first.
@@ -69,6 +73,7 @@ class SmoothScrollController extends ScrollController {
     keepScrollOffset: keepScrollOffset,
     oldPosition: oldPosition,
     debugLabel: debugLabel,
+    coveredTop: () => coveredTop,
   );
 }
 
@@ -80,7 +85,43 @@ class _GlidingPosition extends ScrollPositionWithSingleContext {
     super.keepScrollOffset,
     super.oldPosition,
     super.debugLabel,
+    required this.coveredTop,
   });
+
+  final double Function() coveredTop;
+
+  // the list counts a row under the page's top as in view, so the arrows
+  // would walk up out of sight
+  @override
+  Future<void> ensureVisible(
+    RenderObject object, {
+    double alignment = 0,
+    Duration duration = Duration.zero,
+    Curve curve = Curves.ease,
+    ScrollPositionAlignmentPolicy alignmentPolicy =
+        ScrollPositionAlignmentPolicy.explicit,
+    RenderObject? targetRenderObject,
+  }) async {
+    await super.ensureVisible(
+      object,
+      alignment: alignment,
+      duration: duration,
+      curve: curve,
+      alignmentPolicy: alignmentPolicy,
+      targetRenderObject: targetRenderObject,
+    );
+    final covered = coveredTop();
+    if (covered == 0 ||
+        alignmentPolicy == ScrollPositionAlignmentPolicy.explicit ||
+        !object.attached) {
+      return;
+    }
+    final atTop = RenderAbstractViewport.of(object)
+        .getOffsetToReveal(object, 0, axis: axis)
+        .offset;
+    final target = math.max(minScrollExtent, atTop - covered);
+    if (target < pixels) jumpTo(target);
+  }
 
   // the physics let the list pass its ends: they ask nothing back for a
   // place far past the start
@@ -342,11 +383,19 @@ class _GlideActivity extends ScrollActivity {
 /// Gives [builder] a [SmoothScrollController] and disposes of it. A new
 /// [restart] sends the view back to the top without building a new one.
 class SmoothScroll extends StatefulWidget {
-  const SmoothScroll({super.key, required this.builder, this.restart});
+  const SmoothScroll({
+    super.key,
+    required this.builder,
+    this.restart,
+    this.coveredTop = 0,
+  });
 
   final Widget Function(BuildContext context, ScrollController controller)
   builder;
   final Object? restart;
+
+  /// See [SmoothScrollController.coveredTop].
+  final double coveredTop;
 
   @override
   State<SmoothScroll> createState() => _SmoothScrollState();
@@ -374,5 +423,8 @@ class _SmoothScrollState extends State<SmoothScroll> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _controller);
+  Widget build(BuildContext context) {
+    _controller.coveredTop = widget.coveredTop;
+    return widget.builder(context, _controller);
+  }
 }
