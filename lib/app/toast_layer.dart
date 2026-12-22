@@ -6,6 +6,7 @@ import '../components/close_on_escape.dart';
 import '../components/page_dim.dart';
 import 'cover_view.dart';
 import '../components/earlier_review.dart';
+import '../components/open_layer.dart';
 import '../components/presence.dart';
 import '../components/star_rating.dart';
 import '../components/text_action.dart';
@@ -95,8 +96,7 @@ class ToastLayer extends ConsumerWidget {
                                 Flexible(
                                   child: CloseOnEscape(
                                     onClose: () => host.setReviewOpen(false),
-                                    child: FocusScope(
-                                      autofocus: true,
+                                    child: OpenLayer(
                                       child: EarlierReview(
                                         titles: review.titles,
                                         words: _reviewWords,

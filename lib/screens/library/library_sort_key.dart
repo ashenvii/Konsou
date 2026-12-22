@@ -48,9 +48,7 @@ class LibrarySortKey extends StatelessWidget {
           trailing: SortArrow(sort: sort),
         ),
       ),
-      // focus moves into the panel, so Escape and Tab reach it
-      popoverBuilder: (context, handle) =>
-          Focus(autofocus: true, child: _panel()),
+      popoverBuilder: (context, handle) => _panel(),
     );
   }
 

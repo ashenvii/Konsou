@@ -84,9 +84,7 @@ class CaptionFunnel extends StatelessWidget {
           );
         },
       ),
-      // focus moves into the panel, so Escape and Tab reach it
-      popoverBuilder: (context, handle) =>
-          Focus(autofocus: true, child: panel(context)),
+      popoverBuilder: (context, handle) => panel(context),
     );
   }
 }

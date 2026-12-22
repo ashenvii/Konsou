@@ -68,41 +68,36 @@ class DateField extends StatelessWidget {
           ),
         ),
       ),
-      // focus moves into it, so the days are reached and Escape closes it
-      // before the sheet it is on
-      popoverBuilder: (context, handle) => Focus(
-        autofocus: true,
-        child: FloatingPanel(
-          child: IntrinsicWidth(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _MonthGrid(
-                  selected: value,
-                  latest: latest,
-                  onPicked: (date) {
-                    onChanged(date);
-                    handle.close();
-                  },
-                ),
-                const Hairline(),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: IntrinsicWidth(
-                    child: TextAction(
-                      label: 'Clear',
-                      onPressed: value == null
-                          ? null
-                          : () {
-                              onChanged(null);
-                              handle.close();
-                            },
-                    ),
+      popoverBuilder: (context, handle) => FloatingPanel(
+        child: IntrinsicWidth(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _MonthGrid(
+                selected: value,
+                latest: latest,
+                onPicked: (date) {
+                  onChanged(date);
+                  handle.close();
+                },
+              ),
+              const Hairline(),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: IntrinsicWidth(
+                  child: TextAction(
+                    label: 'Clear',
+                    onPressed: value == null
+                        ? null
+                        : () {
+                            onChanged(null);
+                            handle.close();
+                          },
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

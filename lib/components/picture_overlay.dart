@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
 import 'close_on_escape.dart';
+import 'open_layer.dart';
 import 'page_dim.dart';
 
 /// A picture shown large over the dimmed page. [builder] gets the room left
@@ -24,10 +25,7 @@ class PictureOverlay extends StatelessWidget {
     final onKey = this.onKey;
     return CloseOnEscape(
       onClose: onClose,
-      // a scope of its own: as an entry of the overlay it is not under the
-      // page's scope, and the page's focus would keep it
-      child: FocusScope(
-        autofocus: true,
+      child: OpenLayer(
         child: Focus(
           autofocus: true,
           onKeyEvent: onKey == null ? null : (node, event) => onKey(event),

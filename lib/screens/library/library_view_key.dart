@@ -92,11 +92,8 @@ class LibraryViewKey extends StatelessWidget {
           );
         },
       ),
-      // focus moves into the panel, so Escape and Tab reach it
-      popoverBuilder: (context, handle) => Focus(
-        autofocus: true,
-        child: display?.call(context) ?? const SizedBox.shrink(),
-      ),
+      popoverBuilder: (context, handle) =>
+          display?.call(context) ?? const SizedBox.shrink(),
     );
   }
 }

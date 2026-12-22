@@ -3,15 +3,18 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
+import '../../components/open_layer.dart';
 import '../../library/entry_status.dart';
 import '../../library/library_view.dart';
 import 'edit_entry.dart';
+import 'library_view_key.dart';
 import 'quick_panel.dart';
 import 'row_marker.dart';
 import 'status_keys.dart';
 
 /// The Library's keys: a row's menu, the Filter panel, Display, status 1 to 4,
-/// +1 and letter jumps.
+/// +1 and letter jumps. While anything is open over the page they wait, but
+/// for the ones that close the Filter panel or swap it and Display.
 KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
   if (event is! KeyDownEvent) return KeyEventResult.ignored;
   final focusContext = FocusManager.instance.primaryFocus?.context;
@@ -20,6 +23,17 @@ KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
   }
   final keys = HardwareKeyboard.instance;
   final key = event.logicalKey;
+
+  final filterOpen = ref.read(libraryFilterOpenProvider);
+  final toggleFilter = key == LogicalKeyboardKey.keyF && keys.isShiftPressed;
+  final openDisplay = key == LogicalKeyboardKey.keyV && keys.isShiftPressed;
+  if (OpenLayer.isAnyOpen) {
+    final inDisplay =
+        focusContext?.findAncestorWidgetOfExactType<LibraryViewKey>() != null;
+    final ownKey =
+        toggleFilter || openDisplay || key == LogicalKeyboardKey.escape;
+    if (!(ownKey && (filterOpen || inDisplay))) return KeyEventResult.ignored;
+  }
 
   final menuKey =
       key == LogicalKeyboardKey.contextMenu ||
@@ -35,15 +49,15 @@ KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
     return KeyEventResult.ignored;
   }
   // Escape closes the Filter panel; a name being typed in it takes it first
-  if (key == LogicalKeyboardKey.escape && ref.read(libraryFilterOpenProvider)) {
+  if (key == LogicalKeyboardKey.escape && filterOpen) {
     ref.read(libraryFilterOpenProvider.notifier).close();
     return KeyEventResult.handled;
   }
-  if (key == LogicalKeyboardKey.keyF && keys.isShiftPressed) {
+  if (toggleFilter) {
     ref.read(libraryFilterOpenProvider.notifier).toggle();
     return KeyEventResult.handled;
   }
-  if (key == LogicalKeyboardKey.keyV && keys.isShiftPressed) {
+  if (openDisplay) {
     ref.read(libraryDisplayRequestProvider.notifier).open();
     return KeyEventResult.handled;
   }
@@ -59,13 +73,6 @@ KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
       key == LogicalKeyboardKey.numpadAdd ||
       (key == LogicalKeyboardKey.equal && keys.isShiftPressed);
   if (status == null && !addEpisode) return KeyEventResult.ignored;
-  // inside the open panel + is the panel's own, never a second edit of its row
-  var inPanel = false;
-  focusContext?.visitAncestorElements((e) {
-    if (e.widget is QuickPanel) inPanel = true;
-    return !inPanel;
-  });
-  if (addEpisode && inPanel) return KeyEventResult.ignored;
 
   final entryId =
       ref.read(libraryHoveredRowProvider) ?? RowMarker.ofFocus()?.entryId;

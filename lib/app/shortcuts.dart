@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../components/back_guard.dart';
+import '../components/open_layer.dart';
 import '../library/library_view.dart';
 import '../screens/library/library_keys.dart';
 import '../shell/app_rail.dart' show libraryPath;
@@ -76,6 +77,10 @@ class AppShortcuts extends ConsumerWidget {
         ref.watch(toastHostProvider.select((state) => state.reviewOpen)) ||
         ref.watch(quickSearchProvider.select((state) => state.open));
     final libraryActive = libraryOpen && !covered;
+    // and while a menu or a panel is, asked as the key is pressed
+    VoidCallback onPage(VoidCallback run) => () {
+      if (!OpenLayer.isAnyOpen) run();
+    };
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): () =>
@@ -89,13 +94,15 @@ class AppShortcuts extends ConsumerWidget {
           const SingleActivator(LogicalKeyboardKey.escape): () =>
               ref.read(quickSearchProvider.notifier).escape(),
         if (libraryActive) ...{
-          const SingleActivator(LogicalKeyboardKey.keyF, control: true): () =>
-              ref.read(libraryFindChoiceProvider.notifier).open(),
+          const SingleActivator(LogicalKeyboardKey.keyF, control: true): onPage(
+            () => ref.read(libraryFindChoiceProvider.notifier).open(),
+          ),
         },
         if (libraryActive)
           for (final (index, tab) in LibraryTab.values.indexed)
-            SingleActivator(_numberKeys[index], alt: true): () =>
-                ref.read(libraryTabChoiceProvider.notifier).select(tab),
+            SingleActivator(_numberKeys[index], alt: true): onPage(
+              () => ref.read(libraryTabChoiceProvider.notifier).select(tab),
+            ),
       },
       // something always holds focus, so the keys are heard on a bare page
       child: Focus(

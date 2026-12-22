@@ -8,6 +8,7 @@ import 'close_on_escape.dart';
 import 'close_only_guard.dart';
 import 'popover_placement.dart';
 import 'fading_portal.dart';
+import 'open_layer.dart';
 import 'presence.dart';
 import 'scroll_through_popovers.dart';
 
@@ -424,7 +425,7 @@ class _PopoverLayer extends StatelessWidget {
           );
     return CloseOnEscape(
       onClose: onClose,
-      child: FocusScope(autofocus: true, child: watched),
+      child: OpenLayer(open: open, child: watched),
     );
   }
 }

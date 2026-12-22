@@ -18,7 +18,10 @@ import 'package:konsou/components/app_checkbox.dart';
 import 'package:konsou/components/app_menu.dart';
 import 'package:konsou/components/app_sheet.dart';
 import 'package:konsou/components/date_field.dart';
+import 'package:konsou/components/find_field.dart';
+import 'package:konsou/components/heading_switcher.dart';
 import 'package:konsou/components/notes_field.dart';
+import 'package:konsou/components/open_layer.dart';
 import 'package:konsou/components/typed_count.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/design/timings.dart';
@@ -28,6 +31,7 @@ import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:konsou/main.dart';
 import 'package:konsou/screens/detail/entry_controls.dart';
+import 'package:konsou/screens/library/library_list_row.dart';
 import 'package:konsou/screens/library/library_sort_key.dart';
 import 'package:konsou/screens/library/quick_panel.dart';
 import 'package:konsou/search/entry_search.dart';
@@ -56,7 +60,7 @@ class _Linking implements PageLinking {
 }
 
 // the whole app over one title, Alpha, which Quick search has under Recent:
-// what a press does while a menu is open somewhere
+// what a press or a key does while a menu is open somewhere
 void main() {
   const window = Size(1280, 2600);
   // a bare part of the window, right of the page's controls
@@ -328,5 +332,117 @@ void main() {
     await press(tester, find.byType(DateField));
     await press(tester, find.text('Done'));
     expect(find.byType(AppSheet), findsNothing);
+  });
+
+  Future<void> key(
+    WidgetTester tester,
+    LogicalKeyboardKey key, {
+    LogicalKeyboardKey? held,
+  }) async {
+    if (held != null) await tester.sendKeyDownEvent(held);
+    await tester.sendKeyEvent(key);
+    if (held != null) await tester.sendKeyUpEvent(held);
+    await settle(tester);
+  }
+
+  // the heading's word, which opens the statuses
+  final heading = find.byType(HeadingSwitcher);
+
+  for (final (name, opener, across) in [
+    ('Sort', () => sortKey, 0.25),
+    ('the filters', () => labelled('Filter'), 0.25),
+    ('Display', () => labelled('Display'), 0.25),
+    ('the heading menu', () => heading, 0.6),
+  ]) {
+    testWidgets('with $name open, the Library\'s keys do nothing to the page '
+        'behind it', (tester) async {
+      await pumpApp(tester);
+      // by touch, which leaves the mouse free to hover
+      await pressAt(
+        tester,
+        tester.getCenter(opener().first),
+        kind: PointerDeviceKind.touch,
+      );
+      expect(OpenLayer.isAnyOpen, isTrue);
+      final row = tester.getRect(find.byType(LibraryListRow));
+      final mouse = await hoverMouse(tester);
+      // over the row, clear of what is open
+      await mouse.moveTo(Offset(row.left + row.width * across, row.center.dy));
+      await settle(tester);
+      final library = libraryContainer(tester);
+      expect(library.read(libraryHoveredRowProvider), 'a');
+      await key(tester, LogicalKeyboardKey.digit3);
+      await key(tester, LogicalKeyboardKey.numpad3);
+      await key(tester, LogicalKeyboardKey.numpadAdd);
+      await key(tester, LogicalKeyboardKey.contextMenu);
+      await key(
+        tester,
+        LogicalKeyboardKey.digit2,
+        held: LogicalKeyboardKey.altLeft,
+      );
+      await key(
+        tester,
+        LogicalKeyboardKey.keyF,
+        held: LogicalKeyboardKey.controlLeft,
+      );
+      expect(edits.calls, isEmpty);
+      expect(panel, findsNothing);
+      expect(library.read(libraryTabChoiceProvider), LibraryTab.all);
+      expect(find.byType(FindField), findsNothing);
+      expect(OpenLayer.isAnyOpen, isTrue);
+      // closed again, the row under the pointer has the keys back
+      await key(tester, LogicalKeyboardKey.escape);
+      expect(OpenLayer.isAnyOpen, isFalse);
+      await key(tester, LogicalKeyboardKey.digit3);
+      expect(edits.calls, ['status a completed']);
+    });
+  }
+
+  testWidgets('a menu opened by the mouse takes the keyboard from the row that '
+      'had it', (tester) async {
+    await pumpApp(tester);
+    bool onRow() =>
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<LibraryListRow>() !=
+        null;
+    for (var i = 0; i < 40 && !onRow(); i++) {
+      await key(tester, LogicalKeyboardKey.tab);
+    }
+    expect(onRow(), isTrue);
+    await press(tester, heading);
+    expect(onRow(), isFalse);
+    await key(tester, LogicalKeyboardKey.enter);
+    await key(tester, LogicalKeyboardKey.space);
+    expect(location(), '/');
+    expect(edits.calls, isEmpty);
+    // it closes, and the row has the keyboard again
+    await key(tester, LogicalKeyboardKey.escape);
+    expect(onRow(), isTrue);
+  });
+
+  testWidgets('the quick panel\'s keys act on its own title, and not while a '
+      'menu of its own is open', (tester) async {
+    await pumpApp(tester);
+    final row = tester.getRect(find.byType(LibraryListRow));
+    await pressAt(tester, row.center, buttons: kSecondaryButton);
+    await key(tester, LogicalKeyboardKey.digit3);
+    expect(edits.calls, ['status a completed']);
+    for (final menu in ['Your score', 'More statuses']) {
+      await press(tester, inPanel(find.text(menu)));
+      await key(tester, LogicalKeyboardKey.digit4);
+      await key(tester, LogicalKeyboardKey.delete);
+      expect(edits.calls, hasLength(1), reason: menu);
+      await key(tester, LogicalKeyboardKey.escape);
+      expect(panel, findsOneWidget, reason: menu);
+    }
+    // a number typed as the count is the count's
+    await press(tester, inPanel(find.byType(TypedCount)));
+    await key(tester, LogicalKeyboardKey.digit4);
+    expect(edits.calls, hasLength(1));
+    await key(tester, LogicalKeyboardKey.escape);
+    expect(field, findsNothing);
+    await key(tester, LogicalKeyboardKey.digit4);
+    expect(edits.calls.last, 'status a onHold');
+    expect(edits.calls, hasLength(2));
   });
 }

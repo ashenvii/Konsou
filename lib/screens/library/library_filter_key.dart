@@ -119,41 +119,36 @@ class _LibraryFilterKeyState extends ConsumerState<LibraryFilterKey> {
           );
         },
       ),
-      // focus moves into the panel, so Escape and Tab reach it
       popoverBuilder: (context, handle) => _keepScope(
         sheet,
-        Focus(
-          autofocus: true,
-          child: Consumer(
-            builder: (context, ref, _) {
-              final filter = ref.watch(libraryFilterChoiceProvider);
-              final choice = ref.read(libraryFilterChoiceProvider.notifier);
-              final presetChoice = ref.read(libraryPresetsProvider.notifier);
-              final presets =
-                  ref.watch(libraryPresetsProvider).value ?? const [];
-              final lit = findLitPreset(presets, filter);
-              return FilterPanel(
-                rows: rows ?? const [],
-                filter: filter,
-                presets: presets,
-                sheet: sheet,
-                maxHeight: _room(sheet),
-                onToggle: choice.toggle,
-                onRange: choice.setRange,
-                onClear: choice.clear,
-                onClearAll: choice.clearAll,
-                // the one on comes off; any other takes the place of the
-                // filters that are on
-                onApplyPreset: (preset) => preset == lit
-                    ? choice.clearAll()
-                    : choice.apply(preset.filter),
-                onRenamePreset: presetChoice.rename,
-                onRemovePreset: presetChoice.remove,
-                onSavePreset: (name) => presetChoice.add(name, filter),
-                onDone: handle.close,
-              );
-            },
-          ),
+        Consumer(
+          builder: (context, ref, _) {
+            final filter = ref.watch(libraryFilterChoiceProvider);
+            final choice = ref.read(libraryFilterChoiceProvider.notifier);
+            final presetChoice = ref.read(libraryPresetsProvider.notifier);
+            final presets = ref.watch(libraryPresetsProvider).value ?? const [];
+            final lit = findLitPreset(presets, filter);
+            return FilterPanel(
+              rows: rows ?? const [],
+              filter: filter,
+              presets: presets,
+              sheet: sheet,
+              maxHeight: _room(sheet),
+              onToggle: choice.toggle,
+              onRange: choice.setRange,
+              onClear: choice.clear,
+              onClearAll: choice.clearAll,
+              // the one on comes off; any other takes the place of the
+              // filters that are on
+              onApplyPreset: (preset) => preset == lit
+                  ? choice.clearAll()
+                  : choice.apply(preset.filter),
+              onRenamePreset: presetChoice.rename,
+              onRemovePreset: presetChoice.remove,
+              onSavePreset: (name) => presetChoice.add(name, filter),
+              onDone: handle.close,
+            );
+          },
         ),
       ),
     );

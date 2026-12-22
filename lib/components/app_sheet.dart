@@ -9,6 +9,7 @@ import 'close_on_escape.dart';
 import 'flat_key.dart';
 import 'floating_panel.dart';
 import 'hairline.dart';
+import 'open_layer.dart';
 import 'page_dim.dart';
 import 'pressable.dart';
 import 'smooth_scroll.dart';
@@ -69,8 +70,7 @@ class _AppSheetState extends State<AppSheet> {
       onBack: _close,
       child: CloseOnEscape(
         onClose: _close,
-        child: FocusScope(
-          autofocus: true,
+        child: OpenLayer(
           child: PageDim(
             onClose: _close,
             // an entry of the overlay of its own (FadingPortal.ownLayer)
@@ -102,9 +102,7 @@ class _AppSheetState extends State<AppSheet> {
                     container: true,
                     scopesRoute: true,
                     explicitChildNodes: true,
-                    // takes the focus as it opens: the scope's own autofocus
-                    // gives way to the page, which holds it already
-                    child: Focus(autofocus: true, child: panel),
+                    child: panel,
                   ),
                 );
                 if (!centred) {
