@@ -13,8 +13,12 @@ colors:
   on-pop: "#1A0509"
   star: "#F2B33D"
   red: "#FF453A"
-  key-face: "#2C2B2E"
-  key-slab: "#222124"
+  live: "#3DD6A0"
+  field-fill: "#1C1B1F"
+  key-face: "#3A383D"
+  key-slab: "#050506"
+  key-cap-face: "#2C2B2E"
+  key-cap-slab: "#222124"
   well-edge: "#151517"
 typography:
   heading:
@@ -24,7 +28,7 @@ typography:
     lineHeight: 1
   label:
     fontFamily: "IBM Plex Sans JP, system-ui, sans-serif"
-    fontSize: "14px"
+    fontSize: "16px"
     fontWeight: 400
     lineHeight: 1
   caption:
@@ -57,29 +61,29 @@ components:
   button-primary:
     backgroundColor: "{colors.pop}"
     textColor: "{colors.on-pop}"
-    rounded: "{rounded.square}"
+    rounded: "{rounded.key}"
     height: "36px"
   button-secondary:
-    backgroundColor: "{colors.surface}"
+    backgroundColor: "{colors.key-face}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.square}"
+    rounded: "{rounded.key}"
     height: "36px"
   field:
-    backgroundColor: "{colors.surface}"
+    backgroundColor: "{colors.field-fill}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.square}"
+    rounded: "{rounded.well}"
     height: "36px"
   popover:
     backgroundColor: "{colors.panel-fill}"
     textColor: "{colors.ink-soft}"
-    rounded: "{rounded.square}"
+    rounded: "{rounded.well}"
   key-cap:
-    backgroundColor: "{colors.key-face}"
+    backgroundColor: "{colors.key-cap-face}"
     textColor: "{colors.ink-soft}"
     rounded: "{rounded.square}"
 ---
 
-<!-- Generated from lib/design/tokens.dart and the shipped components, 2026-11-13; colours and fonts updated 2026-11-22 for the garnet console, whose shapes (keys, wells, lamps) are not built yet, see notes/DECISIONS.md "Garnet console". Tokens in the frontmatter are normative; change them in tokens.dart and notes/design/tokens.md first. -->
+<!-- Generated from lib/design/tokens.dart and the shipped components, 2026-11-13; colours and fonts updated 2026-11-22 for the garnet console, see notes/DECISIONS.md "Garnet console". Tokens in the frontmatter are normative; change them in tokens.dart and notes/design/tokens.md first. -->
 
 # Design System: Konsou
 
@@ -88,14 +92,14 @@ components:
 One flat dark ground, square edges, and almost no color, so that the few marks that do carry color (garnet pop for the chosen thing, true red for remove) read at once. It is an Operate surface: the user is scanning hundreds of entries and changing a status in two keystrokes, so familiarity and speed outrank expression. Personality lives in details: the Nekomimi, the key caps, the live edge under a hovered control.
 
 **Key Characteristics:**
-- One dark ground with two fill steps above it. No gradients inside content, no rounded corners.
-- Color is rare and carries meaning. Pop chooses, ink marks done and live by shape, red removes.
+- One dark ground with two fill steps above it. No gradients inside content. Corners are small: 3, 5 or 6, never a pill.
+- Color is rare and carries meaning. Pop chooses, green marks done and live, red removes.
 - Chakra Petch for labels, Plex Sans JP for words and Japanese names, Share Tech Mono for every number.
 - Hairline separation through tone, not lines. Hover is a live edge, not a box.
 
 ## Colors
 
-A neutral near-black ground with warm-white inks and one garnet pop. Black and garnet, picked by the owner on 2026-11-22 from a live rig; pop is lightened a notch from the pasted D83B55 to pass 4.5:1. There is no glow and no glass.
+A neutral near-black ground with warm-white inks and one garnet pop. Black and garnet, picked by the owner on 2026-11-22 from a live rig; pop is lightened a notch from the pasted D83B55 to pass 4.5:1. Only lit things glow: LED digits, lamps, the active rail icon.
 
 ### Primary
 - **Pop Garnet** (#E0526A): the chosen state, the primary button, your score and the rail badge. A garnet icon with no fill marks the selected item; in the rail a garnet mark sits on its edge. Text on a pop fill is **On Pop** (#1A0509).
@@ -117,11 +121,11 @@ A neutral near-black ground with warm-white inks and one garnet pop. Black and g
 - **Panel Fill** (#1B1A1E) with a **Panel Edge** (#2A282D): menus and popovers, lifted a step above the bar. **Field Fill** (#1C1B1F), **Field Hover** (#242328): every text field and the top search.
 - **Divider Slate** (#3A383B): the hairline inside menus. Decoration only.
 - **Ink** (#F6F4F5), **Soft Ink** (#CFC9CC), **Muted Ink** (#9A9296): main, secondary and meta text. Soft and Muted are Ink stepped toward the ground.
-- **Key Face** (#2C2B2E) and **Key Slab** (#222124, so the key's side shows against the ground): the two steps of a key cap. **Well Edge** (#151517): the top cut of a sunk well.
+- **Key Face** (#3A383D) and **Key Slab** (#050506): the face and side of a raised button. **Cap Face** (#2C2B2E) and **Cap Slab** (#222124): the two steps of a key cap. **Well Edge** (#151517): the top cut of a sunk well.
 
 ### Named Rules
 **The Rare Color Rule.** Pop and red together cover a small part of any screen. If a screen needs a second place to look, it is wrong.
-**The No Color Alone Rule.** Every state has a shape, word or position as well as its color. The Completed check is a check mark in Ink, no hue.
+**The No Color Alone Rule.** Every state has a shape, word or position as well as its color. The Completed check is a check mark as well as green.
 **The Muted Ink Rule.** Muted Ink (#9A9296) is 6.6:1 on the ground, 6.1:1 on Panel Slate and 5.7:1 on Panel Fill, so it passes 4.5:1 on every fill. Check any new fill before putting meta text on it.
 
 ## Typography
@@ -131,10 +135,10 @@ A neutral near-black ground with warm-white inks and one garnet pop. Black and g
 **Character:** a console. Chakra Petch's squared letters label the controls; Share Tech Mono reads like an LED display; Plex Sans JP keeps long text and Japanese names calm and matched.
 
 ### Hierarchy
-- **Heading** (700, 18px, 1.0): page and section heads.
-- **Label** (400 or 700, 14px, 1.0): buttons, tabs, menu rows, titles.
+- **Heading** (Chakra Petch 600, 20px, 1.0): page and section heads.
+- **Label** (Plex Sans JP 400 or Chakra Petch 600, 16px, 1.0): buttons, tabs, menu rows, titles.
 - **Caption** (400, 12px, 1.0): meta lines under a title.
-- **Figure** (Mono 400, 12px) and **Count** (Mono 700, 11px): progress, counts, key caps.
+- **Figure** and **Count** (Mono 400, 12px or 16px): progress, counts, key caps.
 
 ### Named Rules
 **The Five Sizes Rule.** 12, 16, 20, 24 and 32 are the only sizes. Weights: Plex Sans JP regular and bold, Chakra Petch 600, Share Tech Mono regular.
@@ -155,12 +159,12 @@ Flat by default. Depth comes from tone steps (ground, surface, panel), not shado
 
 ## Shapes
 
-Radius is 0 everywhere. No pills, no circles except the mascot's own geometry. Icons are drawn on a 16-unit grid with only 90 and 45 degree lines; the Nekomimi is the one exception and keeps its own painting. Stars have sharp points.
+Corners are 3 on covers and count wells, 5 on raised and flat keys, 6 on fields, wells and panels; key caps, bars and the page are square. No pills. Circles are only lamps, the stats ring and the mascot's own geometry. Icons are drawn on a 16-unit grid with only 90 and 45 degree lines; the Nekomimi is the one exception and keeps its own painting. Stars have sharp points.
 
 ## Components
 
 ### Buttons
-- **Shape:** a raised key, 36 tall: a Key Face over a 3 deep Key Slab, a soft shadow, corners 5. Pressed or selected, it sinks to a 1 slab.
+- **Shape:** a raised key, 36 tall: a Key Face over a 4 deep Key Slab, a soft shadow, corners 5. Pressed or selected, it sinks to a 1 slab.
 - **Primary:** pop face over the Pop Slab (#8A2537), On Pop text in Chakra Petch.
 - **Secondary:** Key Face, Ink text. Icon buttons (plus and minus, arrows) are the same key. The Library's split view key joins two keys with a hairline gap: an icon key showing the current layout, which switches it on a tap, and a Display key.
 - **Hover / Focus:** hover is the live edge (faint pop wash and a 2px pop line underneath) and brighter text; focus is a 2px Ink ring on every pressable.
@@ -178,7 +182,7 @@ Radius is 0 everywhere. No pills, no circles except the mascot's own geometry. I
 - **Style:** Panel Slate, 36 tall, Soft Ink icon, an Esc hint. The top search is a sunk well: Well Fill, rounded 5, shaded at the top, a faint lit lip below, centred, with key caps.
 
 ### Key caps
-- **Style:** a Key Face over a 4px Key Slab, mono 11 bold, joined by a muted plus. They size to whatever keys the user sets.
+- **Style:** a Cap Face over a 4px Cap Slab, mono 12, joined by a muted plus. They size to whatever keys the user sets.
 
 ### Navigation
 - **Style:** the Windows rail is the faceplate: a flat strip (Rail Fill) with a dark cut and a faint lit lip on its edge. It holds icons only; the active icon is garnet over a soft glow, with a 3 wide lit garnet edge on the window side. Garnet count badge on Watching. The title bar above is a raised strip (Bar Top to Bar Bottom) with a lit top line and a dark cut under it. Each icon shows its name in a hover tip beside it (a Raised Slate panel, Ink text, no click taken). Android gets labels on the bottom bar.
@@ -199,8 +203,7 @@ Radius is 0 everywhere. No pills, no circles except the mascot's own geometry. I
 - **Do** respect reduce motion: change the state, skip the animation.
 
 ### Don't:
-- **Don't** round anything or add a border, box or shadow at rest.
-- **Don't** use Muted Ink on Panel Slate.
+- **Don't** use a corner that is not a token, or add a border, box or shadow at rest.
 - **Don't** let an icon pass redraw the Nekomimi.
 - **Don't** add a modal where an inline or popover answer exists.
 - **Don't** add a token or color without the owner's approval.

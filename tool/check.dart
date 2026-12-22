@@ -7,6 +7,7 @@
 import 'dart:io';
 
 import 'code_map.dart' show codeMapPath, writeCodeMap;
+import 'docs_check.dart';
 import 'duplicates.dart';
 import 'motion_rules.dart';
 import 'name_rules.dart';
@@ -36,6 +37,7 @@ Future<void> main(List<String> args) async {
   results.add(('motion never-do rules', _motion()));
   results.add(('no duplicated code', _duplicates()));
   results.add(('names follow RULES and GLOSSARY', _names()));
+  results.add(('documents are short and name what exists', _docs()));
   results.add((
     'code map written, every public thing described and used',
     _codeMap(),
@@ -98,6 +100,54 @@ bool _names() {
     stdout.writeln('  $p');
   }
   return problems.isEmpty;
+}
+
+bool _docs() {
+  stdout.writeln('\n> documents');
+  final lib = _libFiles((path) => path.endsWith('.dart'));
+  final design = File('DESIGN.md').readAsStringSync();
+  final problems = [
+    ...planProblems(File('notes/PLAN.md').readAsStringSync()),
+    for (final (path, doc) in [
+      ('PRODUCT.md', File('PRODUCT.md').readAsStringSync()),
+      ('DESIGN.md', design),
+    ])
+      ...deadNames(
+        path,
+        doc,
+        lib: lib,
+        exists: (path) =>
+            FileSystemEntity.typeSync(path) != FileSystemEntityType.notFound,
+      ),
+    ...designProblems(design, File(_tokensDart).readAsStringSync()),
+    ..._sessionNotes(),
+  ];
+  for (final p in problems) {
+    stdout.writeln('  $p');
+  }
+  return problems.isEmpty;
+}
+
+/// Claude Code keeps its notes on this checkout outside the repo, in a folder
+/// named after the checkout's path. Another machine or a worktree has none.
+List<String> _sessionNotes() {
+  final home =
+      Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'];
+  final checkout = Directory.current.path.replaceAll(
+    RegExp('[^A-Za-z0-9]'),
+    '-',
+  );
+  final folder = Directory('$home/.claude/projects/$checkout/memory');
+  final index = File('${folder.path}/MEMORY.md');
+  if (!index.existsSync()) {
+    stdout.writeln('  no session notes for this checkout, skipped');
+    return [];
+  }
+  return indexProblems(index.readAsStringSync(), {
+    for (final f in folder.listSync())
+      if (f.path.endsWith('.md') && !f.path.endsWith('MEMORY.md'))
+        f.uri.pathSegments.last,
+  });
 }
 
 bool _semantics() {
