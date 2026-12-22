@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
+import '../../components/is_typing.dart';
 import '../../components/open_layer.dart';
 import '../../library/entry_status.dart';
 import '../../library/library_view.dart';
@@ -17,10 +18,8 @@ import 'status_keys.dart';
 /// for the ones that close the Filter panel or swap it and Display.
 KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
   if (event is! KeyDownEvent) return KeyEventResult.ignored;
+  if (isTyping()) return KeyEventResult.ignored;
   final focusContext = FocusManager.instance.primaryFocus?.context;
-  if (focusContext?.findAncestorWidgetOfExactType<EditableText>() != null) {
-    return KeyEventResult.ignored;
-  }
   final keys = HardwareKeyboard.instance;
   final key = event.logicalKey;
 

@@ -14,6 +14,7 @@ import '../../library/library_row.dart';
 import '../../library/library_view.dart';
 import 'grid_layout.dart';
 import 'list_columns.dart';
+import 'scroll_to_lit.dart';
 
 const _stripGutter = LetteredRows.stripGutter;
 
@@ -115,45 +116,73 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
             _offsets[group.letter] = at;
             at += extent(group.rows.length);
           }
+          // an index counts the rows in the groups' order
+          ({double top, double height}) findPlace(int index) {
+            var left = index;
+            for (final group in groups) {
+              if (left >= group.rows.length) {
+                left -= group.rows.length;
+                continue;
+              }
+              return (
+                top:
+                    widget.topInset +
+                    _offsets[group.letter]! +
+                    Tokens.controlHeight +
+                    (grid ? layout.findTop(left) : left * widget.rowHeight),
+                height: grid ? layout.cardHeight : widget.rowHeight,
+              );
+            }
+            throw RangeError.index(index, widget.rows);
+          }
+
           return Stack(
             children: [
-              CustomScrollView(
+              ScrollToLit(
+                rows: [for (final group in groups) ...group.rows],
                 controller: scroll,
-                // rows a screen either side are built, so they load ahead
-                scrollCacheExtent: const ScrollCacheExtent.viewport(1),
-                slivers: [
-                  SliverToBoxAdapter(child: SizedBox(height: widget.topInset)),
-                  for (final group in groups)
-                    SliverPadding(
-                      // room on the right for the letter strip
-                      padding: EdgeInsets.only(
-                        left: PageFrame.content.left,
-                        right: PageFrame.content.right + _stripGutter,
-                      ),
-                      sliver: SliverMainAxisGroup(
-                        slivers: [
-                          SliverToBoxAdapter(child: _Heading(group.letter)),
-                          if (grid)
-                            SliverGrid.builder(
-                              gridDelegate: layout.delegate,
-                              itemCount: group.rows.length,
-                              itemBuilder: (context, index) => widget
-                                  .itemBuilder(context, group.rows[index]),
-                            )
-                          else
-                            SliverFixedExtentList.builder(
-                              itemExtent: widget.rowHeight,
-                              itemCount: group.rows.length,
-                              itemBuilder: (context, index) => widget
-                                  .itemBuilder(context, group.rows[index]),
-                            ),
-                          const SliverToBoxAdapter(
-                            child: SizedBox(height: GridLayout.rowGap),
-                          ),
-                        ],
-                      ),
+                coveredTop: widget.topInset,
+                findPlace: findPlace,
+                child: CustomScrollView(
+                  controller: scroll,
+                  // rows a screen either side are built, so they load ahead
+                  scrollCacheExtent: const ScrollCacheExtent.viewport(1),
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: SizedBox(height: widget.topInset),
                     ),
-                ],
+                    for (final group in groups)
+                      SliverPadding(
+                        // room on the right for the letter strip
+                        padding: EdgeInsets.only(
+                          left: PageFrame.content.left,
+                          right: PageFrame.content.right + _stripGutter,
+                        ),
+                        sliver: SliverMainAxisGroup(
+                          slivers: [
+                            SliverToBoxAdapter(child: _Heading(group.letter)),
+                            if (grid)
+                              SliverGrid.builder(
+                                gridDelegate: layout.delegate,
+                                itemCount: group.rows.length,
+                                itemBuilder: (context, index) => widget
+                                    .itemBuilder(context, group.rows[index]),
+                              )
+                            else
+                              SliverFixedExtentList.builder(
+                                itemExtent: widget.rowHeight,
+                                itemCount: group.rows.length,
+                                itemBuilder: (context, index) => widget
+                                    .itemBuilder(context, group.rows[index]),
+                              ),
+                            const SliverToBoxAdapter(
+                              child: SizedBox(height: GridLayout.rowGap),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
               Positioned(
                 top: widget.topInset,

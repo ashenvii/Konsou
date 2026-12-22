@@ -20,6 +20,8 @@ import 'lettered_rows.dart';
 import 'library_list_row.dart';
 import 'library_row_menu.dart';
 import 'list_columns.dart';
+import 'lit_row.dart';
+import 'scroll_to_lit.dart';
 
 /// Where a message in place of the Library's rows sits.
 final libraryMessagePadding = PageFrame.content.copyWith(top: Tokens.space5);
@@ -144,82 +146,109 @@ class LibraryRowList extends StatelessWidget {
       coveredTop: above,
       builder: (context, controller) => layout == LibraryLayout.grid
           ? LayoutBuilder(
-              builder: (context, constraints) => GridView.builder(
-                controller: controller,
-                scrollCacheExtent: ahead,
-                padding: PageFrame.content.copyWith(top: above),
-                gridDelegate: GridLayout.forWidth(
+              builder: (context, constraints) {
+                final cards = GridLayout.forWidth(
                   constraints.maxWidth - PageFrame.content.horizontal,
                   textScaler: MediaQuery.textScalerOf(context),
                   windowWidth: MediaQuery.sizeOf(context).width,
                   display: gridDisplay,
-                ).delegate,
+                );
+                return ScrollToLit(
+                  rows: rows,
+                  controller: controller,
+                  coveredTop: above,
+                  findPlace: (index) => (
+                    top: above + cards.findTop(index),
+                    height: cards.cardHeight,
+                  ),
+                  child: GridView.builder(
+                    controller: controller,
+                    scrollCacheExtent: ahead,
+                    padding: PageFrame.content.copyWith(top: above),
+                    gridDelegate: cards.delegate,
+                    itemCount: rows.length,
+                    itemBuilder: (context, index) =>
+                        _item(context, rows[index]),
+                  ),
+                );
+              },
+            )
+          : ScrollToLit(
+              rows: rows,
+              controller: controller,
+              coveredTop: above,
+              findPlace: (index) => (
+                top: above + index * columns.rowExtent,
+                height: columns.rowExtent,
+              ),
+              child: ListView.builder(
+                controller: controller,
+                scrollCacheExtent: ahead,
+                // only Name's letter strip takes room on the right
+                padding: PageFrame.content.copyWith(top: above),
+                itemExtent: columns.rowExtent,
                 itemCount: rows.length,
                 itemBuilder: (context, index) => _item(context, rows[index]),
               ),
-            )
-          : ListView.builder(
-              controller: controller,
-              scrollCacheExtent: ahead,
-              // only Name's letter strip takes room on the right
-              padding: PageFrame.content.copyWith(top: above),
-              itemExtent: columns.rowExtent,
-              itemCount: rows.length,
-              itemBuilder: (context, index) => _item(context, rows[index]),
             ),
     );
   }
 
   Widget _item(BuildContext context, LibraryRow row) {
     final grid = layout == LibraryLayout.grid;
-    final item = LibraryRowMenu(
+    final item = LitRow(
       row: row,
-      onOpen: onOpen,
-      grid: grid,
-      columns: columns,
-      builder: (context, handle, held) => grid
-          ? LibraryGridCard(
-              row: row,
-              showStatus: showStatus || keptIds.contains(row.entryId),
-              display: gridDisplay,
-              onOpen: () => onOpen(row),
-              onContextMenu: (_) => openQuickPanel(context, handle, grid: true),
-              held: held,
-            )
-          : ScoreFill(
-              malId: row.malId,
-              pending: row.isScorePending,
-              child: LibraryListRow(
+      layout: layout,
+      child: LibraryRowMenu(
+        row: row,
+        onOpen: onOpen,
+        grid: grid,
+        columns: columns,
+        builder: (context, handle, held) => grid
+            ? LibraryGridCard(
                 row: row,
-                showStatus: showStatus,
-                columns: columns,
+                showStatus: showStatus || keptIds.contains(row.entryId),
+                display: gridDisplay,
                 onOpen: () => onOpen(row),
-                onCheck: (done) => editLibraryRow(
-                  context,
-                  row,
-                  (actions) => done
-                      ? actions.setStatus(row.entryId, EntryStatus.completed)
-                      : actions.uncheck(row.entryId),
-                ),
-                onContextMenu: (_) => openQuickPanel(
-                  context,
-                  handle,
-                  grid: false,
+                onContextMenu: (_) =>
+                    openQuickPanel(context, handle, grid: true),
+                held: held,
+              )
+            : ScoreFill(
+                malId: row.malId,
+                pending: row.isScorePending,
+                child: LibraryListRow(
+                  row: row,
+                  showStatus: showStatus,
                   columns: columns,
-                ),
-                menuShown: held,
-                menu: IconSquareButton(
-                  icon: AppIcons.more,
-                  label: 'More',
-                  onPressed: () => openQuickPanel(
+                  onOpen: () => onOpen(row),
+                  onCheck: (done) => editLibraryRow(
+                    context,
+                    row,
+                    (actions) => done
+                        ? actions.setStatus(row.entryId, EntryStatus.completed)
+                        : actions.uncheck(row.entryId),
+                  ),
+                  onContextMenu: (_) => openQuickPanel(
                     context,
                     handle,
                     grid: false,
                     columns: columns,
                   ),
+                  menuShown: held,
+                  menu: IconSquareButton(
+                    icon: AppIcons.more,
+                    label: 'More',
+                    onPressed: () => openQuickPanel(
+                      context,
+                      handle,
+                      grid: false,
+                      columns: columns,
+                    ),
+                  ),
                 ),
               ),
-            ),
+      ),
     );
     // the gap under a list row is outside its hover mark
     return grid

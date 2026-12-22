@@ -5,6 +5,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/app/library_providers.dart';
+import 'package:konsou/design/timings.dart';
 import 'package:konsou/screens/library/library_filter_key.dart';
 import 'package:konsou/screens/library/grid_display_panel.dart';
 import 'package:konsou/screens/library/list_display_panel.dart';
@@ -41,6 +43,37 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       await capturePng(tester, key, '$folder/loading_$layout.png');
     }, skip: folder == null);
+  }
+
+  for (final layout in ['grid', 'list']) {
+    for (final size in const [
+      Size(1100, 700),
+      Size(1600, 860),
+      Size(380, 700),
+    ]) {
+      testWidgets('render a $layout title Undo changed, ${size.width}', (
+        tester,
+      ) async {
+        SharedPreferences.setMockInitialValues({'library.layout': layout});
+        final key = await pumpLibraryShot(
+          tester,
+          rows: Future.value(sampleRows),
+          size: size,
+        );
+        await tester.pump(const Duration(milliseconds: 500));
+        libraryContainer(tester)
+            .read(libraryLitProvider.notifier)
+            .light([sampleRows[1].entryId]);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await capturePng(
+          tester,
+          key,
+          '$folder/lit_${layout}_${size.width.round()}.png',
+        );
+        await tester.pump(Timings.rowLitHold);
+      }, skip: folder == null);
+    }
   }
 
   testWidgets('render the status menu and a row menu', (tester) async {

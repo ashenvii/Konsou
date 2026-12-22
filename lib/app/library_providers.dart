@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart'
     show ProviderListenableSelect;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -73,7 +75,49 @@ EntryActions entryActions(Ref ref) {
       final removing = ref.read(libraryRemovingProvider.notifier);
       hidden ? removing.hide(entryIds) : removing.show(entryIds);
     },
+    keepRows: (entryIds) => _keepShown(ref, entryIds),
+    light: (entryIds, {required returned}) {
+      // a held order has no place for a title that comes back
+      if (returned) ref.invalidate(libraryKeptProvider);
+      ref.read(libraryLitProvider.notifier).light(entryIds);
+    },
   );
+}
+
+// a row in view stays where it is when Undo moves its title to another tab;
+// one that is not in view is not brought into a tab it does not belong to
+void _keepShown(Ref ref, List<String> entryIds) {
+  final rows = ref.read(libraryShownRowsProvider);
+  if (rows == null) return;
+  final inTab = filterRowsByTab(
+    rows,
+    ref.read(libraryTabChoiceProvider),
+    keep: ref.read(libraryKeptProvider),
+  );
+  for (final row in inTab) {
+    if (entryIds.contains(row.entryId)) {
+      ref.read(libraryKeptProvider.notifier).keep(row.entryId);
+    }
+  }
+}
+
+/// The entries whose rows are lit, just after Undo or Redo changed them; the
+/// count makes a repeat fire. Null once their time is up.
+@Riverpod(keepAlive: true)
+class LibraryLit extends _$LibraryLit {
+  Timer? _timer;
+
+  @override
+  ({Set<String> entryIds, int count})? build() {
+    ref.onDispose(() => _timer?.cancel());
+    return null;
+  }
+
+  void light(List<String> entryIds) {
+    _timer?.cancel();
+    _timer = Timer(Timings.rowLitHold, () => state = null);
+    state = (entryIds: entryIds.toSet(), count: (state?.count ?? 0) + 1);
+  }
 }
 
 // edits shown on the shown entry map before they are saved

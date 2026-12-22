@@ -43,7 +43,7 @@ final class ToastHostProvider extends $NotifierProvider<ToastHost, ToastState> {
   }
 }
 
-String _$toastHostHash() => r'b87659e9d7af520da2c30f92f1f9f78aa4396538';
+String _$toastHostHash() => r'997a5282fe147347d7aff115aa0de34f9874c76b';
 
 /// Shows one toast at a time and runs its timer, undo, review and rating.
 

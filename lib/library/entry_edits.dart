@@ -6,6 +6,7 @@ import '../data/generate_id.dart';
 import '../data/record_database.dart';
 import 'aired_episodes.dart';
 import 'earlier_titles.dart';
+import 'entry_copies.dart';
 import 'entry_status.dart';
 
 /// Whether an edit went through, and why not.
@@ -18,12 +19,13 @@ class UndoEdit {
   final Future<void> Function() run;
 }
 
-/// What an earlier-titles mark did: how many titles it changed, and the way
-/// back.
+/// What an earlier-titles mark did: how many titles it changed, and what they
+/// were before.
 class EarlierMark {
-  const EarlierMark(this.undo, this.applied, this.added, this.saved);
+  const EarlierMark(this.before, this.applied, this.added, this.saved);
 
-  final UndoEdit undo;
+  /// Every title's entry before the mark, null for the ones it made.
+  final EntryCopies before;
   final int applied;
 
   /// The entries it made, for the titles not on the list.
@@ -241,84 +243,257 @@ class EntryEdits {
     if (entryIds.isEmpty) return;
     await _edit((time) async {
       for (final id in entryIds) {
-        final withId = [Variable.withString(id)];
-        for (final table in [
-          'completion',
-          'completion_removal',
-          'alert',
-          'alert_removal',
-          'details.match_suggestion',
-          'details.match_attempt',
-          'details.franchise_link',
-        ]) {
-          await _record.customUpdate(
-            'DELETE FROM $table WHERE entry_id = ?',
-            variables: withId,
-            updates: {},
-          );
-        }
-        // references and declines go with the entry
-        await (_record.delete(
-          _record.entry,
-        )..where((row) => row.entryId.equals(id))).go();
-        await _record
-            .into(_record.deletion)
-            .insertOnConflictUpdate(
-              DeletionCompanion.insert(entryId: id, deletedAt: time),
-            );
+        await _removeEntry(id, time);
       }
     });
   }
 
-  Future<UndoEdit> snapshot(List<String> entryIds) async {
+  // what a removal takes with the entry and a whole copy keeps
+  static const _besideTables = [
+    'entry_reference',
+    'match_decline',
+    'alert',
+    'details.match_suggestion',
+    'details.match_attempt',
+    'details.franchise_link',
+  ];
+
+  Future<void> _removeEntry(String entryId, int time) async {
+    for (final table in [
+      'completion',
+      'completion_removal',
+      'alert_removal',
+      ..._besideTables,
+    ]) {
+      await _record.customUpdate(
+        'DELETE FROM $table WHERE entry_id = ?',
+        variables: [Variable.withString(entryId)],
+        updates: {},
+      );
+    }
+    await (_record.delete(
+      _record.entry,
+    )..where((row) => row.entryId.equals(entryId))).go();
+    await _record
+        .into(_record.deletion)
+        .insertOnConflictUpdate(
+          DeletionCompanion.insert(entryId: entryId, deletedAt: time),
+        );
+  }
+
+  /// The entries as they are now, null for one not on the list. A [whole]
+  /// copy can bring its entry back after a removal.
+  Future<EntryCopies> copyEntries(
+    List<String> entryIds, {
+    bool whole = false,
+  }) async {
     final entries = await (_record.select(
       _record.entry,
     )..where((row) => row.entryId.isIn(entryIds))).get();
     final watches = await (_record.select(
       _record.completion,
     )..where((row) => row.entryId.isIn(entryIds))).get();
-    return UndoEdit(() => _restore(entries, watches));
+    final copies = <String, EntryCopy?>{for (final id in entryIds) id: null};
+    for (final entry in entries) {
+      copies[entry.entryId] = EntryCopy(
+        entry,
+        [
+          for (final watch in watches)
+            if (watch.entryId == entry.entryId) watch,
+        ],
+        beside: whole
+            ? {
+                for (final table in _besideTables)
+                  table: [
+                    for (final row
+                        in await _record
+                            .customSelect(
+                              'SELECT * FROM $table WHERE entry_id = ?',
+                              variables: [Variable.withString(entry.entryId)],
+                            )
+                            .get())
+                      row.data,
+                  ],
+              }
+            : null,
+        sameTitle: whole ? await _readSameTitle(entry.entryId) : const {},
+      );
+    }
+    return copies;
   }
 
-  Future<void> _restore(List<Entry> entries, List<Completion> watches) async {
-    if (entries.isEmpty) return;
-    final ids = {for (final entry in entries) entry.entryId};
+  /// Puts entries that are as in [from] back to what they are in [to]: only
+  /// the parts the two differ in, so a change made to anything else since is
+  /// kept. An entry whose own parts changed since is left alone.
+  Future<PutBack> putBack(EntryCopies from, EntryCopies to) async {
+    final saved = <({Entry entry, int? malId})>[];
+    final removed = <String>[];
+    final renamed = <String, String>{};
     await _edit((time) async {
-      for (final entry in entries) {
-        await (_record.update(
-          _record.entry,
-        )..where((row) => row.entryId.equals(entry.entryId))).write(
-          EntryCompanion(
-            status: Value(entry.status),
-            episodesWatched: Value(entry.episodesWatched),
-            startedAt: Value(entry.startedAt),
-            progressChangedAt: Value(time),
-          ),
-        );
-      }
-      final kept = {for (final watch in watches) _keyWatch(watch)};
-      for (final watch in await (_record.select(
-        _record.completion,
-      )..where((row) => row.entryId.isIn(ids))).get()) {
-        if (!kept.contains(_keyWatch(watch))) {
-          await _removeWatch(watch, time);
+      final now = await copyEntries([...from.keys]);
+      for (final entryId in findChangedEntries(from, to)) {
+        final was = from[entryId];
+        final target = to[entryId];
+        final current = now[entryId];
+        if (target == null) {
+          if (current == null || findChangedParts(current, was!).isNotEmpty) {
+            continue;
+          }
+          await _removeEntry(entryId, time);
+          removed.add(entryId);
+          continue;
         }
-      }
-      for (final watch in watches) {
-        // a watch put back is no longer taken back; once that mark has
-        // synced, the next merge drops the watch again
-        await (_record.delete(_record.completionRemoval)..where(
-              (row) =>
-                  row.entryId.equals(watch.entryId) &
-                  row.watchNumber.equals(watch.watchNumber) &
-                  row.completedAt.equals(watch.completedAt),
-            ))
-            .go();
-        await _record
-            .into(_record.completion)
-            .insert(watch, mode: InsertMode.insertOrIgnore);
+        var id = entryId;
+        if (was == null) {
+          if (current != null || await _isAddedAgain(target, renamed)) continue;
+          id = await _bringBack(target, time);
+          renamed[entryId] = id;
+        } else {
+          final parts = findChangedParts(was, target);
+          if (current == null ||
+              findChangedParts(current, was).any(parts.contains)) {
+            continue;
+          }
+          await _writeParts(target, parts, time);
+          await _matchWatches(current, target, time);
+        }
+        saved.add((
+          entry: (await _readEntry(id))!,
+          malId: await _findMalId(id),
+        ));
       }
     });
+    return PutBack(saved: saved, removed: removed, renamed: renamed);
+  }
+
+  Future<void> _writeParts(EntryCopy target, Set<EntryPart> parts, int time) {
+    final entry = target.entry;
+    Value<T> only<T>(EntryPart part, T value) =>
+        parts.contains(part) ? Value(value) : const Value.absent();
+    Value<int> timed(Set<EntryPart> group) =>
+        group.any(parts.contains) ? Value(time) : const Value.absent();
+    return _writeEntry(
+      entry.entryId,
+      EntryCompanion(
+        status: only(EntryPart.status, entry.status),
+        episodesWatched: only(EntryPart.episodes, entry.episodesWatched),
+        startedAt: only(EntryPart.startDate, entry.startedAt),
+        score: only(EntryPart.score, entry.score),
+        notes: only(EntryPart.notes, entry.notes),
+        progressChangedAt: timed({
+          EntryPart.status,
+          EntryPart.episodes,
+          EntryPart.startDate,
+        }),
+        scoreChangedAt: timed({EntryPart.score}),
+        notesChangedAt: timed({EntryPart.notes}),
+      ),
+    );
+  }
+
+  // the finished watches [target] has, by number: the rest are taken back
+  Future<void> _matchWatches(
+    EntryCopy current,
+    EntryCopy target,
+    int time,
+  ) async {
+    final wanted = {for (final watch in target.watches) watch.watchNumber};
+    final present = {for (final watch in current.watches) watch.watchNumber};
+    for (final watch in current.watches) {
+      if (!wanted.contains(watch.watchNumber)) await _removeWatch(watch, time);
+    }
+    for (final watch in target.watches) {
+      if (!present.contains(watch.watchNumber)) await _returnWatch(watch);
+    }
+  }
+
+  Future<void> _returnWatch(Completion watch) async {
+    final marks = _record.completionRemoval;
+    Expression<bool> isMarkOf(Completion watch) =>
+        marks.entryId.equals(watch.entryId) &
+        marks.watchNumber.equals(watch.watchNumber) &
+        marks.completedAt.equals(watch.completedAt);
+    var returned = watch;
+    if ((await readDevice(_record)).lastSyncedAt == null) {
+      await (_record.delete(marks)..where((_) => isMarkOf(watch))).go();
+    } else {
+      // the mark may have synced, and then it wins on every merge: the watch
+      // comes back as another one, a thousandth of a second later
+      while ((await (_record.select(
+        marks,
+      )..where((_) => isMarkOf(returned))).get()).isNotEmpty) {
+        returned = returned.copyWith(completedAt: returned.completedAt + 1);
+      }
+    }
+    await _record.into(_record.completion).insert(returned);
+  }
+
+  // every entry linked to the MAL title [entryId] is linked to
+  Future<Set<String>> _readSameTitle(String entryId) async => {
+    for (final row
+        in await _record
+            .customSelect(
+              '''
+              SELECT other.entry_id FROM entry_reference own
+              JOIN entry_reference other
+                ON other.provider = own.provider
+                AND other.provider_id = own.provider_id
+              WHERE own.entry_id = ? AND own.provider = 'mal'
+              ''',
+              variables: [Variable.withString(entryId)],
+            )
+            .get())
+      row.read<String>('entry_id'),
+  };
+
+  // whether the title was added again since [copy] was made. Another entry
+  // of it that was there all along does not count, nor one [renamed] just now
+  Future<bool> _isAddedAgain(
+    EntryCopy copy,
+    Map<String, String> renamed,
+  ) async {
+    for (final row in copy.beside!['entry_reference']!) {
+      if (row['provider'] != 'mal') continue;
+      final now =
+          await (_record.select(_record.entryReference)..where(
+                (other) =>
+                    other.provider.equals('mal') &
+                    other.providerId.equals(row['provider_id']! as int),
+              ))
+              .get();
+      final known = {...copy.sameTitle, ...renamed.values};
+      if (now.any((other) => !known.contains(other.entryId))) return true;
+    }
+    return false;
+  }
+
+  // under a new id: the old one's removal mark is final on every device
+  Future<String> _bringBack(EntryCopy copy, int time) async {
+    final id = generateId();
+    await _record
+        .into(_record.entry)
+        .insert(
+          copy.entry
+              .toCompanion(true)
+              .copyWith(entryId: Value(id), progressChangedAt: Value(time)),
+        );
+    for (final watch in copy.watches) {
+      await _record
+          .into(_record.completion)
+          .insert(watch.copyWith(entryId: id));
+    }
+    for (final MapEntry(key: table, value: rows) in copy.beside!.entries) {
+      for (final row in rows) {
+        final values = {...row, 'entry_id': id};
+        await _record.customInsert(
+          'INSERT INTO $table (${values.keys.join(', ')}) '
+          'VALUES (${values.keys.map((_) => '?').join(', ')})',
+          variables: [for (final value in values.values) Variable(value)],
+          updates: {if (table == 'entry_reference') _record.entryReference},
+        );
+      }
+    }
+    return id;
   }
 
   // a watch taken back leaves a mark, so sync does not bring it back
@@ -403,6 +578,15 @@ class EntryEdits {
     return row?.entryId;
   }
 
+  Future<int?> _findMalId(String entryId) async {
+    final row =
+        await (_record.select(_record.entryReference)..where(
+              (row) => row.entryId.equals(entryId) & row.provider.equals('mal'),
+            ))
+            .getSingleOrNull();
+    return row?.providerId;
+  }
+
   Future<void> _writeEntry(String entryId, EntryCompanion changes) =>
       (_record.update(
         _record.entry,
@@ -425,8 +609,9 @@ class EntryEdits {
       for (final title in titles)
         title.malId: title.entryId ?? await _findEntryOf(title.malId),
     };
-    final onList = [for (final entryId in known.values) ?entryId];
-    final restore = await snapshot(onList);
+    final before = await copyEntries([
+      for (final entryId in known.values) ?entryId,
+    ]);
     final created = <String>[];
     final saved = <int, Entry>{};
     var applied = 0;
@@ -490,10 +675,7 @@ class EntryEdits {
       }
     });
     return EarlierMark(
-      UndoEdit(() async {
-        await restore.run();
-        await remove(created);
-      }),
+      {...before, for (final entryId in created) entryId: null},
       applied,
       created,
       saved,
@@ -668,10 +850,6 @@ class EntryEdits {
   int _maxOf(int? total, int watched) =>
       total == null || total < watched ? watched : total;
 }
-
-// one watch: a later finish can reuse a watch number, not its date
-String _keyWatch(Completion watch) =>
-    '${watch.entryId} ${watch.watchNumber} ${watch.completedAt}';
 
 class _Facts {
   const _Facts({

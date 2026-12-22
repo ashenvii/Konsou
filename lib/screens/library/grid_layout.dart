@@ -26,6 +26,9 @@ class GridLayout {
   static const columnGap = Tokens.space3;
   static const rowGap = Tokens.space5;
 
+  /// How far down the grid the card at [index] starts.
+  double findTop(int index) => (index ~/ columns) * (cardHeight + rowGap);
+
   SliverGridDelegate get delegate => SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: columns,
     mainAxisSpacing: rowGap,

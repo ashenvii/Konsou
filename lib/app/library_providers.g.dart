@@ -142,7 +142,80 @@ final class EntryActionsProvider
   }
 }
 
-String _$entryActionsHash() => r'd4c0bf615591a74158fe77d0cd1dc0a854b86814';
+String _$entryActionsHash() => r'9ec2f89c84bda8fe99809cfe02ba0b1c415c28d4';
+
+/// The entries whose rows are lit, just after Undo or Redo changed them; the
+/// count makes a repeat fire. Null once their time is up.
+
+@ProviderFor(LibraryLit)
+final libraryLitProvider = LibraryLitProvider._();
+
+/// The entries whose rows are lit, just after Undo or Redo changed them; the
+/// count makes a repeat fire. Null once their time is up.
+final class LibraryLitProvider
+    extends
+        $NotifierProvider<LibraryLit, ({int count, Set<String> entryIds})?> {
+  /// The entries whose rows are lit, just after Undo or Redo changed them; the
+  /// count makes a repeat fire. Null once their time is up.
+  LibraryLitProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'libraryLitProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$libraryLitHash();
+
+  @$internal
+  @override
+  LibraryLit create() => LibraryLit();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(({int count, Set<String> entryIds})? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride:
+          $SyncValueProvider<({int count, Set<String> entryIds})?>(value),
+    );
+  }
+}
+
+String _$libraryLitHash() => r'12dec2eb076867789e5e8ff02af1eba052356886';
+
+/// The entries whose rows are lit, just after Undo or Redo changed them; the
+/// count makes a repeat fire. Null once their time is up.
+
+abstract class _$LibraryLit
+    extends $Notifier<({int count, Set<String> entryIds})?> {
+  ({int count, Set<String> entryIds})? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref
+            as $Ref<
+              ({int count, Set<String> entryIds})?,
+              ({int count, Set<String> entryIds})?
+            >;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<
+                ({int count, Set<String> entryIds})?,
+                ({int count, Set<String> entryIds})?
+              >,
+              ({int count, Set<String> entryIds})?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
 
 /// Entries removed from the Library whose toast is still up: hidden at once,
 /// and gone from the rows once the removal is finished.

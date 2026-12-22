@@ -1,5 +1,6 @@
 import '../backup/list_file_refused.dart';
 import '../library/count_format.dart';
+import '../library/entry_copies.dart';
 import '../library/entry_edits.dart';
 import '../library/entry_status.dart';
 
@@ -46,6 +47,50 @@ String formatRemoved(int count) => count == 1 ? 'Removed' : 'Removed $count';
 
 /// The toast's Undo action.
 const undoLabel = 'Undo';
+
+/// The toast's action that does an edit again after its Undo.
+const redoLabel = 'Redo';
+
+/// Toast text after Undo took a status back to [status].
+String formatBackToStatus(EntryStatus status) => 'Back to ${status.label}';
+
+/// Toast text after Undo took the count back to [episode].
+String formatBackToEpisode(int episode) => 'Back to episode $episode';
+
+/// Toast text after Undo put [count] removed titles back.
+String formatBackOnList(int count) =>
+    count == 1 ? 'Back on your list' : '$count back on your list';
+
+/// Toast text when an edit cannot be taken back or done again, because the
+/// title was changed after it.
+const changedSinceText = 'Changed since then. Left as it is.';
+
+/// Toast text after Undo ([back]) or Redo changed several titles.
+String formatManyPutBack(int count, {required bool back}) => back
+    ? '${formatCountOf(count, 'title')} put back'
+    : '${formatCountOf(count, 'title')} changed again';
+
+/// Toast text after Undo ([back]) or Redo took one title from [from] to [to].
+String formatPutBack(EntryCopy? from, EntryCopy? to, {required bool back}) {
+  if (to == null) return formatRemoved(1);
+  final status = EntryStatus.parse(to.entry.status);
+  if (from == null) return back ? formatBackOnList(1) : formatAddedAs(status);
+  final parts = findChangedParts(from, to);
+  if (parts.contains(EntryPart.status)) {
+    return back ? formatBackToStatus(status) : status.label;
+  }
+  if (parts.contains(EntryPart.episodes)) {
+    final episode = to.entry.episodesWatched;
+    return back ? formatBackToEpisode(episode) : formatEpisodeAdded(episode);
+  }
+  if (parts.contains(EntryPart.score)) {
+    final score = to.entry.score;
+    if (score == null) return back ? 'Back to no score' : 'Score cleared';
+    return back ? 'Back to score $score' : 'Score $score';
+  }
+  final what = parts.contains(EntryPart.notes) ? 'Note' : 'Start date';
+  return back ? '$what put back' : '$what changed again';
+}
 
 /// The toast's action that opens the earlier titles review.
 const reviewLabel = 'Review';

@@ -160,6 +160,8 @@ class ToastLayer extends ConsumerWidget {
           ),
         if (shown.undo != null)
           AppButton(label: undoLabel, onPressed: host.undoNewest),
+        if (shown.redo != null)
+          AppButton(label: redoLabel, onPressed: host.redoNewest),
       ],
       footer: rateEntryId == null
           ? null

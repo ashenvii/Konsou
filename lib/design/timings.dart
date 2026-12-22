@@ -50,6 +50,10 @@ abstract final class Timings {
   // fades, so crossing the gap between two rows does not turn it off
   static const Duration rowGlideHold = Duration(milliseconds: 80);
 
+  // how long a Library row Undo changed stays lit before it fades, the scroll
+  // to it included
+  static const Duration rowLitHold = Duration(milliseconds: 1200);
+
   // the window: the pause after the last resize before its size is logged,
   // before its place is saved, and before a restored place is trusted
   static const Duration windowLogSettle = Duration(milliseconds: 400);

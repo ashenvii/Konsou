@@ -83,6 +83,27 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await capturePng(tester, key, '$folder/toast_title.png');
 
+    host.show(
+      ToastMessage(
+        'Back to Watching',
+        redo: () async {},
+        subject: (
+          name:
+              'Tensei Shitara Slime Datta Ken: Coleus no Yume and a name that '
+              'runs past the end',
+          malId: null,
+        ),
+      ),
+    );
+    await tester.pump();
+    // past the fade in
+    await tester.pump(const Duration(milliseconds: 300));
+    await capturePng(tester, key, '$folder/toast_redo.png');
+    setWindow(tester, const Size(360, 500));
+    await tester.pump();
+    await capturePng(tester, key, '$folder/toast_redo_phone.png');
+    setWindow(tester, const Size(900, 500));
+
     host.show(ToastMessage('Not aired yet.'));
     await tester.pump();
     // past the fade in

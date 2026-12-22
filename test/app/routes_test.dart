@@ -199,6 +199,64 @@ void main() {
     expect(pageTitle('Library'), findsOneWidget);
   });
 
+  testWidgets('Alt+Right opens the pages Back left, until another is '
+      'opened', (tester) async {
+    Future<void> press(LogicalKeyboardKey arrow) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyEvent(arrow);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.pumpAndSettle();
+    }
+
+    final router = await pumpApp(tester);
+    String place() => router.state.uri.toString();
+    // nothing to go forward to yet
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(place(), libraryPath);
+
+    router.push(buildTitlePath(7));
+    await tester.pumpAndSettle();
+    router.push(buildEntryPath('a'));
+    await tester.pumpAndSettle();
+    await press(LogicalKeyboardKey.arrowLeft);
+    await press(LogicalKeyboardKey.arrowLeft);
+    expect(place(), libraryPath);
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(place(), '/title/7');
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(place(), '/entry/a');
+    // Back still works from a page Forward opened
+    await press(LogicalKeyboardKey.arrowLeft);
+    expect(place(), '/title/7');
+
+    await tester.tap(railItem(settingsDestination.label));
+    await tester.pumpAndSettle();
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(place(), settingsPath);
+
+    // Back from Settings has no page behind it and goes to the Library
+    await press(LogicalKeyboardKey.arrowLeft);
+    expect(place(), libraryPath);
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(place(), settingsPath);
+  });
+
+  testWidgets('the mouse forward button goes forward', (tester) async {
+    final router = await pumpApp(tester);
+    router.push(buildTitlePath(7));
+    await tester.pumpAndSettle();
+    for (final button in [kBackMouseButton, kForwardMouseButton]) {
+      final mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+        buttons: button,
+      );
+      await mouse.down(tester.getCenter(find.byType(AppRail)));
+      await mouse.up();
+      await tester.pumpAndSettle();
+    }
+    expect(router.state.uri.toString(), '/title/7');
+  });
+
   test('the services provider must be overridden', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);

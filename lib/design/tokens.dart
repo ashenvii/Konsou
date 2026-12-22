@@ -428,6 +428,8 @@ abstract final class Tokens {
   static const Duration hoverOpenDelay = Duration(milliseconds: 60);
   // long enough to cross from the anchor onto the popover, no longer
   static const Duration hoverCloseDelay = Duration(milliseconds: 100);
+  // a Library row Undo changed fades from lit to rest (owner, 2026-12-22)
+  static const Duration litFade = Duration(seconds: 1);
   static const Duration toastMessageTime = Duration(seconds: 4);
   static const Duration toastActionTime = Duration(seconds: 6);
   static const double flapShade = 0.55;

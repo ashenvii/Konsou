@@ -11,6 +11,9 @@ class BackGuard extends StatefulWidget {
 
   static final _shown = <_BackGuardState>[];
 
+  /// Whether any guard is shown.
+  static bool get isAnyShown => _shown.isNotEmpty;
+
   /// Gives Back to the newest guard shown. False when none is shown, and the
   /// page should go back.
   static bool takeBack() {

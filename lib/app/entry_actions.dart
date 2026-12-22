@@ -9,10 +9,12 @@ import '../design/tokens.dart';
 import '../detail/title_details.dart';
 import '../detail/title_entry.dart';
 import '../library/earlier_titles.dart';
+import '../library/entry_copies.dart';
 import '../library/entry_edits.dart';
 import '../library/entry_status.dart';
 import '../library/load_library.dart';
 import '../net/log.dart';
+import 'edit_history.dart';
 import 'find_earlier_titles.dart';
 import 'toast_host.dart';
 import 'toast_words.dart';
@@ -62,8 +64,11 @@ class _Burst {
   var undone = false;
   Timer? timer;
 
-  // the entry as it was before the first save, for Undo
-  UndoEdit? before;
+  // the run in the history, from its first press
+  HistoryStep? step;
+
+  // taken back while a save of it runs: nothing more is said
+  var quiet = false;
   Future<ToastSubject?>? subject;
   final saved = Completer<EditResult>();
   var result = EditResult.done;
@@ -87,8 +92,22 @@ class EntryActions {
     this.onEdited,
     this.hide,
     this.pending,
+    this.keepRows,
+    this.light,
+    EditHistory? history,
     this.episodeSettle = Timings.episodeSettle,
-  });
+  }) : history = history ?? EditHistory();
+
+  /// The edits Undo and Redo step through.
+  final EditHistory history;
+
+  /// Keeps the entries' Library rows where they are, before Undo or Redo
+  /// changes them.
+  final void Function(List<String> entryIds)? keepRows;
+
+  /// Lights the entries' Library rows, once Undo or Redo has changed them;
+  /// [returned] when they were off the list.
+  final void Function(List<String> entryIds, {required bool returned})? light;
 
   /// Shows an edit before it is saved, when the screens can.
   final PendingEdits? pending;
@@ -110,7 +129,7 @@ class EntryActions {
 
   // removals waiting on their toast, each with its entries, finished at once
   // if the app closes
-  final _waiting = <Future<void> Function(), List<String>>{};
+  final _waiting = <Future<void> Function(), HistoryStep>{};
 
   /// Sets the status. The screens show it at once; it is saved behind any
   /// episode presses already waiting.
@@ -176,6 +195,7 @@ class EntryActions {
       ..result = plan.result
       ..dirty = true;
     burst.serial = pending?.show(entryId, burst.status, burst.episodes) ?? 0;
+    if (burst.step == null) history.add(burst.step = _buildBurstStep(burst));
     burst.timer?.cancel();
     burst.timer = Timer(episodeSettle, () => unawaited(_save(burst)));
     // the toast follows the count by a read of the title; the count is already
@@ -186,8 +206,15 @@ class EntryActions {
         ? formatEpisodeAdded(burst.episodes)
         : burst.status.label;
     final subject = await burst.subject;
-    if (!burst.undone) {
-      show(ToastMessage(text, undo: _undoBurst(burst), subject: subject));
+    if (!burst.undone && !burst.quiet) {
+      show(
+        ToastMessage(
+          text,
+          undo: _undoOf(burst.step!),
+          step: burst.step!,
+          subject: subject,
+        ),
+      );
     }
     return burst.saved.future;
   }
@@ -200,14 +227,15 @@ class EntryActions {
       ..started = true;
     final entryId = burst.id;
     final serial = burst.serial;
-    final firstSave = burst.before == null;
-    final UndoEdit before;
+    final step = burst.step!;
+    final firstSave = step.before == null;
     final ({EntryStatus status, int episodes}) was;
     final EditResult result;
     try {
-      before = burst.before ??= await edits.snapshot([entryId]);
+      final before = step.before ?? await edits.copyEntries([entryId]);
       was = await _progress(entryId);
       result = await edits.setEpisodes(entryId, burst.episodes);
+      step.before = before;
     } catch (error, stack) {
       logError('entries', 'episode save failed', error, stack);
       // presses made while it ran are taken back with it, not saved after;
@@ -216,17 +244,17 @@ class EntryActions {
         ..timer?.cancel()
         ..dirty = false
         ..undone = firstSave;
+      if (firstSave) history.drop(step);
       pending?.drop(entryId, burst.serial);
       _end(burst);
-      unawaited(
-        _explainFailure(entryId, undo: firstSave ? null : _undoBurst(burst)),
-      );
+      unawaited(_explainFailure(entryId, step: firstSave ? null : step));
       return;
     }
     onEdited?.call();
     final Entry saved;
     try {
-      saved = (await _entry(entryId))!;
+      step.after = await edits.copyEntries([entryId]);
+      saved = step.after![entryId]!.entry;
     } catch (error, stack) {
       // saved, but not read back: the record's next read shows what was
       // saved, and presses still waiting are saved as usual
@@ -245,9 +273,10 @@ class EntryActions {
         was.status != EntryStatus.completed;
     if (!burst.dirty) _end(burst, saved: false);
     try {
+      if (burst.quiet) return;
       if (!changed) {
         _explainRefusal(result);
-      } else if (finished && await _offerEarlier(entryId, before)) {
+      } else if (finished && await _offerEarlier(entryId, step)) {
         return;
       } else if (result != EditResult.done) {
         _explainRefusal(result);
@@ -265,36 +294,52 @@ class EntryActions {
       _live.remove(burst.id);
       _bursts.remove(burst.id);
     }
+    final step = burst.step;
+    if (!burst.dirty) step?.finish = null;
+    // a run that ended where it began is no edit
+    if (step != null &&
+        !burst.undone &&
+        !burst.dirty &&
+        !_isChange(step.before, step.after)) {
+      history.drop(step);
+    }
     if (saved && !burst.saved.isCompleted) burst.saved.complete(burst.result);
   }
 
-  Undo _undoBurst(_Burst burst) => () async {
-    if (burst.undone) return;
-    burst.timer?.cancel();
-    final entryId = burst.id;
-    if (!burst.started) {
-      // nothing was saved: the screens go back to what they had
-      burst.undone = true;
-      pending?.drop(entryId, burst.serial);
-      _end(burst);
-      return;
-    }
-    burst.undone = true;
-    await _inTurn(() async {
-      await burst.before!.run();
-      onEdited?.call();
-      await _showSaved(entryId);
-    });
-    _end(burst);
-  };
+  bool _isChange(EntryCopies? before, EntryCopies? after) =>
+      before != null &&
+      after != null &&
+      findChangedEntries(before, after).isNotEmpty;
 
-  // what is saved for the entry, put on the screens at once
-  Future<void> _showSaved(String entryId) async {
-    final sink = pending;
-    if (sink == null) return;
-    final saved = (await _entry(entryId))!;
-    final now = _progressOf(saved);
-    sink.settle(saved, serial: sink.show(entryId, now.status, now.episodes));
+  HistoryStep _buildBurstStep(_Burst burst) {
+    final step = HistoryStep();
+    return step
+      ..cancel = () {
+        if (burst.started) return false;
+        // nothing was saved: the screens go back to what they had
+        burst.timer?.cancel();
+        burst.undone = true;
+        pending?.drop(burst.id, burst.serial);
+        _end(burst);
+        step
+          ..repeat = (() => edits.setEpisodes(burst.id, burst.episodes))
+          ..before = {burst.id: null}
+          ..backText = burst.status == burst.firstStatus
+              ? formatBackToEpisode(burst.facts.episodes)
+              : formatBackToStatus(burst.firstStatus);
+        return true;
+      }
+      ..finish = () async {
+        burst
+          ..quiet = true
+          ..timer?.cancel();
+        // a press from here on is an edit of its own
+        if (_live[burst.id] == burst) {
+          _live.remove(burst.id);
+          _bursts.remove(burst.id);
+        }
+        if (burst.dirty) await _save(burst);
+      };
   }
 
   // the title's waiting presses are saved now
@@ -355,21 +400,21 @@ class EntryActions {
     onEdited?.call();
     // its Undo takes back the add and starts the removal it stopped again,
     // with Undo of its own
-    final undo = UndoEdit(() async {
-      await _undoMark(mark);
-      if (kept.isNotEmpty) await removeWithUndo(kept);
-    });
+    final step = await _record(mark.before, whole: true);
+    final takeBack = kept.isEmpty ? null : () => removeWithUndo(kept);
+    step?.onUndone = takeBack;
     final added = await readEntryOnPage(databases, title.malId);
     if (added == null) return;
     if (added.status == EntryStatus.completed &&
-        await _offerEarlier(added.entryId, undo)) {
+        await _offerEarlier(added.entryId, step)) {
       return;
     }
     // a lock the caller could not see leaves it Planned, and the toast says so
     show(
       ToastMessage(
         formatAddedAs(added.status),
-        undo: _undoable(undo.run),
+        undo: step == null ? takeBack : _undoOf(step),
+        step: step,
         subject: await _subject(added.entryId),
       ),
     );
@@ -390,10 +435,37 @@ class EntryActions {
 
   // notes and dates change nothing the Library shows, so it is not told
   Future<void> setNotes(String entryId, String text) =>
-      _inTurn(() => edits.setNotes(entryId, text));
+      _inTurn(() => _recorded(entryId, () => edits.setNotes(entryId, text)));
 
-  Future<void> setStartedDate(String entryId, DateTime? date) =>
-      _inTurn(() => edits.setStartedDate(entryId, date));
+  Future<void> setStartedDate(String entryId, DateTime? date) => _inTurn(
+    () => _recorded(entryId, () => edits.setStartedDate(entryId, date)),
+  );
+
+  // [edit] on one entry, kept in the history
+  Future<HistoryStep?> _recorded(
+    String entryId,
+    Future<void> Function() edit,
+  ) async {
+    final before = await edits.copyEntries([entryId]);
+    await edit();
+    return _record(before);
+  }
+
+  // keeps an edit just saved in the history, or nothing when it changed
+  // nothing. An edit that cannot be read back is saved all the same, but has
+  // no Undo
+  Future<HistoryStep?> _record(EntryCopies before, {bool whole = false}) async {
+    try {
+      final after = await edits.copyEntries([...before.keys], whole: whole);
+      if (!_isChange(before, after)) return null;
+      final step = HistoryStep(before: before, after: after);
+      history.add(step);
+      return step;
+    } catch (error, stack) {
+      logError('entries', 'edit not kept for undo', error, stack);
+      return null;
+    }
+  }
 
   // the locks the status menu has, for a title with no entry to ask yet
   bool _refusedOnAdd(EntryStatus status, String? airing) {
@@ -405,7 +477,9 @@ class EntryActions {
   Future<void> remove(List<String> entryIds) => _inTurn(() async {
     // read before the entry is gone
     final subject = await _subjectOf(entryIds);
+    final before = await edits.copyEntries(entryIds, whole: true);
     await edits.remove(entryIds);
+    await _record(before);
     pending?.settleRemoved(entryIds);
     onEdited?.call();
     show(ToastMessage(formatRemoved(entryIds.length), subject: subject));
@@ -416,31 +490,45 @@ class EntryActions {
   /// app closes ([finishRemovals]), so sync never hears of a removal that is
   /// taken back. Done once the toast is up.
   Future<void> removeWithUndo(List<String> entryIds) async {
+    final step = HistoryStep(after: {for (final id in entryIds) id: null});
     // a removal leaves the waiting set once, by Undo, an edit or finishing;
     // finishing takes it in its own turn, so an edit queued before still
     // keeps its entry
     Future<void> finish() => _inTurn(() async {
-      final left = _waiting.remove(finish);
-      if (left == null) return;
-      await _removeNow(left);
+      if (_waiting.remove(finish) == null) return;
+      await _removeNow(entryIds, step);
     });
 
+    step.cancel = () {
+      if (_waiting.remove(finish) == null) return false;
+      hide?.call(entryIds, hidden: false);
+      return true;
+    };
     hide?.call(entryIds, hidden: true);
-    _waiting[finish] = entryIds;
+    _waiting[finish] = step;
+    history.add(step);
     // hidden at once; the toast follows once its title is read, and says
     // only what happened if it cannot be read
     final subject = await _subjectOf(entryIds).catchError((Object _) => null);
+    // taken back or kept meanwhile: it is not removed after all
+    if (!_waiting.containsKey(finish)) return;
     show(
       ToastMessage(
         formatRemoved(entryIds.length),
-        undo: () async {
-          if (_waiting.remove(finish) == null) return;
-          hide?.call(entryIds, hidden: false);
-        },
+        undo: _undoOf(step),
+        step: step,
         onMissed: finish,
         subject: subject,
       ),
     );
+  }
+
+  Future<void> _copyRemoved(List<String> entryIds, HistoryStep step) async {
+    try {
+      step.before = await edits.copyEntries(entryIds, whole: true);
+    } catch (error, stack) {
+      logError('entries', 'removal not kept for undo', error, stack);
+    }
   }
 
   /// The title a toast about [entryId] shows: the name its page goes by,
@@ -474,14 +562,17 @@ class EntryActions {
   }
 
   // removes [entryIds] for good, now
-  Future<void> _removeNow(List<String> entryIds) async {
+  Future<void> _removeNow(List<String> entryIds, HistoryStep step) async {
     try {
+      // as they are now: a sync can have changed them while the toast was up
+      await _copyRemoved(entryIds, step);
       await edits.remove(entryIds);
       pending?.settleRemoved(entryIds);
     } catch (error, stack) {
       // not removed after all: the titles come back
       logError('entries', 'remove failed', error, stack);
       hide?.call(entryIds, hidden: false);
+      history.drop(step);
     }
     onEdited?.call();
   }
@@ -492,10 +583,12 @@ class EntryActions {
   // titles it brought back
   List<String> _keep(String entryId) {
     final kept = <String>[];
-    for (final MapEntry(key: finish, value: entryIds)
+    for (final MapEntry(key: finish, value: step)
         in _waiting.entries.toList()) {
+      final entryIds = [...step.after!.keys];
       if (!entryIds.contains(entryId)) continue;
       _waiting.remove(finish);
+      history.drop(step);
       hide?.call(entryIds, hidden: false);
       kept.addAll(entryIds);
     }
@@ -511,10 +604,14 @@ class EntryActions {
     final mark = await edits.markEarlier(chosen, status: status);
     _settleMarked(mark);
     onEdited?.call();
+    final step = await _record(mark.before, whole: true);
     answerReview(
       ToastMessage(
         formatReviewMarked(mark.applied, status),
-        undo: _backToReview(offer, () => _undoMark(mark)),
+        undo: _backToReview(offer, () async {
+          if (step != null) await _undoStep(step, quiet: true);
+        }),
+        step: step,
         rateEntryId: offer.entryId,
         subject: await _subject(offer.entryId),
       ),
@@ -526,36 +623,37 @@ class EntryActions {
     answerReview(
       ToastMessage(
         reviewSavedForLater,
-        undo: _backToReview(offer, saved.run),
+        undo: _backToReview(offer, () => _inTurn(saved.run)),
         rateEntryId: offer.entryId,
         subject: await _subject(offer.entryId),
       ),
     );
   });
 
-  Undo _backToReview(ReviewOffer offer, Undo takeBack) =>
-      () => _inTurn(() async {
-        await takeBack();
-        onEdited?.call();
-        show(
-          _reviewToast(
-            offer,
-            rating: await _score(offer.entryId),
-            subject: await _subject(offer.entryId),
-          ),
-        );
-      });
+  Undo _backToReview(ReviewOffer offer, Undo takeBack) => () async {
+    await takeBack();
+    await _inTurn(() async {
+      onEdited?.call();
+      show(
+        _reviewToast(
+          offer,
+          rating: await _score(offer.entryId),
+          subject: await _subject(offer.entryId),
+        ),
+      );
+    });
+  };
 
   ToastMessage _reviewToast(
     ReviewOffer offer, {
     int? rating,
     ToastSubject? subject,
   }) {
-    final undoFinish = offer.undoFinish;
     return ToastMessage(
       formatReviewOffered(offer.titles.length),
       subject: subject,
-      undo: undoFinish == null ? null : _undoable(undoFinish),
+      undo: offer.undoFinish,
+      step: offer.finish,
       review: offer,
       rateEntryId: offer.entryId,
       rating: rating,
@@ -577,7 +675,7 @@ class EntryActions {
     final serial = pending?.showScore(entryId, score);
     return _inTurn(() async {
       try {
-        await edits.setScore(entryId, score);
+        await _recorded(entryId, () => edits.setScore(entryId, score));
       } catch (_) {
         if (serial != null) pending!.drop(entryId, serial);
         if (!quietFailure) unawaited(_explainFailure(entryId));
@@ -630,13 +728,12 @@ class EntryActions {
     Future<EditResult> Function() edit,
     int? serial,
   ) async {
-    final UndoEdit before;
+    final HistoryStep? step;
     final ({EntryStatus status, int episodes}) was;
-    final EditResult result;
+    late final EditResult result;
     try {
-      before = await edits.snapshot([entryId]);
       was = await _progress(entryId);
-      result = await edit();
+      step = await _recorded(entryId, () async => result = await edit());
     } catch (_) {
       unawaited(_explainFailure(entryId));
       rethrow;
@@ -661,7 +758,7 @@ class EntryActions {
     final finished =
         now.status == EntryStatus.completed &&
         was.status != EntryStatus.completed;
-    if (finished && await _offerEarlier(entryId, before)) return result;
+    if (finished && await _offerEarlier(entryId, step)) return result;
     if (result != EditResult.done) {
       // the episode went in but the show could not be finished
       _explainRefusal(result);
@@ -670,7 +767,8 @@ class EntryActions {
     show(
       ToastMessage(
         _describe(was, now),
-        undo: _undoable(before.run, entryId: entryId),
+        undo: step == null ? null : _undoOf(step),
+        step: step,
         subject: await _subject(entryId),
       ),
     );
@@ -703,21 +801,7 @@ class EntryActions {
     }
   }
 
-  // takes [mark] back and puts each entry on the screens as it is again: the
-  // ones it made leave, and are not read, the ones it changed show what they
-  // were
-  Future<void> _undoMark(EarlierMark mark) async {
-    await mark.undo.run();
-    final sink = pending;
-    if (sink == null) return;
-    if (mark.added.isNotEmpty) sink.settleRemoved(mark.added);
-    for (final MapEntry(key: malId, value: marked) in mark.saved.entries) {
-      final saved = await _entry(marked.entryId);
-      if (saved != null) sink.settle(saved, malId: malId);
-    }
-  }
-
-  Future<bool> _offerEarlier(String entryId, UndoEdit finish) async {
+  Future<bool> _offerEarlier(String entryId, HistoryStep? finish) async {
     final language = await readTitleLanguage(databases.record);
     final titles = await findEarlierTitles(databases, entryId, language);
     if (titles.isEmpty) return false;
@@ -725,22 +809,27 @@ class EntryActions {
       final marked = await edits.markEarlier(titles);
       _settleMarked(marked);
       onEdited?.call();
+      // one edit with the finish: one Undo takes back both
+      if (finish != null) await _extend(finish, marked.before);
       final subject = await _subject(entryId);
       show(
         ToastMessage(
           formatAutoMarked(titles.length),
           subject: subject,
-          undo: _undoable(() async {
-            await _undoMark(marked);
-            await finish.run();
-          }),
+          undo: finish == null ? null : _undoOf(finish),
+          step: finish,
         ),
       );
       return true;
     }
     show(
       _reviewToast(
-        ReviewOffer(entryId: entryId, titles: titles, undoFinish: finish.run),
+        ReviewOffer(
+          entryId: entryId,
+          titles: titles,
+          undoFinish: finish == null ? null : _undoOf(finish),
+          finish: finish,
+        ),
         subject: await _subject(entryId),
       ),
     );
@@ -756,15 +845,17 @@ class EntryActions {
     episodes: entry.episodesWatched,
   );
 
-  // a save that failed: its press is already taken back. [undo] takes back
-  // what an earlier save of the same run did
-  Future<void> _explainFailure(String entryId, {Undo? undo}) async => show(
-    ToastMessage(
-      saveFailedText,
-      undo: undo,
-      subject: await _subject(entryId).catchError((Object _) => null),
-    ),
-  );
+  // a save that failed: its press is already taken back. [step] is what an
+  // earlier save of the same run did
+  Future<void> _explainFailure(String entryId, {HistoryStep? step}) async =>
+      show(
+        ToastMessage(
+          saveFailedText,
+          undo: step == null ? null : _undoOf(step),
+          step: step,
+          subject: await _subject(entryId).catchError((Object _) => null),
+        ),
+      );
 
   String _describe(
     ({EntryStatus status, int episodes}) was,
@@ -773,10 +864,170 @@ class EntryActions {
       ? formatEpisodeAdded(now.episodes)
       : now.status.label;
 
-  Undo _undoable(Undo run, {String? entryId}) =>
-      () => _inTurn(() async {
-        await run();
-        onEdited?.call();
-        if (entryId != null) await _showSaved(entryId);
-      });
+  Future<void> _extend(HistoryStep step, EntryCopies marked) async {
+    final before = {...marked, ...step.before!};
+    try {
+      step.after = await edits.copyEntries([...before.keys], whole: true);
+      step.before = before;
+    } catch (error, stack) {
+      logError('entries', 'marks not kept for undo', error, stack);
+    }
+  }
+
+  /// Takes back the newest edit still in the history, if any.
+  Future<void> undoLast() async {
+    if (history.lastDone case final step?) await _undoStep(step);
+  }
+
+  /// Does the edit taken back last again, if any.
+  Future<void> redoLast() async {
+    if (history.lastUndone case final step?) await _redoStep(step);
+  }
+
+  Undo _undoOf(HistoryStep step) =>
+      () => _undoStep(step);
+
+  // [quiet] when another toast says what came of it
+  Future<void> _undoStep(HistoryStep step, {bool quiet = false}) async {
+    // moved before anything is awaited, so a second press takes the next one
+    if (!history.undo(step)) return;
+    final HistoryStep(:cancel, :finish, onUndone: then) = step;
+    step
+      ..cancel = null
+      ..finish = null;
+    if (cancel?.call() ?? false) {
+      // a removal taken back in time: Redo needs to know what it removes
+      if (step.before == null) {
+        await _copyRemoved([...step.after!.keys], step);
+      }
+      if (!quiet && then == null) await _sayCancelled(step);
+    } else {
+      // with nothing to finish it takes its turn at once, ahead of any press
+      // made after it
+      if (finish != null) await finish();
+      await _putBack(step, back: true, quiet: quiet || then != null);
+    }
+    await then?.call();
+  }
+
+  Future<void> _redoStep(HistoryStep step) async {
+    if (!history.redo(step)) return;
+    final repeat = step.repeat;
+    if (repeat == null) return _putBack(step, back: false);
+    step.repeat = null;
+    await _inTurn(() async {
+      final entryIds = [...step.before!.keys];
+      try {
+        keepRows?.call(entryIds);
+        step.before = await edits.copyEntries(entryIds);
+        await repeat();
+        step.after = await edits.copyEntries(entryIds);
+      } catch (error, stack) {
+        logError('entries', 'redo failed', error, stack);
+        history.drop(step);
+        show(ToastMessage(saveFailedText));
+        return;
+      }
+      if (!_isChange(step.before, step.after)) {
+        history.drop(step);
+        show(ToastMessage(changedSinceText));
+        return;
+      }
+      onEdited?.call();
+      for (final entryId in entryIds) {
+        pending?.settle(step.after![entryId]!.entry);
+      }
+      light?.call(entryIds, returned: false);
+      await _sayPutBack(step, entryIds, back: false);
+    });
+  }
+
+  // puts the step's entries back to what they were before it, or after it
+  Future<void> _putBack(
+    HistoryStep step, {
+    required bool back,
+    bool quiet = false,
+  }) => _inTurn(() async {
+    final before = step.before;
+    final after = step.after;
+    // its save failed: there is nothing to take back
+    if (before == null || after == null) return history.drop(step);
+    final entryIds = findChangedEntries(before, after);
+    final subject = await _subjectOf(entryIds).catchError((Object _) => null);
+    final PutBack done;
+    try {
+      keepRows?.call(entryIds);
+      done = back
+          ? await edits.putBack(after, before)
+          : await edits.putBack(before, after);
+    } catch (error, stack) {
+      logError('entries', back ? 'undo failed' : 'redo failed', error, stack);
+      // still there to try again
+      back ? history.redo(step) : history.undo(step);
+      show(ToastMessage(saveFailedText, subject: subject));
+      return;
+    }
+    if (done.isEmpty) {
+      history.drop(step);
+      if (!quiet) show(ToastMessage(changedSinceText, subject: subject));
+      return;
+    }
+    history.rename(done.renamed);
+    onEdited?.call();
+    if (done.removed.isNotEmpty) pending?.settleRemoved(done.removed);
+    for (final (:entry, :malId) in done.saved) {
+      pending?.settle(entry, malId: malId);
+    }
+    final present = [
+      for (final (:entry, malId: _) in done.saved) entry.entryId,
+    ];
+    if (present.isNotEmpty) {
+      light?.call(present, returned: done.renamed.isNotEmpty);
+    }
+    if (quiet) return;
+    await _sayPutBack(
+      step,
+      [...present, ...done.removed],
+      back: back,
+      subject: subject,
+    );
+  });
+
+  // [entryIds] are the ones it changed
+  Future<void> _sayPutBack(
+    HistoryStep step,
+    List<String> entryIds, {
+    required bool back,
+    ToastSubject? subject,
+  }) async {
+    final from = back ? step.after! : step.before!;
+    final to = back ? step.before! : step.after!;
+    final entryId = entryIds.first;
+    show(
+      ToastMessage(
+        entryIds.length > 1
+            ? formatManyPutBack(entryIds.length, back: back)
+            : formatPutBack(from[entryId], to[entryId], back: back),
+        undo: back ? null : _undoOf(step),
+        step: back ? null : step,
+        redo: back ? () => _redoStep(step) : null,
+        subject:
+            subject ??
+            await _subjectOf(entryIds).catchError((Object _) => null),
+      ),
+    );
+  }
+
+  // taken back before anything was saved
+  Future<void> _sayCancelled(HistoryStep step) async {
+    final entryIds = [...(step.before ?? step.after)!.keys];
+    light?.call(entryIds, returned: false);
+    show(
+      ToastMessage(
+        step.backText ?? formatBackOnList(entryIds.length),
+        redo: () => _redoStep(step),
+        subject: await _subjectOf(entryIds).catchError((Object _) => null),
+      ),
+    );
+  }
 }

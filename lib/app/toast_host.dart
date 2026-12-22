@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../design/tokens.dart';
 import '../components/countdown.dart';
 import '../library/earlier_titles.dart';
+import 'edit_history.dart';
 
 part 'toast_host.g.dart';
 
@@ -19,12 +20,16 @@ class ReviewOffer {
     required this.entryId,
     required this.titles,
     this.undoFinish,
+    this.finish,
   });
 
   final String entryId;
   final List<EarlierTitle> titles;
 
   final Undo? undoFinish;
+
+  /// The finish in the history.
+  final HistoryStep? finish;
 }
 
 /// The title a toast is about: its name, and its MAL id for the cover.
@@ -35,6 +40,8 @@ class ToastMessage {
   ToastMessage(
     this.text, {
     this.undo,
+    this.step,
+    this.redo,
     this.review,
     this.rateEntryId,
     this.rating,
@@ -48,6 +55,12 @@ class ToastMessage {
   /// for a toast about several titles or none.
   final ToastSubject? subject;
   final Undo? undo;
+
+  /// The edit [undo] takes back, when the history holds it.
+  final HistoryStep? step;
+
+  /// Does an edit again, on the toast its Undo leaves.
+  final Undo? redo;
   final ReviewOffer? review;
   final String? rateEntryId;
 
@@ -57,7 +70,7 @@ class ToastMessage {
   /// toast takes its place. Not on Undo, and not when its review is answered.
   final VoidCallback? onMissed;
 
-  bool get hasAction => undo != null || review != null;
+  bool get hasAction => undo != null || redo != null || review != null;
   Duration get lifetime =>
       hasAction ? Tokens.toastActionTime : Tokens.toastMessageTime;
 }
@@ -147,11 +160,15 @@ class ToastHost extends _$ToastHost {
     _restart(shown);
   }
 
-  Future<bool> undoNewest() async {
-    final undo = state.shown?.undo;
-    if (undo == null) return false;
+  Future<bool> undoNewest() => _answer(state.shown?.undo);
+
+  /// Runs the Redo of the toast showing. False when it has none.
+  Future<bool> redoNewest() => _answer(state.shown?.redo);
+
+  Future<bool> _answer(Undo? action) async {
+    if (action == null) return false;
     dismiss(missed: false);
-    await undo();
+    await action();
     return true;
   }
 

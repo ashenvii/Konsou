@@ -15,8 +15,10 @@ import 'package:konsou/data/record_database.dart';
 import 'package:konsou/design/timings.dart';
 import 'package:konsou/import/import_old_list.dart';
 import 'package:konsou/library/earlier_titles.dart';
+import 'package:konsou/library/entry_copies.dart';
 import 'package:konsou/library/entry_edits.dart';
 import 'package:konsou/library/entry_status.dart';
+import 'package:konsou/library/library_view.dart';
 import 'package:konsou/library/quick_search.dart';
 import 'package:konsou/sync/local_record.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,8 +41,10 @@ class _FailingEdits extends EntryEdits {
       throw StateError('disk full');
 
   @override
-  Future<UndoEdit> snapshot(List<String> entryIds) =>
-      throw StateError('disk full');
+  Future<EntryCopies> copyEntries(
+    List<String> entryIds, {
+    bool whole = false,
+  }) => throw StateError('disk full');
 }
 
 /// A first count save that waits for [release] and goes through, and a
@@ -600,6 +604,31 @@ void main() {
   });
 
   group('through the entry actions', () {
+    test('Undo keeps a row in view where it is, and brings none into a tab '
+        'it does not belong to', () async {
+      await addEntry(databases, 'e1', watched: 3);
+      final container = buildContainer();
+      container
+        ..listen(libraryShownRowsProvider, (_, _) {})
+        ..listen(libraryKeptProvider, (_, _) {});
+      await container.read(libraryRowsProvider.future);
+      await container.read(shownEntryProvider.future);
+      final actions = container.read(entryActionsProvider);
+      final tab = container.read(libraryTabChoiceProvider.notifier);
+      Set<String> kept() => container.read(libraryKeptProvider);
+
+      await actions.setStatus('e1', EntryStatus.onHold);
+      tab.select(LibraryTab.dropped);
+      await actions.undoLast();
+      expect(kept(), isEmpty);
+      expect(container.read(libraryLitProvider)?.entryIds, {'e1'});
+
+      tab.select(LibraryTab.watching);
+      await actions.redoLast();
+      expect(kept(), {'e1'});
+      expect(entryIn(container, 'e1')?.status, EntryStatus.onHold);
+    });
+
     test('a press shows at once, and its save writes it through', () async {
       await addEntry(databases, 'e1', watched: 3);
       final container = buildContainer();

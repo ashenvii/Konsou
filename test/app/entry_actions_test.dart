@@ -567,10 +567,27 @@ void main() {
       await addPlanned(5);
       await undoable.removeWithUndo(['e5']);
       await shown.single.undo!();
-      shown.single.onMissed!();
+      shown.first.onMissed!();
       await undoable.finishRemovals();
       expect(hides, ['hide e5', 'show e5']);
       expect(await entries(), hasLength(1));
+      expect(shown.last.text, 'Back on your list');
+
+      // Redo removes it for good, and its Undo still brings it back
+      await shown.last.redo!();
+      expect(await entries(), isEmpty);
+      await shown.last.undo!();
+      expect((await entries()).single.status, 'plan_to_watch');
+    });
+
+    test('Ctrl+Z right after a removal leaves no toast saying it is '
+        'removed', () async {
+      await addPlanned(5);
+      final removing = undoable.removeWithUndo(['e5']);
+      await undoable.undoLast();
+      await removing;
+      expect(shown.map((toast) => toast.text), ['Back on your list']);
+      expect(hides, ['hide e5', 'show e5']);
     });
 
     test('an Add of the title while its toast is up keeps it, with the new '
@@ -812,6 +829,190 @@ void main() {
 
       await actions.setEpisodes('a', 6);
       expect((await onlyEntry()).episodesWatched, 6);
+    });
+  });
+
+  group('Undo and Redo through the edits', () {
+    late List<(List<String>, bool)> lit;
+
+    setUp(() {
+      lit = [];
+      actions = EntryActions(
+        databases: databases,
+        edits: edits,
+        show: shown.add,
+        answerReview: answered.add,
+        light: (entryIds, {required returned}) => lit.add((entryIds, returned)),
+        episodeSettle: const Duration(milliseconds: 20),
+      );
+    });
+
+    Future<List<Entry>> readAll() =>
+        databases.record.select(databases.record.entry).get();
+
+    test('steps back over every kind of edit, then forward again', () async {
+      await addTitle(databases, 5, '2020-01-01', entryId: 'e5', watched: 3);
+      await actions.addEpisode('e5');
+      await actions.rate('e5', 8);
+      await actions.setNotes('e5', 'good');
+      await actions.setStatus('e5', EntryStatus.onHold);
+      shown.clear();
+
+      for (var i = 0; i < 5; i++) {
+        await actions.undoLast();
+      }
+      expect(shown.map((toast) => toast.text), [
+        'Back to Watching',
+        'Note put back',
+        'Back to no score',
+        'Back to episode 3',
+      ]);
+      expect(shown.every((toast) => toast.redo != null), isTrue);
+      var entry = await readEntry('e5');
+      expect(
+        (entry.status, entry.episodesWatched, entry.score, entry.notes),
+        ('watching', 3, null, null),
+      );
+
+      shown.clear();
+      for (var i = 0; i < 5; i++) {
+        await actions.redoLast();
+      }
+      expect(shown.map((toast) => toast.text), [
+        'Episode 4',
+        'Score 8',
+        'Note changed again',
+        'On hold',
+      ]);
+      entry = await readEntry('e5');
+      expect(
+        (entry.status, entry.episodesWatched, entry.score, entry.notes),
+        ('on_hold', 4, 8, 'good'),
+      );
+      expect(lit, hasLength(8));
+    });
+
+    test('a new edit leaves nothing to redo', () async {
+      await addPlanned(5);
+      await actions.setStatus('e5', EntryStatus.onHold);
+      await actions.undoLast();
+      await actions.rate('e5', 6);
+      await actions.redoLast();
+      expect((await readEntry('e5')).status, 'plan_to_watch');
+    });
+
+    test('an edit that changed nothing is no step', () async {
+      await addPlanned(5);
+      await actions.setStatus('e5', EntryStatus.onHold);
+      await actions.setStatus('e5', EntryStatus.onHold);
+      await actions.setNotes('e5', '');
+      await actions.undoLast();
+      expect((await readEntry('e5')).status, 'plan_to_watch');
+    });
+
+    test('goes back fifty edits and no further', () async {
+      await addPlanned(5);
+      for (var i = 0; i < 52; i++) {
+        await actions.rate('e5', 1 + i % 2);
+      }
+      for (var i = 0; i < 60; i++) {
+        await actions.undoLast();
+      }
+      expect(shown, hasLength(50));
+      expect((await readEntry('e5')).score, 2);
+    });
+
+    test('a title changed by a sync since is left alone, and it says '
+        'so', () async {
+      await addPlanned(5);
+      await actions.setStatus('e5', EntryStatus.onHold);
+      // as another device's edit arrives: not through the actions
+      await edits.setStatus('e5', EntryStatus.dropped);
+      shown.clear();
+      await actions.undoLast();
+      expect(shown.single.text, 'Changed since then. Left as it is.');
+      expect(shown.single.redo, isNull);
+      expect((await readEntry('e5')).status, 'dropped');
+      expect(lit, isEmpty);
+    });
+
+    test('a removed title comes back, and the edits before its removal can '
+        'still be taken back', () async {
+      await addPlanned(5);
+      await actions.setStatus('e5', EntryStatus.completed);
+      await actions.uncheck('e5');
+      await actions.removeWithUndo(['e5']);
+      await actions.finishRemovals();
+      expect(await readAll(), isEmpty);
+
+      await actions.undoLast();
+      final back = (await readAll()).single;
+      expect(back.status, 'watching');
+      expect(lit.single.$1, [back.entryId]);
+      expect(lit.single.$2, isTrue);
+      // the finished watch comes back to the entry as it is now
+      await actions.undoLast();
+      expect((await readAll()).single.status, 'completed');
+      final record = databases.record;
+      expect(
+        (await record.select(record.completion).get()).single.entryId,
+        back.entryId,
+      );
+      await actions.undoLast();
+      expect((await readAll()).single.status, 'plan_to_watch');
+      expect(await record.select(record.completion).get(), isEmpty);
+    });
+
+    test('an added title goes and comes back', () async {
+      await addTitle(databases, 5, '2020-01-01');
+      await actions.add(
+        const EarlierTitle(malId: 5, name: 'Title 5', isExtra: false),
+        EntryStatus.watching,
+      );
+      await actions.undoLast();
+      expect(await readAll(), isEmpty);
+      expect(shown.last.text, 'Removed');
+      await actions.redoLast();
+      expect((await readAll()).single.status, 'watching');
+      expect(shown.last.text, 'Added as Watching');
+    });
+
+    test('a finish and the titles it marked are one step', () async {
+      await turnOnAutoMark();
+      await addPair(s1OnList: false);
+      await actions.setStatus('e2', EntryStatus.completed);
+      expect(await readAll(), hasLength(2));
+      await actions.undoLast();
+      expect((await readAll()).single.status, 'watching');
+      expect(shown.last.text, '2 titles put back');
+      await actions.redoLast();
+      expect((await readAll()).map((entry) => entry.status), [
+        'completed',
+        'completed',
+      ]);
+    });
+
+    test('presses not saved yet are taken back, and Redo makes them', () async {
+      await addTitle(databases, 5, '2020-01-01', entryId: 'e5', watched: 3);
+      final pressing = [actions.addEpisode('e5'), actions.addEpisode('e5')];
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await actions.undoLast();
+      await Future.wait(pressing);
+      expect((await readEntry('e5')).episodesWatched, 3);
+      expect(shown.last.text, 'Back to episode 3');
+      await actions.redoLast();
+      expect((await readEntry('e5')).episodesWatched, 5);
+      await actions.undoLast();
+      expect((await readEntry('e5')).episodesWatched, 3);
+    });
+
+    test('two quick presses of Ctrl+Z take back two edits', () async {
+      await addPlanned(5);
+      await actions.rate('e5', 4);
+      await actions.setStatus('e5', EntryStatus.onHold);
+      await Future.wait([actions.undoLast(), actions.undoLast()]);
+      final entry = await readEntry('e5');
+      expect((entry.status, entry.score), ('plan_to_watch', null));
     });
   });
 }

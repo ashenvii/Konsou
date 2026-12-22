@@ -1,14 +1,19 @@
-import 'package:flutter/gestures.dart' show kBackMouseButton;
+import 'dart:async';
+
+import 'package:flutter/gestures.dart'
+    show kBackMouseButton, kForwardMouseButton;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../components/back_guard.dart';
+import '../components/is_typing.dart';
 import '../components/open_layer.dart';
 import '../library/library_view.dart';
 import '../screens/library/library_keys.dart';
-import '../shell/app_rail.dart' show libraryPath, settingsPath;
+import '../shell/app_rail.dart' show settingsPath;
+import 'forward_pages.dart';
 import 'library_providers.dart';
 import 'quick_search_providers.dart';
 import 'toast_host.dart';
@@ -39,8 +44,12 @@ const appShortcuts = [
   AppShortcut('Quick search', 'Ctrl+K', ShortcutPlace.anywhere),
   AppShortcut('Settings', 'Ctrl+,', ShortcutPlace.anywhere),
   AppShortcut('Undo', 'Ctrl+Z', ShortcutPlace.anywhere),
+  AppShortcut('Redo', 'Ctrl+Y', ShortcutPlace.anywhere),
+  AppShortcut('Redo', 'Ctrl+Shift+Z', ShortcutPlace.anywhere),
   AppShortcut('Back', 'Alt+Left', ShortcutPlace.anywhere),
   AppShortcut('Back', 'Mouse back', ShortcutPlace.anywhere),
+  AppShortcut('Forward', 'Alt+Right', ShortcutPlace.anywhere),
+  AppShortcut('Forward', 'Mouse forward', ShortcutPlace.anywhere),
   AppShortcut('Close a menu', 'Esc', ShortcutPlace.anywhere),
   AppShortcut('Full screen', 'F11', ShortcutPlace.anywhere),
   AppShortcut('Watching', '1', ShortcutPlace.title),
@@ -96,8 +105,8 @@ class AppShortcuts extends ConsumerWidget {
       bindings: {
         const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): () =>
             _back(context),
-        const SingleActivator(LogicalKeyboardKey.keyZ, control: true): () =>
-            ref.read(toastHostProvider.notifier).undoNewest(),
+        const SingleActivator(LogicalKeyboardKey.arrowRight, alt: true): () =>
+            _forward(context, covered: covered),
         const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
             ref.read(quickSearchProvider.notifier).toggle(),
         if (!covered)
@@ -122,13 +131,19 @@ class AppShortcuts extends ConsumerWidget {
       child: Focus(
         autofocus: true,
         skipTraversal: true,
-        // keys on the Library's rows, which no text field below has used
-        onKeyEvent: libraryActive
-            ? (node, event) => handleLibraryKey(ref, event)
-            : null,
+        // keys no text field below has used
+        onKeyEvent: (node, event) {
+          final result = _handleUndoKey(ref, event, covered: covered);
+          return result == KeyEventResult.ignored && libraryActive
+              ? handleLibraryKey(ref, event)
+              : result;
+        },
         child: Listener(
           onPointerDown: (event) {
             if (event.buttons & kBackMouseButton != 0) _back(context);
+            if (event.buttons & kForwardMouseButton != 0) {
+              _forward(context, covered: covered);
+            }
           },
           child: child,
         ),
@@ -142,9 +157,53 @@ void _back(BuildContext context) {
   if (!BackGuard.takeBack()) goBack(context);
 }
 
+// Forward waits while anything is open over the page
+void _forward(BuildContext context, {required bool covered}) {
+  if (covered || OpenLayer.isAnyOpen || BackGuard.isAnyShown) return;
+  if (GoRouter.maybeOf(context) case final router?) {
+    ForwardPages.of(router).forward();
+  }
+}
+
+// Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z. A text field keeps them for its text
+KeyEventResult _handleUndoKey(
+  WidgetRef ref,
+  KeyEvent event, {
+  required bool covered,
+}) {
+  final keys = HardwareKeyboard.instance;
+  final key = event.logicalKey;
+  final z = key == LogicalKeyboardKey.keyZ;
+  if (event is! KeyDownEvent ||
+      !(z || key == LogicalKeyboardKey.keyY) ||
+      !keys.isControlPressed ||
+      keys.isAltPressed ||
+      (!z && keys.isShiftPressed) ||
+      isTyping()) {
+    return KeyEventResult.ignored;
+  }
+  final host = ref.read(toastHostProvider.notifier);
+  final toast = ref.read(toastHostProvider).shown;
+  final actions = ref.read(entryActionsProvider);
+  if (!z || keys.isShiftPressed) {
+    if (!covered) unawaited(actions.redoLast());
+    return KeyEventResult.handled;
+  }
+  // the toast's own Undo, unless an edit was made since that has no toast, as
+  // a score has none. Over the page only the toast's works
+  final step = toast?.step;
+  if (toast?.undo != null &&
+      (covered || step == null || step == actions.history.lastDone)) {
+    unawaited(host.undoNewest());
+  } else if (!covered) {
+    unawaited(actions.undoLast());
+  }
+  return KeyEventResult.handled;
+}
+
 /// Back by the router; with nothing behind, the Library.
 void goBack(BuildContext context) {
-  final router = GoRouter.maybeOf(context);
-  if (router == null) return;
-  router.canPop() ? router.pop() : router.go(libraryPath);
+  if (GoRouter.maybeOf(context) case final router?) {
+    ForwardPages.of(router).back();
+  }
 }

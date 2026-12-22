@@ -1,11 +1,16 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/data/databases.dart';
+import 'package:konsou/data/edit_clock.dart';
 import 'package:konsou/data/details_database.dart';
 import 'package:konsou/data/record_database.dart';
 import 'package:konsou/library/earlier_titles.dart';
+import 'package:konsou/library/entry_copies.dart';
 import 'package:konsou/library/entry_edits.dart';
 import 'package:konsou/library/entry_status.dart';
+import 'package:konsou/sync/local_record.dart';
+import 'package:konsou/sync/merge_records.dart';
+import 'package:konsou/sync/sync_record.dart';
 
 import '../support/temp_databases.dart';
 import '../support/detail_rows.dart';
@@ -457,14 +462,130 @@ void main() {
     });
   });
 
+  // makes [edit] on entry a and puts the entry back to what it was
+  Future<PutBack> undoAfter(Future<void> Function() edit) async {
+    final before = await edits.copyEntries(['a'], whole: true);
+    await edit();
+    return edits.putBack(await edits.copyEntries(['a'], whole: true), before);
+  }
+
+  Future<void> markSynced() async {
+    final record = databases.record;
+    await readDevice(record);
+    await record
+        .update(record.device)
+        .write(const DeviceCompanion(lastSyncedAt: Value(5)));
+  }
+
   group('undo', () {
+    test('leaves an entry changed since alone', () async {
+      await addA(watched: 5);
+      final before = await edits.copyEntries(['a']);
+      await edits.setStatus('a', EntryStatus.onHold);
+      final after = await edits.copyEntries(['a']);
+      await edits.setStatus('a', EntryStatus.dropped);
+      final done = await edits.putBack(after, before);
+      expect(done.isEmpty, isTrue);
+      expect((await readEntry('a')).status, 'dropped');
+    });
+
+    test('keeps a change made since to another part', () async {
+      await addA(watched: 5);
+      final before = await edits.copyEntries(['a']);
+      await edits.setStatus('a', EntryStatus.onHold);
+      final after = await edits.copyEntries(['a']);
+      await edits.setScore('a', 7);
+      await edits.setNotes('a', 'later');
+      await edits.putBack(after, before);
+      final entry = await readEntry('a');
+      expect(
+        (entry.status, entry.score, entry.notes),
+        ('watching', 7, 'later'),
+      );
+    });
+
+    test('a removed entry comes back whole, under a new id', () async {
+      await addA(watched: 5);
+      await edits.setScore('a', 9);
+      await edits.setNotes('a', 'kept');
+      await edits.setStatus('a', EntryStatus.completed);
+      final done = await undoAfter(() => edits.remove(['a']));
+
+      final id = done.renamed['a']!;
+      expect(id, isNot('a'));
+      final entry = await readEntry(id);
+      expect(
+        (entry.status, entry.score, entry.notes),
+        ('completed', 9, 'kept'),
+      );
+      expect(await readCompletions(id), hasLength(1));
+      expect(done.saved.single.malId, 1);
+      // the old id's removal stays, as it may have synced
+      final record = databases.record;
+      expect(
+        (await record.select(record.deletion).get()).map((row) => row.entryId),
+        ['a'],
+      );
+    });
+
+    test('a removed title added again since is not brought back', () async {
+      await addA(watched: 5);
+      final before = await edits.copyEntries(['a'], whole: true);
+      await edits.remove(['a']);
+      await edits.markEarlier(const [
+        EarlierTitle(malId: 1, name: 'T', isExtra: false),
+      ]);
+      final done = await edits.putBack({'a': null}, before);
+      expect(done.isEmpty, isTrue);
+      final record = databases.record;
+      expect(await record.select(record.entry).get(), hasLength(1));
+    });
+
+    test('another entry of the title that was there all along does not stop '
+        'it', () async {
+      await addA(watched: 5);
+      await addEntry(databases, 'b', malId: 1);
+      final done = await undoAfter(() => edits.remove(['a']));
+      expect(done.renamed.keys, ['a']);
+    });
+
+    test('two removed entries of one title both come back', () async {
+      await addA(watched: 5);
+      await addEntry(databases, 'b', malId: 1);
+      final before = await edits.copyEntries(['a', 'b'], whole: true);
+      await edits.remove(['a', 'b']);
+      final done = await edits.putBack({'a': null, 'b': null}, before);
+      expect(done.renamed.keys, ['a', 'b']);
+    });
+
+    // a device that had the entry must keep what Undo brought back
+    test('what it brings back outlives a sync that saw it go', () async {
+      await addA(watched: 5);
+      await edits.setStatus('a', EntryStatus.completed);
+      final record = databases.record;
+      await markSynced();
+      final before = await edits.copyEntries(['a'], whole: true);
+      await edits.uncheck('a');
+      final unchecked = await readLocalRecord(record);
+      await edits.putBack(await edits.copyEntries(['a']), before);
+      var merged = mergeRecords(await readLocalRecord(record), unchecked);
+      expect(merged.completions, hasLength(1));
+
+      final done = await undoAfter(() => edits.remove(['a']));
+      final gone = SyncRecord(
+        entries: const [],
+        deletions: (await readLocalRecord(record)).deletions,
+      );
+      merged = mergeRecords(await readLocalRecord(record), gone);
+      expect(merged.entries.single['entry_id'], done.renamed['a']);
+      expect(merged.completions, hasLength(1));
+    });
+
     test(
       'puts back the status, the episodes and removes the logged watch',
       () async {
         await addA(watched: 5);
-        final undo = await edits.snapshot(['a']);
-        await edits.setStatus('a', EntryStatus.completed);
-        await undo.run();
+        await undoAfter(() => edits.setStatus('a', EntryStatus.completed));
         final entry = await readEntry('a');
         expect((entry.status, entry.episodesWatched), ('watching', 5));
         expect(await readCompletions('a'), isEmpty);
@@ -474,10 +595,10 @@ void main() {
     test('brings back a finished watch that was taken back', () async {
       await addA(watched: 5);
       await edits.setStatus('a', EntryStatus.completed);
-      final undo = await edits.snapshot(['a']);
-      await edits.uncheck('a');
-      expect(await readCompletions('a'), isEmpty);
-      await undo.run();
+      await undoAfter(() async {
+        await edits.uncheck('a');
+        expect(await readCompletions('a'), isEmpty);
+      });
       expect((await readEntry('a')).status, 'completed');
       expect(await readCompletions('a'), hasLength(1));
       final record = databases.record;
@@ -486,9 +607,7 @@ void main() {
 
     test('a watch logged after the snapshot leaves a mark', () async {
       await addA(watched: 5);
-      final undo = await edits.snapshot(['a']);
-      await edits.setStatus('a', EntryStatus.completed);
-      await undo.run();
+      await undoAfter(() => edits.setStatus('a', EntryStatus.completed));
       final record = databases.record;
       expect(await readCompletions('a'), isEmpty);
       expect(await record.select(record.completionRemoval).get(), hasLength(1));
@@ -504,11 +623,12 @@ void main() {
           now: () => _now.add(Duration(seconds: tick++)),
         );
         await addEntry(databases, 'a', watched: 5, changedAt: 5);
-        final undo = await edits.snapshot(['a']);
-        await edits.setStatus('a', EntryStatus.onHold);
-        final before = (await readEntry('a')).progressChangedAt;
-        changes = 0;
-        await undo.run();
+        late final int before;
+        await undoAfter(() async {
+          await edits.setStatus('a', EntryStatus.onHold);
+          before = (await readEntry('a')).progressChangedAt;
+          changes = 0;
+        });
         expect((await readEntry('a')).progressChangedAt, greaterThan(before));
         expect(changes, 1);
       },
@@ -575,7 +695,8 @@ void main() {
         earlier(1, entryId: 'a'),
         earlier(7),
       ]);
-      await mark.undo.run();
+      final after = await edits.copyEntries([...mark.before.keys]);
+      await edits.putBack(after, mark.before);
       final record = databases.record;
       expect(await record.select(record.entry).get(), hasLength(1));
       expect((await readEntry('a')).status, 'plan_to_watch');
