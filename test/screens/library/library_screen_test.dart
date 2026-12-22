@@ -1567,6 +1567,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(ListDisplayPanel), findsNothing);
       expect(edits.calls, isEmpty);
+      expect(opened, isEmpty);
     });
 
     testWidgets('with Display open one click on Filter opens Filter', (

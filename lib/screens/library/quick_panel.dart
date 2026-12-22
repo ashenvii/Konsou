@@ -49,7 +49,12 @@ class QuickPanel extends StatelessWidget {
     this.listed = true,
     this.sheet = false,
     this.onWrongTitle,
+    this.insideRegion,
   });
+
+  /// The [TapRegion] group the panel opened inside, which its submenus join
+  /// too, so a pick in one is not a click outside.
+  final Object? insideRegion;
 
   /// Unlinks the title from its page, as the Detail entry bar's Wrong title
   /// does; set only on the page's own title, which shows it under More
@@ -203,6 +208,7 @@ class QuickPanel extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _Beside(
+                    region: insideRegion,
                     entry: (handle) => MenuEntry(
                       label: 'Your score',
                       count: row.score?.toString(),
@@ -217,6 +223,7 @@ class QuickPanel extends StatelessWidget {
                     ),
                   ),
                   _Beside(
+                    region: insideRegion,
                     entry: (handle) => MenuEntry(
                       label: 'More statuses',
                       value: current != null && more.contains(current)
@@ -240,14 +247,16 @@ class QuickPanel extends StatelessWidget {
                     ),
                   ),
                   if (onWrongTitle case final wrong?)
-                    AppMenu(
-                      entries: [
-                        MenuEntry(
-                          label: 'Wrong title',
-                          onPressed: () => _closeAfter(wrong),
-                        ),
-                      ],
-                      panel: false,
+                    CloseOnlyGuard(
+                      child: AppMenu(
+                        entries: [
+                          MenuEntry(
+                            label: 'Wrong title',
+                            onPressed: () => _closeAfter(wrong),
+                          ),
+                        ],
+                        panel: false,
+                      ),
                     ),
                 ],
               ),
@@ -306,13 +315,16 @@ class QuickPanel extends StatelessWidget {
 
 /// A menu row that opens [menu] beside it, its first row level with it.
 class _Beside extends StatelessWidget {
-  const _Beside({required this.entry, required this.menu});
+  const _Beside({required this.entry, required this.menu, this.region});
+
+  final Object? region;
 
   final MenuEntry Function(PopoverHandle handle) entry;
   final Widget Function(PopoverHandle handle) menu;
 
   @override
   Widget build(BuildContext context) {
+    final region = this.region;
     return AppPopover(
       gap: Tokens.space1,
       place: placeSubmenu,
@@ -327,7 +339,9 @@ class _Beside extends StatelessWidget {
             )
             ? KeyEventResult.skipRemainingHandlers
             : KeyEventResult.ignored,
-        child: menu(handle),
+        child: region == null
+            ? menu(handle)
+            : TapRegion(groupId: region, child: menu(handle)),
       ),
     );
   }

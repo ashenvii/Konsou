@@ -1,46 +1,84 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// A press on [child] does nothing but close what is open while [when] says
-/// so: by default, while any menu that lets clicks through is open. For a
-/// control that edits the list, a dim and a menu's own opener.
+/// While a menu that lets clicks through is open, a press on [child] closes
+/// it and does nothing else, on the row around [child] too. For a control
+/// that edits the list, and for a menu's own opener.
 class CloseOnlyGuard extends SingleChildRenderObjectWidget {
-  const CloseOnlyGuard({super.key, this.when, required super.child});
+  const CloseOnlyGuard({super.key, required super.child}) : close = null;
 
-  final bool Function()? when;
+  /// Guards the opener of one menu: [close] closes it and says whether it was
+  /// open; asked with `test` it only says.
+  const CloseOnlyGuard.opener({
+    super.key,
+    required bool Function({bool test}) this.close,
+    required super.child,
+  });
 
-  static int _openMenus = 0;
+  final bool Function({bool test})? close;
 
-  /// Counts a menu in while it is open.
-  static void addMenu() => _openMenus++;
+  static final _menus = <VoidCallback>{};
 
-  /// Counts it out again.
-  static void removeMenu() => _openMenus--;
+  /// Lists an open menu by what closes it.
+  static void addMenu(VoidCallback close) => _menus.add(close);
 
-  static bool _anyMenu() => _openMenus > 0;
+  /// Takes a closed menu off the list.
+  static void removeMenu(VoidCallback close) => _menus.remove(close);
+
+  /// Closes every open menu; true when there was one.
+  static bool closeMenus({bool test = false}) {
+    final open = _menus.toList();
+    if (!test) {
+      for (final close in open) {
+        close();
+      }
+    }
+    return open.isNotEmpty;
+  }
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderGuard(when ?? _anyMenu);
+      _RenderGuard(close ?? closeMenus);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
-    (renderObject as _RenderGuard).when = when ?? _anyMenu;
+    (renderObject as _RenderGuard).close = close ?? closeMenus;
   }
 }
 
 // asked at each hit test, so nothing is rebuilt as menus open and close
 class _RenderGuard extends RenderProxyBox {
-  _RenderGuard(this.when);
+  _RenderGuard(this.close);
 
-  bool Function() when;
+  bool Function({bool test}) close;
+
+  // the innermost tap wins, so the row around the control never gets it; a
+  // drag is still the page's to scroll with
+  final _claim = TapGestureRecognizer()
+    ..onTap = _ignore
+    ..onSecondaryTap = _ignore;
+
+  static void _ignore() {}
 
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
-    if (!when()) return super.hitTest(result, position: position);
+    if (!close(test: true)) return super.hitTest(result, position: position);
     if (!size.contains(position)) return false;
-    // taken here, so nothing under it or behind it hears the press
     result.add(BoxHitTestEntry(this, position));
     return true;
+  }
+
+  // closed from here, since a menu does not hear a press on another layer
+  @override
+  void handleEvent(PointerEvent event, BoxHitTestEntry entry) {
+    if (event is! PointerDownEvent || !close()) return;
+    _claim.addPointer(event);
+  }
+
+  @override
+  void dispose() {
+    _claim.dispose();
+    super.dispose();
   }
 }

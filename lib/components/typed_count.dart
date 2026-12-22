@@ -97,17 +97,19 @@ class _TypedCountState extends State<TypedCount> {
     final count = widget.count;
     if (!_editing) {
       // the display says its count; the hint says it takes a number
-      return Semantics(
-        hint: 'Type a number',
-        child: Pressable(
-          onPressed: _begin,
-          cursor: SystemMouseCursors.text,
-          builder: (context, state) => CountDisplay.of(
-            count,
-            progress: widget.progress,
-            edge: state.hovered
-                ? Tokens.ink.withValues(alpha: Tokens.flatPressAlpha)
-                : null,
+      return CloseOnlyGuard(
+        child: Semantics(
+          hint: 'Type a number',
+          child: Pressable(
+            onPressed: _begin,
+            cursor: SystemMouseCursors.text,
+            builder: (context, state) => CountDisplay.of(
+              count,
+              progress: widget.progress,
+              edge: state.hovered
+                  ? Tokens.ink.withValues(alpha: Tokens.flatPressAlpha)
+                  : null,
+            ),
           ),
         ),
       );
@@ -144,13 +146,11 @@ class _TypedCountState extends State<TypedCount> {
         ),
       ),
     );
-    return CloseOnlyGuard(
-      child: CountDisplay.of(
-        count,
-        progress: widget.progress,
-        doneField: field,
-        edge: Tokens.pop.withValues(alpha: Tokens.fieldFocusAlpha),
-      ),
+    return CountDisplay.of(
+      count,
+      progress: widget.progress,
+      doneField: field,
+      edge: Tokens.pop.withValues(alpha: Tokens.fieldFocusAlpha),
     );
   }
 }

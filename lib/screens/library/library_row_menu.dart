@@ -283,6 +283,7 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
             // inside Quick search is part of it
             onSearchOpened: region == null ? handle.close : null,
             child: QuickPanel(
+              insideRegion: region,
               sheet: sheet,
               onWrongTitle: widget.onWrongTitle,
               row: row,

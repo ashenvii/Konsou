@@ -117,13 +117,13 @@ class _AppPopoverState extends State<AppPopover>
   // fading starts afresh
   int _opening = 0;
 
-  // open with no backdrop, so counted by CloseOnlyGuard
+  // open with no backdrop, so on CloseOnlyGuard's list
   var _counted = false;
 
   void _count(bool open) {
     if (open == _counted) return;
     _counted = open;
-    open ? CloseOnlyGuard.addMenu() : CloseOnlyGuard.removeMenu();
+    open ? CloseOnlyGuard.addMenu(close) : CloseOnlyGuard.removeMenu(close);
   }
 
   @override
@@ -313,8 +313,12 @@ class _AppPopoverState extends State<AppPopover>
   }
 
   // a press on what opened it only closes it
-  Widget _anchorChild(BuildContext context) => CloseOnlyGuard(
-    when: () => _counted,
+  Widget _anchorChild(BuildContext context) => CloseOnlyGuard.opener(
+    close: ({test = false}) {
+      final open = _counted;
+      if (open && !test) close();
+      return open;
+    },
     child: widget.builder(context, this),
   );
 

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
@@ -18,7 +21,7 @@ import 'close_only_guard.dart';
 /// parent in the update sent to the engine, which Windows' accessibility
 /// bridge refuses (one error per frame, a stale tree for a screen reader).
 /// See notes/research/semantics-under-motion.md.
-class PageDim extends StatelessWidget {
+class PageDim extends StatefulWidget {
   const PageDim({
     super.key,
     required this.onClose,
@@ -36,25 +39,50 @@ class PageDim extends StatelessWidget {
   final Widget? child;
 
   @override
+  State<PageDim> createState() => _PageDimState();
+}
+
+class _PageDimState extends State<PageDim> {
+  // the press closed a menu that was open over the dim, so it is spent
+  var _spent = false;
+
+  // a menu left open on the page would be stuck under the dim
+  @override
+  void initState() {
+    super.initState();
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => CloseOnlyGuard.closeMenus(),
+    );
+  }
+
+  // after the tap this press may end in; a screen reader's tap has no press
+  void _pressEnded(PointerEvent _) => scheduleMicrotask(() => _spent = false);
+
+  void _tap() {
+    if (!_spent) widget.onClose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final onClose = widget.onClose;
     return BlockSemantics(
-      blocking: blocksSemantics,
+      blocking: widget.blocksSemantics,
       child: Listener(
-        onPointerSignal: closeOnWheel
+        onPointerDown: (_) => _spent = CloseOnlyGuard.closeMenus(),
+        onPointerUp: _pressEnded,
+        onPointerCancel: _pressEnded,
+        onPointerSignal: widget.closeOnWheel
             ? (event) {
                 if (event is PointerScrollEvent) onClose();
               }
             : null,
         // a touchpad's two finger scroll is a pan, not a wheel signal
-        onPointerPanZoomStart: closeOnWheel ? (_) => onClose() : null,
-        // with a menu open over it, the click closes only the menu
-        child: CloseOnlyGuard(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onClose,
-            onSecondaryTap: onClose,
-            child: ColoredBox(color: color, child: child),
-          ),
+        onPointerPanZoomStart: widget.closeOnWheel ? (_) => onClose() : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _tap,
+          onSecondaryTap: _tap,
+          child: ColoredBox(color: PageDim.color, child: widget.child),
         ),
       ),
     );

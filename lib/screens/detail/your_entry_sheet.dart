@@ -6,6 +6,7 @@ import '../../app/entry_actions.dart';
 import '../../app/library_providers.dart';
 import '../../components/app_menu.dart';
 import '../../components/app_sheet.dart';
+import '../../components/close_only_guard.dart';
 import '../../components/date_field.dart';
 import '../../components/notes_field.dart';
 import '../../design/text_styles.dart';
@@ -142,7 +143,9 @@ class _YourEntrySheetState extends ConsumerState<YourEntrySheet> {
             color: Tokens.ground,
             child: Padding(
               padding: const EdgeInsets.all(Tokens.space1),
-              child: AppMenu(panel: false, entries: ways),
+              child: CloseOnlyGuard(
+                child: AppMenu(panel: false, entries: ways),
+              ),
             ),
           ),
         ],
