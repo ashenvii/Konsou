@@ -30,6 +30,7 @@ Operate mode. The user is completing small tasks (change a status, add an episod
 
 - Offline first. Every screen works with no network; fetches trickle in behind it.
 - MAL API only, 0.5 s between requests.
+- The list goes out and comes back: a MyAnimeList file both ways, a full backup, and daily copies to go back to.
 - Windows and Android only. No telemetry, no system notifications in v1.
 - Old installs keep their app id, updater key and data (see `notes/OPEN.md`, "Must not change").
 

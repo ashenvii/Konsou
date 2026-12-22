@@ -124,15 +124,24 @@ class CoverStore {
     if (bytes == null) return null;
     await _save(file, bytes);
     await _markSeen(file);
-    await (_trimming ??= _keepRecentPictures().whenComplete(
-      () => _trimming = null,
-    ));
+    _trimAsked = true;
+    await (_trimming ??= _trimPictures().whenComplete(() => _trimming = null));
     return file;
   }
 
   static const keptPictureTitles = 6;
 
   Future<void>? _trimming;
+  var _trimAsked = false;
+
+  // a picture saved while the titles are being listed can be missed, so it
+  // asks for another round
+  Future<void> _trimPictures() async {
+    while (_trimAsked) {
+      _trimAsked = false;
+      await _keepRecentPictures();
+    }
+  }
 
   Directory get _pictures =>
       Directory('${folder.path}${Platform.pathSeparator}pictures');
@@ -220,6 +229,47 @@ class CoverStore {
   Future<File?> keptFile(int malId, CoverSize size) async {
     final row = await _readRow(malId, size);
     return row == null ? null : _fileOf(row.fileName);
+  }
+
+  /// Bytes of covers and pictures on disk.
+  Future<int> readSize() async {
+    final sum = _details.cover.bytes.sum();
+    final covers = await (_details.selectOnly(
+      _details.cover,
+    )..addColumns([sum])).map((row) => row.read(sum)).getSingle();
+    var total = covers ?? 0;
+    for (final picture in await _listPictures()) {
+      total += (await picture.stat()).size;
+    }
+    return total;
+  }
+
+  Future<List<File>> _listPictures() async {
+    try {
+      return [
+        await for (final file in _pictures.list(recursive: true))
+          if (file is File) file,
+      ];
+    } on FileSystemException {
+      return const [];
+    }
+  }
+
+  /// Deletes every cover and picture. They are fetched again when shown.
+  Future<void> clear() async {
+    final rows = await _details.select(_details.cover).get();
+    final files = [
+      for (final row in rows) _fileOf(row.fileName),
+      ...await _listPictures(),
+    ];
+    await _details.delete(_details.cover).go();
+    for (final file in files) {
+      try {
+        if (await file.exists()) await file.delete();
+      } on FileSystemException {
+        // still open on screen; the next fetch writes over it
+      }
+    }
   }
 
   Future<void> forgetMissingFiles() async {

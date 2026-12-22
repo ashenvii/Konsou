@@ -1,3 +1,5 @@
+import '../backup/list_file_refused.dart';
+import '../library/count_format.dart';
 import '../library/entry_edits.dart';
 import '../library/entry_status.dart';
 
@@ -93,3 +95,59 @@ String formatEarlierStatus(String? stored) {
     return stored;
   }
 }
+
+/// Toast text when a sync went through.
+const syncedText = 'Synced';
+
+/// Toast text when Google did not answer.
+const googleAwayText = 'Google Drive cannot be reached';
+
+/// Toast text when the sign-in was closed or refused.
+const signInCancelledText = 'Not signed in';
+
+/// Toast text when the sign-in broke for another reason.
+const signInFailedText = "Couldn't sign in. Try again.";
+
+/// Toast text after signing out.
+const signedOutText = 'Signed out';
+
+/// Toast text after a sign-in and its first sync.
+String formatSignedIn(int cameIn) => cameIn == 0
+    ? 'Signed in and synced'
+    : 'Signed in. ${formatCountOf(cameIn, 'title')} came in.';
+
+/// Toast text when a chosen file could not be opened.
+const readFailedText = "Couldn't open that file.";
+
+/// Why a chosen file was not read.
+String formatRefusedFile(RefusedFile reason) => switch (reason) {
+  RefusedFile.notAList => 'Konsou cannot read a list in that file.',
+  RefusedFile.mangaList => 'That is a manga list. Choose your anime list.',
+  RefusedFile.cutOff => 'That file is cut off. Save it again and retry.',
+  RefusedFile.newerKonsou => 'That backup needs a newer Konsou.',
+};
+
+/// Toast text when a list's titles could not be added.
+const addFailedText = "Couldn't add them. Your library is as it was.";
+
+/// Toast text after a list was added.
+String formatTitlesAdded(int count) => '${formatCountOf(count, 'title')} added';
+
+/// Toast text after a full backup.
+const backupSavedText = 'Backup saved';
+
+/// Toast text when going back to a copy did not work.
+const restoreFailedText = "Couldn't go back. Your library is as it was.";
+
+/// Toast text after going back to a copy of [titles] titles.
+String formatWentBack(int titles) =>
+    'Back to ${formatCountOf(titles, 'title')}';
+
+/// Toast text after clearing [size] of covers.
+String formatCoversCleared(String size) => '$size cleared';
+
+/// Toast text after copying the log.
+const logCopiedText = 'Log copied';
+
+/// Toast text when there is no log to copy.
+const noLogText = 'There is no log to copy.';

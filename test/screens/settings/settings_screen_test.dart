@@ -1,0 +1,300 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/app/list_files.dart';
+import 'package:konsou/app/sync_account.dart';
+import 'package:konsou/components/app_button.dart';
+import 'package:konsou/components/confirm_sheet.dart';
+import 'package:konsou/components/pressable.dart';
+import 'package:konsou/screens/settings/settings_list.dart';
+import 'package:konsou/screens/settings/settings_screen.dart';
+import 'package:konsou/sync/sync_record.dart';
+
+import '../../support/render_png.dart' show loadAppFonts;
+import '../../support/settings_app.dart';
+
+const _pc = Size(1232, 756);
+const _phone = Size(390, 844);
+
+SyncAccountState _at(
+  SyncPhase phase, {
+  StopReason? reason,
+  bool signingIn = false,
+}) => (status: SyncStatus(phase, stopReason: reason), signingIn: signingIn);
+
+ListFilesState _chosen({required int added}) => (
+  job: null,
+  chosen: (
+    fileName: 'list.xml',
+    file: (record: SyncRecord(), names: const {}, unread: 0),
+    counts: (added: added, kept: 24, unread: 0),
+  ),
+  saved: null,
+);
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  // the page's clock stops with it
+  Future<void> close(WidgetTester tester) =>
+      tester.pumpWidget(const SizedBox.shrink());
+
+  int active(WidgetTester tester) =>
+      tester.widget<SettingsList>(find.byType(SettingsList)).active;
+
+  Finder inList(String label) => find.descendant(
+    of: find.byType(SettingsList),
+    matching: find.text(label),
+  );
+
+  final copies = [
+    (
+      file: File('none'),
+      savedAt: DateTime(2025, 3, 4),
+      isExtra: false,
+      titles: 12,
+    ),
+  ];
+
+  testWidgets('the list goes to a part and stays put itself', (tester) async {
+    await pumpSettings(tester, size: _pc, lessMotion: true);
+    final before = tester.getTopLeft(find.byType(SettingsList));
+    await tester.tap(inList('Your data'));
+    await tester.pump();
+    await tester.pump();
+    expect(active(tester), 2);
+    expect(tester.getTopLeft(find.byType(SettingsList)), before);
+    expect(tester.getTopLeft(find.text('Your data').last).dy, lessThan(80));
+    await close(tester);
+  });
+
+  testWidgets('the part picked last stays marked at the end of the page', (
+    tester,
+  ) async {
+    await pumpSettings(tester, size: _pc, lessMotion: true);
+    await tester.tap(inList('Shortcuts'));
+    await tester.pump();
+    await tester.pump();
+    expect(active(tester), 3);
+    await close(tester);
+  });
+
+  testWidgets('the list follows the scroll', (tester) async {
+    await pumpSettings(tester, size: _pc);
+    expect(active(tester), 0);
+    final scroll = tester
+        .widget<SingleChildScrollView>(find.byType(SingleChildScrollView))
+        .controller!;
+    scroll.jumpTo(300);
+    await tester.pump();
+    await tester.pump();
+    expect(active(tester), 1);
+    scroll.jumpTo(scroll.position.maxScrollExtent);
+    await tester.pump();
+    await tester.pump();
+    expect(active(tester), 4);
+    await close(tester);
+  });
+
+  testWidgets('a phone has no list and no shortcuts', (tester) async {
+    await pumpSettings(tester, size: _phone);
+    expect(find.byType(SettingsList), findsNothing);
+    expect(find.text('Shortcuts'), findsNothing);
+    expect(find.text('Settings'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('a switch is pressed anywhere on its row and says its state', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpSettings(tester, size: _pc);
+    final row = find.bySemanticsLabel('Streamer mode');
+    expect(
+      tester.getSemantics(row),
+      isSemantics(hasToggledState: true, isToggled: false),
+    );
+    await tester.tap(find.text('Streamer mode'));
+    await tester.pump();
+    expect(
+      tester.getSemantics(row),
+      isSemantics(hasToggledState: true, isToggled: true),
+    );
+    await close(tester);
+    handle.dispose();
+  });
+
+  for (final (state, words, key, asks) in [
+    (_at(SyncPhase.off), 'Not signed in', 'Sign in with Google', 'sign in'),
+    (_at(SyncPhase.synced), 'Synced', 'Sync now', 'sync'),
+    (_at(SyncPhase.waiting), 'Waiting for a connection', 'Try now', 'sync'),
+    (
+      _at(SyncPhase.stopped, reason: StopReason.signInAgain),
+      'Sync has stopped',
+      'Sign in again',
+      'sign in',
+    ),
+  ]) {
+    testWidgets('sync says "$words" and offers "$key"', (tester) async {
+      final page = await pumpSettings(tester, size: _pc, sync: state);
+      expect(find.text(words), findsOneWidget);
+      await tester.tap(find.text(key));
+      expect(page.calls, [asks]);
+      final signedIn = state.status.phase != SyncPhase.off;
+      expect(find.text('Sign out'), signedIn ? findsOneWidget : findsNothing);
+      await close(tester);
+    });
+  }
+
+  testWidgets('a build with no sign-in says so and offers nothing', (
+    tester,
+  ) async {
+    await pumpSettings(tester, size: _pc);
+    expect(find.textContaining('no Google sign-in'), findsOneWidget);
+    expect(find.text('Sign in with Google'), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('an open sign-in can be started again', (tester) async {
+    final page = await pumpSettings(
+      tester,
+      size: _pc,
+      sync: _at(SyncPhase.off, signingIn: true),
+    );
+    expect(find.textContaining('in your browser'), findsOneWidget);
+    await tester.tap(find.text('Sign in with Google'));
+    expect(page.calls, ['sign in']);
+    await close(tester);
+  });
+
+  testWidgets('a chosen list shows its counts and waits for Add', (
+    tester,
+  ) async {
+    final page = await pumpSettings(
+      tester,
+      size: const Size(1232, 2400),
+      files: _chosen(added: 1180),
+    );
+    expect(find.text('1,180'), findsOneWidget);
+    expect(page.calls, isEmpty);
+    await tester.tap(find.text('Add 1,180 titles'));
+    expect(page.calls, ['add']);
+    await close(tester);
+  });
+
+  testWidgets('a list with nothing new has nothing to add', (tester) async {
+    await pumpSettings(
+      tester,
+      size: const Size(1232, 2400),
+      files: _chosen(added: 0),
+    );
+    expect(find.textContaining('Add '), findsNWidgets(1)); // Add an episode
+    expect(find.text('Done'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('without a save window there is no Export', (tester) async {
+    await pumpSettings(tester, size: _pc, canSave: false);
+    expect(find.text('Export'), findsNothing);
+    expect(find.text('Choose file'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('without kept covers there is no Covers row', (tester) async {
+    await pumpSettings(tester, size: _pc, covers: null);
+    expect(find.text('Covers'), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('no copy yet says so and has nothing to show', (tester) async {
+    await pumpSettings(tester, size: _pc);
+    expect(find.text('None yet'), findsOneWidget);
+    expect(find.text('Show'), findsNothing);
+    await close(tester);
+  });
+
+  group('going back to a copy', () {
+    Future<List<String>> ask(
+      WidgetTester tester, {
+      SyncAccountState? sync,
+    }) async {
+      final page = await pumpSettings(
+        tester,
+        size: const Size(1232, 2400),
+        copies: copies,
+        sync: sync,
+        lessMotion: true,
+      );
+      await tester.tap(find.text('Show'));
+      await tester.pump();
+      await tester.tap(find.text('Go back to this'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Go back to 4 March 2025?'), findsOneWidget);
+      expect(page.calls, isEmpty);
+      return page.calls;
+    }
+
+    testWidgets('goes on only after the yes', (tester) async {
+      final calls = await ask(tester);
+      expect(find.textContaining('other devices follow'), findsNothing);
+      await tester.tap(find.text('Go back to this copy'));
+      await tester.pumpAndSettle();
+      expect(calls, ['go back to 12']);
+      expect(find.byType(ConfirmSheet), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('says what the other devices do when signed in', (
+      tester,
+    ) async {
+      await ask(tester, sync: _at(SyncPhase.synced));
+      expect(find.textContaining('other devices follow'), findsOneWidget);
+      await close(tester);
+    });
+
+    for (final (how, leave) in <(String, Future<void> Function(WidgetTester))>[
+      ('Cancel', (tester) => tester.tap(find.text('Cancel'))),
+      ('Escape', (tester) => tester.sendKeyEvent(LogicalKeyboardKey.escape)),
+      ('a click beside it', (tester) => tester.tapAt(const Offset(20, 20))),
+    ]) {
+      testWidgets('$how changes nothing', (tester) async {
+        final calls = await ask(tester);
+        await leave(tester);
+        await tester.pumpAndSettle();
+        expect(find.byType(ConfirmSheet), findsNothing);
+        expect(calls, isEmpty);
+        await close(tester);
+      });
+    }
+  });
+
+  testWidgets('keys do nothing while a file is worked on', (tester) async {
+    await pumpSettings(
+      tester,
+      size: _pc,
+      files: (job: ListJob.exporting, chosen: null, saved: null),
+    );
+    final key = tester.widget<AppButton>(
+      find.widgetWithText(AppButton, 'Choose file'),
+    );
+    expect(key.onPressed, isNull);
+    await close(tester);
+  });
+
+  testWidgets('large text on a narrow phone fits', (tester) async {
+    await pumpSettings(
+      tester,
+      size: const Size(320, 3600),
+      sync: _at(SyncPhase.waiting),
+      copies: copies,
+      textScale: 2,
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byType(Pressable), findsWidgets);
+    await close(tester);
+  });
+}

@@ -1,7 +1,5 @@
-import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/data/databases.dart';
-import 'package:konsou/data/record_database.dart';
 import 'package:konsou/app/find_earlier_titles.dart';
 import 'package:konsou/library/earlier_titles.dart';
 import 'package:konsou/library/title_language.dart';
@@ -77,12 +75,9 @@ void main() {
     expect((await find('e3')).map((title) => title.malId), [2, 10]);
   });
 
-  test('leaves out titles marked rewatching or not interested', () async {
-    await addChain(s1Status: 'rewatching', s2OnList: true);
-    final record = databases.record;
-    await (record.update(record.entry)..where((e) => e.entryId.equals('e2')))
-        .write(const EntryCompanion(status: Value('not_interested')));
-    expect((await find('e3')).map((title) => title.malId), [10]);
+  test('leaves out titles marked rewatching', () async {
+    await addChain(s1Status: 'rewatching');
+    expect((await find('e3')).map((title) => title.malId), [2, 10]);
   });
 
   test('only titles released before the finished one count', () async {

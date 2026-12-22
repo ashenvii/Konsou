@@ -18,7 +18,7 @@ import 'support/library_rows.dart';
 import 'support/pump_widget.dart';
 
 /// Renders the quick panel as it stands, at twice the size, for looking at
-/// its alignment: plain, with More statuses open, and with Your score open.
+/// its alignment: plain, dropped, and with Your score open.
 /// Does nothing in `check`. Set KONSOU_SHOTS to an output folder and run
 /// this file.
 void main() {
@@ -139,13 +139,13 @@ void main() {
 
   testWidgets('render the quick panel', (tester) async {
     await shoot(tester, 'panel', row('watching', score: 9));
-    await shoot(tester, 'more', row('dropped'), open: 'More statuses');
+    await shoot(tester, 'dropped', row('dropped'));
     await shoot(tester, 'score', row('watching'), open: 'Your score');
     await shoot(
       tester,
       'long',
       row(
-        'not_interested',
+        'dropped',
         name: 'Kono Subarashii Sekai ni Shukufuku wo! 3: Bonus Episode Collection',
         watched: 1050,
         episodes: 1122,

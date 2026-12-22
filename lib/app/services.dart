@@ -12,11 +12,13 @@ import '../mal/matching.dart';
 import '../mal/request_gate.dart';
 import '../mal/search_request.dart';
 import '../mal/trickle.dart';
+import '../data/local_copies.dart';
 import '../net/log.dart';
 import '../net/net_timings.dart';
 import '../sync/drive_client.dart';
 import '../sync/drive_sync.dart';
 import '../sync/google_sign_in.dart';
+import 'file_windows.dart';
 import 'keys.dart';
 import 'load_progress.dart';
 
@@ -29,6 +31,7 @@ class Services {
     required http.Client client,
     required TokenStore tokenStore,
     required this.openBrowser,
+    this.fileWindows,
     RequestGate? gate,
   }) {
     if (keys.hasGoogle) {
@@ -98,6 +101,13 @@ class Services {
   final Databases databases;
   final Keys keys;
   final Directory coversFolder;
+
+  /// Where the databases, the copies and the log are.
+  Directory get dataFolder => coversFolder.parent;
+
+  /// The system's windows for choosing and saving a file, null when it has
+  /// none.
+  final FileWindows? fileWindows;
 
   /// Opens a page in the user's browser: sign-in, and a title's trailers.
   final Future<void> Function(Uri url) openBrowser;
@@ -246,7 +256,55 @@ class Services {
     });
   }
 
+  /// Runs [change], which touches the whole list, once a copy of the list as
+  /// it is now is saved. Then syncs and fetches what new titles lack, without
+  /// waiting for either. [reads] is a copy the change needs, which stays.
+  Future<T> changeList<T>(Future<T> Function() change, {File? reads}) async {
+    await saveExtraCopy(dataFolder, DateTime.now(), keep: reads);
+    final result = await change();
+    notifyDataChanged();
+    unawaited(_followChange());
+    return result;
+  }
+
+  Future<void> _followChange() async {
+    try {
+      await sync?.run();
+      await loadNewTitles();
+    } catch (error, stack) {
+      logError('load', 'work after a list change failed', error, stack);
+    }
+  }
+
+  /// A sync ahead of going back to a copy, given up after a while: offline
+  /// the copy still comes back.
+  Future<void> syncForRestore() async {
+    try {
+      await sync?.run().timeout(
+        NetTimings.syncRestoreLimit,
+        onTimeout: () => null,
+      );
+    } catch (error) {
+      log('sync', 'sync before a restore failed: ${error.runtimeType}');
+    }
+  }
+
+  /// Fetches details and covers for titles that just came in; after the load
+  /// already running, when there is one.
+  Future<void> loadNewTitles() async {
+    if (_stopped) return;
+    if (_busy) {
+      _loadAgain = true;
+      return;
+    }
+    await _whileBusy(() async {
+      await _loadAll(redoDetails: true, redoCovers: true);
+      notifyDataChanged();
+    });
+  }
+
   var _busy = false;
+  var _loadAgain = false;
 
   Future<void> _whileBusy(Future<void> Function() work) async {
     _busy = true;
@@ -255,6 +313,9 @@ class Services {
     } finally {
       _busy = false;
     }
+    if (!_loadAgain) return;
+    _loadAgain = false;
+    await loadNewTitles();
   }
 
   Future<void> stop() async {

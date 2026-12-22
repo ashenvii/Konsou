@@ -228,6 +228,19 @@ void main() {
       );
     });
 
+    test('a Not interested title comes in as Dropped', () async {
+      await importExportJson(
+        '[{"anilist_id": 5, "title_romaji": "Muted", "status": '
+        '"not_interested", "added_at": 1700000000000, '
+        '"updated_at": 1700000000000}]',
+        databases,
+      );
+      expect(
+        await count("SELECT count(*) FROM entry WHERE status = 'dropped'"),
+        1,
+      );
+    });
+
     test('a file that is not an export is refused', () async {
       await expectLater(
         importExportJson('{"entries": []}', databases),

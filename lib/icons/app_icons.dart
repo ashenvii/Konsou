@@ -86,6 +86,62 @@ abstract final class AppIcons {
     lines: [((2, 3), (14, 3)), ((2, 8), (14, 8)), ((2, 13), (14, 13))],
   );
 
+  // two arrows round a list, Sync in Settings
+  static const sync = IconDef(
+    lines: [
+      ((2, 7), (2, 4)),
+      ((2, 4), (12, 4)),
+      ((9, 1), (12, 4)),
+      ((12, 4), (9, 7)),
+      ((14, 9), (14, 12)),
+      ((14, 12), (4, 12)),
+      ((7, 9), (4, 12)),
+      ((4, 12), (7, 15)),
+    ],
+  );
+
+  // two drawers, Your data in Settings
+  static const data = IconDef(
+    lines: [
+      ((2, 3), (14, 3)),
+      ((14, 3), (14, 7)),
+      ((14, 7), (2, 7)),
+      ((2, 7), (2, 3)),
+      ((2, 9), (14, 9)),
+      ((14, 9), (14, 13)),
+      ((14, 13), (2, 13)),
+      ((2, 13), (2, 9)),
+      ((4, 5), (6, 5)),
+      ((4, 11), (6, 11)),
+    ],
+  );
+
+  // a keyboard, Shortcuts in Settings
+  static const keyboard = IconDef(
+    lines: [
+      ((1, 4), (15, 4)),
+      ((15, 4), (15, 12)),
+      ((15, 12), (1, 12)),
+      ((1, 12), (1, 4)),
+      ((3, 6), (5, 6)),
+      ((7, 6), (9, 6)),
+      ((11, 6), (13, 6)),
+      ((4, 10), (12, 10)),
+    ],
+  );
+
+  // an i in a box, About in Settings
+  static const about = IconDef(
+    lines: [
+      ((2, 2), (14, 2)),
+      ((14, 2), (14, 14)),
+      ((14, 14), (2, 14)),
+      ((2, 14), (2, 2)),
+      ((8, 7), (8, 11)),
+      ((8, 4), (8, 5)),
+    ],
+  );
+
   static const grid = IconDef(
     fills: [
       [(2, 2), (7, 2), (7, 7), (2, 7)],
@@ -175,20 +231,6 @@ abstract final class AppIcons {
 
   static const dropped = IconDef(
     lines: [((3, 3), (13, 13)), ((13, 3), (3, 13))],
-  );
-
-  static const notInterested = IconDef(
-    lines: [
-      ((5, 2), (11, 2)),
-      ((11, 2), (14, 5)),
-      ((14, 5), (14, 11)),
-      ((14, 11), (11, 14)),
-      ((11, 14), (5, 14)),
-      ((5, 14), (2, 11)),
-      ((2, 11), (2, 5)),
-      ((2, 5), (5, 2)),
-      ((5, 11), (11, 5)),
-    ],
   );
 
   static const rewatching = IconDef(
@@ -440,7 +482,11 @@ abstract final class AppIcons {
 
   static const all = <String, IconDef>{
     'nekomimi': nekomimi,
+    'about': about,
     'bell': bell,
+    'data': data,
+    'keyboard': keyboard,
+    'sync': sync,
     'bin': bin,
     'heart': heart,
     'discover': discover,
@@ -460,7 +506,6 @@ abstract final class AppIcons {
     'planned': planned,
     'onHold': onHold,
     'dropped': dropped,
-    'notInterested': notInterested,
     'rewatching': rewatching,
     'search': search,
     'arrowLeft': arrowLeft,

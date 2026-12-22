@@ -20,6 +20,7 @@ const codeMapPath = 'CODE_MAP.md';
 const folderPurposes = <String, String>{
   'lib': 'main.dart: opens the window, the databases and the services, then runs the app.',
   'lib/app': 'Wiring between data and screens: providers, routes, keyboard shortcuts, the quick search and toast layers.',
+  'lib/backup': 'Lists in and out: the MyAnimeList file, the full backup, and going back to a saved copy.',
   'lib/components': 'Shared widgets every screen builds from. Reuse one before writing a new one.',
   'lib/covers': 'Cover images: picks the size, keeps them on disk and fetches missing ones in the background.',
   'lib/data': 'The two databases (record.db for your list, details.db for MAL facts) and small data helpers.',
@@ -32,6 +33,8 @@ const folderPurposes = <String, String>{
   'lib/mal': 'The MAL API: one request kind per file, the request gate, the trickle, franchise scan and matching.',
   'lib/net': 'Request plumbing shared by MAL, covers and sync: backoff, queues, timeouts and the log.',
   'lib/screens/detail': 'The title page, one widget per part.',
+  'lib/screens/settings':
+      'The Settings screen: its list of parts, and the groups of rows in each.',
   'lib/screens/library':
       'The Library screen: grid, list, heading, quick panel and their parts.',
   'lib/search': 'The title index behind Quick search and Find.',

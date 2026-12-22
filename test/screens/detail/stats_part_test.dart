@@ -62,9 +62,8 @@ void main() {
     expect(formatShare(0, 10), '0%');
   });
 
-  test('rewatching counts as watching, not interested as none', () {
+  test('rewatching counts as watching, off the list as none', () {
     expect(StatsPart.countedAs(EntryStatus.rewatching), EntryStatus.watching);
-    expect(StatsPart.countedAs(EntryStatus.notInterested), isNull);
     expect(StatsPart.countedAs(EntryStatus.dropped), EntryStatus.dropped);
     expect(StatsPart.countedAs(null), isNull);
   });
@@ -142,8 +141,8 @@ void main() {
     ]);
   });
 
-  testWidgets('not interested marks no line', (tester) async {
-    await _pump(tester, 1600, yours: EntryStatus.notInterested);
+  testWidgets('a title off the list marks no line', (tester) async {
+    await _pump(tester, 1600, yours: null);
     expect(find.text('YOU'), findsNothing);
     expect(find.text('like you'), findsNothing);
   });

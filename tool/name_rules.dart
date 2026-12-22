@@ -23,6 +23,7 @@ const verbs = {
   'edit',
   'encode',
   'explain',
+  'export',
   'filter',
   'find',
   'fit',

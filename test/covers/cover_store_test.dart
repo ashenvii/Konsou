@@ -82,6 +82,26 @@ void main() {
     });
   });
 
+  group('clear', () {
+    test('the size counts covers and pictures, and clear takes both', () async {
+      await addDetail(databases, 10, _json());
+      final store = buildStore();
+      expect(await store.readSize(), 0);
+      await store.fetchCover(10, CoverSize.medium, lane: Lane.screen);
+      final cover = (await store.readCover(10, CoverSize.medium))!;
+      expect(await store.readSize(), 100);
+
+      await store.clear();
+      expect(await store.readSize(), 0);
+      expect(cover.existsSync(), isFalse);
+      expect(await store.readCover(10, CoverSize.medium), isNull);
+
+      // and it can be fetched again
+      await store.fetchCover(10, CoverSize.medium, lane: Lane.screen);
+      expect(await store.readSize(), 100);
+    });
+  });
+
   group('fetch', () {
     test('saves the file by MAL id and size, and a row for it', () async {
       await addDetail(databases, 10, _json());

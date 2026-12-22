@@ -13,7 +13,6 @@ String _libraryTabLabel(LibraryTab tab) => switch (tab) {
   LibraryTab.completed => 'Completed',
   LibraryTab.onHold => 'On hold',
   LibraryTab.dropped => 'Dropped',
-  LibraryTab.notInterested => 'Not interested',
 };
 
 /// The heading that switches the status tab, with counts.
@@ -47,7 +46,7 @@ class LibraryStatusSwitcher extends StatelessWidget {
           onPressed: () => onSelect(tab),
         ),
     ];
-    const footnote = 'Alt + 1 to 7 switches without opening';
+    const footnote = 'Alt + 1 to 6 switches without opening';
     return HeadingSwitcher(
       title: 'Library',
       current: _libraryTabLabel(selected),

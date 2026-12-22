@@ -382,6 +382,7 @@ class Entry extends DataClass implements Insertable<Entry> {
   final String? name;
 
   /// synced only while not linked
+  /// not_interested is no longer used; version 4 made those rows dropped
   final String status;
   final int episodesWatched;
   final int? score;

@@ -6,8 +6,7 @@ enum EntryStatus {
   completed('completed', 'Completed'),
   onHold('on_hold', 'On hold'),
   dropped('dropped', 'Dropped'),
-  rewatching('rewatching', 'Rewatching'),
-  notInterested('not_interested', 'Not interested');
+  rewatching('rewatching', 'Rewatching');
 
   const EntryStatus(this.value, this.label);
 

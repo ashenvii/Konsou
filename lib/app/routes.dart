@@ -8,6 +8,7 @@ import '../gallery/gallery_screen.dart';
 import '../library/library_row.dart';
 import '../screens/detail/detail_screen.dart';
 import '../screens/library/library_screen.dart';
+import '../screens/settings/settings_screen.dart';
 import '../shell/app_rail.dart';
 import '../shell/app_shell.dart';
 import 'library_providers.dart';
@@ -127,10 +128,10 @@ GoRouter buildRouter({
                 child: switch (destination.path) {
                   libraryPath => LibraryScreen(
                     onOpen: (row) => context.push(buildDetailPath(row)),
+                    onImport: () => context.go(settingsPath),
                   ),
-                  settingsPath => TitlePage(
-                    destination.label,
-                    action: kDebugMode ? const _OpenGallery() : null,
+                  settingsPath => const SettingsScreen(
+                    foot: kDebugMode ? _OpenGallery() : null,
                   ),
                   _ => TitlePage(destination.label),
                 },

@@ -135,6 +135,11 @@ abstract final class Tokens {
   static const Color checkboxEdge = Color(0xFF6B6569);
   static const double checkboxRing = 1.5;
   static const double checkboxMark = 2;
+  // a switch: a sunk track with a square knob, live green when on (owner,
+  // 2026-12-22, settings round 2)
+  static const double switchWidth = 46;
+  static const double switchHeight = 26;
+  static const double switchKnob = 18;
   // the status chip (owner, 2026-12-10, option F): a square well with the
   // status icon that opens to the word beside it
   static const double statusChipHeight = 28;
@@ -309,6 +314,12 @@ abstract final class Tokens {
   static const double toneWashTo = 0.5;
   static const double toneNearPopDegrees = 25;
   // the widest a column of running text gets, about 90 characters
+  // Settings: the list of parts at the left, the column of groups beside it,
+  // and the least height of a row in a group (owner, 2026-12-22, round 2, A)
+  static const double settingsListWidth = 200;
+  static const double settingsListItem = 44;
+  static const double settingsWidth = 680;
+  static const double settingsRowHeight = 60;
   static const double detailTextWidth = 720;
   // Detail body (DECISIONS "Detail body, layout A"): the title's facts in a
   // column detailFactsWidth wide at the left, beside the sections

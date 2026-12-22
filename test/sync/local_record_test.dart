@@ -43,6 +43,13 @@ void main() {
     );
   }, skip: skipWithoutTestList);
 
+  test('a file with a Not interested title reads as Dropped', () {
+    final file = SyncRecord.fromJson(
+      '{"format": 1, "entries": [{"entry_id": "a", "status": "not_interested"}]}',
+    );
+    expect(file.entries.single['status'], 'dropped');
+  });
+
   test(
     'the test list merged with itself is unchanged, shared pages and all',
     () async {

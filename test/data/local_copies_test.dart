@@ -177,4 +177,40 @@ void main() {
     );
     await opened.close();
   });
+
+  test('copies are listed newest first with their title counts', () async {
+    await addEntry(databases, 'a');
+    await saveDailyCopy(folder, DateTime(2026, 12, 9));
+    await addEntry(databases, 'b');
+    await saveExtraCopy(folder, DateTime(2026, 12, 9, 14, 5, 6));
+    await saveDailyCopy(folder, DateTime(2026, 12, 10));
+    leave('konsou-2026-12-08.db');
+    leave('notes.db');
+    final listed = await listLocalCopies(folder);
+    expect(
+      [for (final copy in listed) (copy.savedAt, copy.isExtra, copy.titles)],
+      [
+        (DateTime(2026, 12, 10), false, 2),
+        (DateTime(2026, 12, 9, 14, 5, 6), true, 2),
+        (DateTime(2026, 12, 9), false, 1),
+      ],
+    );
+  });
+
+  test('the newest three extra copies stay and never push out a day', () async {
+    await saveDailyCopy(folder, DateTime(2026, 12, 9));
+    for (var hour = 10; hour < 15; hour++) {
+      await saveExtraCopy(folder, DateTime(2026, 12, 9, hour));
+    }
+    expect(names(), [
+      'konsou-2026-12-09-120000.db',
+      'konsou-2026-12-09-130000.db',
+      'konsou-2026-12-09-140000.db',
+      'konsou-2026-12-09.db',
+    ]);
+  });
+
+  test('a list with no copies yet is empty', () async {
+    expect(await listLocalCopies(folder), isEmpty);
+  });
 }

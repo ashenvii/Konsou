@@ -6,13 +6,13 @@ import 'matching.dart';
 import 'request_gate.dart';
 
 /// The order the trickle works through entries: Watching and Rewatching
-/// first, then Planned, On hold, Completed, Dropped, Not interested, most
+/// first, then Planned, On hold, Completed, Dropped, most
 /// recently changed first within each.
 const trickleOrder = '''
   CASE entry.status
     WHEN 'watching' THEN 0 WHEN 'rewatching' THEN 0
     WHEN 'plan_to_watch' THEN 1 WHEN 'on_hold' THEN 2
-    WHEN 'completed' THEN 3 WHEN 'dropped' THEN 4 ELSE 5
+    WHEN 'completed' THEN 3 ELSE 4
   END, entry.updated_at DESC''';
 
 // saved, but from before the short field list asked for studios

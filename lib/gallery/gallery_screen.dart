@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../components/app_button.dart';
 import '../components/app_checkbox.dart';
+import '../components/app_switch.dart';
 import '../components/app_tab.dart';
 import '../components/key_count.dart';
 import '../components/app_menu.dart';
@@ -136,6 +137,19 @@ class _GalleryScreenState extends State<GalleryScreen> {
               'Left: empty, checked, excluded. Right: two you can click, the '
               'second one cycles through excluded.',
             ),
+            const _Section('Switch'),
+            const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppSwitch(on: false),
+                SizedBox(width: Tokens.space3),
+                AppSwitch(on: false, lit: true),
+                SizedBox(width: Tokens.space3),
+                AppSwitch(on: true),
+              ],
+            ),
+            const SizedBox(height: Tokens.space2),
+            const _Note('Off, off under the pointer, on.'),
             const _Section('Page header'),
             const _PageHeader(),
             const SizedBox(height: Tokens.space2),
@@ -280,7 +294,6 @@ class _Menus extends StatelessWidget {
             MenuEntry(label: 'Completed  2421', onPressed: () {}),
             MenuEntry(label: 'On hold  12', onPressed: () {}),
             MenuEntry(label: 'Dropped  3', onPressed: () {}),
-            MenuEntry(label: 'Not interested  40', onPressed: () {}),
           ],
         ),
         AppMenu(

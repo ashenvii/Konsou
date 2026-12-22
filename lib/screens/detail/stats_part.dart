@@ -44,10 +44,9 @@ class StatsPart extends StatelessWidget {
   ];
 
   /// The status MAL counts the user's [status] under: rewatching is
-  /// watching, and not interested is none of them.
+  /// watching.
   static EntryStatus? countedAs(EntryStatus? status) => switch (status) {
     EntryStatus.rewatching => EntryStatus.watching,
-    EntryStatus.notInterested || null => null,
     _ => status,
   };
 

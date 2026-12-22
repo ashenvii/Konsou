@@ -180,10 +180,7 @@ void main() {
           .where((tab) => tab != LibraryTab.all)
           .fold<int>(0, (sum, tab) => sum + counts[tab]!);
       expect(perStatus, rows.length);
-      expect(
-        counts[LibraryTab.all],
-        rows.length - counts[LibraryTab.notInterested]!,
-      );
+      expect(counts[LibraryTab.all], rows.length);
     },
     skip: skipWithoutTestList,
   );

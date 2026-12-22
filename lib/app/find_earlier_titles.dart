@@ -6,7 +6,7 @@ import '../library/load_library.dart';
 import '../library/title_language.dart';
 import '../mal/franchise_members.dart';
 
-const _skipped = {'completed', 'rewatching', 'not_interested'};
+const _skipped = {'completed', 'rewatching'};
 
 /// The earlier titles in an entry's watch order, for the review after a finish.
 Future<List<EarlierTitle>> findEarlierTitles(

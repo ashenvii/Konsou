@@ -35,7 +35,6 @@ class StatusMark extends StatelessWidget {
     EntryStatus.onHold => AppIcons.onHold,
     EntryStatus.dropped => AppIcons.dropped,
     EntryStatus.rewatching => AppIcons.rewatching,
-    EntryStatus.notInterested => AppIcons.notInterested,
   };
 
   @override

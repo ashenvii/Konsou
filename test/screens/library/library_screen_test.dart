@@ -101,6 +101,7 @@ void main() {
     double textScale = 1,
     List<Override> overrides = const [],
     bool appScrolling = false,
+    VoidCallback? onImport,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -145,6 +146,7 @@ void main() {
                       builder: (context) {
                         final screen = LibraryScreen(
                           onOpen: (row) => opened.add(row.name),
+                          onImport: onImport,
                         );
                         // the app's own scrollbar, as main.dart sets it
                         return appScrolling
@@ -177,7 +179,6 @@ void main() {
     listedRow('b', 'plan_to_watch', name: 'Bravo', addedAt: 2, score: 9),
     listedRow('c', 'completed', name: 'Charlie', addedAt: 1),
     listedRow('d', 'on_hold', name: 'Delta', addedAt: 4),
-    listedRow('e', 'not_interested', name: 'Echo', addedAt: 5),
   ];
 
   List<String> order(WidgetTester tester) => [
@@ -1626,7 +1627,6 @@ void main() {
     await pumpScreen(tester, sample);
     final switcher = tester.widget<HeadingSwitcher>(heading);
     expect(switcher.current, 'All');
-    // All leaves out Not interested
     expect(switcher.count, '4');
   });
 
@@ -1641,7 +1641,6 @@ void main() {
       ('Completed', '1'),
       ('On hold', '1'),
       ('Dropped', '0'),
-      ('Not interested', '1'),
     ]) {
       expect(find.descendant(of: menu, matching: find.text(name)), findsOne);
       // the count in the column on the right (All's also shows in the heading)
@@ -1650,7 +1649,7 @@ void main() {
         findsWidgets,
       );
     }
-    expect(find.text('Alt + 1 to 7 switches without opening'), findsOneWidget);
+    expect(find.text('Alt + 1 to 6 switches without opening'), findsOneWidget);
   });
 
   testWidgets('the heading menu opens on a click, never on a hover', (
@@ -1906,13 +1905,6 @@ void main() {
     expect(tester.widget<HeadingSwitcher>(heading).current, 'Planned');
   });
 
-  testWidgets('Not interested shows its rows when chosen', (tester) async {
-    await pumpScreen(tester, sample);
-    await choose(tester, 'Not interested');
-    expect(find.text('Echo'), findsOneWidget);
-    expect(find.byType(LibraryGridCard), findsOneWidget);
-  });
-
   testWidgets('the list view names its columns on one bar; a caption sorts '
       'first order, then flips back and forth', (tester) async {
     await pumpScreen(tester, [
@@ -2048,6 +2040,13 @@ void main() {
     await pumpScreen(tester, const []);
     expect(find.text('Your library is empty.'), findsOneWidget);
     expect(find.text('Go to Discover'), findsNothing);
+  });
+
+  testWidgets('an empty library offers to import a list', (tester) async {
+    var asked = 0;
+    await pumpScreen(tester, const [], onImport: () => asked++);
+    await tester.tap(find.text('Import a list'));
+    expect(asked, 1);
   });
 
   testWidgets('a tab with nothing in it says so', (tester) async {

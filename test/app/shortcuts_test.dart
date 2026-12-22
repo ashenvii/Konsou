@@ -83,9 +83,8 @@ void main() {
 
   test('every shortcut is listed once', () {
     final keys = appShortcuts.map(
-      (shortcut) => '${shortcut.keys} ${shortcut.where}',
+      (shortcut) => '${shortcut.keys} ${shortcut.place}',
     );
     expect(keys.toSet().length, appShortcuts.length);
-    expect(appShortcuts.first.keys, 'Ctrl+Z');
   });
 }

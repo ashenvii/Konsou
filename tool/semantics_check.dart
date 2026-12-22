@@ -18,14 +18,19 @@ const _mayBlockPage = {
   'lib/app/quick_search_layer.dart',
   'lib/app/toast_layer.dart',
   // drawn only through a FadingPortal with ownLayer, see _needOwnLayer
-  'lib/components/app_sheet.dart',
+  'lib/components/sheet_layer.dart',
   'lib/components/picture_overlay.dart',
 };
 
 /// What is drawn by [_mayBlockPage] files, and so must be shown through a
 /// portal that gives it a layer of its own: a file that builds one of these
 /// must say `ownLayer: true`.
-const _needOwnLayer = ['YourEntrySheet(', 'PictureViewer(', 'CoverViewer('];
+const _needOwnLayer = [
+  'YourEntrySheet(',
+  'ConfirmSheet(',
+  'PictureViewer(',
+  'CoverViewer(',
+];
 
 /// Problems found in [files], a map of path (forward slashes) to source.
 List<String> semanticsProblems(Map<String, String> files) {

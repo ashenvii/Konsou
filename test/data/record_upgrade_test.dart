@@ -27,6 +27,7 @@ void main() {
           PRIMARY KEY (entry_id, related_provider, related_provider_id, type))''',
         )
         ..execute("INSERT INTO alert VALUES ('a', 'mal', 7, 'sequel', 0, 0, 1)")
+        ..execute('CREATE TABLE entry (entry_id TEXT PRIMARY KEY, status TEXT)')
         ..execute('PRAGMA user_version = 1')
         ..close();
 
@@ -45,6 +46,7 @@ void main() {
     final file = File('${folder.path}${Platform.pathSeparator}konsou.db');
     sqlite3.open(file.path)
       ..execute('CREATE TABLE setting ("key" TEXT PRIMARY KEY, value TEXT)')
+      ..execute('CREATE TABLE entry (entry_id TEXT PRIMARY KEY, status TEXT)')
       ..execute('PRAGMA user_version = 2')
       ..close();
 
@@ -52,5 +54,24 @@ void main() {
     addTearDown(record.close);
     expect(await record.select(record.completionRemoval).get(), isEmpty);
     expect(await record.select(record.alertRemoval).get(), isEmpty);
+  });
+
+  test('a version 3 record turns Not interested into Dropped', () async {
+    final folder = Directory.systemTemp.createTempSync('konsou_upgrade');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final file = File('${folder.path}${Platform.pathSeparator}konsou.db');
+    sqlite3.open(file.path)
+      ..execute('CREATE TABLE entry (entry_id TEXT PRIMARY KEY, status TEXT)')
+      ..execute("INSERT INTO entry VALUES ('a', 'not_interested')")
+      ..execute("INSERT INTO entry VALUES ('b', 'watching')")
+      ..execute('PRAGMA user_version = 3')
+      ..close();
+
+    final record = RecordDatabase(NativeDatabase(file));
+    addTearDown(record.close);
+    final rows = await record
+        .customSelect('SELECT status FROM entry ORDER BY entry_id')
+        .get();
+    expect(rows.map((row) => row.data['status']), ['dropped', 'watching']);
   });
 }

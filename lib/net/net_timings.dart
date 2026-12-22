@@ -24,4 +24,7 @@ abstract final class NetTimings {
   // last sync
   static const Duration syncChangeDelay = Duration(seconds: 30);
   static const Duration syncCloseLimit = Duration(seconds: 3);
+
+  // the longest going back to a copy waits for a sync first
+  static const Duration syncRestoreLimit = Duration(seconds: 10);
 }

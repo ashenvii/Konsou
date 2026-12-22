@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
@@ -157,10 +156,13 @@ class DriveSync {
       _setStatus(const SyncStatus(SyncPhase.off));
       return null;
     }
-    _setStatus(
-      SyncStatus(SyncPhase.syncing, lastSyncedAt: _status.lastSyncedAt),
-    );
     try {
+      _setStatus(
+        SyncStatus(
+          SyncPhase.syncing,
+          lastSyncedAt: _status.lastSyncedAt ?? await _readLastSync(),
+        ),
+      );
       final report = await _syncWithDrive();
       _backoff.reset();
       return report;
@@ -177,6 +179,12 @@ class DriveSync {
       _wait();
     }
     return null;
+  }
+
+  // the last run of the app may have been the one that synced
+  Future<DateTime?> _readLastSync() async {
+    final at = (await readDevice(record)).lastSyncedAt;
+    return at == null ? null : DateTime.fromMillisecondsSinceEpoch(at);
   }
 
   Future<SyncReport> _syncWithDrive() async {
@@ -238,18 +246,12 @@ class DriveSync {
     SyncRecord? remote, {
     required bool isNewFile,
   }) => record.transaction(() async {
-    final device = await readDevice(record);
     final local = await readLocalRecord(record);
     final merged = remote == null ? local : mergeRecords(local, remote);
     if (merged.toJson() != local.toJson()) {
       await writeLocalRecord(record, merged);
     }
-    await _updateDevice(
-      device,
-      DeviceCompanion(
-        newestSeenAt: Value(max(device.newestSeenAt, merged.newestTime)),
-      ),
-    );
+    await saveSeenTime(record, merged.newestTime);
     final localIds = _readEntryIds(local);
     return SyncReport(
       cameIn: _readEntryIds(merged).difference(localIds).length,

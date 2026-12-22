@@ -7,7 +7,6 @@ import 'package:konsou/app/load_progress.dart';
 import 'package:konsou/app/services.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/mal/request_gate.dart';
-import 'package:konsou/sync/google_sign_in.dart';
 
 import '../support/fake_google.dart';
 import '../support/detail_rows.dart';
@@ -38,14 +37,7 @@ void main() {
     folder.deleteSync(recursive: true);
   });
 
-  void signIn() => store.tokens = GoogleTokens(
-    accessToken: google.validToken,
-    refreshToken: 'refresh-1',
-    expiresAt: DateTime.now()
-        .add(const Duration(hours: 1))
-        .millisecondsSinceEpoch,
-    email: 'owner@example.com',
-  );
+  void signIn() => store.tokens = buildTokens(google);
 
   http.Client routed({void Function()? onMal}) =>
       _RoutedClient(google.client, asked, onMal: onMal);

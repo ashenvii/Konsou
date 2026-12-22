@@ -47,7 +47,7 @@ class ListColumns {
   /// room the column keeps beside its caption and this gap hold both.
   static const gap = Tokens.space4;
 
-  /// The status chip open on the longest status word, "Not interested", at
+  /// The status chip open on the longest status word, "Rewatching", at
   /// least. The chip rests at the column's end and opens leftward into the
   /// room.
   static const status = Tokens.space5 * 6;

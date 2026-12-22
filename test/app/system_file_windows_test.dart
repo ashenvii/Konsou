@@ -1,0 +1,31 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/app/system_file_windows.dart';
+
+void main() {
+  late Directory folder;
+
+  setUp(() => folder = Directory.systemTemp.createTempSync('konsou_save'));
+  tearDown(() => folder.deleteSync(recursive: true));
+
+  test(
+    'a saved file replaces the older one and leaves nothing beside it',
+    () async {
+      final file = File('${folder.path}/list.xml')..writeAsStringSync('old');
+      await writeWholeFile(file, 'new');
+      expect(file.readAsStringSync(), 'new');
+      expect(folder.listSync(), hasLength(1));
+    },
+  );
+
+  test('a file that cannot be written leaves the older one', () async {
+    final file = File('${folder.path}/list.xml')..writeAsStringSync('old');
+    Directory('${file.path}.part').createSync();
+    await expectLater(
+      writeWholeFile(file, 'new'),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(file.readAsStringSync(), 'old');
+  });
+}

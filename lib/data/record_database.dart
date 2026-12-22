@@ -8,7 +8,7 @@ class RecordDatabase extends _$RecordDatabase {
   RecordDatabase(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -20,6 +20,13 @@ class RecordDatabase extends _$RecordDatabase {
         await migrator.createTable(completionRemoval);
         await migrator.createTable(alertRemoval);
       }
+      // 4: Not interested is gone. The check still allows the word, since
+      // changing it means rebuilding the table that holds the whole list
+      if (from < 4) {
+        await customStatement(
+          "UPDATE entry SET status = 'dropped' WHERE status = 'not_interested'",
+        );
+      }
     },
   );
 
@@ -29,4 +36,10 @@ class RecordDatabase extends _$RecordDatabase {
     )..where((setting) => setting.key.equals(key))).getSingleOrNull();
     return row?.value;
   }
+
+  /// Saves [value] under [key], changed at [time].
+  Future<void> writeSetting(String key, String value, int time) =>
+      into(setting).insertOnConflictUpdate(
+        SettingCompanion.insert(key: key, value: value, updatedAt: Value(time)),
+      );
 }

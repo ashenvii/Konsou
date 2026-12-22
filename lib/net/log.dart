@@ -14,6 +14,7 @@ const String actionTag = 'action';
 const int actionsUnderError = 10;
 
 IOSink? _sink;
+File? _latest;
 StreamSubscription<LogRecord>? _subscription;
 final Queue<String> _recentActions = Queue<String>();
 
@@ -44,6 +45,7 @@ Future<void> openLog(Directory folder, {List<String> header = const []}) async {
       _sink = null;
     });
     _sink = sink;
+    _latest = named(0);
   } on FileSystemException {
     // a second window holding the file, or a read-only folder: run without
     _sink = null;
@@ -148,6 +150,16 @@ void logWarning(String tag, String message) => Logger(tag).warning(message);
 /// framework's own text.
 void logError(String tag, String message, [Object? error, StackTrace? stack]) =>
     Logger(tag).severe(scrubLogText(message), error, stack);
+
+/// What this run has written so far, or null when there is no log.
+Future<String?> readLog() async {
+  try {
+    await _sink?.flush();
+    return await _latest?.readAsString();
+  } on FileSystemException {
+    return null;
+  }
+}
 
 /// Closes the log file.
 Future<void> closeLog() async {

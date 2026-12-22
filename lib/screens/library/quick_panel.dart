@@ -29,8 +29,8 @@ import 'status_keys.dart';
 /// keeps them (owner picked F, 2026-12-03): a short preview ([details]) with
 /// Open details first under it; then the quick edits, the four main statuses
 /// as icon keys with the current one lit, the episode with minus and plus,
-/// your score and More statuses, each opening beside the row; then Remove
-/// from list last, in red. Shortcuts show at the rows' ends: Enter opens,
+/// your score opening beside its row, and Dropped; then Remove from list
+/// last, in red. Shortcuts show at the rows' ends: Enter opens,
 /// Delete removes, 1 to 4 set the statuses. An edit keeps the panel open, so
 /// the change shows in it; Open details and Remove close it, as do Escape
 /// and a click outside.
@@ -97,9 +97,6 @@ class QuickPanel extends StatelessWidget {
     EntryStatus.onHold,
   ];
 
-  /// The rarer statuses, under More statuses.
-  static const more = [EntryStatus.dropped, EntryStatus.notInterested];
-
   static const openKeys = 'Enter';
   static const removeKeys = 'Delete';
 
@@ -111,6 +108,7 @@ class QuickPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = listed ? row.status : null;
+    const dropped = EntryStatus.dropped;
     final onOpen = this.onOpen;
     void open() => _closeAfter(onOpen!);
     void remove() => _closeAfter(onRemove);
@@ -223,43 +221,25 @@ class QuickPanel extends StatelessWidget {
                       onPicked: handle.close,
                     ),
                   ),
-                  _Beside(
-                    region: insideRegion,
-                    entry: (handle) => MenuEntry(
-                      label: 'More statuses',
-                      value: current != null && more.contains(current)
-                          ? current.label
-                          : null,
-                      opensMenu: true,
-                      menuOpen: handle.isOpen,
-                      onPressed: handle.open,
-                    ),
-                    menu: (handle) => AppMenu(
+                  CloseOnlyGuard(
+                    child: AppMenu(
                       entries: [
-                        for (final status in more)
-                          MenuEntry(
-                            label: status.label,
-                            selected: status == current,
-                            onPressed: () {
-                              if (status != current) onStatus(status);
-                              handle.close();
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (onWrongTitle case final wrong?)
-                    CloseOnlyGuard(
-                      child: AppMenu(
-                        entries: [
+                        MenuEntry(
+                          label: dropped.label,
+                          selected: current == dropped,
+                          onPressed: () {
+                            if (current != dropped) onStatus(dropped);
+                          },
+                        ),
+                        if (onWrongTitle case final wrong?)
                           MenuEntry(
                             label: 'Wrong title',
                             onPressed: () => _closeAfter(wrong),
                           ),
-                        ],
-                        panel: false,
-                      ),
+                      ],
+                      panel: false,
                     ),
+                  ),
                 ],
               ),
             ),

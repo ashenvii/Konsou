@@ -8,44 +8,56 @@ import '../components/back_guard.dart';
 import '../components/open_layer.dart';
 import '../library/library_view.dart';
 import '../screens/library/library_keys.dart';
-import '../shell/app_rail.dart' show libraryPath;
+import '../shell/app_rail.dart' show libraryPath, settingsPath;
 import 'library_providers.dart';
 import 'quick_search_providers.dart';
 import 'toast_host.dart';
 
+/// Where a shortcut works, the headings of the shortcuts list.
+enum ShortcutPlace {
+  anywhere('Anywhere'),
+  title('On a title in the Library'),
+  library('Library'),
+  tabs('Library tabs');
+
+  const ShortcutPlace(this.label);
+
+  final String label;
+}
+
 /// One keyboard shortcut as the shortcuts list shows it: name, keys, where.
 class AppShortcut {
-  const AppShortcut(this.name, this.keys, this.where);
+  const AppShortcut(this.name, this.keys, this.place);
 
   final String name;
   final String keys;
-  final String where;
+  final ShortcutPlace place;
 }
 
 /// Every shortcut, in the order the list shows them.
 const appShortcuts = [
-  AppShortcut('Undo', 'Ctrl+Z', 'While a toast with Undo shows'),
-  AppShortcut('Quick search', 'Ctrl+K', 'Anywhere'),
-  AppShortcut('Back', 'Alt+Left', 'Anywhere'),
-  AppShortcut('Back', 'Mouse back button', 'Anywhere'),
-  AppShortcut('Full screen', 'F11', 'Anywhere, on Windows'),
-  AppShortcut('Find a title', 'Ctrl+F', 'Library'),
-  AppShortcut('Clear Find, or close it when empty', 'Esc', 'Library, in Find'),
-  AppShortcut('Show or hide filters', 'Shift+F', 'Library'),
-  AppShortcut('Open Display', 'Shift+V', 'Library'),
-  AppShortcut('Show All', 'Alt+1', 'Library'),
-  AppShortcut('Show Watching', 'Alt+2', 'Library'),
-  AppShortcut('Show Planned', 'Alt+3', 'Library'),
-  AppShortcut('Show Completed', 'Alt+4', 'Library'),
-  AppShortcut('Show On hold', 'Alt+5', 'Library'),
-  AppShortcut('Show Dropped', 'Alt+6', 'Library'),
-  AppShortcut('Show Not interested', 'Alt+7', 'Library'),
-  AppShortcut('Set Watching', '1', 'Library, on the hovered or focused row'),
-  AppShortcut('Set Planned', '2', 'Library, on the hovered or focused row'),
-  AppShortcut('Set Completed', '3', 'Library, on the hovered or focused row'),
-  AppShortcut('Set On hold', '4', 'Library, on the hovered or focused row'),
-  AppShortcut('Add an episode', '+', 'Library, on a watched title'),
-  AppShortcut('Close a menu or popover', 'Esc', 'Anywhere one is open'),
+  AppShortcut('Quick search', 'Ctrl+K', ShortcutPlace.anywhere),
+  AppShortcut('Settings', 'Ctrl+,', ShortcutPlace.anywhere),
+  AppShortcut('Undo', 'Ctrl+Z', ShortcutPlace.anywhere),
+  AppShortcut('Back', 'Alt+Left', ShortcutPlace.anywhere),
+  AppShortcut('Back', 'Mouse back', ShortcutPlace.anywhere),
+  AppShortcut('Close a menu', 'Esc', ShortcutPlace.anywhere),
+  AppShortcut('Full screen', 'F11', ShortcutPlace.anywhere),
+  AppShortcut('Watching', '1', ShortcutPlace.title),
+  AppShortcut('Planned', '2', ShortcutPlace.title),
+  AppShortcut('Completed', '3', ShortcutPlace.title),
+  AppShortcut('On hold', '4', ShortcutPlace.title),
+  AppShortcut('Add an episode', '+', ShortcutPlace.title),
+  AppShortcut('Find a title', 'Ctrl+F', ShortcutPlace.library),
+  AppShortcut('Clear or close Find', 'Esc', ShortcutPlace.library),
+  AppShortcut('Filters', 'Shift+F', ShortcutPlace.library),
+  AppShortcut('Display', 'Shift+V', ShortcutPlace.library),
+  AppShortcut('All', 'Alt+1', ShortcutPlace.tabs),
+  AppShortcut('Watching', 'Alt+2', ShortcutPlace.tabs),
+  AppShortcut('Planned', 'Alt+3', ShortcutPlace.tabs),
+  AppShortcut('Completed', 'Alt+4', ShortcutPlace.tabs),
+  AppShortcut('On hold', 'Alt+5', ShortcutPlace.tabs),
+  AppShortcut('Dropped', 'Alt+6', ShortcutPlace.tabs),
 ];
 
 /// Handles the app-wide keys around the shell, and the Library's when open.
@@ -67,7 +79,6 @@ class AppShortcuts extends ConsumerWidget {
     LogicalKeyboardKey.digit4,
     LogicalKeyboardKey.digit5,
     LogicalKeyboardKey.digit6,
-    LogicalKeyboardKey.digit7,
   ];
 
   @override
@@ -89,6 +100,9 @@ class AppShortcuts extends ConsumerWidget {
             ref.read(toastHostProvider.notifier).undoNewest(),
         const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
             ref.read(quickSearchProvider.notifier).toggle(),
+        if (!covered)
+          const SingleActivator(LogicalKeyboardKey.comma, control: true):
+              onPage(() => GoRouter.maybeOf(context)?.go(settingsPath)),
         // Escape closes it wherever the keyboard is
         if (ref.watch(quickSearchProvider.select((state) => state.open)))
           const SingleActivator(LogicalKeyboardKey.escape): () =>

@@ -97,7 +97,7 @@ void main() {
     expect((row.entryId, row.status), ('s2', EntryStatus.completed));
   });
 
-  test('dropped and not interested seasons count as finished', () {
+  test('dropped seasons count as finished', () {
     expect(
       only([
         entry('s1', 'dropped', franchise: 7, date: '2020'),

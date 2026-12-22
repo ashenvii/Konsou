@@ -221,7 +221,6 @@ void main() {
     test('one for every status', () {
       expect(EntryStatus.onHold.label, 'On hold');
       expect(EntryStatus.planned.label, 'Planned');
-      expect(EntryStatus.notInterested.label, 'Not interested');
       expect({
         for (final s in EntryStatus.values) s.label,
       }, hasLength(EntryStatus.values.length));

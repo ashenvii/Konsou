@@ -93,7 +93,7 @@ An entry whose details have not been fetched yet.
 _Avoid_: Placeholder, skeleton (for the state)
 
 **Library**:
-The screen that lists every entry. Its top row is the title, then the status word as a switcher (All, Watching, Planned, Completed, On hold, Dropped, Not interested, each with its count), Find, the Sort key, the Filter key, and the split view key: an icon that switches grid and list on a tap, joined to Display.
+The screen that lists every entry. Its top row is the title, then the status word as a switcher (All, Watching, Planned, Completed, On hold, Dropped, each with its count), Find, the Sort key, the Filter key, and the split view key: an icon that switches grid and list on a tap, joined to Display.
 _Avoid_: My List, Collection
 
 **Sort**:

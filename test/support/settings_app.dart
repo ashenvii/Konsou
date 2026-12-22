@@ -1,0 +1,131 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/app/list_files.dart';
+import 'package:konsou/app/settings_providers.dart';
+import 'package:konsou/app/sync_account.dart';
+import 'package:konsou/design/tokens.dart';
+import 'package:konsou/screens/settings/settings_screen.dart';
+
+import 'pump_widget.dart';
+
+/// Sync's account standing still at [shown], noting what was asked of it.
+class FakeSyncAccount extends SyncAccount {
+  FakeSyncAccount(this.shown, this.calls);
+
+  final SyncAccountState? shown;
+  final List<String> calls;
+
+  @override
+  SyncAccountState? build() => shown;
+
+  @override
+  Future<void> signIn() async => calls.add('sign in');
+
+  @override
+  Future<void> signOut() async => calls.add('sign out');
+
+  @override
+  Future<void> syncNow() async => calls.add('sync');
+}
+
+/// The list's files standing still at [shown], noting what was asked of them.
+class FakeListFiles extends ListFiles {
+  FakeListFiles(this.shown, this.calls);
+
+  final ListFilesState shown;
+  final List<String> calls;
+
+  @override
+  ListFilesState build() => shown;
+
+  @override
+  Future<void> choose() async => calls.add('choose');
+
+  @override
+  Future<void> add() async => calls.add('add');
+
+  @override
+  Future<void> goBackTo(LocalCopy copy) async =>
+      calls.add('go back to ${copy.titles}');
+}
+
+/// A switch kept in memory.
+class FakeSwitch extends SwitchSetting {
+  FakeSwitch({this.on = false});
+
+  final bool on;
+
+  @override
+  bool build(String key) => on;
+
+  @override
+  Future<void> set({required bool on}) async => state = on;
+}
+
+const noFiles = (job: null, chosen: null, saved: null);
+
+/// The Settings page alone in a window of [size], over what it is given.
+/// Returns what its keys asked for, and the page's key for a picture.
+Future<({List<String> calls, GlobalKey shot})> pumpSettings(
+  WidgetTester tester, {
+  required Size size,
+  SyncAccountState? sync,
+  ListFilesState files = noFiles,
+  List<LocalCopy> copies = const [],
+  int? covers = 155189248,
+  bool canSave = true,
+  bool streamer = false,
+  double textScale = 1,
+  bool lessMotion = false,
+}) async {
+  setWindow(tester, size);
+  final calls = <String>[];
+  final shot = GlobalKey();
+  final overrides = <Override>[
+    syncAccountProvider.overrideWith(() => FakeSyncAccount(sync, calls)),
+    listFilesProvider.overrideWith(() => FakeListFiles(files, calls)),
+    localCopiesProvider.overrideWith((ref) async => copies),
+    coversSizeProvider.overrideWith((ref) async => covers),
+    appVersionProvider.overrideWith((ref) async => '1.0.0'),
+    canSaveFilesProvider.overrideWithValue(canSave),
+    switchSettingProvider(autoMarkEarlierKey).overrideWith(FakeSwitch.new),
+    switchSettingProvider(streamerModeKey)
+        .overrideWith(() => FakeSwitch(on: streamer)),
+  ];
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: shot,
+      child: ProviderScope(
+        overrides: overrides,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: MediaQueryData(
+              disableAnimations: lessMotion,
+              size: size,
+              textScaler: TextScaler.linear(textScale),
+            ),
+            child: DefaultTextStyle(
+              style: const TextStyle(fontFamily: Tokens.sans),
+              child: ColoredBox(
+                color: Tokens.ground,
+                child: TapRegionSurface(
+                  child: Overlay(
+                    initialEntries: [
+                      OverlayEntry(builder: (_) => const SettingsScreen()),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+  return (calls: calls, shot: shot);
+}

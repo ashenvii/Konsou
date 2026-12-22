@@ -43,6 +43,9 @@ abstract final class Timings {
   // first screens are up, so its first open already has Recent ready
   static const Duration quickWarmDelay = Duration(seconds: 2);
 
+  // how often Settings says again how long ago the last sync was
+  static const Duration agoRefresh = Duration(seconds: 30);
+
   // how long a list's highlight waits on a row the pointer has left before it
   // fades, so crossing the gap between two rows does not turn it off
   static const Duration rowGlideHold = Duration(milliseconds: 80);

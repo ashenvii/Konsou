@@ -3,25 +3,15 @@ import 'entry_status.dart';
 import 'library_row.dart';
 
 /// The Library's status tabs.
-enum LibraryTab {
-  all,
-  watching,
-  planned,
-  completed,
-  onHold,
-  dropped,
-  notInterested,
-}
+enum LibraryTab { all, watching, planned, completed, onHold, dropped }
 
-/// Whether a row belongs in a tab; All leaves out Not interested.
 bool _isInTab(LibraryRow row, LibraryTab tab) => switch (tab) {
-  LibraryTab.all => row.status != EntryStatus.notInterested,
+  LibraryTab.all => true,
   LibraryTab.watching => row.status.isWatching,
   LibraryTab.planned => row.status == EntryStatus.planned,
   LibraryTab.completed => row.status == EntryStatus.completed,
   LibraryTab.onHold => row.status == EntryStatus.onHold,
   LibraryTab.dropped => row.status == EntryStatus.dropped,
-  LibraryTab.notInterested => row.status == EntryStatus.notInterested,
 };
 
 /// Rows in a tab, plus any kept in view.

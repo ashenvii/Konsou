@@ -181,6 +181,12 @@ Corners are 3 on covers and count wells, 5 on raised and flat keys, 6 on fields,
 ### Inputs / Fields
 - **Style:** Panel Slate, 36 tall, Soft Ink icon, an Esc hint. The top search is a sunk well: Well Fill, rounded 5, shaded at the top, a faint lit lip below, centred, with key caps.
 
+### Settings
+- **Layout:** one page. On a wide window a list of its parts, 200 wide with 44 tall items, stays in view at the left; it goes to a part and follows the scroll, the one in view on Field Fill with its icon in Pop. The content beside it is at most 680 wide. A phone has the page alone, without Shortcuts.
+- **Group:** rows 60 tall in one Surface box, corners 6, a hairline between them, and what they do in a caption under the box. What a row opens sits under it on Field Fill.
+- **Switch:** 46 by 26. Off is a Well Fill track with a ring and an Ink Muted knob; on, the track is live green and the knob stands at the other end. The whole row takes the tap.
+- **Confirm sheet:** only before something that changes the whole library. It stands centred over the dimmed page: the question, what will happen, Cancel, and the action in its own words.
+
 ### Key caps
 - **Style:** a Cap Face over a 4px Cap Slab, mono 12, joined by a muted plus. They size to whatever keys the user sets.
 

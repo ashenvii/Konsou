@@ -13,6 +13,9 @@ import 'package:konsou/detail/watch_order.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:konsou/app/routes.dart';
+import 'package:konsou/app/settings_providers.dart';
+import 'package:konsou/app/sync_account.dart';
+import 'package:konsou/screens/settings/settings_heading.dart';
 import 'package:konsou/main.dart';
 import 'package:konsou/shell/app_rail.dart';
 import 'package:go_router/go_router.dart';
@@ -21,8 +24,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:konsou/design/timings.dart';
 
 import '../support/library_rows.dart';
+import '../support/render_png.dart' show loadAppFonts;
+import '../support/settings_app.dart';
 
 void main() {
+  setUpAll(loadAppFonts);
+
   // the page's own heading; the rail names each page too, in a smaller size
   Finder pageTitle(String label) => find.byWidgetPredicate(
     (widget) =>
@@ -65,6 +72,12 @@ void main() {
               .overrideWith((ref) async => const WatchOrder([])),
           pageLinkingProvider.overrideWithValue(null),
           coverStoreProvider.overrideWithValue(null),
+          syncAccountProvider.overrideWith(() => FakeSyncAccount(null, [])),
+          localCopiesProvider.overrideWith((ref) async => []),
+          appVersionProvider.overrideWith((ref) async => '1.0.0'),
+          canSaveFilesProvider.overrideWithValue(true),
+          for (final key in [autoMarkEarlierKey, streamerModeKey])
+            switchSettingProvider(key).overrideWith(FakeSwitch.new),
           notLinkedPageProvider('a').overrideWith(
             (ref) async => const NotLinkedPage(
               entry: TitleEntry(
@@ -98,8 +111,22 @@ void main() {
       await tester.tap(railItem(destination.label));
       await tester.pumpAndSettle();
       // the page title, not the rail's spoken label
-      expect(pageTitle(destination.label), findsOneWidget);
+      expect(
+        destination == settingsDestination
+            ? find.byType(SettingsHeading)
+            : pageTitle(destination.label),
+        findsOneWidget,
+      );
     }
+  });
+
+  testWidgets('Ctrl+comma opens Settings', (tester) async {
+    await pumpApp(tester);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.comma);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsHeading), findsOneWidget);
   });
 
   testWidgets('the rail stays while the page changes', (tester) async {

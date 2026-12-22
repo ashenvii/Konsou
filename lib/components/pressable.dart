@@ -31,6 +31,7 @@ class Pressable extends StatefulWidget {
     this.label,
     this.selected,
     this.checked,
+    this.toggled,
     this.expanded,
     this.autofocus = false,
     this.cursor = SystemMouseCursors.click,
@@ -44,6 +45,9 @@ class Pressable extends StatefulWidget {
   final String? label;
   final bool? selected;
   final bool? checked;
+
+  /// For a switch: whether it is on.
+  final bool? toggled;
 
   /// For a control that opens a menu: whether the menu is showing.
   final bool? expanded;
@@ -135,6 +139,7 @@ class _PressableState extends State<Pressable> {
       enabled: enabled,
       selected: widget.selected,
       checked: widget.checked,
+      toggled: widget.toggled,
       expanded: widget.expanded,
       // a held key steps on the press, so the tap is told here for the
       // screen reader

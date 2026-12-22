@@ -30,6 +30,14 @@ void main() {
     );
   });
 
+  test('the log can be read while it is open', () async {
+    await openLog(folder, header: ['Konsou 1.0.0+1']);
+    log('app', 'start');
+    final text = await readLog();
+    expect(text, startsWith('Konsou 1.0.0+1'));
+    expect(text, contains('app start'));
+  });
+
   test('the header sits on top of the file', () async {
     await openLog(folder, header: ['Konsou 1.0.0+1', 'system: test', '']);
     log('app', 'start');

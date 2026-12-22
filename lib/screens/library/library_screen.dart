@@ -21,9 +21,12 @@ import 'list_columns.dart';
 
 /// The Library screen.
 class LibraryScreen extends ConsumerStatefulWidget {
-  const LibraryScreen({super.key, required this.onOpen});
+  const LibraryScreen({super.key, required this.onOpen, this.onImport});
 
   final ValueChanged<LibraryRow> onOpen;
+
+  /// Goes to where a list can be brought in.
+  final VoidCallback? onImport;
 
   @override
   ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
@@ -150,6 +153,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 columns: columns,
                 gridDisplay: gridDisplay,
                 rest: rest,
+                onImport: widget.onImport,
                 onOpen: widget.onOpen,
               ),
             ),

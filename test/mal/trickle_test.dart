@@ -92,7 +92,7 @@ void main() {
       databases,
       'gone long ago',
       malId: 7,
-      status: 'not_interested',
+      status: 'dropped',
       changedAt: 700,
     );
     await addEntry(

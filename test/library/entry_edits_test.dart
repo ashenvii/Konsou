@@ -596,12 +596,12 @@ void main() {
       },
     );
 
-    test('an unlisted title can be added as Not interested', () async {
+    test('an unlisted title can be added as Dropped', () async {
       await addDetail(databases, 9, _detail());
-      await edits.markEarlier([earlier(9)], status: EntryStatus.notInterested);
+      await edits.markEarlier([earlier(9)], status: EntryStatus.dropped);
       final record = databases.record;
       final entry = (await record.select(record.entry).get()).single;
-      expect(entry.status, 'not_interested');
+      expect(entry.status, 'dropped');
       expect(await readCompletions(entry.entryId), isEmpty);
     });
 

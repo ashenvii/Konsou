@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: Konsou version
-      description: The first lines of latest.log show it. On Android it is under the app's info in your phone's settings.
+      description: Settings, About shows it.
       placeholder: 1.0.0+1
     validations:
       required: true
@@ -46,6 +46,8 @@ body:
     attributes:
       label: latest.log
       description: |
-        Windows: attach `latest.log` by dragging it into this box. It is in the `logs` folder at `%APPDATA%\com.konsou\konsou\logs`. If the app closed on its own, attach `previous.log` from the same folder too. Look through the file before you attach it.
+        Settings, About, Copy puts the log of this run on the clipboard. Paste it here.
 
-        Android: the log cannot be reached from the phone yet, so leave this empty and say what happened above.
+        If the app closed on its own, on Windows attach `previous.log` by dragging it into this box. It is in the `logs` folder at `%APPDATA%\com.konsou\konsou\logs`. Look through it before you post it.
+
+        On Android only the log of the current run can be reached.

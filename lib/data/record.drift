@@ -5,6 +5,7 @@
 CREATE TABLE entry (
   entry_id          TEXT NOT NULL PRIMARY KEY,
   name              TEXT,                    -- synced only while not linked
+  -- not_interested is no longer used; version 4 made those rows dropped
   status            TEXT NOT NULL CHECK (status IN (
                       'watching', 'completed', 'plan_to_watch', 'on_hold',
                       'dropped', 'rewatching', 'not_interested')),

@@ -31,7 +31,6 @@ void main() {
     row('d', 'completed'),
     row('e', 'on_hold'),
     row('f', 'dropped'),
-    row('g', 'not_interested'),
   ];
 
   test('each tab holds its status, Watching holds Rewatching too', () {
@@ -40,10 +39,9 @@ void main() {
     expect(ids(filterRowsByTab(rows, LibraryTab.completed)), ['d']);
     expect(ids(filterRowsByTab(rows, LibraryTab.onHold)), ['e']);
     expect(ids(filterRowsByTab(rows, LibraryTab.dropped)), ['f']);
-    expect(ids(filterRowsByTab(rows, LibraryTab.notInterested)), ['g']);
   });
 
-  test('All holds everything but Not interested', () {
+  test('All holds everything', () {
     expect(ids(filterRowsByTab(rows, LibraryTab.all)), [
       'a',
       'b',
@@ -58,7 +56,6 @@ void main() {
     final counts = countTabs(rows);
     expect(counts[LibraryTab.all], 6);
     expect(counts[LibraryTab.watching], 2);
-    expect(counts[LibraryTab.notInterested], 1);
   });
 
   const nameUp = (by: SortBy.name, descending: false);

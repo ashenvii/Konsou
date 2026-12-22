@@ -10,7 +10,6 @@ const _menuStatuses = [
   EntryStatus.completed,
   EntryStatus.onHold,
   EntryStatus.dropped,
-  EntryStatus.notInterested,
 ];
 
 /// The status rows of the Library's menu, in its order and groups. A locked

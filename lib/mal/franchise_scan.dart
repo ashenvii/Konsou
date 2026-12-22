@@ -224,7 +224,7 @@ class FranchiseScan {
       final malId = row.read<int>('provider_id');
       malIdsByEntry[row.read<String>('entry_id')] = malId;
       final status = row.read<String>('status');
-      if (status == 'dropped' || status == 'not_interested') idleIds.add(malId);
+      if (status == 'dropped') idleIds.add(malId);
     }
     final gone = await readGonePages(record, _now());
     return _ScanState(
@@ -243,7 +243,7 @@ Set<int> _relationIds(SavedTitle? saved) => {
 };
 
 class _ScanState {
-  /// [idleIds] are the list's titles whose entry is Dropped or Not interested.
+  /// [idleIds] are the list's titles whose entry is Dropped.
   _ScanState({
     required this.titles,
     required this.places,
@@ -265,7 +265,7 @@ class _ScanState {
 
   final Set<int> listFranchises;
 
-  /// Franchises with a title on the list that is not Dropped or Not interested.
+  /// Franchises with a title on the list that is not Dropped.
   final Set<int> followedFranchises;
 
   bool isStoryInListFranchise(int malId) {

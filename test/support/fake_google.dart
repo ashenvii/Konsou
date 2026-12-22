@@ -110,6 +110,16 @@ class FakeGoogle {
   );
 }
 
+/// A saved sign-in [google] accepts, good for an hour from now.
+GoogleTokens buildTokens(FakeGoogle google) => GoogleTokens(
+  accessToken: google.validToken,
+  refreshToken: 'refresh-1',
+  expiresAt: DateTime.now()
+      .add(const Duration(hours: 1))
+      .millisecondsSinceEpoch,
+  email: 'owner@example.com',
+);
+
 class MemoryTokenStore implements TokenStore {
   GoogleTokens? tokens;
 

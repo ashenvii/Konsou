@@ -33,6 +33,7 @@ class LibraryRowList extends StatelessWidget {
     required this.finding,
     this.filtered = false,
     this.onClearFilters,
+    this.onImport,
     required this.layout,
     required this.sort,
     required this.onOpen,
@@ -57,6 +58,9 @@ class LibraryRowList extends StatelessWidget {
   /// Filters are on, so an empty list says so and offers to clear them.
   final bool filtered;
   final VoidCallback? onClearFilters;
+
+  /// Goes to where a list can be brought in, offered in an empty Library.
+  final VoidCallback? onImport;
   final LibraryLayout layout;
 
   /// The sort [rows] are already in.
@@ -83,7 +87,17 @@ class LibraryRowList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (libraryIsEmpty) {
-      return Message('Your library is empty.', padding: libraryMessagePadding);
+      return Message(
+        'Your library is empty.',
+        padding: libraryMessagePadding,
+        action: onImport == null
+            ? null
+            : AppButton(
+                label: 'Import a list',
+                kind: ButtonKind.secondary,
+                onPressed: onImport,
+              ),
+      );
     }
     if (rows.isEmpty && filtered) {
       return Message(

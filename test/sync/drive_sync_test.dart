@@ -122,6 +122,23 @@ void main() {
     );
   });
 
+  test('offline after a restart it still says when it last synced', () async {
+    final pc = await buildDevice();
+    await pc.sync.run();
+    final reopened = DriveSync(
+      record: pc.databases.record,
+      drive: pc.sync.drive,
+      signIn: pc.sync.signIn,
+      now: () => _now,
+      startTimer: (_, _) => Timer(const Duration(days: 1), () {}),
+    );
+    addTearDown(reopened.dispose);
+    google.driveFailure = 503;
+    await reopened.run();
+    expect(reopened.status.phase, SyncPhase.waiting);
+    expect(reopened.status.lastSyncedAt!.isAtSameMomentAs(_now), isTrue);
+  });
+
   test(
     'the same title added on two devices ends as one entry on both',
     () async {

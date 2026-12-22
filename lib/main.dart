@@ -18,6 +18,7 @@ import 'app/quick_search_providers.dart';
 import 'app/routes.dart';
 import 'app/secure_token_store.dart';
 import 'app/services.dart';
+import 'app/system_file_windows.dart';
 import 'app/uncaught_errors.dart';
 import 'app/window_log.dart';
 import 'components/app_scroll_behavior.dart';
@@ -59,6 +60,7 @@ Future<void> main() async {
     client: http.Client(),
     tokenStore: SecureTokenStore(),
     openBrowser: (url) => launchUrl(url, mode: LaunchMode.externalApplication),
+    fileWindows: buildFileWindows(),
   );
   final support = Uri.tryParse(services.keys.kofiUrl);
   final container = ProviderContainer(

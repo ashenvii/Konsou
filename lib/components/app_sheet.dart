@@ -3,15 +3,14 @@ import 'package:flutter/widgets.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import 'app_menu.dart';
-import 'back_guard.dart';
 import 'cap_centered_text.dart';
-import 'close_on_escape.dart';
 import 'flat_key.dart';
 import 'floating_panel.dart';
 import 'hairline.dart';
 import 'open_layer.dart';
-import 'page_dim.dart';
 import 'pressable.dart';
+import 'sheet_hold.dart';
+import 'sheet_layer.dart';
 import 'smooth_scroll.dart';
 
 /// A sheet over the dimmed page for editing one thing: [SheetPanel] centred
@@ -66,72 +65,44 @@ class _AppSheetState extends State<AppSheet> {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.textScalerOf(context).scale(Tokens.sheetWidth);
-    return BackGuard(
-      onBack: _close,
-      child: CloseOnEscape(
-        onClose: _close,
-        child: OpenLayer(
-          child: PageDim(
-            onClose: _close,
-            // an entry of the overlay of its own (FadingPortal.ownLayer)
-            blocksSemantics: true,
-            // Cancel does it, with a name
-            offersClose: false,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final centred = AppSheet.centres(constraints.maxWidth, width);
-                final panel = SheetPanel(
-                  title: widget.title,
-                  onCancel: _close,
-                  onDone: widget.onDone,
-                  asking: _asking
-                      ? OpenLayer(
-                          child: _Discard(
-                            onDiscard: widget.onCancel,
-                            onKeep: () => setState(() => _asking = false),
-                          ),
-                        )
-                      : null,
-                  child: widget.child,
-                );
-                // a click on the sheet is not a click on the dim
-                final held = GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  // it does nothing, so a screen reader is not offered it
-                  excludeFromSemantics: true,
-                  onTap: () {},
-                  onSecondaryTap: () {},
-                  // named by its title
-                  child: Semantics(
-                    container: true,
-                    scopesRoute: true,
-                    explicitChildNodes: true,
-                    child: panel,
-                  ),
-                );
-                if (!centred) {
-                  return Align(
-                    alignment: Alignment.bottomCenter,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: constraints.maxHeight - Tokens.barHeight,
-                      ),
-                      child: held,
+    return SheetLayer(
+      onClose: _close,
+      builder: (context, constraints) {
+        final held = SheetHold(
+          child: SheetPanel(
+            title: widget.title,
+            onCancel: _close,
+            onDone: widget.onDone,
+            asking: _asking
+                ? OpenLayer(
+                    child: _Discard(
+                      onDiscard: widget.onCancel,
+                      onKeep: () => setState(() => _asking = false),
                     ),
-                  );
-                }
-                return Padding(
-                  padding: const EdgeInsets.all(Tokens.space5),
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: SizedBox(width: width, child: held),
-                  ),
-                );
-              },
-            ),
+                  )
+                : null,
+            child: widget.child,
           ),
-        ),
-      ),
+        );
+        if (!AppSheet.centres(constraints.maxWidth, width)) {
+          return Align(
+            alignment: Alignment.bottomCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: constraints.maxHeight - Tokens.barHeight,
+              ),
+              child: held,
+            ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.all(Tokens.space5),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: SizedBox(width: width, child: held),
+          ),
+        );
+      },
     );
   }
 }

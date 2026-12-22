@@ -138,11 +138,10 @@ void main() {
       'Open details',
       'Episode',
       'Your score',
-      'More statuses',
+      'Dropped',
       'Remove from list',
     ].map((text) => tester.getTopLeft(find.text(text)).dy).toList();
     expect(order, [...order]..sort());
-    expect(find.text('Dropped'), findsNothing);
     expect(find.bySemanticsLabel('3 of 28 episodes'), findsOneWidget);
   });
 
@@ -169,7 +168,7 @@ void main() {
       'Open details',
       'Episode',
       'Your score',
-      'More statuses',
+      'Dropped',
       'Remove from list',
     ]) {
       expect(tester.getTopLeft(find.text(text)).dx, left, reason: text);
@@ -182,14 +181,15 @@ void main() {
     expect(lit(tester, 'Watching'), isFalse);
   });
 
-  testWidgets('a rarer status lights no key and shows on More statuses', (
+  testWidgets('Dropped lights no key and is ticked in its row', (
     tester,
   ) async {
     await pumpPanel(tester, row(status: 'dropped'));
     for (final status in ['Watching', 'Planned', 'Completed', 'On hold']) {
       expect(lit(tester, status), isFalse);
     }
-    expect(find.text('Dropped'), findsOneWidget);
+    await tester.tap(find.text('Dropped'));
+    expect(taken, isEmpty);
   });
 
   testWidgets('one height for every status', (tester) async {
@@ -200,7 +200,6 @@ void main() {
       'completed',
       'on_hold',
       'dropped',
-      'not_interested',
       'rewatching',
     ]) {
       await pumpPanel(tester, row(status: status));
@@ -215,19 +214,11 @@ void main() {
     expect(taken, ['status completed']);
   });
 
-  testWidgets('More statuses opens beside, and a pick sets it', (tester) async {
+  testWidgets('Dropped sets it and the panel stays open', (tester) async {
     await pumpPanel(tester, row());
-    await tester.tap(find.text('More statuses'));
-    await tester.pumpAndSettle();
-    final menu = tester.getTopLeft(find.text('Not interested'));
-    expect(
-      menu.dx,
-      greaterThan(tester.getTopRight(find.byType(QuickPanel)).dx),
-    );
-    await tester.tap(find.text('Not interested'));
-    await tester.pumpAndSettle();
-    expect(taken, ['status notInterested']);
-    expect(find.text('Not interested'), findsNothing);
+    await tester.tap(find.text('Dropped'));
+    await tester.pump();
+    expect(taken, ['status dropped']);
   });
 
   testWidgets('Open details runs and closes, and shows its key', (
@@ -276,7 +267,7 @@ void main() {
     tester,
   ) async {
     await pumpPanel(tester, row());
-    await tester.tap(find.text('More statuses'));
+    await tester.tap(find.text('Your score'));
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.delete);
     await tester.sendKeyEvent(LogicalKeyboardKey.digit2);

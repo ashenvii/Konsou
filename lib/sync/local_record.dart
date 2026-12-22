@@ -52,6 +52,16 @@ Future<SyncRecord> readLocalRecord(RecordDatabase record) async {
   return mergeRecords(local, SyncRecord());
 }
 
+/// Every entry's name here by its id, for a linked one's name that the file
+/// leaves out.
+Future<Map<String, String>> readEntryNames(RecordDatabase record) async => {
+  for (final row
+      in await record
+          .customSelect('SELECT entry_id, name FROM entry WHERE name <> \'\'')
+          .get())
+    row.read<String>('entry_id'): row.read<String>('name'),
+};
+
 bool _isLinked(List<Object?> references) =>
     references.any((reference) => (reference as Map)['provider'] == 'mal');
 
@@ -64,8 +74,13 @@ Row _readFileEntry(Row row, List<Row> references) => orderColumns({
 /// Makes `konsou.db` hold [merged], in one transaction. A not-linked entry
 /// takes the merged name; a linked one keeps the name here, since its name
 /// never goes to Drive. An entry folded into another hands its name over
-/// when the kept one has none.
-Future<void> writeLocalRecord(RecordDatabase record, SyncRecord merged) {
+/// when the kept one has none. [names] gives a linked entry that is new here
+/// its name, where the caller knows it.
+Future<void> writeLocalRecord(
+  RecordDatabase record,
+  SyncRecord merged, {
+  Map<String, String> names = const {},
+}) {
   return record.transaction(() async {
     final localIds = {
       for (final row
@@ -120,7 +135,8 @@ Future<void> writeLocalRecord(RecordDatabase record, SyncRecord merged) {
           'VALUES (${_placeholders(columns.length)}) '
           'ON CONFLICT (entry_id) DO UPDATE SET $updates',
           [
-            for (final column in columns) entry[column],
+            for (final column in entryTableColumns) entry[column],
+            entry['name'] ?? names[entry['entry_id']],
             if (_isLinked(entry['references'] as List)) 1 else 0,
           ],
         );

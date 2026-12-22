@@ -16,6 +16,16 @@ Future<int> readEditTime(RecordDatabase record, DateTime now) async {
   return pickEditTime(now.millisecondsSinceEpoch, device.newestSeenAt);
 }
 
+/// Keeps [time] as the newest change this device has seen, so its next edit
+/// is saved after it.
+Future<void> saveSeenTime(RecordDatabase record, int time) async {
+  final device = await readDevice(record);
+  if (time <= device.newestSeenAt) return;
+  await (record.update(record.device)
+        ..where((row) => row.deviceId.equals(device.deviceId)))
+      .write(DeviceCompanion(newestSeenAt: Value(time)));
+}
+
 /// This device's row, made with a new id the first time it is asked for.
 Future<Device> readDevice(RecordDatabase record) async {
   // one statement, so two first calls at once cannot both add a row

@@ -11,6 +11,7 @@ import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/quick_search_providers.dart';
+import 'package:konsou/app/rate_panel.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/shown_entries.dart';
 import 'package:konsou/app/toast_host.dart';
@@ -187,10 +188,10 @@ void main() {
     expect(find.byType(AppMenu), findsOneWidget);
   }
 
-  Future<void> openMoreStatuses(WidgetTester tester, Finder row) async {
+  Future<void> openScore(WidgetTester tester, Finder row) async {
     await pressAt(tester, tester.getCenter(row), buttons: kSecondaryButton);
-    await press(tester, inPanel(find.text('More statuses')));
-    expect(find.text('Not interested'), findsOneWidget);
+    await press(tester, inPanel(find.text('Your score')));
+    expect(find.byType(RatePanel), findsOneWidget);
   }
 
   // Sort left open, then Ctrl+K over it
@@ -244,15 +245,15 @@ void main() {
     expect(edits.calls, isEmpty);
   });
 
-  testWidgets('with More statuses open, the quick panel\'s episode count and '
+  testWidgets('with Your score open, the quick panel\'s episode count and '
       'Wrong title only close it', (tester) async {
     await pumpApp(tester, onDetail: true);
-    await openMoreStatuses(tester, find.text('Alpha').last);
+    await openScore(tester, find.text('Alpha').last);
     await press(tester, inPanel(find.byType(TypedCount)));
     expect(field, findsNothing);
-    await press(tester, inPanel(find.text('More statuses')));
+    await press(tester, inPanel(find.text('Your score')));
     await press(tester, inPanel(find.text('Wrong title')));
-    expect(find.text('Not interested'), findsNothing);
+    expect(find.byType(RatePanel), findsNothing);
     expect(linking.unlinked, isEmpty);
     expect(panel, findsOneWidget);
   });
@@ -276,12 +277,13 @@ void main() {
     expect(searchOpen(tester), isTrue);
   });
 
-  testWidgets('a status picked under More statuses in Quick search leaves the '
+  testWidgets('a status picked in the quick panel in Quick search leaves the '
       'search open', (tester) async {
     await pumpApp(tester);
     await openSearchOverSort(tester);
-    await openMoreStatuses(tester, find.text('Alpha').last);
-    await press(tester, find.text('Dropped'));
+    final row = tester.getCenter(find.text('Alpha').last);
+    await pressAt(tester, row, buttons: kSecondaryButton);
+    await press(tester, inPanel(find.text('Dropped')));
     expect(edits.calls, ['status a dropped']);
     expect(searchOpen(tester), isTrue);
   });
@@ -427,14 +429,12 @@ void main() {
     await pressAt(tester, row.center, buttons: kSecondaryButton);
     await key(tester, LogicalKeyboardKey.digit3);
     expect(edits.calls, ['status a completed']);
-    for (final menu in ['Your score', 'More statuses']) {
-      await press(tester, inPanel(find.text(menu)));
-      await key(tester, LogicalKeyboardKey.digit4);
-      await key(tester, LogicalKeyboardKey.delete);
-      expect(edits.calls, hasLength(1), reason: menu);
-      await key(tester, LogicalKeyboardKey.escape);
-      expect(panel, findsOneWidget, reason: menu);
-    }
+    await press(tester, inPanel(find.text('Your score')));
+    await key(tester, LogicalKeyboardKey.digit4);
+    await key(tester, LogicalKeyboardKey.delete);
+    expect(edits.calls, hasLength(1));
+    await key(tester, LogicalKeyboardKey.escape);
+    expect(panel, findsOneWidget);
     // a number typed as the count is the count's
     await press(tester, inPanel(find.byType(TypedCount)));
     await key(tester, LogicalKeyboardKey.digit4);

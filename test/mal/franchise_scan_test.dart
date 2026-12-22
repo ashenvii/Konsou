@@ -245,7 +245,7 @@ void main() {
   );
 
   test(
-    'a franchise of only Dropped or Not interested titles is never checked',
+    'a franchise of only Dropped titles is never checked',
     () async {
       final steinsGate = await saveSteinsGate(_day * 400, status: 'dropped');
       final due = _now.subtract(_day);

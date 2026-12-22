@@ -148,6 +148,8 @@ class SyncRecord {
         for (final row in read('entries', entryColumns))
           {
             ...row,
+            // a file from before Not interested was dropped
+            if (row['status'] == 'not_interested') 'status': 'dropped',
             'references': [
               for (final reference in row['references'] as List? ?? const [])
                 orderColumns(

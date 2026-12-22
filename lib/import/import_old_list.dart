@@ -310,7 +310,8 @@ List<String> _importStatements(String? language) => [
                                notes, plan_rank, added_at, started_at,
                                progress_changed_at, score_changed_at,
                                notes_changed_at, link_changed_at)
-  SELECT '$legacyIdPrefix' || anilist_id, ${_pickName(language, 'anime_list')}, status,
+  SELECT '$legacyIdPrefix' || anilist_id, ${_pickName(language, 'anime_list')},
+         CASE status WHEN 'not_interested' THEN 'dropped' ELSE status END,
          episodes_watched, CAST(ROUND(score) AS INTEGER), notes, plan_rank,
          ${_milliseconds('added_at')}, ${_milliseconds('started_at')},
          changed_at, changed_at, changed_at, changed_at

@@ -36,10 +36,14 @@ class LibraryContent extends ConsumerStatefulWidget {
     required this.gridDisplay,
     required this.rest,
     required this.onOpen,
+    this.onImport,
   });
 
   /// The rows after find and the filters; null while loading.
   final List<LibraryRow>? all;
+
+  /// Goes to where a list can be brought in, for an empty Library.
+  final VoidCallback? onImport;
 
   /// The rows before either; null while loading.
   final List<LibraryRow>? loadedRows;
@@ -222,6 +226,7 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
                 finding: widget.finding,
                 filtered: !widget.filter.isEmpty,
                 onClearFilters: clearFilters.clearAll,
+                onImport: widget.onImport,
                 restart: widget.filter,
                 layout: widget.layout,
                 sort: widget.sort,
