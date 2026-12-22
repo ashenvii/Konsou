@@ -17,7 +17,7 @@ import '../../support/pump_widget.dart';
 import '../../support/semantics_tree.dart';
 
 void main() {
-  test("the facts run in MAL's order and leave out what it did not give", () {
+  test("the facts run in MAL's order, null where it gave none", () {
     final rows = listFacts(sampleDetails);
     final labels = rows.map((r) => r.$1).toList();
     expect(labels.first, 'Type');
@@ -29,8 +29,8 @@ void main() {
     expect(
       listFacts(
         const TitleDetails(malId: 1, name: 'A', isFull: true, fetchedAt: 0),
-      ),
-      isEmpty,
+      ).map((r) => r.$2),
+      everyElement(isNull),
     );
     expect(labels, contains('Broadcast'));
     expect(

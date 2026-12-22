@@ -205,7 +205,7 @@ The dropdown that opens from the Nekomimi and Konsou button. It holds what's new
 _Avoid_: Logo menu
 
 **Detail page**:
-The full page for one title: its top, the jump bar to its sections (Overview, Franchise, Trailers, Pictures, Music, Stats, Recommendations, Manga, each shown when it has something) and the entry bar. For a not-linked entry it shows the page picker instead of the sections.
+The full page for one title: its top, the jump bar to its sections (Overview, Franchise, Trailers, Pictures, Music, Stats, Recommendations, Manga, each shown when it has something; the empty ones are named in one missing panel) and the entry bar. For a not-linked entry it shows the page picker instead of the sections.
 _Avoid_: Anime page, details view
 
 **Your entry**:

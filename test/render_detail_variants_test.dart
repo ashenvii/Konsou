@@ -159,6 +159,54 @@ void main() {
       page: DetailPageData(details: film, entry: completedEntry),
     );
     await shot('bare_not_on_list', page: const DetailPageData(details: bare));
+    const few = TitleDetails(
+      malId: frierenId,
+      name: 'Kaze no Todoku Machi',
+      isFull: true,
+      fetchedAt: 0,
+      mediaType: 'ova',
+      airingStatus: 'finished_airing',
+      episodes: 2,
+      startDate: '2008-03-14',
+      popularity: 14208,
+      scoredBy: 21,
+      listUsers: 194,
+      listCounts: ListCounts(
+        watching: 10,
+        completed: 118,
+        onHold: 6,
+        dropped: 9,
+        planned: 51,
+      ),
+      genres: ['Drama'],
+    );
+    const short = TitleDetails(
+      malId: frierenId,
+      name: 'Kaze no Todoku Machi',
+      isFull: false,
+      fetchedAt: 0,
+      mediaType: 'tv',
+      airingStatus: 'finished_airing',
+      episodes: 12,
+      score: 7.12,
+      scoredBy: 21000,
+      genres: ['Drama'],
+    );
+    const phone = Size(390 + Tokens.railWidth, 1700);
+    for (final (name, page) in [
+      ('few', const DetailPageData(details: few)),
+      ('offline', DetailPageData(details: short, fetch: DetailFetch.offline)),
+      ('loading', DetailPageData(details: short, fetch: DetailFetch.running)),
+    ]) {
+      await shot(name, page: page, size: const Size(1280, 1100));
+      await shot('phone_$name', page: page, size: phone);
+    }
+    await shot(
+      'phone_few_large',
+      page: const DetailPageData(details: few),
+      size: phone,
+      textScale: 1.5,
+    );
     await shot(
       'mid_window',
       page: onList,

@@ -39,6 +39,7 @@ class DetailFrame extends StatefulWidget {
     required this.top,
     this.parts = const [],
     this.facts,
+    this.lead,
     this.malId,
     this.hideCover = false,
     this.status,
@@ -53,6 +54,9 @@ class DetailFrame extends StatefulWidget {
 
   /// The title's facts, beside the parts.
   final Widget? facts;
+
+  /// A word before the parts, such as that the rest could not load.
+  final Widget? lead;
 
   /// The title whose cover shows small in the bar once it is at the top.
   final int? malId;
@@ -203,27 +207,20 @@ class _DetailFrameState extends State<DetailFrame> {
 
   Widget _body(List<DetailPart> parts, List<GlobalKey> keys) {
     final facts = widget.facts;
-    // with no part to stand beside, the facts keep their width at the left
-    final beside = facts != null && !_phone && parts.isNotEmpty;
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (facts != null && !beside) ...[
-          if (_phone)
-            facts
-          else
-            Align(
-              alignment: Alignment.centerLeft,
-              child: SizedBox(width: Tokens.detailFactsWidth, child: facts),
-            ),
+        if (facts != null && _phone) ...[
+          facts,
           const SizedBox(height: _factsGap),
         ],
+        ?widget.lead,
         for (final (i, part) in parts.indexed)
           KeyedSubtree(key: keys[i], child: part.child),
         ?widget.footer,
       ],
     );
-    if (!beside) return column;
+    if (facts == null || _phone) return column;
     return _SideColumns(
       scroll: _controller,
       // under the stuck bar, a step down, where the parts start; with no

@@ -12,11 +12,13 @@ import '../design/tokens.dart';
 import '../detail/provider_page.dart';
 import '../detail/recommended_titles.dart';
 import '../detail/strip_title.dart';
+import '../detail/missing_info.dart';
 import '../detail/title_details.dart';
 import '../detail/watch_order.dart';
 import '../library/entry_status.dart';
 import '../screens/detail/airing_tag.dart';
 import '../screens/detail/detail_header.dart';
+import '../screens/detail/missing_panel.dart';
 import '../screens/detail/detail_band.dart';
 import '../screens/detail/detail_top.dart';
 import '../screens/detail/entry_controls.dart';
@@ -29,6 +31,16 @@ import '../screens/detail/stats_part.dart';
 import '../screens/detail/page_picker.dart';
 import '../screens/detail/recommendations_part.dart';
 import '../screens/detail/franchise_section.dart';
+
+const _sparseDetails = TitleDetails(
+  malId: 1,
+  name: 'Kaze no Todoku Machi',
+  isFull: true,
+  fetchedAt: 0,
+  airingStatus: 'finished_airing',
+  popularity: 14208,
+  scoredBy: 21,
+);
 
 /// Sample title details the gallery draws with.
 const sampleDetails = TitleDetails(
@@ -305,6 +317,19 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
           ),
           _label('Band: MAL score, rank, popularity, finish rate'),
           const DetailBand(details: sampleDetails),
+          _label('Band and panel: a title with little on MyAnimeList'),
+          const DetailBand(details: _sparseDetails),
+          const SizedBox(height: Tokens.space3),
+          MissingPanel(
+            title: 'Nothing here yet',
+            text:
+                describeEmptySections(
+                  _sparseDetails,
+                  DetailsLoad.loaded,
+                  hidden: false,
+                ) ??
+                '',
+          ),
           _label('Facts column'),
           const SizedBox(
             width: Tokens.detailFactsWidth,

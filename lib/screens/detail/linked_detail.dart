@@ -5,11 +5,16 @@ import '../../app/detail_providers.dart';
 import '../../app/library_providers.dart';
 import '../../components/message.dart';
 import '../../components/page_frame.dart';
+import '../../components/held_lines.dart';
 import '../../components/skeleton_lines.dart';
 import '../../components/text_action.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
+import '../../detail/missing_info.dart';
+import '../../detail/title_details.dart';
 import '../../detail/watch_order.dart';
+import 'missing_panel.dart';
+import 'detail_section.dart';
 import 'detail_band.dart';
 import 'detail_frame.dart';
 import 'airing_tag.dart';
@@ -31,8 +36,9 @@ import 'your_score.dart';
 /// The Detail page of a MAL title, on the list or not, as one scroll: the
 /// top with the user's record first and a line for anything to note, then
 /// the title's facts in a column beside every part MAL gives and the
-/// franchise, each part reachable from the jump bar. The rest of the user's
-/// entry is edited in a sheet from ⋯.
+/// franchise, each part reachable from the jump bar. What is missing says
+/// why, and the parts with nothing in them share one [MissingPanel]. The
+/// rest of the user's entry is edited in a sheet from ⋯.
 class LinkedDetail extends ConsumerWidget {
   const LinkedDetail({
     super.key,
@@ -98,7 +104,19 @@ class LinkedDetail extends ConsumerWidget {
     final hasControls = entry != null || details != null;
     void openRow(WatchOrderRow row) =>
         onOpenTitle(row.malId, entryId: row.entryId);
-    final note = _savedNote(data.fetch);
+    final load = _loadOf(details, data.fetch);
+    final loading = load == DetailsLoad.loading;
+    // a title fetched for the first time stands as skeletons
+    final shown =
+        details ??
+        (loading
+            ? TitleDetails(malId: malId, name: '', isFull: false, fetchedAt: 0)
+            : null);
+    final note = load == DetailsLoad.loaded ? _savedNote(data.fetch) : null;
+    final empty = shown == null
+        ? null
+        : describeEmptySections(shown, load, hidden: data.isHidden);
+    final closing = load == DetailsLoad.loaded ? empty : null;
 
     return DetailFrame(
       title: name,
@@ -144,8 +162,12 @@ class LinkedDetail extends ConsumerWidget {
                   )
                 : null,
           ),
-          if (details != null && DetailBand.hasAny(details))
-            DetailBand(details: details, toneOf: data.isHidden ? null : malId),
+          if (shown != null)
+            DetailBand(
+              details: shown,
+              load: load,
+              toneOf: data.isHidden ? null : malId,
+            ),
           // the one place under the top for a line to note; the earlier
           // seasons banner goes here too
           if (details != null && note != null)
@@ -155,29 +177,33 @@ class LinkedDetail extends ConsumerWidget {
                   ? null
                   : () => _retry(ref),
             ),
-          if (details == null)
+          if (shown == null)
             Padding(
               padding: PageFrame.content,
               child: _missing(data.fetch, ref),
             ),
         ],
       ),
-      facts: details != null && DetailFacts.hasAny(details)
-          ? DetailFacts(details)
-          : null,
+      facts: shown == null ? null : DetailFacts(shown, load: load),
+      lead: empty == null || load == DetailsLoad.loaded
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(bottom: DetailSection.gap),
+              child: MissingPanel(
+                title: 'The rest has not loaded',
+                text: empty,
+                onRetry: load == DetailsLoad.gone ? null : () => _retry(ref),
+              ),
+            ),
       parts: [
-        if (details != null &&
-            OverviewPart.hasAny(
-              details,
-              fetching: fetching,
-              note: entry?.notes,
-            ))
+        if (shown != null &&
+            OverviewPart.hasAny(shown, fetching: loading, note: entry?.notes))
           DetailPart(
             'Overview',
             OverviewPart(
-              details: details,
+              details: shown,
               hidden: data.isHidden,
-              fetching: fetching,
+              fetching: loading,
               note: entry?.notes,
             ),
           ),
@@ -204,10 +230,16 @@ class LinkedDetail extends ConsumerWidget {
           DetailPart(
             'Pictures',
             PicturesPart(malId: malId, pictures: details.pictures),
-          ),
+          )
+        else if (loading && !data.isHidden)
+          const DetailPart('Pictures', _WaitingSection('Pictures')),
         if (details != null && MusicPart.hasAny(details))
           DetailPart('Music', MusicPart(details: details)),
-        if (details != null && StatsPart.hasAny(details))
+        if (loading)
+          const DetailPart('Stats', _WaitingSection('Stats'))
+        else if (load == DetailsLoad.loaded &&
+            details != null &&
+            StatsPart.hasAny(details))
           DetailPart(
             'Stats',
             StatsPart(details: details, yours: entry?.status),
@@ -225,15 +257,34 @@ class LinkedDetail extends ConsumerWidget {
       ],
       footer: details == null
           ? null
-          : Text(
-              'Data from MyAnimeList',
-              style: AppText.caption(Tokens.inkMuted),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (closing != null) ...[
+                  MissingPanel(title: 'Nothing here yet', text: closing),
+                  const SizedBox(height: DetailSection.gap),
+                ],
+                Text(
+                  'Data from MyAnimeList',
+                  style: AppText.caption(Tokens.inkMuted),
+                ),
+              ],
             ),
     );
   }
 
   void _retry(WidgetRef ref) =>
       ref.read(detailPageProvider(malId, entryId: entryId).notifier).retry();
+
+  static DetailsLoad _loadOf(TitleDetails? details, DetailFetch fetch) {
+    if (details?.isFull ?? false) return DetailsLoad.loaded;
+    return switch (fetch) {
+      DetailFetch.running => DetailsLoad.loading,
+      DetailFetch.offline => DetailsLoad.offline,
+      DetailFetch.gone => DetailsLoad.gone,
+      DetailFetch.idle || DetailFetch.failed => DetailsLoad.unreachable,
+    };
+  }
 
   // the line over saved details that could not be refreshed
   static String? _savedNote(DetailFetch fetch) => switch (fetch) {
@@ -244,26 +295,36 @@ class LinkedDetail extends ConsumerWidget {
     DetailFetch.idle || DetailFetch.running => null,
   };
 
-  // nothing saved for the title
+  // nothing saved for the title and nothing on its way
   Widget _missing(DetailFetch fetch, WidgetRef ref) => switch (fetch) {
-    DetailFetch.running => const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SkeletonLines(),
-        SizedBox(height: Tokens.space4),
-        SkeletonLines(),
-      ],
-    ),
     DetailFetch.gone => const _Notice(
       'MyAnimeList no longer has this page.',
       inset: false,
     ),
-    DetailFetch.idle || DetailFetch.offline || DetailFetch.failed => _Notice(
+    _ => _Notice(
       "Can't reach MyAnimeList.",
       onRetry: () => _retry(ref),
       inset: false,
     ),
   };
+}
+
+/// A section whose content is on its way.
+class _WaitingSection extends StatelessWidget {
+  const _WaitingSection(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => DetailSection(
+    title: title,
+    child: HeldLines(
+      '',
+      style: AppText.paragraph(Tokens.inkSoft),
+      lines: OverviewPart.lines,
+      loading: true,
+    ),
+  );
 }
 
 class _Notice extends StatelessWidget {

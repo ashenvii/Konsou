@@ -105,12 +105,14 @@ class DetailTop extends StatelessWidget {
             ),
             child: phone
                 ? Column(
+                    // as wide as the page, or a short name leaves it at the left
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (pictures) ...[
-                        liftedCover,
+                        Center(child: liftedCover),
                         const SizedBox(height: _coverGap),
                       ],
-                      text,
+                      Center(child: text),
                     ],
                   )
                 : Row(

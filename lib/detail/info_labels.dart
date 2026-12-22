@@ -72,28 +72,28 @@ String? _formatAiring(String? status) => switch (status) {
 };
 
 /// The title's facts for the Detail page's facts column, in the order MAL's
-/// own page lists them, then the other names, leaving out whatever MAL did
-/// not give. The genres are tags under them, so they are not a row.
-List<(String, String)> listFacts(TitleDetails details) {
+/// own page lists them, then the other names. A fact MAL did not give is
+/// null; a broadcast slot is left out unless the title is a series on the
+/// air, and a name it does not have is no fact. The genres are tags under
+/// them, so they are not a row.
+List<(String, String?)> listFacts(TitleDetails details) {
   final type = details.mediaType;
   final episodes = details.episodes;
-  final rows = <(String, String?)>[
+  final broadcast = _formatBroadcast(details);
+  final airsWeekly = type == 'tv' && details.airingStatus == 'currently_airing';
+  return [
     ('Type', type == null || type.isEmpty ? null : formatType(type)),
     ('Episodes', episodes == null || episodes <= 0 ? null : '$episodes'),
     ('Status', _formatAiring(details.airingStatus)),
     ('Aired', _formatAired(details)),
     ('Season', _formatSeason(details)),
-    ('Broadcast', _formatBroadcast(details)),
+    if (broadcast != null || airsWeekly) ('Broadcast', broadcast),
     ('Duration', _formatDuration(details)),
     ('Studios', details.studios.isEmpty ? null : details.studios.join(', ')),
     ('Source', _formatSource(details.source)),
     ('Rating', _formatRating(details.rating)),
-    ('English', details.englishName),
-    ('Japanese', details.japaneseName),
-    ('Others', details.synonyms.isEmpty ? null : details.synonyms.join(', ')),
-  ];
-  return [
-    for (final (label, value) in rows)
-      if (value != null && value.isNotEmpty) (label, value),
+    if (details.englishName case final name?) ('English', name),
+    if (details.japaneseName case final name?) ('Japanese', name),
+    if (details.synonyms.isNotEmpty) ('Others', details.synonyms.join(', ')),
   ];
 }

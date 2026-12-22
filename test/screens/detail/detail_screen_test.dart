@@ -13,6 +13,7 @@ import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/components/app_menu.dart';
 import 'package:konsou/components/pressable.dart';
+import 'package:konsou/components/skeleton_line.dart';
 import 'package:konsou/components/skeleton_lines.dart';
 import 'package:konsou/components/app_button.dart';
 import 'package:konsou/components/flat_key.dart';
@@ -36,6 +37,7 @@ import 'package:konsou/covers/cover_tone.dart';
 import 'package:konsou/screens/detail/detail_top.dart';
 import 'package:konsou/screens/detail/entry_controls.dart';
 import 'package:konsou/screens/detail/jump_bar.dart';
+import 'package:konsou/screens/detail/missing_panel.dart';
 import 'package:konsou/screens/detail/overview_part.dart';
 import 'package:konsou/screens/detail/page_picker.dart';
 import 'package:konsou/screens/detail/picture_viewer.dart';
@@ -351,9 +353,24 @@ void main() {
       'to press yet', (tester) async {
     await open(tester, page: const DetailPageData(fetch: DetailFetch.running));
     expect(skeleton, findsOneWidget);
-    expect(find.byType(SkeletonLines), findsNWidgets(3));
     expect(find.byType(EntryControls), findsNothing);
-    expect(find.byType(DetailBand), findsNothing);
+    // the numbers, facts and first sections wait in their places
+    expect(
+      find.descendant(
+        of: find.byType(DetailBand),
+        matching: find.byType(SkeletonLine),
+      ),
+      findsNWidgets(4),
+    );
+    expect(
+      find.descendant(
+        of: find.byType(DetailFacts),
+        matching: find.byType(SkeletonLine),
+      ),
+      findsWidgets,
+    );
+    expect(bar(tester).labels, ['Overview', 'Pictures', 'Stats']);
+    expect(find.byType(MissingPanel), findsNothing);
     expect(find.text("Can't reach MyAnimeList."), findsNothing);
     expect(find.text('Retry'), findsNothing);
     expect(find.text('Data from MyAnimeList'), findsNothing);
@@ -449,6 +466,78 @@ void main() {
     }
   });
 
+  // Frieren with only a few facts saved
+  TitleDetails little({bool isFull = true, double? score}) => TitleDetails(
+    malId: frierenId,
+    name: 'Sousou no Frieren',
+    isFull: isFull,
+    fetchedAt: 0,
+    mediaType: 'tv',
+    studios: const ['Madhouse'],
+    genres: const ['Fantasy'],
+    score: score,
+  );
+
+  testWidgets('offline with only the short details says the rest has not '
+      'loaded, with one Retry', (tester) async {
+    await open(
+      tester,
+      page: DetailPageData(
+        details: little(isFull: false, score: 9.27),
+        fetch: DetailFetch.offline,
+      ),
+    );
+    final band = find.byType(DetailBand);
+    expect(
+      find.descendant(of: band, matching: find.text('9.27')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: band, matching: find.text('Not loaded')),
+      findsNWidgets(3),
+    );
+    expect(find.text('The rest has not loaded'), findsOneWidget);
+    expect(find.text('Stats'), findsNothing);
+    expect(find.text('Offline, showing saved details'), findsNothing);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Nothing here yet'), findsNothing);
+  });
+
+  testWidgets('a short name stands centred with its cover on a phone', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      page: const DetailPageData(
+        details: TitleDetails(
+          malId: frierenId,
+          name: 'Mushi',
+          isFull: true,
+          fetchedAt: 0,
+        ),
+      ),
+      size: const Size(390, 1600),
+    );
+    final top = tester.getRect(find.byType(DetailTop));
+    final cover = find.byWidgetPredicate(
+      (w) => w is Pressable && w.label == 'Open the cover full size',
+    );
+    expect(tester.getRect(cover).center.dx, closeTo(top.center.dx, 1));
+    final name = find.descendant(
+      of: find.byType(DetailTop),
+      matching: find.text('Mushi'),
+    );
+    expect(tester.getRect(name).center.dx, closeTo(top.center.dx, 1));
+  });
+
+  testWidgets('a title with everything has no word on what is missing', (
+    tester,
+  ) async {
+    await open(tester, page: onList, size: const Size(1200, 4000));
+    expect(find.textContaining('Not on MyAnimeList yet'), findsNothing);
+    expect(find.textContaining('Not loaded'), findsNothing);
+  });
+
   group('a title with no synopsis, pictures or optional parts', () {
     const bare = TitleDetails(
       malId: frierenId,
@@ -456,55 +545,65 @@ void main() {
       isFull: true,
       fetchedAt: 0,
     );
-    for (final size in [const Size(1200, 800), const Size(390, 800)]) {
-      testWidgets('is its top alone, ${size.width.round()} wide', (
-        tester,
-      ) async {
-        await open(
-          tester,
-          page: const DetailPageData(details: bare),
-          size: size,
-        );
-        expect(nameRect(tester).isEmpty, isFalse);
-        expect(find.text('Add to list'), findsWidgets);
-        // the cover stands in for the banner
-        expect(
-          tester.widget<HeroGround>(find.byType(HeroGround)).bannerUrl,
-          isNull,
-        );
-        for (final part in [
-          DetailBand,
-          DetailFacts,
-          OverviewPart,
-          FranchiseSection,
-          AiringTag,
-          SkeletonLines,
-        ]) {
-          expect(find.byType(part), findsNothing, reason: '$part');
-        }
-        expect(
-          tester.widget<DetailFrame>(find.byType(DetailFrame)).parts,
-          isEmpty,
-        );
-        expect(find.text('Data from MyAnimeList'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      });
+    for (final size in [const Size(1200, 800), const Size(390, 1600)]) {
+      testWidgets(
+        'says what is missing in place of each, ${size.width.round()} wide',
+        (tester) async {
+          await open(
+            tester,
+            page: const DetailPageData(details: bare),
+            size: size,
+          );
+          expect(nameRect(tester).isEmpty, isFalse);
+          expect(find.text('Add to list'), findsWidgets);
+          // the cover stands in for the banner
+          expect(
+            tester.widget<HeroGround>(find.byType(HeroGround)).bannerUrl,
+            isNull,
+          );
+          for (final part in [
+            OverviewPart,
+            FranchiseSection,
+            AiringTag,
+            SkeletonLines,
+          ]) {
+            expect(find.byType(part), findsNothing, reason: '$part');
+          }
+          expect(
+            tester.widget<DetailFrame>(find.byType(DetailFrame)).parts,
+            isEmpty,
+          );
+          final band = find.byType(DetailBand);
+          for (final label in [
+            'MAL score',
+            'Rank',
+            'Popularity',
+            'Finish it',
+          ]) {
+            expect(
+              find.descendant(of: band, matching: find.text(label)),
+              findsOneWidget,
+            );
+          }
+          expect(
+            find.descendant(
+              of: band,
+              matching: find.text('MyAnimeList has none yet'),
+            ),
+            findsNWidgets(4),
+          );
+          expect(find.textContaining('Not on MyAnimeList yet'), findsOneWidget);
+          expect(find.text('Nothing here yet'), findsOneWidget);
+          expect(find.text('Data from MyAnimeList'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
 
-      testWidgets('shows its facts over the credit when it has some, '
+      testWidgets('keeps its facts beside or over the panel, '
           '${size.width.round()} wide', (tester) async {
         await open(
           tester,
-          page: const DetailPageData(
-            details: TitleDetails(
-              malId: frierenId,
-              name: 'Sousou no Frieren',
-              isFull: true,
-              fetchedAt: 0,
-              mediaType: 'tv',
-              studios: ['Madhouse'],
-              genres: ['Fantasy'],
-            ),
-          ),
+          page: DetailPageData(details: little()),
           size: size,
         );
         final facts = tester.getRect(find.byType(DetailFacts));
@@ -512,10 +611,15 @@ void main() {
           expect(find.text(text), findsOneWidget);
         }
         final credit = tester.getRect(find.text('Data from MyAnimeList'));
-        expect(credit.top, greaterThan(facts.bottom));
-        expect(credit.left, facts.left);
+        final panel = tester.getRect(find.byType(MissingPanel));
+        expect(credit.top, greaterThan(panel.bottom));
+        expect(credit.left, panel.left);
         if (size.width >= Tokens.phoneWidth) {
           expect(facts.width, Tokens.detailFactsWidth);
+          expect(panel.left, greaterThan(facts.right));
+          expect(panel.top, facts.top);
+        } else {
+          expect(panel.top, greaterThan(facts.bottom));
         }
         expect(tester.takeException(), isNull);
       });
