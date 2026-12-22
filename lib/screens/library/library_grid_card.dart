@@ -228,7 +228,7 @@ class _CornerStack extends StatelessWidget {
                   child: Text(
                     '$score',
                     maxLines: 1,
-                    style: AppText.led(Tokens.pop, size: Tokens.text1),
+                    style: AppText.tally(Tokens.pop, size: Tokens.text1),
                   ),
                 ),
               ),

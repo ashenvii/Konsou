@@ -40,7 +40,7 @@ class StatsPart extends StatelessWidget {
     (EntryStatus.completed, counts.completed, Tokens.live),
     (EntryStatus.onHold, counts.onHold, Tokens.pop),
     (EntryStatus.dropped, counts.dropped, Tokens.red),
-    (EntryStatus.planned, counts.planned, Tokens.keyFace),
+    (EntryStatus.planned, counts.planned, Tokens.greyFill),
   ];
 
   /// The status MAL counts the user's [status] under: rewatching is
@@ -250,7 +250,7 @@ class _Legend extends StatelessWidget {
   final int total;
   final EntryStatus? yours;
 
-  static const _you = Tag('YOU', color: Tokens.onPop, fill: Tokens.pop);
+  static const _you = Tag('YOU', color: Tokens.onPop, fill: Tokens.popFill);
 
   /// Whether the share bars show; under the ring on a narrow page the ring
   /// shows the shares and the chips take the room.

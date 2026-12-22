@@ -60,7 +60,6 @@ class LibraryFind extends ConsumerWidget {
             : IconSquareButton(
                 icon: AppIcons.search,
                 label: 'Find',
-                flat: true,
                 onPressed: choice.open,
               ),
       ),

@@ -19,8 +19,8 @@ void main() {
     'red': Tokens.red,
   };
 
-  test('onPop on pop is at least 4.5:1', () {
-    expect(_contrast(Tokens.onPop, Tokens.pop), greaterThanOrEqualTo(4.5));
+  test('onPop on popFill is at least 4.5:1', () {
+    expect(_contrast(Tokens.onPop, Tokens.popFill), greaterThanOrEqualTo(4.5));
   });
 
   for (final ink in inks.entries) {

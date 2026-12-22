@@ -1805,10 +1805,10 @@ void main() {
         .position;
     position.jumpTo(Tokens.topRamp / 2);
     await tester.pump();
-    expect(scrim(), closeTo(0.5 * Tokens.chassisTop.a, 0.01));
+    expect(scrim(), closeTo(0.5 * Tokens.ground.a, 0.01));
     position.jumpTo(Tokens.topRamp);
     await tester.pump();
-    expect(scrim(), Tokens.chassisTop.a);
+    expect(scrim(), Tokens.ground.a);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
     await tester.pump();
     expect(tester.getTopLeft(bar).dy, LibraryTop.headingHeight);

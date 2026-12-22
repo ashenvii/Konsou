@@ -46,7 +46,9 @@ class YourScore extends ConsumerWidget {
         builder: (context, state) => LabelledKey(
           mark: ScoreStar(
             size: Tokens.iconSize,
-            color: score == null ? Tokens.inkMuted : Tokens.pop,
+            color: handle.isOpen
+                ? Tokens.onPop
+                : (score == null ? Tokens.inkMuted : Tokens.pop),
           ),
           label: score?.toString() ?? 'Rate',
           lit: state.hovered || state.focused,
@@ -54,7 +56,7 @@ class YourScore extends ConsumerWidget {
           on: handle.isOpen,
           // the arrow the Library's menu keys have, turning as it opens
           trailing: MenuChevron(
-            color: handle.isOpen ? Tokens.pop : Tokens.inkMuted,
+            color: handle.isOpen ? Tokens.onPop : Tokens.inkMuted,
             open: handle.isOpen,
           ),
         ),

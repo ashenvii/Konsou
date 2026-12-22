@@ -45,7 +45,10 @@ class LibrarySortKey extends StatelessWidget {
           lit: state.hovered || state.focused,
           sunk: state.pressed,
           on: handle.isOpen,
-          trailing: SortArrow(sort: sort),
+          trailing: SortArrow(
+            sort: sort,
+            color: handle.isOpen ? Tokens.onPop : Tokens.pop,
+          ),
         ),
       ),
       popoverBuilder: (context, handle) => _panel(),

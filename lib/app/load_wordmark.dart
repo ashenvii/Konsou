@@ -15,8 +15,8 @@ import 'load_progress.dart';
 
 enum _Side { word, count, allLoaded }
 
-// the title bar's middle shade, so a turning half looks cut from the bar
-final _plate = Color.lerp(Tokens.barTop, Tokens.barBottom, 0.5)!;
+// the title bar's fill, so a turning half looks cut from the bar
+const _plate = Tokens.railFill;
 
 /// The Konsou wordmark. While the background work loads, it flaps over to the
 /// count and back, taking turns until everything is in; then "All loaded" for
@@ -137,7 +137,7 @@ class _LoadCount extends StatelessWidget {
     // the heading's size, so the count sits on the word's line
     final style = progress.waiting
         ? AppText.tally(Tokens.ink, size: Tokens.text3)
-        : AppText.led(Tokens.pop, size: Tokens.text3);
+        : AppText.tally(Tokens.pop, size: Tokens.text3);
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.baseline,

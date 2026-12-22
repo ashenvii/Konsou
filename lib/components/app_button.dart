@@ -8,7 +8,7 @@ import 'cap_centered_text.dart';
 import 'key_count.dart';
 import 'menu_chevron.dart';
 import 'pressable.dart';
-import 'raised_key.dart';
+import 'flat_key.dart';
 
 /// Primary or secondary button look.
 enum ButtonKind { primary, secondary }
@@ -55,10 +55,11 @@ class AppButton extends StatelessWidget {
     return Pressable(
       onPressed: onPressed,
       focusColor: primary && enabled ? Tokens.onPop : Tokens.ink,
-      builder: (context, state) => RaisedKey(
-        primary: primary && enabled,
+      builder: (context, state) => FlatKey(
+        face: true,
+        main: primary && enabled,
         corners: corners,
-        lit: !primary && enabled && state.hovered,
+        lit: enabled && state.hovered,
         sunk: enabled && state.pressed,
         child: Container(
           height: Tokens.controlHeight,

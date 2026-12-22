@@ -96,7 +96,7 @@ void main() {
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: ColoredBox(
-          color: Tokens.chassisTop,
+          color: Tokens.ground,
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(

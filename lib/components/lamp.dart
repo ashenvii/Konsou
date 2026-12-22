@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
 
-/// The console's small round light: lit in [lit] with a glow, off when null,
+/// The console's small round light: lit in [lit], off when null,
 /// or an empty ring while [waiting] on something. A [pulse] lamp breathes: a
 /// ring grows out of it and fades, once per [Tokens.lampPulse], for something
 /// that is live right now; with less motion asked for it stays lit and still.
@@ -31,14 +31,6 @@ class Lamp extends StatelessWidget {
             : BoxDecoration(
                 shape: BoxShape.circle,
                 color: lit ?? Tokens.lampOff,
-                boxShadow: lit == null
-                    ? null
-                    : [
-                        BoxShadow(
-                          color: lit.withValues(alpha: 0.6),
-                          blurRadius: Tokens.lampGlow,
-                        ),
-                      ],
               ),
       ),
     );

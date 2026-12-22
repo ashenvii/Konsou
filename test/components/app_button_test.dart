@@ -1,25 +1,28 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/app_button.dart';
+import 'package:konsou/components/flat_key.dart';
 import 'package:konsou/components/key_count.dart';
 import 'package:konsou/design/tokens.dart';
 
 import '../support/pump_widget.dart';
 
 void main() {
-  testWidgets('primary is cyan, 36 tall, and fires on tap', (tester) async {
+  FlatKey keyOf(WidgetTester tester) => tester.widget(find.byType(FlatKey));
+
+  testWidgets('primary is garnet, 36 tall, and fires on tap', (tester) async {
     var taps = 0;
     await pumpWidget(
       tester,
       AppButton(label: 'Browse', onPressed: () => taps++),
     );
-    expect(fillOf(tester, find.byType(AppButton)), Tokens.pop);
+    expect(keyOf(tester).main, isTrue);
     expect(tester.getSize(find.byType(AppButton)).height, Tokens.controlHeight);
     await tester.tap(find.byType(AppButton));
     expect(taps, 1);
   });
 
-  testWidgets('secondary is a raised key face', (tester) async {
+  testWidgets('secondary is a faint face', (tester) async {
     await pumpWidget(
       tester,
       AppButton(
@@ -28,7 +31,8 @@ void main() {
         onPressed: () {},
       ),
     );
-    expect(fillOf(tester, find.byType(AppButton)), Tokens.keyFace);
+    expect(keyOf(tester).main, isFalse);
+    expect(keyOf(tester).face, isTrue);
   });
 
   testWidgets('a count shows in a badge after the label', (tester) async {
@@ -54,7 +58,7 @@ void main() {
     expect(button, text + 2 * Tokens.space4);
   });
 
-  testWidgets('the cyan button is bold, the others are regular', (
+  testWidgets('the main button is bold, the others are regular', (
     tester,
   ) async {
     FontWeight? weight() =>
@@ -70,12 +74,13 @@ void main() {
     expect(weight(), FontWeight.w400);
   });
 
-  testWidgets('primary is pop, disabled primary drops to a plain key', (
+  testWidgets('primary is garnet, disabled primary drops to a plain key', (
     tester,
   ) async {
     await pumpWidget(tester, AppButton(label: 'Save', onPressed: () {}));
-    expect(fillOf(tester, find.byType(AppButton)), Tokens.pop);
+    expect(keyOf(tester).main, isTrue);
     await pumpWidget(tester, const AppButton(label: 'Save', onPressed: null));
-    expect(fillOf(tester, find.byType(AppButton)), Tokens.keyFace);
+    expect(keyOf(tester).main, isFalse);
+    expect(keyOf(tester).face, isTrue);
   });
 }

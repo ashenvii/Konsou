@@ -95,7 +95,7 @@ class _Box extends StatelessWidget {
     final filled = value == CheckValue.checked;
     // an unchecked box under the pointer, or pressed, gets a pop ring
     final lit = !filled && (hovered || pressed);
-    final fill = completes ? Tokens.live : Tokens.pop;
+    final fill = completes ? Tokens.live : Tokens.popFill;
     return AnimatedContainer(
       duration: chooseMotionDuration(context, Tokens.motionSegment),
       width: Tokens.checkboxSize,

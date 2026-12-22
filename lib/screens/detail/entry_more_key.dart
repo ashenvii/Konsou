@@ -64,7 +64,6 @@ class _EntryMoreKeyState extends ConsumerState<EntryMoreKey>
             icon: AppIcons.moreAcross,
             label: 'More',
             selected: handle.isOpen,
-            flat: true,
             onPressed: handle.open,
           ),
           popoverBuilder: (context, handle) => AppMenu(

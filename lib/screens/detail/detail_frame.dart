@@ -5,7 +5,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../components/bar_glass.dart';
-import '../../components/dithered_gradient.dart';
 
 import '../../components/motion.dart';
 import '../../components/page_frame.dart';
@@ -245,13 +244,8 @@ class _DetailFrameState extends State<DetailFrame> {
   Widget _page(List<DetailPart> parts, List<GlobalKey> keys) {
     return Stack(
       children: [
-        // the console's chassis, fixed behind the page as it scrolls
-        const Positioned.fill(
-          child: DitheredGradient(
-            top: Tokens.chassisTop,
-            bottom: Tokens.chassisBottom,
-          ),
-        ),
+        // the ground, fixed behind the page as it scrolls
+        const Positioned.fill(child: ColoredBox(color: Tokens.ground)),
         Positioned.fill(
           child: CustomScrollView(
             key: _viewportKey,

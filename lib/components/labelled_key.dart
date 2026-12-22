@@ -7,7 +7,7 @@ import '../icons/icon_def.dart';
 import 'cap_centered_text.dart';
 import 'flat_key.dart';
 
-/// A flat tool with an icon and a word, and what follows the word (a count,
+/// A key with an icon and a word, and what follows the word (a count,
 /// an arrow): the Library heading's Sort, Filter and Presets keys, and your
 /// score on the Detail page, where a [mark] in its own colour stands in for
 /// the icon.
@@ -51,9 +51,11 @@ class LabelledKey extends StatelessWidget {
     final ink = !enabled
         ? Tokens.inkMuted
         : on
-        ? Tokens.pop
-        : (lit || sunk ? Tokens.ink : Tokens.inkSoft);
+        ? Tokens.onPop
+        : Tokens.ink;
     return FlatKey(
+      face: true,
+      on: on,
       lit: lit,
       sunk: sunk,
       corners: corners,

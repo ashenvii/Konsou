@@ -25,7 +25,7 @@ void main() {
   const colours = [
     Tokens.pop,
     Tokens.star,
-    Tokens.popSlab,
+    Tokens.popSelect,
     Tokens.red,
     Tokens.inkSoft,
   ];
@@ -50,7 +50,7 @@ void main() {
 
   Widget frame(GlobalKey key, Widget child) => shotFrame(
     key,
-    ColoredBox(color: Tokens.chassisTop, child: child),
+    ColoredBox(color: Tokens.ground, child: child),
     style: const TextStyle(fontFamily: Tokens.sans, color: Tokens.ink),
   );
 
@@ -133,7 +133,7 @@ void main() {
             path: '/',
             pageBuilder: (context, state) => QuietPage(
               child: ColoredBox(
-                color: Tokens.chassisTop,
+                color: Tokens.ground,
                 child: Padding(
                   padding: const EdgeInsets.all(Tokens.space5),
                   child: Row(

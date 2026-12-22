@@ -3,7 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/pressable.dart';
-import 'package:konsou/components/raised_key.dart';
+import 'package:konsou/components/flat_key.dart';
+import 'package:konsou/components/nekomimi_peek.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
@@ -91,10 +92,10 @@ void main() {
       find.byWidgetPredicate((w) => w is Pressable && w.label == label);
 
   bool lit(WidgetTester tester, String label) => tester
-      .widget<RaisedKey>(
-        find.descendant(of: statusKey(label), matching: find.byType(RaisedKey)),
+      .widget<FlatKey>(
+        find.descendant(of: statusKey(label), matching: find.byType(FlatKey)),
       )
-      .primary;
+      .on;
 
   testWidgets('a title not on the list lights no status and holds its edits', (
     tester,
@@ -181,9 +182,7 @@ void main() {
     expect(lit(tester, 'Watching'), isFalse);
   });
 
-  testWidgets('Dropped lights no key and is ticked in its row', (
-    tester,
-  ) async {
+  testWidgets('Dropped lights no key and is ticked in its row', (tester) async {
     await pumpPanel(tester, row(status: 'dropped'));
     for (final status in ['Watching', 'Planned', 'Completed', 'On hold']) {
       expect(lit(tester, status), isFalse);
@@ -282,7 +281,7 @@ void main() {
       tester.element(
         find.descendant(
           of: statusKey('Planned'),
-          matching: find.byType(RaisedKey),
+          matching: find.byType(FlatKey),
         ),
       ),
     ).requestFocus();
@@ -290,6 +289,26 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     expect(taken, isNot(contains('open')));
+  });
+
+  testWidgets('the Nekomimi looks over the status the title has', (
+    tester,
+  ) async {
+    bool up(String label) => tester
+        .widget<NekomimiPeek>(
+          find.descendant(
+            of: statusKey(label),
+            matching: find.byType(NekomimiPeek),
+          ),
+        )
+        .up;
+    await pumpPanel(tester, row());
+    expect(
+      [
+        for (final s in ['Watching', 'Planned', 'Completed', 'On hold']) up(s),
+      ],
+      [true, false, false, false],
+    );
   });
 
   testWidgets('keys 1 to 4 set a status, the panel stays', (tester) async {

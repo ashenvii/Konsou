@@ -7,7 +7,6 @@ import 'app_popover.dart';
 import 'flat_key.dart';
 import 'menu_chevron.dart';
 import 'pressable.dart';
-import 'raised_key.dart';
 
 /// A word (and an optional count) with a pop chevron that opens an
 /// [AppMenu] on a click, never on hover: a menu opens when it is asked for. The Library's status heading and its sort
@@ -21,12 +20,7 @@ class MenuSwitcher extends StatelessWidget {
     this.count,
     this.footnote,
     this.gap = Tokens.space1,
-    this.raised = false,
   });
-
-  /// Drawn as a raised key, as the sort and the status button are. Off for
-  /// the Library's big status heading, which is a word, not a key.
-  final bool raised;
 
   final String current;
   final String? count;
@@ -48,9 +42,7 @@ class MenuSwitcher extends StatelessWidget {
           final lit = state.hovered || state.focused || handle.isOpen;
           final content = Container(
             height: Tokens.controlHeight,
-            padding: EdgeInsets.symmetric(
-              horizontal: raised ? Tokens.space3 : Tokens.space2,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: Tokens.space2),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -68,9 +60,6 @@ class MenuSwitcher extends StatelessWidget {
               ],
             ),
           );
-          if (raised) {
-            return RaisedKey(lit: lit, sunk: state.pressed, child: content);
-          }
           // the key stays washed while its menu is open
           return FlatKey(lit: lit, sunk: state.pressed, child: content);
         },

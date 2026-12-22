@@ -38,8 +38,8 @@ class RecordDatabase extends _$RecordDatabase {
   }
 
   /// Saves [value] under [key], changed at [time].
-  Future<void> writeSetting(String key, String value, int time) =>
-      into(setting).insertOnConflictUpdate(
+  Future<void> writeSetting(String key, String value, int time) => into(setting)
+      .insertOnConflictUpdate(
         SettingCompanion.insert(key: key, value: value, updatedAt: Value(time)),
       );
 }

@@ -60,7 +60,7 @@ class AppTab extends StatelessWidget {
                   maxLines: 1,
                   softWrap: false,
                   style: selected
-                      ? AppText.led(Tokens.pop, size: Tokens.text1)
+                      ? AppText.tally(Tokens.pop, size: Tokens.text1)
                       : AppText.tally(Tokens.inkMuted, size: Tokens.text1),
                 ),
               ],

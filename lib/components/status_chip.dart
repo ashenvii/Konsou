@@ -105,7 +105,7 @@ class StatusChip extends StatelessWidget {
                       decoration: status == null
                           ? null
                           : BoxDecoration(
-                              color: Tokens.keyFace,
+                              color: Tokens.greyFill,
                               borderRadius: Tokens.checkboxCorners,
                             ),
                       child: AppIcon(

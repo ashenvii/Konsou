@@ -131,11 +131,7 @@ class EntryControls extends StatelessWidget {
                   children: [
                     _count(),
                     const SizedBox(width: Tokens.space1),
-                    EpisodeSteppers(
-                      onMinus: onMinus,
-                      onPlus: onPlus,
-                      flat: true,
-                    ),
+                    EpisodeSteppers(onMinus: onMinus, onPlus: onPlus),
                   ],
                 ),
               ],

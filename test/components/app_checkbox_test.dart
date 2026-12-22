@@ -117,6 +117,6 @@ void main() {
       tester,
       AppCheckbox(value: CheckValue.checked, onChanged: (_) {}),
     );
-    expect(fillOfBox(), Tokens.pop);
+    expect(fillOfBox(), Tokens.popFill);
   });
 }

@@ -31,7 +31,7 @@ void main() {
         child: shotFrame(
           key,
           ColoredBox(
-            color: Tokens.chassisTop,
+            color: Tokens.ground,
             child: Padding(
               padding: const EdgeInsets.all(Tokens.space4),
               child: Column(

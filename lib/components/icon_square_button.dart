@@ -1,11 +1,10 @@
 import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
-import '../icons/app_icon.dart';
 import '../icons/icon_def.dart';
 import 'flat_key.dart';
+import 'icon_face.dart';
 import 'pressable.dart';
-import 'raised_key.dart';
 
 /// A square icon button with a spoken label and a selected look.
 class IconSquareButton extends StatelessWidget {
@@ -28,7 +27,7 @@ class IconSquareButton extends StatelessWidget {
   /// not read as off.
   final bool? selected;
 
-  /// A flat tool, drawn only under the pointer, instead of a raised key.
+  /// Nothing drawn at rest, for one inside a field or on a toast.
   final bool flat;
 
   /// Square on a side that joins another key.
@@ -45,39 +44,22 @@ class IconSquareButton extends StatelessWidget {
       onPressed: onPressed,
       onRepeat: onRepeat,
       selected: selected,
-      // a raised key; the selected one (the view showing) stays pressed in
-      builder: (context, state) {
-        final face = SizedBox.square(
-          dimension: Tokens.controlHeight,
-          child: Center(
-            child: AppIcon(
-              icon,
-              size: Tokens.iconSize,
-              // off in muted ink, as a disabled button's label is
-              color: onPressed == null
-                  ? Tokens.inkMuted
-                  : on
-                  ? Tokens.pop
-                  : (state.hovered
-                        ? Tokens.ink
-                        : (flat ? Tokens.inkSoft : Tokens.inkMuted)),
-            ),
-          ),
-        );
-        if (flat) {
-          return FlatKey(
-            lit: state.hovered || state.focused,
-            sunk: state.pressed,
-            child: face,
-          );
-        }
-        return RaisedKey(
-          corners: corners,
-          lit: state.hovered && !on,
-          sunk: on || state.pressed,
-          child: face,
-        );
-      },
+      builder: (context, state) => FlatKey(
+        face: !flat,
+        on: on,
+        corners: corners,
+        lit: state.hovered || state.focused,
+        sunk: state.pressed,
+        child: IconFace(
+          icon,
+          // off in muted ink, as a disabled button's label is
+          color: onPressed == null
+              ? Tokens.inkMuted
+              : on
+              ? Tokens.onPop
+              : (state.hovered || !flat ? Tokens.ink : Tokens.inkSoft),
+        ),
+      ),
     );
   }
 }

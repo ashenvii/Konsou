@@ -4,7 +4,6 @@ import 'package:flutter/widgets.dart';
 import '../../components/cap_centered_text.dart';
 import '../../components/pressable.dart';
 import '../../components/text_action.dart';
-import '../../components/toggle_chip.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icon.dart';
@@ -33,7 +32,10 @@ class FiltersOnLine extends StatelessWidget {
 
   static const _gap = Tokens.besideGap;
 
-  static final _decoration = buildChoiceDecoration(on: true, lit: false);
+  static const _decoration = BoxDecoration(
+    color: Tokens.popFill,
+    borderRadius: Tokens.keyCorners,
+  );
 
   static TextStyle _style(Color color) => AppText.caption(color);
 

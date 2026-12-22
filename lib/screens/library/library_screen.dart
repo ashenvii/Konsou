@@ -3,7 +3,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
-import '../../components/dithered_gradient.dart';
 import '../../components/motion.dart';
 import '../../components/scroll_through_popovers.dart';
 import '../../design/tokens.dart';
@@ -145,10 +144,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     }
 
     final filterChoice = ref.read(libraryFilterChoiceProvider.notifier);
-    // the console's chassis behind the page, lighter at the top
-    return DitheredGradient(
-      top: Tokens.chassisTop,
-      bottom: Tokens.chassisBottom,
+    return ColoredBox(
+      color: Tokens.ground,
       child: Stack(
         children: [
           Positioned.fill(

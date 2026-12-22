@@ -49,59 +49,38 @@ void main() {
     expect(settings, greaterThan(library));
   });
 
-  // the current page also draws a blurred copy under its icon; the icon itself
-  // is the last one
   Color iconOf(WidgetTester tester, String label) => tester
-      .widgetList<AppIcon>(
+      .widget<AppIcon>(
         find.descendant(
           of: find.bySemanticsLabel(label),
           matching: find.byType(AppIcon),
         ),
       )
-      .last
       .color;
 
-  double keyTop(WidgetTester tester, String label) => tester
-      .getTopLeft(
+  bool isOn(WidgetTester tester, String label) => tester
+      .widget<FlatKey>(
         find.descendant(
           of: find.bySemanticsLabel(label),
           matching: find.byType(FlatKey),
         ),
       )
-      .dy;
+      .on;
 
-  testWidgets('only the page showing is cyan, with a mark on the edge', (
-    tester,
-  ) async {
+  testWidgets('only the page showing is on', (tester) async {
     await pumpRail(tester, watchingPath);
-    expect(iconOf(tester, 'Watching'), Tokens.pop);
-    final mark = find.byKey(const Key('rail-lit-edge'));
-    expect(tester.getSize(mark).width, Tokens.litEdge);
-    expect(tester.getTopLeft(mark).dy, keyTop(tester, 'Watching') + 4);
+    expect(isOn(tester, 'Watching'), isTrue);
+    expect(iconOf(tester, 'Watching'), Tokens.onPop);
     for (final label in ['Library', 'Settings']) {
+      expect(isOn(tester, label), isFalse);
       expect(iconOf(tester, label), Tokens.inkSoft);
     }
-  });
-
-  testWidgets('the mark glides to the new page, and lands on it', (
-    tester,
-  ) async {
-    await pumpRail(tester, libraryPath);
-    final mark = find.byKey(const Key('rail-lit-edge'));
-    final from = tester.getTopLeft(mark).dy;
-    await pumpRail(tester, settingsPath);
-    await tester.pump(const Duration(milliseconds: 100));
-    final midway = tester.getTopLeft(mark).dy;
-    final to = keyTop(tester, 'Settings') + 4;
-    expect(midway, inExclusiveRange(from, to));
-    await tester.pumpAndSettle();
-    expect(tester.getTopLeft(mark).dy, closeTo(to, 0.01));
   });
 
   testWidgets('Library is active only on its own path', (tester) async {
     await pumpRail(tester, watchingPath);
     expect(iconOf(tester, 'Library'), Tokens.inkSoft);
-    expect(iconOf(tester, 'Watching'), Tokens.pop);
+    expect(iconOf(tester, 'Watching'), Tokens.onPop);
   });
 
   testWidgets('a tap names the place', (tester) async {

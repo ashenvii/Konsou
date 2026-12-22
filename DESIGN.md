@@ -2,21 +2,21 @@
 name: Konsou
 description: A flat, square, near-black anime tracker where one garnet pop marks the chosen thing and everything else is ink.
 colors:
-  ground: "#09090B"
-  surface: "#131315"
+  ground: "#111113"
+  surface: "#18181B"
   panel-fill: "#1B1A1E"
   line: "#3A383B"
   ink: "#F6F4F5"
   ink-soft: "#CFC9CC"
   ink-muted: "#9A9296"
   pop: "#E0526A"
-  on-pop: "#1A0509"
+  pop-fill: "#C8324F"
+  on-pop: "#FFFFFF"
   star: "#F2B33D"
   red: "#FF453A"
   live: "#3DD6A0"
   field-fill: "#1C1B1F"
-  key-face: "#3A383D"
-  key-slab: "#050506"
+  grey-fill: "#3A383D"
   key-cap-face: "#2C2B2E"
   key-cap-slab: "#222124"
   well-edge: "#151517"
@@ -59,12 +59,12 @@ spacing:
   space-5: "24px"
 components:
   button-primary:
-    backgroundColor: "{colors.pop}"
+    backgroundColor: "{colors.pop-fill}"
     textColor: "{colors.on-pop}"
     rounded: "{rounded.key}"
     height: "36px"
   button-secondary:
-    backgroundColor: "{colors.key-face}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.key}"
     height: "36px"
@@ -99,10 +99,10 @@ One flat dark ground, square edges, and almost no color, so that the few marks t
 
 ## Colors
 
-A neutral near-black ground with warm-white inks and one garnet pop. Black and garnet, picked by the owner on 2026-11-22 from a live rig; pop is lightened a notch from the pasted D83B55 to pass 4.5:1. Only lit things glow: LED digits, lamps, the active rail icon.
+A neutral near-black ground with warm-white inks and one garnet pop. Black and garnet, picked by the owner on 2026-11-22 from a live rig; pop is lightened a notch from the pasted D83B55 to pass 4.5:1. Nothing glows (owner, 2026-12-22).
 
 ### Primary
-- **Pop Garnet** (#E0526A): the chosen state, the primary button, your score and the rail badge. A garnet icon with no fill marks the selected item; in the rail a garnet mark sits on its edge. Text on a pop fill is **On Pop** (#1A0509).
+- **Pop Garnet** (#E0526A): garnet as text, icons and thin lines, such as your score. **Garnet Fill** (#C8324F): garnet as a solid fill, for a button that is on, the main button and badges, with white (**On Pop**, #FFFFFF) on it. The fill is stronger; as small text on the ground it would be too dark to read.
 
 ### Secondary
 - **Live Green** (#3DD6A0): what is on the air now and what is done. A title on the air carries the airing tag, a pulsing green lamp with "AIRING" on a green wash (#3DD6A0 at 16%); a check that means Completed fills green with a near-black check (#09090B); Stats' Completed slice is green. Filter checks and every other choice stay pop. Added 2026-12-11; the value is to be matched to the console icon's live colour.
@@ -116,12 +116,12 @@ A neutral near-black ground with warm-white inks and one garnet pop. Black and g
 - **Cover tone:** the cover's most common hue, drawn at OKLCH lightness 0.62 and chroma at most 0.09, as a glow behind the cover (0.16 at its middle) and a wash at the top of the facts band (0.06, gone by half its height). Nowhere else: never on keys, text, tags or rules. A grey cover gets none; a tone near garnet's hue is drawn at half. It is light from the art, not a second accent.
 
 ### Neutral
-- **Night Ground** (#09090B): the page, rail and top bar.
-- **Panel Slate** (#131315): fields, secondary buttons, panels, skeletons.
+- **Night Ground** (#111113): every page.
+- **Panel Slate** (#18181B): the rail, the title bar, settings frames, skeletons.
 - **Panel Fill** (#1B1A1E) with a **Panel Edge** (#2A282D): menus and popovers, lifted a step above the bar. **Field Fill** (#1C1B1F), **Field Hover** (#242328): every text field and the top search.
 - **Divider Slate** (#3A383B): the hairline inside menus. Decoration only.
 - **Ink** (#F6F4F5), **Soft Ink** (#CFC9CC), **Muted Ink** (#9A9296): main, secondary and meta text. Soft and Muted are Ink stepped toward the ground.
-- **Key Face** (#3A383D) and **Key Slab** (#050506): the face and side of a raised button. **Cap Face** (#2C2B2E) and **Cap Slab** (#222124): the two steps of a key cap. **Well Edge** (#151517): the top cut of a sunk well.
+- **Grey Fill** (#3A383D): the status chip and Planned in Stats. **Cap Face** (#2C2B2E) and **Cap Slab** (#222124): the two steps of a key cap. **Well Edge** (#151517): the top cut of a sunk well.
 
 ### Named Rules
 **The Rare Color Rule.** Pop and red together cover a small part of any screen. If a screen needs a second place to look, it is wrong.
@@ -152,21 +152,21 @@ A 4-point rhythm (4, 8, 12, 16, 24). The top bar is 44, with 36 keys; the Window
 
 ## Elevation & Depth
 
-Flat by default. Depth comes from tone steps (ground, surface, panel), not shadow. The only shadow is under popovers and the toast (blur 24, drop 8, 55% black). Text fields and the top search are filled boxes a step lighter than the page, lighter under the pointer, ringed in garnet while typing; a search field has a clear key once it holds text. Tools are flat keys: nothing at rest, a white wash on hover, a deeper one pressed with a slight shrink. Menus and Find open on a click, never on a hover.
+Flat by default. Depth comes from tone steps (ground, surface, panel), not shadow. The only shadow is under popovers and the toast (blur 24, drop 8, 55% black). Text fields and the top search are filled boxes a step lighter than the page, lighter under the pointer, ringed in garnet while typing; a search field has a clear key once it holds text. Buttons have a faint face, see Buttons. Menus and Find open on a click, never on a hover.
 
 ### Named Rules
-**The Flat At Rest Rule.** Nothing has a box, border or shadow at rest. State appears on hover, focus or selection only.
+**The Flat At Rest Rule.** Only buttons and fields have a face at rest. Rows, menu entries, the rail and the window keys show nothing until hover, focus or selection.
 
 ## Shapes
 
-Corners are 3 on covers and count wells, 5 on raised and flat keys, 6 on fields, wells and panels; key caps, bars and the page are square. No pills. Circles are only lamps, the stats ring and the mascot's own geometry. Icons are drawn on a 16-unit grid with only 90 and 45 degree lines; the Nekomimi is the one exception and keeps its own painting. Stars have sharp points.
+Corners are 3 on covers and count wells, 5 on buttons, 6 on fields, wells and panels; key caps, bars and the page are square. No pills. Circles are only lamps, the stats ring and the mascot's own geometry. Icons are drawn on a 16-unit grid with only 90 and 45 degree lines; the Nekomimi is the one exception and keeps its own painting. Stars have sharp points.
 
 ## Components
 
 ### Buttons
-- **Shape:** a raised key, 36 tall: a Key Face over a 4 deep Key Slab, a soft shadow, corners 5. Pressed or selected, it sinks to a 1 slab.
-- **Primary:** pop face over the Pop Slab (#8A2537), On Pop text in Chakra Petch.
-- **Secondary:** Key Face, Ink text. Icon buttons (plus and minus, arrows) are the same key. The Library's split view key joins two keys with a hairline gap: an icon key showing the current layout, which switches it on a tap, and a Display key.
+- **One button** (`FlatKey`), 36 tall, corners 5: Ink at 10% with a 9% edge, 16% under the pointer, 21% pressed and shrunk to 0.95. It is see-through, so it works on any ground; over a picture it stands on the panel fill. No slab, no cut corners, no glow.
+- **On, and the main button:** solid Garnet Fill, white text or icon. A button that comes on lands like a stamp: 1.28 of its size and turned 3 degrees, down to 0.93, home in 300 ms. The main button does not stamp. At most one main button in view.
+- **The Nekomimi** looks over the status a title has in the quick panel and ducks when another is chosen. It keeps its green and dark lines whatever the accent or theme. It shows nowhere else on buttons.
 - **Hover / Focus:** hover is the live edge (faint pop wash and a 2px pop line underneath) and brighter text; focus is a 2px Ink ring on every pressable.
 
 ### Menus and popovers
@@ -176,7 +176,7 @@ Corners are 3 on covers and count wells, 5 on raised and flat keys, 6 on fields,
 
 - **Lit title:** after Undo or Redo the Library scrolls to the title it changed. A list row gets the faint pop wash with a 2px Pop edge at its left, a card the wash and a 2px Pop ring on its cover. It holds 1.2 s, then fades over 1 s; with reduced motion it goes out at once.
 - **Grid card:** the cover, one 28 row under it, then the name at 16 on two held lines. Type is a key cap at the cover's top left; status over your score (pop LED, 12) in one stack at its top right, each cap 28 wide. The row holds the year and MAL's score at the left, a franchise's season cap ("s2", ringed in the checkbox edge) and the count at the right; the count is 12, fills in pop at 0.18 by episodes watched on a key-cap-slab base, and spans the row when the facts are off. A crowded row drops the year, then MAL's score, never the count.
-- **Display panel:** 290 wide on Panel Fill, opened by the Display half of the Library's split view key or Shift V, never by hover. Groups under small muted headings; choices are chips 28 tall in a Well Fill with a hairline, corners 5, muted text, pop with On Pop text when on. Row height is three raised keys, the chosen one primary. Card size is an Auto key beside a slider of cards across, fewer at the left: a 4 tall Line track, Pop up to the thumb, a 16 square Ink thumb edged in Pop; while Auto is on the fill and thumb go Ink Muted, the thumb edged in Line, and it takes nothing; it stays on its count whatever the window. A set count holds at every window size. How many cards go across sits right of the heading.
+- **Display panel:** 290 wide on Panel Fill, opened by the Display half of the Library's split view key or Shift V, never by hover. Groups under small muted headings; choices are the one button, garnet when on, and so are the three of Row height. Card size is an Auto key beside a slider of cards across, fewer at the left: a 4 tall Line track, Pop up to the thumb, a 16 square Ink thumb edged in Pop; while Auto is on the fill and thumb go Ink Muted, the thumb edged in Line, and it takes nothing; it stays on its count whatever the window. A set count holds at every window size. How many cards go across sits right of the heading.
 - **Filter panel:** 290 wide, opened under the Filter key with an arrow (or Shift F), as tall as the room under it, scrolling past that. It stays open while filters are set; a click outside, Escape or the key closes it. Presets on top under a group heading: the name in Soft Ink (Ink and bold with a pop check while on), a pencil and an X in muted ink; a right click or a long press gives Rename, then Delete in red. Rename and Save preset share one name field with a quiet Cancel and a secondary key; Delete asks in place. Then the Filters heading and a row per field: the name, what is set at the right (Ink Muted Any, else Pop) and a chevron, down while the field's controls are open under it, set in 12; one field open at a time. Each field is check-marked menu rows with counts, From and To wells over a two-handled slider, or for Your score two steppers and Unrated only. The foot: how many match of how many, then Clear all (quiet) and Save preset (Pop), both text actions, Ink Muted while they cannot be used. On a phone it is a sheet from the foot with Clear all, Filter and Done along its head; a field's row slides its controls in with Back. With the panel shut, the filters that are on are pop chips with an X on one line under the heading.
 
 ### Inputs / Fields
@@ -192,13 +192,13 @@ Corners are 3 on covers and count wells, 5 on raised and flat keys, 6 on fields,
 - **Style:** a Cap Face over a 4px Cap Slab, mono 12, joined by a muted plus. They size to whatever keys the user sets.
 
 ### Navigation
-- **Style:** the Windows rail is the faceplate: a flat strip (Rail Fill) with a dark cut and a faint lit lip on its edge. It holds icons only; the active icon is garnet over a soft glow, with a 3 wide lit garnet edge on the window side. Garnet count badge on Watching. The title bar above is a raised strip (Bar Top to Bar Bottom) with a lit top line and a dark cut under it. Each icon shows its name in a hover tip beside it (a Raised Slate panel, Ink text, no click taken). Android gets labels on the bottom bar.
+- **Style:** the Windows rail is the faceplate: a flat strip (Rail Fill) with a dark cut and a faint lit lip on its edge. It holds icons only; the page showing is a button that is on. Garnet count badge on Watching. The title bar above has the same fill. Each icon shows its name in a hover tip beside it (a Raised Slate panel, Ink text, no click taken). Android gets labels on the bottom bar.
 
 ### Toast
 - **Style:** bottom, max 480 wide, an optional 2px timer bar, actions and a star rating. Pauses on hover.
 
 ### Wordmark while loading
-- **Style:** while details or covers load in the background, the Konsou wordmark takes turns with the count (4 s each), turning over as a split flap in 360 ms with a small bounce and a shade on the turning half; the count's digits are LED garnet and each flaps on its own as it ticks (240 ms). Waiting on MAL turns the count Ink with a pause mark. When all is in it reads "All loaded" for 2 s, then rests on Konsou. A click while it loads lists each job with a lamp. Reduce motion swaps the faces in place.
+- **Style:** while details or covers load in the background, the Konsou wordmark takes turns with the count (4 s each), turning over as a split flap in 360 ms with a small bounce and a shade on the turning half; the count's digits are garnet and each flaps on its own as it ticks (240 ms). Waiting on MAL turns the count Ink with a pause mark. When all is in it reads "All loaded" for 2 s, then rests on Konsou. A click while it loads lists each job with a lamp. Reduce motion swaps the faces in place.
 
 ## Do's and Don'ts
 

@@ -138,7 +138,7 @@ class _TypedCountState extends State<TypedCount> {
             style: style,
             cursorColor: Tokens.pop,
             backgroundCursorColor: Tokens.inkMuted,
-            selectionColor: Tokens.popSlab,
+            selectionColor: Tokens.popSelect,
             maxLines: 1,
             textAlign: TextAlign.end,
             keyboardType: TextInputType.number,

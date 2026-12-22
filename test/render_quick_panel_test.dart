@@ -57,6 +57,23 @@ void main() {
     score: score,
   );
 
+  Widget panel(LibraryRow row, ValueChanged<EntryStatus> onStatus) =>
+      QuickPanel(
+        row: row,
+        details: CardDetails.forRow(
+          row,
+          details: details(row.name),
+          fetch: DetailFetch.idle,
+        ),
+        onStatus: onStatus,
+        onMinus: (_) {},
+        onPlus: (_) {},
+        onSetEpisodes: (_) {},
+        onOpen: () {},
+        onRemove: () {},
+        onClose: () {},
+      );
+
   Future<void> shoot(
     WidgetTester tester,
     String name,
@@ -93,21 +110,7 @@ void main() {
                           padding: const EdgeInsets.all(Tokens.space5),
                           child: Align(
                             alignment: Alignment.topLeft,
-                            child: QuickPanel(
-                              row: row,
-                              details: CardDetails.forRow(
-                                row,
-                                details: details(row.name),
-                                fetch: DetailFetch.idle,
-                              ),
-                              onStatus: (_) {},
-                              onMinus: (_) {},
-                              onPlus: (_) {},
-                              onSetEpisodes: (_) {},
-                              onOpen: () {},
-                              onRemove: () {},
-                              onClose: () {},
-                            ),
+                            child: panel(row, (_) {}),
                           ),
                         ),
                       ),
@@ -154,5 +157,48 @@ void main() {
     );
     await shoot(tester, 'none', row('watching', watched: 0, episodes: null));
     await shoot(tester, 'large', row('on_hold'), textScale: 1.5);
+  }, skip: folder == null);
+
+  // the press, the stamp and the Nekomimi changing places, 1 every 16 ms
+  testWidgets('render a status being picked frame by frame', (tester) async {
+    await loadAppFonts();
+    setWindow(tester, const Size(340, 640));
+    final key = GlobalKey();
+    var status = 'watching';
+    await tester.pumpWidget(
+      ProviderScope(
+        child: shotFrame(
+          key,
+          ColoredBox(
+            color: Tokens.ground,
+            child: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (context) => StatefulBuilder(
+                    builder: (context, setState) => Align(
+                      child: panel(
+                        row(status),
+                        (picked) => setState(() => status = picked.value),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          style: const TextStyle(fontFamily: Tokens.sans, color: Tokens.ink),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    final shoot = frameShooter(tester, key, '$folder/pick');
+    Directory('$folder/pick').createSync(recursive: true);
+    await shoot();
+    final press = await tester.startGesture(
+      tester.getCenter(find.bySemanticsLabel('Completed')),
+    );
+    await shootFrames(tester, shoot, 5);
+    await press.up();
+    await shootFrames(tester, shoot, 34);
   }, skip: folder == null);
 }

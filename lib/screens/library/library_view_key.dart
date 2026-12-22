@@ -5,12 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/library_providers.dart';
 import '../../components/app_popover.dart';
 import '../../components/labelled_key.dart';
-import '../../components/flat_key.dart';
+import '../../components/icon_square_button.dart';
 import '../../components/hover_tip.dart';
 import '../../components/popover_placement.dart';
 import '../../components/pressable.dart';
 import '../../design/tokens.dart';
-import '../../icons/app_icon.dart';
 import '../../icons/app_icons.dart';
 import '../../library/library_view.dart';
 
@@ -40,8 +39,9 @@ class LibraryViewKey extends StatelessWidget {
   // switches the layout and leaves it open
   Widget _layoutKey() => TapRegion(
     groupId: LibraryViewKey,
-    child: _LayoutKey(
-      layout: layout,
+    child: IconSquareButton(
+      icon: layout == LibraryLayout.grid ? AppIcons.grid : AppIcons.list,
+      label: '${_layoutName(layout)} view, tap to switch',
       onPressed: () => onLayout(
         LibraryLayout.values[(layout.index + 1) % LibraryLayout.values.length],
       ),
@@ -94,35 +94,6 @@ class LibraryViewKey extends StatelessWidget {
       ),
       popoverBuilder: (context, handle) =>
           display?.call(context) ?? const SizedBox.shrink(),
-    );
-  }
-}
-
-class _LayoutKey extends StatelessWidget {
-  const _LayoutKey({required this.layout, required this.onPressed});
-
-  final LibraryLayout layout;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      label: '${_layoutName(layout)} view, tap to switch',
-      onPressed: onPressed,
-      builder: (context, state) => FlatKey(
-        lit: state.hovered || state.focused,
-        sunk: state.pressed,
-        child: SizedBox.square(
-          dimension: Tokens.controlHeight,
-          child: Center(
-            child: AppIcon(
-              layout == LibraryLayout.grid ? AppIcons.grid : AppIcons.list,
-              size: Tokens.iconSize,
-              color: state.hovered ? Tokens.ink : Tokens.inkSoft,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

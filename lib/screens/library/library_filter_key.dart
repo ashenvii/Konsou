@@ -113,7 +113,9 @@ class _LibraryFilterKeyState extends ConsumerState<LibraryFilterKey> {
                 sunk: state.pressed,
                 on: handle.isOpen,
                 iconOnly: true,
-                trailing: count > 0 ? KeyCount(count) : null,
+                trailing: count > 0
+                    ? KeyCount(count, onAccent: handle.isOpen)
+                    : null,
               ),
             ),
           );

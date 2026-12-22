@@ -335,7 +335,7 @@ class _Bubble extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(right: Tokens.space2),
       child: ColoredBox(
-        color: Tokens.pop,
+        color: Tokens.popFill,
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: Tokens.space4,

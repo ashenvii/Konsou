@@ -6,14 +6,18 @@ abstract final class Tokens {
   // black and garnet, picked by the owner 2026-11-22 from a live rig. Pop is
   // the owner's D83B55 lightened a notch to pass 4.5:1 on every fill; red is
   // a true red (orange read wrong), the usual dark-mode system red.
-  static const Color ground = Color(0xFF09090B);
+  // one ground on every page: a soft black (owner, 2026-12-22)
+  static const Color ground = Color(0xFF111113);
   static const Color ink = Color(0xFFF6F4F5);
   static const Color inkSoft = Color(0xFFCFC9CC);
   static const Color inkMuted = Color(0xFF9A9296);
-  // the one bright color: main action, current place, hover, your score
+  // garnet as text, icons and lines: hover, your score, a focus ring
   static const Color pop = Color(0xFFE0526A);
-  // text and marks on a pop fill
-  static const Color onPop = Color(0xFF1A0509);
+  // garnet as a fill: a button that is on, the main action, a badge. Stronger
+  // than pop, which has to read as small text (owner, 2026-12-22)
+  static const Color popFill = Color(0xFFC8324F);
+  // text and marks on a garnet fill, 5.2:1
+  static const Color onPop = Color(0xFFFFFFFF);
   // the ordinary star gold, for MyAnimeList's score only (owner, 2026-11-21)
   static const Color star = Color(0xFFF2B33D);
   // the second hue, for what is live and what is done (owner, 2026-12-11,
@@ -27,7 +31,7 @@ abstract final class Tokens {
   static const Color onLive = Color(0xFF09090B);
   static const Color red = Color(0xFFFF453A);
   // fill of secondary buttons, fields and panels
-  static const Color surface = Color(0xFF131315);
+  static const Color surface = Color(0xFF18181B);
   static const Color line = Color(0xFF3A383B);
   static const Color shadow = Color(0x8C000000);
 
@@ -53,32 +57,19 @@ abstract final class Tokens {
     bottom: Radius.circular(wellRadius),
   );
 
-  // the garnet console (owner, 2026-11-22): chassis and title bar gradients,
-  // the faceplate rail, sunk wells, a slab under the primary key, an off lamp,
-  // and a faint white lip on raised edges
-  static const Color chassisTop = Color(0xFF1D1C20);
-  static const Color chassisBottom = Color(0xFF0E0D10);
-  static const Color barTop = Color(0xFF211F24);
-  static const Color barBottom = Color(0xFF161518);
-  static const Color railFill = Color(0xFF121114);
-  static const Color wellFill = Color(0xFF050506);
-  static const Color popSlab = Color(0xFF8A2537);
+  // the title bar and the rail, sunk wells, the wash on selected text, an
+  // off lamp, and a faint light lip
+  static const Color railFill = Color(0xFF18181B);
+  static const Color wellFill = Color(0xFF0A0A0C);
+  static const Color popSelect = Color(0xFF8A2537);
   static const Color lampOff = Color(0xFF2A282D);
   static const Color edgeLight = Color(0x0DFFFFFF);
-  // raised buttons (owner, 2026-11-22, from the key depth rig): a 4 slab, a
-  // lit top edge and a heavier shadow so the slab reads against the bar
-  static const double buttonDepth = 4;
-  static const double keyLipAlpha = 0.23;
-  static const Color keyShadow = Color(0xCC000000);
   static const double wellPad = 6;
   // the gap inside a small display, such as the progress segments' well
   static const double displayInset = 2;
   static const double lampSize = 9;
-  // the rail's lit edge and the open watch order cover's ring
+  // the open watch order cover's ring and a caption's line
   static const double litEdge = 3;
-  // glow blur: LED digits, lamps and the lit edge, the open cover
-  static const double ledGlow = 6;
-  static const double lampGlow = 8;
   // a pulsing lamp's ring grows to this many lamp widths as it fades, once
   // per lampPulse (DECISIONS "Airing is live green")
   static const double lampPulseReach = 1.7;
@@ -190,7 +181,7 @@ abstract final class Tokens {
   // the Detail action row's groups (DECISIONS "Detail, round 8", Action row
   // C, owner, 2026-12-04): the episode count and your score each stand on a
   // plate of the ground at 45% over the lit top
-  static const Color actionPlate = Color(0x7309090B);
+  static const Color actionPlate = Color(0x73111113);
   static const double barBlur = 24;
   static const double barSaturate = 1.4;
   static const double barFadeHeight = 18;
@@ -238,15 +229,32 @@ abstract final class Tokens {
   // key cap C, locked by the owner 2026-11-13: a face and a slab under it
   static const Color keyCapFace = Color(0xFF2C2B2E);
   static const Color keyCapSlab = Color(0xFF222124);
-  // the raised button's face and slab
-  static const Color keyFace = Color(0xFF3A383D);
-  static const Color keySlab = Color(0xFF050506);
+  // a plain grey fill: the status chip, Planned in Stats
+  static const Color greyFill = Color(0xFF3A383D);
   static const double keyDepth = 4;
   // flat tools (owner, 2026-12-03, option B): a shape only under the pointer,
   // a white wash at hover and a deeper one pressed, the key shrinking a little
   static const double flatHoverAlpha = 0.08;
   static const double flatPressAlpha = 0.13;
-  static const double pressScale = 0.96;
+  static const double pressScale = 0.95;
+  // the one button (owner, 2026-12-22): the ink at 10% with a faint edge, so
+  // it reads as a button on any ground; over a picture it stands on the panel
+  // fill at facePictureAlpha
+  static const double faceAlpha = 0.10;
+  static const double faceHoverAlpha = 0.16;
+  static const double facePressAlpha = 0.21;
+  static const double faceEdgeAlpha = 0.09;
+  static const double facePictureAlpha = 0.86;
+  // it lands as it comes on: from stampFrom of its size and turned stampTurn
+  // (3 degrees), past its size to stampLow, then home
+  static const double stampFrom = 1.28;
+  static const double stampLow = 0.93;
+  static const double stampTurn = -0.052;
+  // the Nekomimi over the status of a title: its width, how much of it shows,
+  // and the room it moves in, a little over that for the bounce
+  static const double peekSize = 26;
+  static const double peekHeight = 20;
+  static const double peekRoom = 24;
   // fields and floating panels (owner, 2026-12-03, field B and menu B): a
   // filled field a step over the page, lighter under the pointer, a garnet
   // ring at fieldFocusAlpha while typing in it; panels lifted above the bar
@@ -371,6 +379,12 @@ abstract final class Tokens {
   static const double springResponse = 0.35;
   static const double springDamping = 1;
   static const double springPressResponse = 0.15;
+  // a button let go comes up with a little give (owner, 2026-12-22)
+  static const double springLiftResponse = 0.2;
+  static const double springLiftDamping = 0.6;
+  static const Duration motionStamp = Duration(milliseconds: 300);
+  static const Duration motionPeek = Duration(milliseconds: 420);
+  static const Duration motionDuck = Duration(milliseconds: 160);
   // popovers grow out of their key on a spring and shrink back into it
   // (owner picked B on the scratch page, 2026-12-03): from 0.88 of their size,
   // faded in over the first 0.6 of the way, a little quicker going away

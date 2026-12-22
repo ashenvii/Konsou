@@ -69,7 +69,7 @@ class FieldText extends StatelessWidget {
           backgroundCursorColor: Tokens.inkMuted,
           // the garnet slab: ink reads on it at 7.9:1, where the old light
           // grey left ink at 2.6:1 and pop digits near invisible
-          selectionColor: Tokens.popSlab,
+          selectionColor: Tokens.popSelect,
           maxLines: multiline ? null : 1,
           keyboardType: multiline ? TextInputType.multiline : null,
           onChanged: onChanged,

@@ -226,7 +226,7 @@ class _MonthGridState extends State<_MonthGrid> {
           width: cell,
           height: cell,
           alignment: Alignment.center,
-          color: isSelected ? Tokens.pop : null,
+          color: isSelected ? Tokens.popFill : null,
           // the date says it
           child: ExcludeSemantics(
             child: Text(

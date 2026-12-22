@@ -244,19 +244,16 @@ void main() {
     },
   );
 
-  test(
-    'a franchise of only Dropped titles is never checked',
-    () async {
-      final steinsGate = await saveSteinsGate(_day * 400, status: 'dropped');
-      final due = _now.subtract(_day);
-      await scheduleCheck(9253, due);
+  test('a franchise of only Dropped titles is never checked', () async {
+    final steinsGate = await saveSteinsGate(_day * 400, status: 'dropped');
+    final due = _now.subtract(_day);
+    await scheduleCheck(9253, due);
 
-      await scanAnswering(steinsGate).run();
+    await scanAnswering(steinsGate).run();
 
-      expect(asked, isEmpty);
-      expect((await readSchedule()).nextCheckAt, due.millisecondsSinceEpoch);
-    },
-  );
+    expect(asked, isEmpty);
+    expect((await readSchedule()).nextCheckAt, due.millisecondsSinceEpoch);
+  });
 
   test(
     'a run makes at most its cap of checks, the longest due first',

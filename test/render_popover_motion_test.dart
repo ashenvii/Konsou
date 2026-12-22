@@ -25,7 +25,7 @@ void main() {
       shotFrame(
         key,
         ColoredBox(
-          color: Tokens.chassisTop,
+          color: Tokens.ground,
           child: overlayAtTopLeft(
             Padding(
               padding: const EdgeInsets.all(Tokens.space5),

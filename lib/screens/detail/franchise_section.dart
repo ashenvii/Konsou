@@ -517,7 +517,8 @@ class _FranchiseRow extends ConsumerWidget {
       name: formatTitle(row.name),
       wrapName: true,
       nameTrailing: [
-        if (nextUp) const Tag('NEXT UP', color: Tokens.onPop, fill: Tokens.pop),
+        if (nextUp)
+          const Tag('NEXT UP', color: Tokens.onPop, fill: Tokens.popFill),
         if (showExtra) const KeyCaps('Extra'),
       ],
       line: joinParts([

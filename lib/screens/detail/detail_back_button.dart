@@ -23,7 +23,6 @@ class DetailBackButton extends StatelessWidget {
     child: IconSquareButton(
       icon: AppIcons.arrowLeft,
       label: 'Back',
-      flat: true,
       onPressed: onBack,
     ),
   );

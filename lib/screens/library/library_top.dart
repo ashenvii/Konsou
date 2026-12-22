@@ -63,9 +63,9 @@ class LibraryTop extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Tokens.chassisTop.withValues(alpha: lift),
-                      Tokens.chassisTop.withValues(alpha: lift),
-                      Tokens.chassisTop.withValues(alpha: 0),
+                      Tokens.ground.withValues(alpha: lift),
+                      Tokens.ground.withValues(alpha: lift),
+                      Tokens.ground.withValues(alpha: 0),
                     ],
                     stops: [0, total / (total + Tokens.topFadeHeight), 1],
                   ),

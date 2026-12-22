@@ -4,25 +4,11 @@ import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import 'cap_centered_text.dart';
 import 'measure_text.dart';
+import 'flat_key.dart';
 import 'pressable.dart';
 
-/// The well an on or off choice sits in: a hairline, ringed brighter when
-/// [lit], pop when [on]. A chip and a filter dropdown share it.
-BoxDecoration buildChoiceDecoration({required bool on, required bool lit}) =>
-    BoxDecoration(
-      color: on ? Tokens.pop : Tokens.wellFill,
-      borderRadius: Tokens.keyCorners,
-      border: Border.all(
-        color: on ? Tokens.pop : (lit ? Tokens.inkMuted : Tokens.line),
-      ),
-    );
-
-/// The text colour on [buildChoiceDecoration].
-Color getChoiceInk({required bool on, required bool lit}) =>
-    on ? Tokens.onPop : (lit ? Tokens.ink : Tokens.inkMuted);
-
 /// A small choice that is on or off, as the Display panel's Properties chips
-/// are: a well with a hairline, pop when on.
+/// are, garnet when on.
 class ToggleChip extends StatelessWidget {
   const ToggleChip({
     super.key,
@@ -45,11 +31,9 @@ class ToggleChip extends StatelessWidget {
 
   static const _padding = EdgeInsets.symmetric(horizontal: Tokens.space2);
 
-  /// How wide a chip with [label] and no [trailing] is drawn: its padding,
-  /// its hairline and the label, both sides.
+  /// How wide a chip with [label] and no [trailing] is drawn.
   static double widthOf(String label, TextScaler textScaler) =>
       _padding.horizontal +
-      buildChoiceDecoration(on: false, lit: false).padding.horizontal +
       measureText(
         label,
         AppText.caption(Tokens.ink),
@@ -63,24 +47,28 @@ class ToggleChip extends StatelessWidget {
       selected: on,
       onPressed: onPressed,
       builder: (context, state) {
-        final lit = state.hovered || state.focused;
-        final color = getChoiceInk(on: on, lit: lit);
-        return Container(
-          height: Tokens.controlHeight,
-          padding: _padding,
-          decoration: buildChoiceDecoration(on: on, lit: lit),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // a long label ends in an ellipsis where the chip runs out of room
-              Flexible(
-                child: CapCenteredText(label, style: AppText.caption(color)),
-              ),
-              if (trailing != null) ...[
-                const SizedBox(width: Tokens.space1),
-                trailing!(color),
+        final color = on ? Tokens.onPop : Tokens.ink;
+        return FlatKey(
+          face: true,
+          on: on,
+          lit: state.hovered || state.focused,
+          sunk: state.pressed,
+          child: Container(
+            height: Tokens.controlHeight,
+            padding: _padding,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // a long label ends in an ellipsis where the chip runs out of room
+                Flexible(
+                  child: CapCenteredText(label, style: AppText.caption(color)),
+                ),
+                if (trailing != null) ...[
+                  const SizedBox(width: Tokens.space1),
+                  trailing!(color),
+                ],
               ],
-            ],
+            ),
           ),
         );
       },

@@ -6,6 +6,7 @@ import '../../app/rate_panel.dart';
 import '../../components/app_menu.dart';
 import '../../components/app_popover.dart';
 import '../../components/cap_centered_text.dart';
+import '../../components/nekomimi_peek.dart';
 import '../../components/panel_frame.dart';
 import '../../components/hairline.dart';
 import '../../components/hover_tip.dart';
@@ -13,7 +14,7 @@ import '../../components/episode_steppers.dart';
 import '../../components/typed_count.dart';
 import '../../components/popover_placement.dart';
 import '../../components/pressable.dart';
-import '../../components/raised_key.dart';
+import '../../components/flat_key.dart';
 import '../../components/status_mark.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
@@ -161,7 +162,8 @@ class QuickPanel extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 Tokens.space4,
-                Tokens.space4,
+                // room for the Nekomimi over the status
+                Tokens.space5,
                 Tokens.space4,
                 Tokens.space2,
               ),
@@ -372,14 +374,14 @@ class _EpisodeStep extends StatelessWidget {
         EpisodeSteppers(
           onMinus: listed ? onMinus : null,
           onPlus: listed ? onPlus : null,
-          flat: true,
         ),
       ],
     );
   }
 }
 
-/// A status's icon key. The current one is lit in pop and does nothing. It
+/// A status's icon key. The current one is on, with the
+/// Nekomimi looking over it, and does nothing. It
 /// says its status and key on a short hover.
 class _StatusKey extends StatelessWidget {
   const _StatusKey(
@@ -403,17 +405,21 @@ class _StatusKey extends StatelessWidget {
         selected: current,
         onPressed: current ? () {} : onPressed,
         cursor: current ? SystemMouseCursors.basic : SystemMouseCursors.click,
-        builder: (context, state) => RaisedKey(
-          primary: current,
-          lit: state.hovered && !current,
-          sunk: state.pressed && !current,
-          child: SizedBox(
-            height: Tokens.controlHeight,
-            child: Center(
-              child: AppIcon(
-                StatusMark.iconFor(status),
-                size: Tokens.iconSize,
-                color: current ? Tokens.onPop : Tokens.ink,
+        builder: (context, state) => NekomimiPeek(
+          up: current,
+          child: FlatKey(
+            face: true,
+            on: current,
+            lit: state.hovered && !current,
+            sunk: state.pressed && !current,
+            child: SizedBox(
+              height: Tokens.controlHeight,
+              child: Center(
+                child: AppIcon(
+                  StatusMark.iconFor(status),
+                  size: Tokens.iconSize,
+                  color: current ? Tokens.onPop : Tokens.ink,
+                ),
               ),
             ),
           ),

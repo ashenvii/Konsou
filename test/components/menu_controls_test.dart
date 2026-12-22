@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/app_button.dart';
 import 'package:konsou/components/app_tab.dart';
+import 'package:konsou/components/flat_key.dart';
 import 'package:konsou/components/icon_square_button.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/icons/app_icon.dart';
@@ -57,9 +58,7 @@ void main() {
       );
     });
 
-    testWidgets('both are keys; the selected one is pop and pressed in', (
-      tester,
-    ) async {
+    testWidgets('both are keys; the selected one is on', (tester) async {
       await pumpRow(tester, [
         IconSquareButton(
           icon: AppIcons.grid,
@@ -81,22 +80,17 @@ void main() {
             ),
           )
           .color;
-      expect(iconOf('Grid view'), Tokens.pop);
-      expect(iconOf('List view'), Tokens.inkMuted);
-      expect(
-        fillOf(tester, find.bySemanticsLabel('List view')),
-        Tokens.keyFace,
+      expect(iconOf('Grid view'), Tokens.onPop);
+      expect(iconOf('List view'), Tokens.ink);
+      FlatKey keyOf(String label) => tester.widget<FlatKey>(
+        find.descendant(
+          of: find.bySemanticsLabel(label),
+          matching: find.byType(FlatKey),
+        ),
       );
-      // pressed in: its icon sits lower than the one beside it
-      double iconTop(String label) => tester
-          .getTopLeft(
-            find.descendant(
-              of: find.bySemanticsLabel(label),
-              matching: find.byType(AppIcon),
-            ),
-          )
-          .dy;
-      expect(iconTop('Grid view'), greaterThan(iconTop('List view')));
+      expect(keyOf('Grid view').on, isTrue);
+      expect(keyOf('List view').on, isFalse);
+      expect(keyOf('List view').face, isTrue);
     });
 
     testWidgets('a tap runs it', (tester) async {

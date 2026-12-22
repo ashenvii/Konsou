@@ -70,7 +70,7 @@ class _HeroGroundState extends ConsumerState<HeroGround> {
         bounds.topCenter,
         bounds.bottomCenter,
         // a mask: only the alpha counts, the colour is any opaque one
-        [Tokens.chassisTop, Tokens.chassisTop.withValues(alpha: 0)],
+        [Tokens.ground, Tokens.ground.withValues(alpha: 0)],
         const [Tokens.heroBannerFadeFrom, 1],
       );
     }
@@ -124,15 +124,12 @@ class _HeroGroundState extends ConsumerState<HeroGround> {
             right: 0,
             bottom: 0,
             height: HeroGround.solidFoot + 1,
-            child: ColoredBox(color: Tokens.chassisTop),
+            child: ColoredBox(color: Tokens.ground),
           ),
           Positioned.fill(
             bottom: HeroGround.solidFoot,
             child: DownFade(
-              colors: [
-                Tokens.chassisTop.withValues(alpha: 0),
-                Tokens.chassisTop,
-              ],
+              colors: [Tokens.ground.withValues(alpha: 0), Tokens.ground],
               stops: const [Tokens.heroFadeFrom, 1],
             ),
           ),

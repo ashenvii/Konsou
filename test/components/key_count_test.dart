@@ -11,7 +11,7 @@ void main() {
     // Tests draw text with a fixed-width test font, so only the floor is exact.
     expect(size.width, greaterThanOrEqualTo(Tokens.keyCountSize));
     expect(size.height, Tokens.keyCountSize);
-    expect(fillOf(tester, find.byType(KeyCount)), Tokens.pop);
+    expect(fillOf(tester, find.byType(KeyCount)), Tokens.popFill);
     expect(find.text('5'), findsOneWidget);
   });
 

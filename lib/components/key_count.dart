@@ -25,7 +25,7 @@ class KeyCount extends StatelessWidget {
           maxHeight: Tokens.keyCountSize,
         ),
         child: ColoredBox(
-          color: onAccent ? Tokens.onPop : Tokens.pop,
+          color: onAccent ? Tokens.onPop : Tokens.popFill,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: Tokens.space1),
             child: Center(
@@ -36,7 +36,7 @@ class KeyCount extends StatelessWidget {
                 text,
                 textScaler: TextScaler.noScaling,
                 style: AppText.tally(
-                  onAccent ? Tokens.pop : Tokens.onPop,
+                  onAccent ? Tokens.popFill : Tokens.onPop,
                   size: Tokens.text1,
                 ),
               ),
