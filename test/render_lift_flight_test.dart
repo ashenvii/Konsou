@@ -4,10 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/quiet_page.dart';
 import 'package:konsou/components/cover_hero.dart';
-import 'package:konsou/components/faded.dart';
 import 'package:konsou/components/app_popover.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/library_row.dart';
@@ -19,7 +17,7 @@ import 'support/pump_widget.dart';
 
 /// Renders the quick panel's lift and a cover flying into a title's page as
 /// numbered frames, 1 every 16 ms, for looking at the motion. The cards are
-/// coloured blocks standing in for covers; the menu, the grey, the dim and
+/// coloured blocks standing in for covers; the menu, the dim and
 /// the page are the real ones. Does nothing in `check`. Set KONSOU_SHOTS to
 /// an output folder and run this file.
 void main() {
@@ -69,54 +67,44 @@ void main() {
           Overlay(
             initialEntries: [
               OverlayEntry(
-                builder: (context) => Consumer(
-                  builder: (context, ref, _) {
-                    final panels = ref.watch(libraryPanelOpenProvider);
-                    final dimmed = panels.up > panels.leaving;
-                    return Padding(
-                      padding: const EdgeInsets.all(Tokens.space5),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (var i = 0; i < 5; i++) ...[
-                            SizedBox(
-                              width: cardWidth,
-                              child: LibraryRowMenu(
-                                row: row('$i'),
-                                onOpen: (_) {},
-                                grid: true,
-                                builder: (context, handle, held) => Builder(
-                                  builder: (context) {
-                                    if (i == 0) {
-                                      panel = handle;
-                                      open = () => openQuickPanel(
-                                        context,
-                                        handle,
-                                        grid: true,
-                                      );
-                                    }
-                                    return Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Faded(
-                                          on: dimmed && !handle.isOpen,
-                                          child: cover(i),
-                                        ),
-                                        const SizedBox(height: Tokens.space1),
-                                        Text('Title $i'),
-                                      ],
-                                    );
-                                  },
-                                ),
-                              ),
+                builder: (context) => Padding(
+                  padding: const EdgeInsets.all(Tokens.space5),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var i = 0; i < 5; i++) ...[
+                        SizedBox(
+                          width: cardWidth,
+                          child: LibraryRowMenu(
+                            row: row('$i'),
+                            onOpen: (_) {},
+                            grid: true,
+                            builder: (context, handle, held) => Builder(
+                              builder: (context) {
+                                if (i == 0) {
+                                  panel = handle;
+                                  open = () => openQuickPanel(
+                                    context,
+                                    handle,
+                                    grid: true,
+                                  );
+                                }
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    cover(i),
+                                    const SizedBox(height: Tokens.space1),
+                                    Text('Title $i'),
+                                  ],
+                                );
+                              },
                             ),
-                            const SizedBox(width: Tokens.space4),
-                          ],
-                        ],
-                      ),
-                    );
-                  },
+                          ),
+                        ),
+                        const SizedBox(width: Tokens.space4),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             ],

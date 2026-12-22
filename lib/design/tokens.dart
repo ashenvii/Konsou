@@ -82,7 +82,6 @@ abstract final class Tokens {
   // a pulsing lamp's ring grows to this many lamp widths as it fades, once
   // per lampPulse (DECISIONS "Airing is live green")
   static const double lampPulseReach = 1.7;
-  static const double openGlow = 14;
 
   // space
   static const double space1 = 4;
