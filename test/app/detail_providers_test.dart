@@ -109,6 +109,21 @@ void main() {
       },
     );
 
+    test('the recommendations and the franchise are in with the fetched '
+        'details, not a reload gap later', () async {
+      hold = Completer();
+      final recommended = recommendedTitlesProvider(_frieren);
+      final order = watchOrderProvider(_frieren);
+      expect(await waitFor(recommended, (_) => true), isEmpty);
+      expect((await waitFor(order, (_) => true)).rows, isEmpty);
+      await waitFor(page, (_) => true);
+
+      hold!.complete();
+      await waitFor(page, settled);
+      expect(container.read(recommended).value, isNotEmpty);
+      expect(container.read(order).value!.rows, isNotEmpty);
+    });
+
     test('a short row shows at once, then the full one replaces it', () async {
       await save(shortJson, full: false);
       hold = Completer();

@@ -55,19 +55,20 @@ List<Override> screenOverrides(FakeEdits edits) => [
 ];
 
 /// The Library screen in a 1100 by 800 window over [rows], with [edits] as
-/// its entry actions, first fades done.
+/// its entry actions, first fades done. [screen] stands in for a plain one.
 Future<void> pumpLibraryScreen(
   WidgetTester tester,
   List<LibraryRow> rows,
-  FakeEdits edits,
-) async {
+  FakeEdits edits, {
+  Widget? screen,
+}) async {
   tester.view.physicalSize = const Size(1100, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   // a route builds its page once and the overlay hands back the same
   // widget, so an entry added over it (the quick panel's) rebuilds nothing
   // under it; the entry here does the same
-  final screen = LibraryScreen(onOpen: (_) {});
+  final shown = screen ?? LibraryScreen(onOpen: (_) {});
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -83,7 +84,7 @@ Future<void> pumpLibraryScreen(
             libraryOpen: false,
             child: TapRegionSurface(
               child: Overlay(
-                initialEntries: [OverlayEntry(builder: (context) => screen)],
+                initialEntries: [OverlayEntry(builder: (context) => shown)],
               ),
             ),
           ),

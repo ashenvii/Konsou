@@ -7,6 +7,7 @@ import '../../components/hold_while_scrolling.dart';
 import '../../components/message.dart';
 import '../../components/presence.dart';
 import '../../components/skeleton_swap.dart';
+import '../../library/kept_result.dart';
 import '../../library/library_display.dart';
 import '../../library/library_filter.dart';
 import '../../library/library_row.dart';
@@ -95,11 +96,16 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
       _lastSorted = rows;
       return rows;
     }
+    final starts = _heldOrder == null;
     final order = _heldOrder ??= [
       for (final row in _lastSorted ?? rows) row.entryId,
     ];
     _heldView ??= _view;
     _heldAt ??= _pixels;
+    // the rows as they were when it began are already in its order
+    if (identical(rows, _lastSorted) || (starts && _lastSorted == null)) {
+      return rows;
+    }
     final place = {for (final (i, id) in order.indexed) id: i};
     // rows that were not there when it began go after the rest
     return [...rows]..sort(
@@ -132,9 +138,15 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
     return false;
   }
 
-  // the list built last and what it was built from
-  Widget? _list;
-  Object? _listInputs;
+  final _sorted = KeptResult<List<LibraryRow>>();
+
+  // the same list widget when nothing it shows has changed, so a rebuild
+  // above it (a quick panel or a title's page opening or closing) does not
+  // build every row on screen again
+  final _list = KeptResult<Widget>();
+
+  // one callback for good: a route hands a new one each time it builds
+  void _open(LibraryRow row) => widget.onOpen(row);
 
   // the view the rows first showed: it comes in with the skeleton's fade,
   // so it does not fade a second time
@@ -171,9 +183,12 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
   Widget _rows(List<LibraryRow> all) {
     final settled = _settled;
     if (settled) _settle();
-    final sorted = sortRows(
-      filterRowsByTab(all, widget.tab, keep: widget.kept),
-      widget.sort,
+    final sorted = _sorted.read(
+      (all, widget.tab, widget.kept, widget.sort),
+      () => sortRows(
+        filterRowsByTab(all, widget.tab, keep: widget.kept),
+        widget.sort,
+      ),
     );
     // a new status, sort, view or search fades the new rows in instead of
     // cutting to them
@@ -200,9 +215,6 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
             final rows = held.rows.rows!;
             final message = widget.loadedRows!.isEmpty || rows.isEmpty;
             final clearFilters = ref.read(libraryFilterChoiceProvider.notifier);
-            // the same list widget when nothing it shows has changed, so a
-            // rebuild above it (a quick panel opening or closing) does not
-            // build every row on screen again
             final inputs = (
               held.rows,
               held.kept,
@@ -216,11 +228,10 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
               widget.gridDisplay,
               widget.tab == LibraryTab.all,
               message ? 0.0 : widget.rest,
-              widget.onOpen,
             );
-            if (inputs != _listInputs) {
-              _listInputs = inputs;
-              _list = LibraryRowList(
+            final list = _list.read(
+              inputs,
+              () => LibraryRowList(
                 rows: rows,
                 libraryIsEmpty: widget.loadedRows!.isEmpty,
                 finding: widget.finding,
@@ -235,13 +246,13 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
                 showStatus: widget.tab == LibraryTab.all,
                 keptIds: held.kept,
                 topInset: message ? 0 : widget.rest,
-                onOpen: widget.onOpen,
-              );
-            }
+                onOpen: _open,
+              ),
+            );
             return Padding(
               // a message has no scroll view to take the room itself
               padding: EdgeInsets.only(top: message ? widget.rest : 0),
-              child: _list,
+              child: list,
             );
           },
         ),

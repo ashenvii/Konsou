@@ -111,7 +111,11 @@ class DetailPage extends _$DetailPage {
       wanted: () => ref.mounted,
     );
     if (!ref.mounted) return;
-    if (outcome == FetchOutcome.fetched) services.notifyScreenDataChanged();
+    if (outcome == FetchOutcome.fetched) {
+      services.notifyScreenDataChanged();
+      await _readAround();
+      if (!ref.mounted) return;
+    }
     _fetchState = switch (outcome) {
       FetchOutcome.fetched => DetailFetch.idle,
       FetchOutcome.gone => DetailFetch.gone,
@@ -119,6 +123,22 @@ class DetailPage extends _$DetailPage {
       FetchOutcome.failed => DetailFetch.failed,
     };
     await _reload();
+  }
+
+  // the page's own franchise and recommendations come with its details, not a
+  // reload gap later, when they would push down what is being read
+  Future<void> _readAround() async {
+    final order = watchOrderProvider(malId);
+    final recommended = recommendedTitlesProvider(malId);
+    // the quick panel opens this page's data with neither beside it
+    final reads = [
+      if (ref.read(order.exists)) ref.refresh(order.future),
+      if (ref.read(recommended.exists)) ref.refresh(recommended.future),
+    ];
+    // one that fails keeps what it had
+    await Future.wait([
+      for (final read in reads) read.then((_) {}, onError: (_) {}),
+    ]);
   }
 
   Future<void> _reload() async {

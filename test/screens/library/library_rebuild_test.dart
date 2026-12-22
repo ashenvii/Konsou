@@ -6,6 +6,7 @@ import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:konsou/screens/library/library_grid_card.dart';
 import 'package:konsou/screens/library/library_list_row.dart';
+import 'package:konsou/screens/library/library_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/library_screen_app.dart';
@@ -20,6 +21,45 @@ void main() {
 
   bool isRow(Widget widget) =>
       widget is LibraryListRow || widget is LibraryGridCard;
+
+  // A title's page opening and closing hands the Library's route a new screen
+  // widget with a new callback, which sorted and built every row again.
+  testWidgets('a new screen widget from the route builds no row again, and a '
+      'click goes to its callback', (tester) async {
+    final opened = <String>[];
+    final screen = ValueNotifier(LibraryScreen(onOpen: (_) {}));
+    addTearDown(screen.dispose);
+    await pumpLibraryScreen(
+      tester,
+      [
+        for (var i = 0; i < 12; i++)
+          listedRow('$i', 'watching', name: 'Title $i'),
+      ],
+      edits,
+      screen: ValueListenableBuilder(
+        valueListenable: screen,
+        builder: (context, screen, _) => screen,
+      ),
+    );
+    expect(find.byWidgetPredicate(isRow), findsWidgets);
+    var rebuilt = 0;
+    debugOnRebuildDirtyWidget = (element, builtOnce) {
+      if (isRow(element.widget)) rebuilt++;
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    // a row that keeps its widget is the same one after
+    final before = tester.widgetList(find.byWidgetPredicate(isRow)).toList();
+
+    screen.value = LibraryScreen(onOpen: (row) => opened.add(row.name));
+    await tester.pump();
+
+    expect(rebuilt, 0);
+    expect(tester.widgetList(find.byWidgetPredicate(isRow)).toList(), [
+      for (final row in before) same(row),
+    ]);
+    await tester.tap(find.text('Title 3'));
+    expect(opened, ['Title 3']);
+  });
 
   // The probe showed every visible row built again in the first frame of the
   // quick panel opening and closing (22 rows, up to 18 ms of layout), though

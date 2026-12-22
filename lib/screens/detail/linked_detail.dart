@@ -94,9 +94,11 @@ class LinkedDetail extends ConsumerWidget {
       _ => null,
     };
     final fetching = data.fetch == DetailFetch.running;
-    final order = ref.watch(watchOrderProvider(malId)).value;
+    final watchOrder = ref.watch(watchOrderProvider(malId));
+    final order = watchOrder.value;
     final linking = ref.watch(pageLinkingProvider);
-    final recommended = ref.watch(recommendedTitlesProvider(malId)).value;
+    final recommendations = ref.watch(recommendedTitlesProvider(malId));
+    final recommended = recommendations.value;
     final name = switch (details?.name) {
       final name? when name.isNotEmpty => name,
       _ => entry?.name ?? '',
@@ -122,6 +124,9 @@ class LinkedDetail extends ConsumerWidget {
       title: name,
       onBack: onBack,
       malId: malId,
+      bodyRead:
+          (watchOrder.hasValue || watchOrder.hasError) &&
+          (recommendations.hasValue || recommendations.hasError),
       hideCover: data.isHidden,
       status: hasControls
           ? LiveEntryControls(entry: entry, details: details, statusOnly: true)

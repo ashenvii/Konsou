@@ -83,7 +83,7 @@ void main() {
     WidgetTester tester, {
     String? path,
     FutureOr<DetailPageData>? page,
-    WatchOrder order = const WatchOrder([]),
+    FutureOr<WatchOrder> order = const WatchOrder([]),
     Size size = const Size(1200, 800),
     double textScale = 1,
     EntryActions? actions,
@@ -348,6 +348,26 @@ void main() {
     expect(skeleton, findsNothing);
     expect(nameRect(tester).isEmpty, isFalse);
     expect(find.byType(EntryControls), findsWidgets);
+  });
+
+  testWidgets('the top stands alone until the franchise is read, then every '
+      'part comes in at once and nothing moves', (tester) async {
+    final order = Completer<WatchOrder>();
+    await open(tester, page: onList, order: order.future);
+
+    expect(find.byType(DetailBand), findsOneWidget);
+    expect(find.byType(DetailFacts), findsNothing);
+    expect(find.byType(OverviewPart), findsNothing);
+    expect(find.byType(JumpBar), findsNothing);
+    final band = tester.getRect(find.byType(DetailBand));
+
+    order.complete(sampleWatchOrder);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(DetailFacts), findsOneWidget);
+    expect(find.byType(FranchiseSection), findsOneWidget);
+    expect(bar(tester).labels.take(2), ['Overview', 'Franchise']);
+    expect(tester.getRect(find.byType(DetailBand)), band);
   });
 
   testWidgets('a title fetched for the first time is a skeleton with nothing '

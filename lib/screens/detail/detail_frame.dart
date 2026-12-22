@@ -45,6 +45,7 @@ class DetailFrame extends StatefulWidget {
     this.status,
     this.more,
     this.footer,
+    this.bodyRead = true,
   });
 
   final String title;
@@ -72,6 +73,11 @@ class DetailFrame extends StatefulWidget {
 
   /// A last line after the parts, such as where the data came from.
   final Widget? footer;
+
+  /// False while something under the top is still being read from disk, which
+  /// takes a few frames. The top stands alone until then, so no part comes in
+  /// late and pushes down the ones under it.
+  final bool bodyRead;
 
   /// Whether the page is narrower than [Tokens.phoneWidth], for the parts of
   /// it that take a phone layout. False outside a Detail page.
@@ -184,7 +190,7 @@ class _DetailFrameState extends State<DetailFrame> {
 
   @override
   Widget build(BuildContext context) {
-    final parts = widget.parts;
+    final parts = widget.bodyRead ? widget.parts : const <DetailPart>[];
     final keys = _keysFor(parts);
     _hasBar = parts.length > 1;
     return LayoutBuilder(
@@ -254,9 +260,10 @@ class _DetailFrameState extends State<DetailFrame> {
               SliverToBoxAdapter(
                 child: KeyedSubtree(key: _topKey, child: widget.top),
               ),
-              if (parts.isNotEmpty ||
-                  widget.facts != null ||
-                  widget.footer != null) ...[
+              if (widget.bodyRead &&
+                  (parts.isNotEmpty ||
+                      widget.facts != null ||
+                      widget.footer != null)) ...[
                 if (_hasBar)
                   SliverPersistentHeader(
                     pinned: true,

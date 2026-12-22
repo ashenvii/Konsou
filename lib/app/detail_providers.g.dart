@@ -53,7 +53,7 @@ final class DetailPageProvider
   }
 }
 
-String _$detailPageHash() => r'18739c8ea4e4e4912988549ecdc4f7d9ec598b82';
+String _$detailPageHash() => r'ace4bdea0cd2d429a75dcb269177e0b70820799d';
 
 /// A title page's data, refetched from MAL when stale and reloaded on edits.
 

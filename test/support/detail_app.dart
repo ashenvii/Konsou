@@ -116,13 +116,14 @@ const notLinkedEntry = TitleEntry(
 
 /// The app with the Detail page's providers answered from memory: the title
 /// page of [frierenId] shows [page], a future while it is still being read,
-/// and the entry `n` is not linked. Entry edits go to [actions] when given;
+/// and the entry `n` is not linked. [order], a future while it is read, is
+/// the franchise. Entry edits go to [actions] when given;
 /// [cover], a large cover file read as [coverLook], lights the top; [tone]
 /// answers the cover's tone. The Library under it lists [rows].
 Widget detailApp(
   GoRouter router, {
   FutureOr<DetailPageData>? page,
-  WatchOrder order = const WatchOrder([]),
+  FutureOr<WatchOrder> order = const WatchOrder([]),
   EntryActions? actions,
   File? cover,
   PictureLook? coverLook,

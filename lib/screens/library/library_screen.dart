@@ -7,6 +7,7 @@ import '../../components/dithered_gradient.dart';
 import '../../components/motion.dart';
 import '../../components/scroll_through_popovers.dart';
 import '../../design/tokens.dart';
+import '../../library/kept_result.dart';
 import '../../library/library_display.dart';
 import '../../library/library_filter.dart';
 import '../../library/library_row.dart';
@@ -38,6 +39,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   // nothing
   final _lift = ValueNotifier<double>(0);
   String? _shownKey;
+
+  // the rows run into thousands, and the page builds again whenever a panel
+  // opens or a title's page goes over it
+  final _found = KeptResult<List<LibraryRow>?>();
+  final _filtered = KeptResult<List<LibraryRow>?>();
+  final _counts = KeptResult<Map<LibraryTab, int>?>();
+  final _inTab = KeptResult<List<LibraryRow>?>();
 
   @override
   void dispose() {
@@ -107,11 +115,21 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final matches = ref.watch(libraryFindMatchesProvider).value;
     final filter = ref.watch(libraryFilterChoiceProvider);
     // find narrows the rows first, then the filters, so the counts follow both
-    final found = loadedRows == null
-        ? null
-        : filterRowsByFind(loadedRows, matches);
-    final all = found == null ? null : filterRows(found, filter);
-    final counts = all == null ? null : countTabs(all);
+    final found = _found.read((
+      loadedRows,
+      matches,
+    ), () => loadedRows == null ? null : filterRowsByFind(loadedRows, matches));
+    final all = _filtered.read((
+      found,
+      filter,
+    ), () => found == null ? null : filterRows(found, filter));
+    final counts = _counts.read((
+      all,
+    ), () => all == null ? null : countTabs(all));
+    final inTab = _inTab.read((
+      found,
+      tab,
+    ), () => found == null ? null : filterRowsByTab(found, tab));
     final rest = LibraryTop.height(list: bar, line: line);
 
     // a new status, sort, view or search starts at the top, unfolded, with
@@ -171,7 +189,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   counts: counts,
                   sort: sort,
                   layout: layout,
-                  rows: found == null ? null : filterRowsByTab(found, tab),
+                  rows: inTab,
                   listDisplay: listDisplay,
                   gridDisplay: gridDisplay,
                 ),
