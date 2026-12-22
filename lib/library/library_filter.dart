@@ -19,6 +19,27 @@ enum FilterField {
   other,
 }
 
+/// The fields in the order the filters stand in, kept together by what they
+/// ask: when, what kind, how long, how good.
+const filterGroups = [
+  (
+    name: 'When',
+    fields: [FilterField.airing, FilterField.season, FilterField.year],
+  ),
+  (
+    name: 'Kind',
+    fields: [FilterField.type, FilterField.genre, FilterField.studio],
+  ),
+  (name: 'Length', fields: [FilterField.episodes, FilterField.watched]),
+  (name: 'Score', fields: [FilterField.malScore, FilterField.yourScore]),
+  (name: 'More', fields: [FilterField.other]),
+];
+
+/// Whether a field's values come from MAL without end, so they have a page of
+/// their own to search; the other fields have a handful.
+bool hasManyValues(FilterField field) =>
+    field == FilterField.genre || field == FilterField.studio;
+
 /// A field's name, as its label reads.
 String formatFilterField(FilterField field) => switch (field) {
   FilterField.airing => 'Airing',
@@ -268,33 +289,19 @@ List<({String value, int count})> countFilterValues(
   ];
   // the fixed values were put in first, in their order
   if (_naturalOrder.contains(field)) return values;
-  // folded as names are for the Name sort: case and accents left out
+  // folded as names are for the Name sort: case and accents left out. Each
+  // name once, not at every comparison: a slider counts again at each step
+  final folded = {
+    for (final value in values) value.value: foldTitle(value.value),
+  };
   return values..sort((a, b) {
-    final byName = foldTitle(a.value).compareTo(foldTitle(b.value));
+    final byName = folded[a.value]!.compareTo(folded[b.value]!);
     return byName != 0 ? byName : a.value.compareTo(b.value);
   });
 }
 
 /// The scores a title can be given.
 const scoreReach = (min: 1, max: 10);
-
-/// [range] with Your score's From ([from]) or To moved [by] steps, held
-/// between the other end and 1 or 10. An end means no limit, so it is null
-/// there. A step leaves Unrated.
-FilterRange stepScore(
-  FilterRange range, {
-  required bool from,
-  required int by,
-}) {
-  final low = range.unrated ? scoreReach.min : range.from ?? scoreReach.min;
-  final high = range.unrated ? scoreReach.max : range.to ?? scoreReach.max;
-  final newLow = from ? (low + by).clamp(scoreReach.min, high) : low;
-  final newHigh = from ? high : (high + by).clamp(low, scoreReach.max);
-  return FilterRange(
-    from: newLow == scoreReach.min ? null : newLow,
-    to: newHigh == scoreReach.max ? null : newHigh,
-  );
-}
 
 /// How far a range field's slider reaches: the smallest to the largest value
 /// among [rows], or 1 to 10 for Your score. Its ends mean no limit.

@@ -8,18 +8,17 @@ import '../../design/tokens.dart';
 import '../../library/library_display.dart';
 import '../../library/library_row.dart';
 import '../../library/library_view.dart';
-import 'grid_display_panel.dart';
+import 'display_panel.dart';
 import 'grid_layout.dart';
+import 'library_display_key.dart';
 import 'library_filter_key.dart';
 import 'library_find.dart';
 import 'library_sort_key.dart';
 import 'library_status_switcher.dart';
-import 'library_view_key.dart';
 import 'lettered_rows.dart';
-import 'list_display_panel.dart';
 
 /// The Library's heading row: the status tabs on the left, Find, Sort,
-/// Filter and the view key on the right.
+/// Filter and Display on the right.
 class LibraryHeading extends ConsumerStatefulWidget {
   const LibraryHeading({
     super.key,
@@ -51,7 +50,7 @@ class LibraryHeading extends ConsumerStatefulWidget {
 }
 
 class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
-  // the grid's Display, told how many cards go across now, as the grid lays
+  // the cards' Display, told how many cards go across now, as the grid lays
   // them out (Name's letter strip takes its room)
   Widget _gridPanel() {
     final layout = GridLayout.forWidth(
@@ -62,35 +61,67 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
       windowWidth: MediaQuery.sizeOf(context).width,
       display: widget.gridDisplay,
     );
-    final choice = ref.read(libraryGridDisplayChoiceProvider.notifier);
     final display = widget.gridDisplay;
+    final choice = ref.read(
+      libraryGridDisplayChoiceProvider(wide: display.wide).notifier,
+    );
     // the slider's first count is how many fit the first time the panel
     // opens; from then on it never moves with the window
     if (display.count == null) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => choice.setCount(
-          layout.columns.clamp(
-            GridDisplay.fewestPerRow,
-            GridDisplay.mostPerRow,
-          ),
+          layout.columns.clamp(display.fewestPerRow, display.mostPerRow),
         ),
       );
     }
-    return GridDisplayPanel(
-      display: display,
+    return _panel(
+      shown: display.shown,
       onToggle: choice.toggle,
-      onCount: choice.setCount,
-      onAuto: choice.setAuto,
-      onReset: choice.reset,
-      perRow: layout.columns,
+      onReset: display.isDefault ? null : choice.reset,
+      size: AcrossGroup(
+        display: display,
+        perRow: layout.columns,
+        onCount: choice.setCount,
+        onAuto: choice.setAuto,
+      ),
     );
   }
+
+  Widget _listPanel() {
+    final display = widget.listDisplay;
+    final choice = ref.read(libraryListDisplayChoiceProvider.notifier);
+    return _panel(
+      shown: display.shown,
+      onToggle: choice.toggle,
+      onReset: display.isDefault ? null : choice.reset,
+      size: RowHeightGroup(
+        height: display.rowHeight,
+        onPick: choice.setRowHeight,
+      ),
+    );
+  }
+
+  Widget _panel({
+    required Set<TitleProperty> shown,
+    required ValueChanged<TitleProperty> onToggle,
+    required VoidCallback? onReset,
+    required Widget size,
+  }) => DisplayPanel(
+    layout: widget.layout,
+    onLayout: ref.read(libraryLayoutChoiceProvider.notifier).select,
+    shown: shown,
+    onToggle: onToggle,
+    onReset: onReset,
+    size: size,
+  );
 
   @override
   Widget build(BuildContext context) {
     final sortChoice = ref.read(librarySortChoiceProvider.notifier);
-    final listChoice = ref.read(libraryListDisplayChoiceProvider.notifier);
-    final list = widget.layout == LibraryLayout.list;
+    // a phone's row is too short to share: Find takes all of it while open
+    final alone =
+        MediaQuery.sizeOf(context).width < Tokens.phoneWidth &&
+        ref.watch(libraryFindChoiceProvider.select((find) => find != null));
     return Padding(
       padding: PageFrame.top,
       // the keys keep their size; the status title gives way only when
@@ -99,6 +130,7 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
       child: RoomBetween(
         gap: Tokens.space2,
         endShare: 0.5,
+        middleRoom: alone ? double.infinity : Tokens.controlHeight,
         start: FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
@@ -109,7 +141,10 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
           ),
         ),
         middle: LayoutBuilder(
-          builder: (context, room) => LibraryFind(room: room.maxWidth),
+          builder: (context, room) => LibraryFind(
+            room: room.maxWidth,
+            width: alone ? room.maxWidth : Tokens.findFieldWidth,
+          ),
         ),
         end: FittedBox(
           fit: BoxFit.scaleDown,
@@ -125,17 +160,10 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
               const SizedBox(width: Tokens.space2),
               LibraryFilterKey(rows: widget.rows),
               const SizedBox(width: Tokens.space2),
-              LibraryViewKey(
+              LibraryDisplayKey(
                 layout: widget.layout,
-                onLayout: ref.read(libraryLayoutChoiceProvider.notifier).select,
-                display: (context) => list
-                    ? ListDisplayPanel(
-                        display: widget.listDisplay,
-                        onToggle: listChoice.toggle,
-                        onRowHeight: listChoice.setRowHeight,
-                        onReset: listChoice.reset,
-                      )
-                    : _gridPanel(),
+                display: (context) =>
+                    widget.layout.isGrid ? _gridPanel() : _listPanel(),
               ),
             ],
           ),

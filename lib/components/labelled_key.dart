@@ -20,6 +20,7 @@ class LabelledKey extends StatelessWidget {
     required this.lit,
     required this.sunk,
     this.on = false,
+    this.bare = false,
     this.iconOnly = false,
     this.trailing,
     this.corners = Tokens.keyCorners,
@@ -34,6 +35,9 @@ class LabelledKey extends StatelessWidget {
 
   /// Its setting is in use (its panel or menu is open): garnet.
   final bool on;
+
+  /// Nothing drawn at rest, for a key in a bar.
+  final bool bare;
 
   /// The word is left off and only its icon shows, as a toolbar's key does;
   /// [label] still names it for a screen reader and a tip.
@@ -54,7 +58,7 @@ class LabelledKey extends StatelessWidget {
         ? Tokens.onPop
         : Tokens.ink;
     return FlatKey(
-      face: true,
+      face: !bare,
       on: on,
       lit: lit,
       sunk: sunk,

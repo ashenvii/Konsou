@@ -53,7 +53,7 @@ class _CoverImageState extends State<CoverImage> {
     final blank = widget.loading && !_drawn
         ? Skeleton(width: width, height: height, radius: 0)
         : ColoredBox(
-            color: Tokens.surface,
+            color: Tokens.keyCapSlab,
             child: SizedBox(width: width, height: height),
           );
     if (file == null) {
@@ -79,7 +79,7 @@ class _CoverImageState extends State<CoverImage> {
           if (!_drawn) _sync = sync;
           _drawn = true;
           return ColoredBox(
-            color: Tokens.surface,
+            color: Tokens.keyCapSlab,
             child: Presence(
               visible: true,
               startShown: _sync,

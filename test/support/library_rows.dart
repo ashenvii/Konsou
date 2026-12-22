@@ -61,3 +61,34 @@ LibraryRow buildRow(
   seasonsTotal: seasonsTotal,
   seasonNumber: seasonNumber,
 );
+
+const _genres = [
+  'Action', 'Adventure', 'Avant Garde', 'Award Winning', 'Boys Love', //
+  'Comedy', 'Drama', 'Fantasy', 'Girls Love', 'Gourmet', 'Horror', 'Mystery',
+  'Adult Cast', 'Combat Sports', 'High Stakes Game', 'Romantic Subtext',
+  'Idols (Female)', 'Performing Arts', 'Strategy Game', 'Slice of Life',
+];
+
+/// [count] titles with varied genres, long studio names, years, lengths and
+/// scores, as a full library has.
+List<LibraryRow> manyRows(int count) => [
+  for (var i = 0; i < count; i++)
+    buildRow(
+      'many$i',
+      name: 'Title $i of a full library',
+      status: EntryStatus.values[i % EntryStatus.values.length],
+      episodesWatched: i % 24,
+      addedAt: i,
+      malId: i + 1,
+      hasDetails: true,
+      score: i % 3 == 0 ? null : 1 + i % 10,
+      malScore: 5 + (i % 45) / 10,
+      episodes: 1 + i % 150,
+      mediaType: ['tv', 'movie', 'ova', 'ona', 'tv_special', 'music'][i % 6],
+      startDate: '${1963 + i % 64}-04-01',
+      airingStatus: 'finished_airing',
+      season: ['winter', 'spring', 'summer', 'fall'][i % 4],
+      genres: [for (var g = 0; g < 4; g++) _genres[(i * 7 + g * 3) % 20]],
+      studios: ['Studio number ${i % 60} with a long working name'],
+    ),
+];

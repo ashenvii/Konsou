@@ -60,6 +60,7 @@ const appShortcuts = [
   AppShortcut('Find a title', 'Ctrl+F', ShortcutPlace.library),
   AppShortcut('Clear or close Find', 'Esc', ShortcutPlace.library),
   AppShortcut('Filters', 'Shift+F', ShortcutPlace.library),
+  AppShortcut('Next view', 'V', ShortcutPlace.library),
   AppShortcut('Display', 'Shift+V', ShortcutPlace.library),
   AppShortcut('All', 'Alt+1', ShortcutPlace.tabs),
   AppShortcut('Watching', 'Alt+2', ShortcutPlace.tabs),

@@ -10,9 +10,7 @@ import 'popover_placement.dart';
 /// up from [Tokens.popoverGrowScale] about the point of its edge nearest the
 /// anchor, and fades in over the first [Tokens.popoverFadeShare] of the way.
 /// Leaving runs the same path back. Only the layer moves and fades; nothing
-/// is laid out or painted again per frame. With [arrow] it stands
-/// [Tokens.popoverArrowHeight] further off and points at the anchor's centre
-/// from the edge that faces it, as a popover of controls does.
+/// is laid out or painted again per frame.
 class AnchoredGrow extends SingleChildRenderObjectWidget {
   const AnchoredGrow({
     super.key,
@@ -21,11 +19,9 @@ class AnchoredGrow extends SingleChildRenderObjectWidget {
     required this.place,
     required this.shown,
     required super.child,
-    this.arrow = false,
   });
 
   final Rect anchor;
-  final bool arrow;
   final double gap;
   final Placer place;
 
@@ -34,13 +30,7 @@ class AnchoredGrow extends SingleChildRenderObjectWidget {
 
   @override
   RenderAnchoredGrow createRenderObject(BuildContext context) =>
-      RenderAnchoredGrow(
-        anchor: anchor,
-        gap: gap,
-        place: place,
-        shown: shown,
-        arrow: arrow,
-      );
+      RenderAnchoredGrow(anchor: anchor, gap: gap, place: place, shown: shown);
 
   @override
   void updateRenderObject(
@@ -51,8 +41,7 @@ class AnchoredGrow extends SingleChildRenderObjectWidget {
       ..anchor = anchor
       ..gap = gap
       ..place = place
-      ..shown = shown
-      ..arrow = arrow;
+      ..shown = shown;
   }
 }
 
@@ -63,21 +52,7 @@ class RenderAnchoredGrow extends RenderShiftedBox {
     required this._gap,
     required this._place,
     required this._shown,
-    this._arrow = false,
   }) : super(null);
-
-  bool _arrow;
-  set arrow(bool value) {
-    if (value == _arrow) return;
-    _arrow = value;
-    markNeedsLayout();
-  }
-
-  // where the arrow's tip is, in the popover's own coordinates, and whether
-  // it points up from the top edge (the popover is under its anchor); null
-  // with no arrow, or a popover beside its anchor
-  Offset? _tip;
-  bool _up = true;
 
   Rect _anchor;
   set anchor(Rect value) {
@@ -149,7 +124,7 @@ class RenderAnchoredGrow extends RenderShiftedBox {
       anchor: _anchor,
       child: child.size,
       area: size,
-      gap: _gap + (_arrow ? Tokens.popoverArrowHeight : 0),
+      gap: _gap,
     );
     (child.parentData! as BoxParentData).offset = at;
     final box = at & child.size;
@@ -161,53 +136,6 @@ class RenderAnchoredGrow extends RenderShiftedBox {
           _anchor.center.dy.clamp(box.top, box.bottom),
         ) -
         at;
-    _tip = null;
-    if (!_arrow) return;
-    final under = box.top >= _anchor.bottom;
-    if (!under && box.bottom > _anchor.top) return;
-    _up = under;
-    // kept off the rounded corners
-    final inset = Tokens.wellRadius + Tokens.popoverArrowWidth / 2;
-    final x = _anchor.center.dx.clamp(box.left + inset, box.right - inset);
-    _tip = Offset(
-      x - at.dx,
-      under
-          ? -Tokens.popoverArrowHeight
-          : box.height + Tokens.popoverArrowHeight,
-    );
-  }
-
-  // the panel's fill over its own edge where the two meet, and the edge
-  // along the two slants
-  void _paintArrow(Canvas canvas, Offset offset) {
-    final tip = _tip;
-    if (tip == null) return;
-    final x = offset.dx + tip.dx;
-    final half = Tokens.popoverArrowWidth / 2;
-    final peak = offset.dy + tip.dy;
-    final edge = _up
-        ? peak + Tokens.popoverArrowHeight
-        : peak - Tokens.popoverArrowHeight;
-    // one pixel into the panel, over the edge line under the base
-    final base = _up ? edge + 1 : edge - 1;
-    canvas
-      ..drawPath(
-        Path()
-          ..moveTo(x - half, base)
-          ..lineTo(x, peak)
-          ..lineTo(x + half, base)
-          ..close(),
-        Paint()..color = Tokens.panelFill,
-      )
-      ..drawPath(
-        Path()
-          ..moveTo(x - half, edge)
-          ..lineTo(x, peak)
-          ..lineTo(x + half, edge),
-        Paint()
-          ..color = Tokens.panelEdge
-          ..style = PaintingStyle.stroke,
-      );
   }
 
   Matrix4 _matrix() {
@@ -235,10 +163,7 @@ class RenderAnchoredGrow extends RenderShiftedBox {
         needsCompositing,
         offset,
         _matrix(),
-        (context, offset) {
-          context.paintChild(child, offset);
-          _paintArrow(context.canvas, offset);
-        },
+        (context, offset) => context.paintChild(child, offset),
         oldLayer: _transform.layer,
       );
     }

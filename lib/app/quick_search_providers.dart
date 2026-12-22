@@ -95,6 +95,14 @@ class QuickSearch extends _$QuickSearch {
     await _loadRecent();
   }
 
+  /// Reads the list again after every name in it changed, so the next open
+  /// does not start with the old ones.
+  Future<void> readAgain() async {
+    if (_search == null) return;
+    await _readList();
+    await _loadRecent();
+  }
+
   // the recent rows of the last read, so the panel opens with them in place
   // and nothing pops in while it grows
   List<QuickRow> _recent = const [];

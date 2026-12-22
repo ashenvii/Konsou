@@ -35,7 +35,8 @@ void main() {
     (widget) =>
         widget is DecoratedBox &&
         widget.decoration is BoxDecoration &&
-        (widget.decoration as BoxDecoration).color == Tokens.popWash,
+        (widget.decoration as BoxDecoration).color ==
+            Tokens.ink.withValues(alpha: Tokens.flatHoverAlpha),
   );
 
   // lights [row], or none, and lets the wash settle

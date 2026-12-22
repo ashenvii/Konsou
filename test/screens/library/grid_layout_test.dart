@@ -104,4 +104,29 @@ void main() {
     );
     expect(layout.cardHeight, greaterThan(CoverImage.heightFor(168)));
   });
+
+  test('Wide fits one across on a phone, three at 1280', () {
+    GridLayout at(double window) => GridLayout.forWidth(
+      window - 2 * Tokens.space4,
+      textScaler: TextScaler.noScaling,
+      windowWidth: window,
+      display: GridDisplay.start(wide: true),
+    );
+    expect(at(360).columns, 1);
+    expect(at(1280).columns, 3);
+  });
+
+  test('every step of the wide count is a real one, in any window', () {
+    for (final width in [328.0, 700.0, 1100.0, 1600.0]) {
+      for (var count = 1; count <= 6; count++) {
+        final layout = GridLayout.forWidth(
+          width,
+          textScaler: TextScaler.noScaling,
+          windowWidth: width,
+          display: GridDisplay(count: count, auto: false, wide: true),
+        );
+        expect(layout.columns, count, reason: '$count at $width');
+      }
+    }
+  });
 }

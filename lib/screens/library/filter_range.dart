@@ -1,15 +1,12 @@
 import 'package:flutter/widgets.dart';
 
 import '../../components/number_field.dart';
-import '../../components/one_line_text.dart';
 import '../../components/range_slider.dart';
-import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../library/library_filter.dart';
-import 'from_to.dart';
 
-/// A range filter's From and To, with a two-handled slider under them whose
-/// ends mean no limit. Your score has its own control, `ScoreSteps`.
+/// A range filter's From and To as typed numbers, with a two-handled slider
+/// between them whose ends mean no limit.
 class FilterRangeControl extends StatelessWidget {
   const FilterRangeControl({
     super.key,
@@ -42,53 +39,55 @@ class FilterRangeControl extends StatelessWidget {
             from: from,
             other: from ? range.to : range.from,
           );
-    final ends = AppText.tally(Tokens.inkMuted, size: Tokens.text1);
+    final name = formatFilterField(field);
 
-    Widget box(num? value, num end, ValueChanged<num?> onTyped) => NumberField(
-      value: value == null ? '' : formatFilterNumber(value),
-      hint: formatFilterNumber(end),
-      decimals: decimals,
-      onChanged: onTyped,
-    );
+    Widget box(String end, num? value, num limit, ValueChanged<num?> onTyped) =>
+        SizedBox(
+          width: NumberField.widthFor(
+            formatFilterNumber(reach.max),
+            MediaQuery.textScalerOf(context),
+          ),
+          child: NumberField(
+            label: '$name $end',
+            value: value == null ? '' : formatFilterNumber(value),
+            hint: formatFilterNumber(limit),
+            decimals: decimals,
+            onChanged: onTyped,
+          ),
+        );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
+    return Row(
       children: [
-        FromTo(
-          from: box(
-            range.from,
-            reach.min,
-            (value) => onChanged(
-              FilterRange(from: hold(value, from: true), to: range.to),
-            ),
+        box(
+          'from',
+          range.from,
+          reach.min,
+          (value) => onChanged(
+            FilterRange(from: hold(value, from: true), to: range.to),
           ),
-          to: box(
-            range.to,
-            reach.max,
-            (value) => onChanged(
-              FilterRange(from: range.from, to: hold(value, from: false)),
+        ),
+        const SizedBox(width: Tokens.space3),
+        Expanded(
+          child: RangeStepSlider(
+            stops: last + 1,
+            from: range.from == null ? 0 : stopOf(range.from!),
+            to: range.to == null ? last : stopOf(range.to!),
+            onChanged: (from, to) => onChanged(
+              FilterRange(
+                from: from == 0 ? null : valueAt(from),
+                to: to == last ? null : valueAt(to),
+              ),
             ),
           ),
         ),
-        const SizedBox(height: Tokens.space2),
-        RangeStepSlider(
-          stops: last + 1,
-          from: range.from == null ? 0 : stopOf(range.from!),
-          to: range.to == null ? last : stopOf(range.to!),
-          onChanged: (from, to) => onChanged(
-            FilterRange(
-              from: from == 0 ? null : valueAt(from),
-              to: to == last ? null : valueAt(to),
-            ),
+        const SizedBox(width: Tokens.space3),
+        box(
+          'to',
+          range.to,
+          reach.max,
+          (value) => onChanged(
+            FilterRange(from: range.from, to: hold(value, from: false)),
           ),
-        ),
-        Row(
-          children: [
-            OneLineText(formatFilterNumber(reach.min), style: ends),
-            const Spacer(),
-            OneLineText(formatFilterNumber(reach.max), style: ends),
-          ],
         ),
       ],
     );

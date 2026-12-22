@@ -49,7 +49,7 @@ class CaptionFunnel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppPopover(
-      arrow: true,
+      gap: Tokens.space1,
       builder: (context, handle) => Pressable(
         label: on ? 'Filter $name, on' : 'Filter $name',
         expanded: handle.isOpen,

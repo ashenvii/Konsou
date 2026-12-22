@@ -1,8 +1,16 @@
-/// Which title name to show. Stored as the `title_language` setting.
+/// Setting key: which title name to show, on every device.
+const titleLanguageKey = 'title_language';
+
+/// Which title name to show. Stored under [titleLanguageKey].
 enum TitleLanguage {
-  romaji,
-  english,
-  japanese;
+  romaji('romaji', 'Romaji'),
+  english('english', 'English'),
+  japanese('native', 'Japanese');
+
+  const TitleLanguage(this.stored, this.label);
+
+  final String stored;
+  final String label;
 
   /// The stored words are the old app's: romaji, english and native.
   static TitleLanguage parse(String? stored) => switch (stored) {

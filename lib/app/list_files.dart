@@ -4,16 +4,19 @@ import 'dart:io';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../backup/add_list.dart';
+import '../backup/delete_library.dart';
 import '../backup/export_mal_list.dart';
 import '../backup/list_file.dart';
 import '../backup/list_file_refused.dart';
 import '../backup/restore_copy.dart';
 import '../net/log.dart';
 import '../sync/local_record.dart';
+import 'file_windows.dart';
 import 'library_providers.dart';
 import 'providers.dart';
 import 'services.dart';
 import 'settings_providers.dart';
+import 'sync_account.dart';
 import 'toast_host.dart';
 import 'toast_words.dart';
 
@@ -23,7 +26,7 @@ export '../backup/export_mal_list.dart' show LeftOutReason, LeftOutTitle;
 part 'list_files.g.dart';
 
 /// What is being done with the list's files now.
-enum ListJob { reading, adding, exporting, backingUp, restoring }
+enum ListJob { reading, adding, exporting, backingUp, restoring, deleting }
 
 /// A list read from a file, waiting for the user's yes.
 typedef ChosenList = ({String fileName, ListFile file, AddCounts counts});
@@ -47,6 +50,9 @@ class ListFiles extends _$ListFiles {
   @override
   ListFilesState build() => _nothing;
 
+  // the system's window is open: nothing is read yet, so no job shows
+  var _choosing = false;
+
   Services get _services => ref.read(servicesProvider);
 
   void _say(String text) =>
@@ -63,7 +69,7 @@ class ListFiles extends _$ListFiles {
     String failed,
     Future<ListFilesState> Function() work,
   ) async {
-    if (state.job != null) return;
+    if (_choosing || state.job != null) return;
     final before = state;
     state = (job: job, chosen: before.chosen, saved: before.saved);
     var after = _nothing;
@@ -82,17 +88,31 @@ class ListFiles extends _$ListFiles {
   }
 
   /// Lets the user choose a file and counts what it would add.
-  Future<void> choose() => _run(ListJob.reading, readFailedText, () async {
-    final chosen = await _services.fileWindows?.choose();
-    if (chosen == null) return _nothing;
-    final file = await readListFile(chosen.bytes, DateTime.now());
-    final counts = await countList(_services.databases, file);
-    return (
-      job: null,
-      chosen: (fileName: chosen.name, file: file, counts: counts),
-      saved: null,
-    );
-  });
+  Future<void> choose() async {
+    if (_choosing || state.job != null) return;
+    _choosing = true;
+    final ChosenFile? chosen;
+    try {
+      chosen = await _services.fileWindows?.choose();
+    } catch (error, stack) {
+      logError('list', 'choosing a file failed', error, stack);
+      _say(readFailedText);
+      return;
+    } finally {
+      _choosing = false;
+    }
+    if (chosen == null) return;
+    final (:name, :bytes) = chosen;
+    await _run(ListJob.reading, readFailedText, () async {
+      final file = await readListFile(bytes, DateTime.now());
+      final counts = await countList(_services.databases, file);
+      return (
+        job: null,
+        chosen: (fileName: name, file: file, counts: counts),
+        saved: null,
+      );
+    });
+  }
 
   /// Adds the chosen list's new titles.
   Future<void> add() async {
@@ -100,6 +120,7 @@ class ListFiles extends _$ListFiles {
     if (chosen == null) return;
     await _run(ListJob.adding, addFailedText, () async {
       final counts = await _changeList(
+        ListChange.add,
         () => addList(_services.databases, chosen.file),
       );
       _say(formatTitlesAdded(counts.added));
@@ -113,7 +134,7 @@ class ListFiles extends _$ListFiles {
         await _settleEdits();
         final export = await exportMalList(_services.databases);
         final path = await _services.fileWindows?.save?.call(
-          'konsou-myanimelist-${_today()}.xml',
+          'Konsou list ${_today()}.xml',
           export.text,
         );
         if (path == null) return _nothing;
@@ -129,7 +150,7 @@ class ListFiles extends _$ListFiles {
     await _settleEdits();
     final record = await readLocalRecord(_services.databases.record);
     final path = await _services.fileWindows?.save?.call(
-      'konsou-backup-${_today()}.json',
+      'Konsou backup ${_today()}.json',
       record.toJson(),
     );
     if (path != null) _say(backupSavedText);
@@ -148,18 +169,44 @@ class ListFiles extends _$ListFiles {
   Future<void> goBackTo(LocalCopy copy) =>
       _run(ListJob.restoring, restoreFailedText, () async {
         // what the other devices changed is in first, so it is taken back too
-        await _services.syncForRestore();
+        await _services.syncBeforeChange();
         await _changeList(
+          ListChange.restore,
           () => restoreCopy(_services.databases, copy.file, DateTime.now()),
           reads: copy.file,
         );
-        _say(formatWentBack(copy.titles));
+        _say(formatRestored(copy.titles));
         return _nothing;
       });
 
-  Future<T> _changeList<T>(Future<T> Function() change, {File? reads}) async {
+  /// Removes every title once a copy of the library is saved: [everywhere],
+  /// or on this device alone, which signs it out so they stay away.
+  Future<void> deleteLibrary({required bool everywhere}) =>
+      _run(ListJob.deleting, deleteFailedText, () async {
+        final record = _services.databases.record;
+        await _settleEdits();
+        // Drive gets this device's last edits, or gives up what is new there
+        await _services.syncBeforeChange();
+        if (!everywhere) {
+          await ref.read(syncAccountProvider.notifier).endSignIn();
+        }
+        await _changeList(
+          ListChange.delete,
+          () => everywhere
+              ? removeEverywhere(record, DateTime.now())
+              : removeHere(record),
+        );
+        _say(libraryDeletedText);
+        return _nothing;
+      });
+
+  Future<T> _changeList<T>(
+    ListChange kind,
+    Future<T> Function() change, {
+    File? reads,
+  }) async {
     await _settleEdits();
-    final result = await _services.changeList(change, reads: reads);
+    final result = await _services.changeList(kind, change, reads: reads);
     ref
       ..invalidate(libraryRowsProvider)
       ..invalidate(localCopiesProvider);

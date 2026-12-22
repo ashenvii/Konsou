@@ -6,8 +6,8 @@ import '../icons/app_icons.dart';
 import '../icons/icon_def.dart';
 import '../library/entry_status.dart';
 
-/// The picture that tells a status apart. Every status is an icon in ink, so colour stays rare;
-/// Completed is the brightest ink.
+/// The picture that tells a status apart. Every status is an icon in ink but
+/// Completed, whose check is live green.
 class StatusMark extends StatelessWidget {
   const StatusMark(
     this.status, {
@@ -45,7 +45,7 @@ class StatusMark extends StatelessWidget {
       color: status != EntryStatus.completed
           ? color
           : green
-          ? Tokens.ink
+          ? Tokens.live
           : Tokens.inkMuted,
     );
   }

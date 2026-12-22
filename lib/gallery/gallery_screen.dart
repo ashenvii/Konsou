@@ -10,6 +10,7 @@ import '../components/icon_square_button.dart';
 import '../components/page_frame.dart';
 import '../components/page_title.dart';
 import '../components/status_mark.dart';
+import '../components/sweep_button.dart';
 import 'card_pieces_section.dart';
 import 'detail_parts_section.dart';
 import 'gallery_panel.dart';
@@ -76,6 +77,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                   kind: ButtonKind.secondary,
                   onPressed: null,
                 ),
+                SweepButton(label: 'Sweep', onPressed: () {}),
               ],
             ),
             const _Section('Tab and count badge'),

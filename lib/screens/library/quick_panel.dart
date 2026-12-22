@@ -10,8 +10,7 @@ import '../../components/nekomimi_peek.dart';
 import '../../components/panel_frame.dart';
 import '../../components/hairline.dart';
 import '../../components/hover_tip.dart';
-import '../../components/episode_steppers.dart';
-import '../../components/typed_count.dart';
+import '../../components/episode_control.dart';
 import '../../components/popover_placement.dart';
 import '../../components/pressable.dart';
 import '../../components/flat_key.dart';
@@ -333,9 +332,8 @@ class _Beside extends StatelessWidget {
   }
 }
 
-/// The episode you are on against the total, in the same count as the
-/// title's card and list row, with minus and plus at the right as flat tools,
-/// so the row reads as a menu row. Its name is in label type, as the menu rows under it are.
+/// The episode you are on against the total, with the control that sets it at
+/// the right. Its name is in label type, as the menu rows under it are.
 class _EpisodeStep extends StatelessWidget {
   const _EpisodeStep({
     required this.row,
@@ -361,17 +359,11 @@ class _EpisodeStep extends StatelessWidget {
             style: AppText.label(listed ? Tokens.ink : Tokens.inkMuted),
           ),
         ),
-        // not on the list: nothing to count yet, so it cannot be typed into
-        IgnorePointer(
-          ignoring: !listed,
-          child: TypedCount(
-            count: countLibraryRow(row),
-            progress: getWatchedShare(row),
-            onSet: onSet,
-          ),
-        ),
-        const SizedBox(width: Tokens.space3),
-        EpisodeSteppers(
+        // not on the list: nothing to count yet, so every part is off
+        EpisodeControl(
+          count: countLibraryRow(row),
+          progress: getWatchedShare(row),
+          onSet: listed ? onSet : null,
           onMinus: listed ? onMinus : null,
           onPlus: listed ? onPlus : null,
         ),

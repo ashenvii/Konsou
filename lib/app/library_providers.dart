@@ -498,12 +498,6 @@ class LibraryPanelOpen extends _$LibraryPanelOpen {
 
 const _listShownKey = 'library.list.shown';
 const _listRowHeightKey = 'library.list.rowHeight';
-const _gridShownKey = 'library.grid.shown';
-// Card size's count; saved before Auto had a key of its own, a count meant
-// Auto was off. The old card width is not read
-const _gridPerRowKey = 'library.grid.perRow';
-const _gridAutoKey = 'library.grid.auto';
-
 Set<TitleProperty>? _readProperties(SharedPreferences saved, String key) {
   final names = saved.getStringList(key);
   if (names == null) return null;
@@ -564,73 +558,81 @@ class LibraryListDisplayChoice extends _$LibraryListDisplayChoice {
   }
 }
 
-/// The grid's Display: what a card shows and how many cards go across,
-/// saved between runs.
+/// The Cards or the Wide view's Display: what a card shows and how many go
+/// across, saved between runs, each view its own.
 @Riverpod(keepAlive: true)
 class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
+  String get _name => wide ? 'library.wide' : 'library.grid';
+  String get _shownKey => '$_name.shown';
+
+  // the slider's count; saved before Auto had a key of its own, a count meant
+  // Auto was off
+  String get _perRowKey => '$_name.perRow';
+  String get _autoKey => '$_name.auto';
+
   @override
-  Future<GridDisplay> build() async {
-    const fallback = GridDisplay();
+  Future<GridDisplay> build({required bool wide}) async {
+    final fallback = GridDisplay.start(wide: wide);
     try {
       final saved = await SharedPreferences.getInstance();
-      final kept = saved.getInt(_gridPerRowKey);
+      final kept = saved.getInt(_perRowKey);
       final count =
           kept != null &&
-              kept >= GridDisplay.fewestPerRow &&
-              kept <= GridDisplay.mostPerRow
+              kept >= fallback.fewestPerRow &&
+              kept <= fallback.mostPerRow
           ? kept
           : null;
-      return GridDisplay(
-        shown: _readProperties(saved, _gridShownKey) ?? fallback.shown,
+      return fallback.copyWith(
+        shown: _readProperties(saved, _shownKey),
         count: count,
-        auto: count == null || (saved.getBool(_gridAutoKey) ?? false),
+        auto: count == null || (saved.getBool(_autoKey) ?? false),
       );
     } on Exception {
       return fallback;
     }
   }
 
-  GridDisplay get _now => state.value ?? const GridDisplay();
+  GridDisplay get _now => state.value ?? GridDisplay.start(wide: wide);
 
   Future<void> toggle(TitleProperty property) {
     final shown = toggleProperty(_now.shown, property);
-    state = AsyncData(_now.withShown(shown));
+    state = AsyncData(_now.copyWith(shown: shown));
     return _save(
       (saved) =>
-          saved.setStringList(_gridShownKey, [for (final p in shown) p.name]),
+          saved.setStringList(_shownKey, [for (final p in shown) p.name]),
     );
   }
 
-  /// Sets Card size's count, Auto left as it is.
+  /// Sets the count across, Auto left as it is.
   Future<void> setCount(int count) {
-    state = AsyncData(_now.withCount(count));
+    state = AsyncData(_now.copyWith(count: count));
     final auto = _now.auto;
     // Auto too: a count with no Auto saved reads as Auto off
     return _save((saved) async {
-      await saved.setInt(_gridPerRowKey, count);
-      await saved.setBool(_gridAutoKey, auto);
+      await saved.setInt(_perRowKey, count);
+      await saved.setBool(_autoKey, auto);
     });
   }
 
   /// Turns Auto on or off; off starts at the count the slider shows.
   Future<void> setAuto(bool auto) {
-    state = AsyncData(_now.withAuto(auto));
-    return _save((saved) => saved.setBool(_gridAutoKey, auto));
+    state = AsyncData(_now.copyWith(auto: auto));
+    return _save((saved) => saved.setBool(_autoKey, auto));
   }
 
-  /// Back to what a new grid shows, on Auto; the slider keeps its count.
+  /// Back to what a new view shows, on Auto; the slider keeps its count.
   Future<void> reset() {
-    state = AsyncData(GridDisplay(count: _now.count));
+    state = AsyncData(GridDisplay.start(wide: wide, count: _now.count));
     return _save((saved) async {
-      await saved.remove(_gridShownKey);
-      await saved.setBool(_gridAutoKey, true);
+      await saved.remove(_shownKey);
+      await saved.setBool(_autoKey, true);
     });
   }
 }
 
 const _layoutKey = 'library.layout';
 
-/// Grid or list, saved between runs.
+/// The view the Library is in, saved between runs.
 @Riverpod(keepAlive: true)
 class LibraryLayoutChoice extends _$LibraryLayoutChoice {
   @override

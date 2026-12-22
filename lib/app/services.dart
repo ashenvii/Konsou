@@ -256,11 +256,15 @@ class Services {
     });
   }
 
-  /// Runs [change], which touches the whole list, once a copy of the list as
-  /// it is now is saved. Then syncs and fetches what new titles lack, without
+  /// Runs [change], a [kind] of change to the whole list, once a copy of the
+  /// list as it is now is saved. Then syncs and fetches what new titles lack, without
   /// waiting for either. [reads] is a copy the change needs, which stays.
-  Future<T> changeList<T>(Future<T> Function() change, {File? reads}) async {
-    await saveExtraCopy(dataFolder, DateTime.now(), keep: reads);
+  Future<T> changeList<T>(
+    ListChange kind,
+    Future<T> Function() change, {
+    File? reads,
+  }) async {
+    await saveExtraCopy(dataFolder, DateTime.now(), kind, keep: reads);
     final result = await change();
     notifyDataChanged();
     unawaited(_followChange());
@@ -276,16 +280,16 @@ class Services {
     }
   }
 
-  /// A sync ahead of going back to a copy, given up after a while: offline
-  /// the copy still comes back.
-  Future<void> syncForRestore() async {
+  /// A sync ahead of going back to a copy or deleting the library, given up
+  /// after a while: offline the change still goes through.
+  Future<void> syncBeforeChange() async {
     try {
       await sync?.run().timeout(
         NetTimings.syncRestoreLimit,
         onTimeout: () => null,
       );
     } catch (error) {
-      log('sync', 'sync before a restore failed: ${error.runtimeType}');
+      log('sync', 'sync before a list change failed: ${error.runtimeType}');
     }
   }
 

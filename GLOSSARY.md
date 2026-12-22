@@ -93,7 +93,7 @@ An entry whose details have not been fetched yet.
 _Avoid_: Placeholder, skeleton (for the state)
 
 **Library**:
-The screen that lists every entry. Its top row is the title, then the status word as a switcher (All, Watching, Planned, Completed, On hold, Dropped, each with its count), Find, the Sort key, the Filter key, and the split view key: an icon that switches grid and list on a tap, joined to Display.
+The screen that lists every entry. Its top row is the title, then the status word as a switcher (All, Watching, Planned, Completed, On hold, Dropped, each with its count), Find, the Sort key, the Filter key and the Display key.
 _Avoid_: My List, Collection
 
 **Sort**:
@@ -101,11 +101,15 @@ The one order the Library's rows are in, by Recent, Name, Episodes, MAL score or
 _Avoid_: Sort menu
 
 **Display**:
-The panel the Library's view key opens, holding how the rows look for the layout showing, remembered per layout. The grid's holds Properties and Card size (Auto, or how many cards go across, 3 to 8, kept at every window size; under Auto the slider stays on its count); the list's holds Properties and Row height.
+The panel the Library's Display key opens: the View, what each title shows in it, and its size (Across for Cards and Wide: Auto, or how many go across, kept at every window size; Row height for the List). Each view keeps its own.
 _Avoid_: View options, settings
 
+**View**:
+How the Library lays its titles out: Cards, Wide (the cover beside the words) or List.
+_Avoid_: Layout, mode, grid (for the choice)
+
 **Properties**:
-What a row or card shows besides its cover and name (status, episodes, MAL, your score, type, year), turned on and off as chips in Display.
+What a row or card shows besides its cover and name (status, episodes, MAL, your score, type, year), turned on and off as chips under Show in Display.
 _Avoid_: Fields, columns (for the choice)
 
 **Chip**:
@@ -113,8 +117,16 @@ A small choice that is on or off, as Properties' are.
 _Avoid_: Pill, tag (for this), toggle
 
 **Filter panel**:
-What the Library's Filter key opens: the presets, then a row per field (Airing, Type, Genre, Year, Your score, Season, Studio, Episodes, Watched, MAL score and Other) that opens the field under it, and a foot with how many match, Clear all and Save preset. A sheet on a phone. In list view a column that shows can also be filtered from a funnel on its caption. The filters that are on show as a line under the heading while it fits on one line. Each filter lists its values A to Z. Not saved between runs.
+What the Library's Filter key opens, beside the page: the presets, then the fields in frames (Airing, Season, Year, Type, Genre, Studio, Episodes, Watched, MAL score, Your score and Other), each with its own Clear once it is set, and a foot with how many match and Save preset. Genre and Studio open on a page of their own inside it. A sheet in a narrow window. In list view a column that shows can also be filtered from a funnel on its caption. With the panel shut the filters that are on show as a line under the heading. Not saved between runs.
 _Avoid_: Filter bar, filter menu, filter builder, query
+
+**Season tag**:
+The light block with "S2" on a franchise's card or row: which season you are on.
+_Avoid_: Season cap, season badge
+
+**Version**:
+The whole library as it was at one moment, saved each day it is used and before every large change. Restore an earlier version in Settings puts one back.
+_Avoid_: Copy, snapshot, save point, earlier day (in words on screen)
 
 **Behind on episodes**:
 A Watching or Rewatching title with fewer episodes seen than are out so far.
@@ -129,7 +141,7 @@ The stand-in drawn where something is still loading, with a light band sweeping 
 _Avoid_: Placeholder, shimmer (for the component)
 
 **Card**:
-One title drawn small: cover, name, facts line, your state, scores, always in that order. Laid out as a grid card, a row or a strip card.
+One title drawn small: cover, name, facts line, your state, scores, always in that order. Laid out as a card, a wide card, a row or a strip card.
 _Avoid_: Tile, item, result
 
 **Count display**:
@@ -257,7 +269,7 @@ A short message at the bottom of the screen with an optional action, such as Und
 _Avoid_: Snackbar, notification
 
 **Sweep button**:
-A button that is only its text at rest. Every so often one live-color sweep crosses it to say it can be clicked, and on hover its button shape appears. Used for Screenshot in Quick search and Surprise in Discover.
+A button that is only its text at rest. Every so often one live-color sweep crosses it to say it can be clicked, and on hover its button shape appears. For Screenshot in Quick search and Surprise in Discover, neither built yet.
 _Avoid_: Ghost button, shimmer button
 
 **Own layer**:

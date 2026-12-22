@@ -19,7 +19,6 @@ import 'package:konsou/app/shown_entries.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/components/app_checkbox.dart';
 import 'package:konsou/components/skeleton_lines.dart';
-import 'package:konsou/components/sweep_button.dart';
 import 'package:konsou/screens/library/library_row_menu.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/record_database.dart';
@@ -216,8 +215,8 @@ void main() {
     expect(find.text('Recent'), findsOneWidget);
     expect(find.text('Frieren'), findsOneWidget);
     expect(find.text('Browse all'), findsNothing);
-    expect(find.byType(SweepButton), findsOneWidget);
-    expect(find.text('Screenshot'), findsOneWidget);
+    // not built yet, so there is no key for it
+    expect(find.text('Screenshot'), findsNothing);
   });
 
   testWidgets('typing shows your list and everything else as one list', (

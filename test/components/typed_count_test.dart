@@ -3,7 +3,6 @@ import 'dart:ui' show Tristate;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:konsou/components/count_display.dart';
 import 'package:konsou/components/typed_count.dart';
 
 import '../support/render_png.dart';
@@ -36,8 +35,8 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    final before = tester.getSize(find.byType(CountDisplay));
-    await tester.tap(find.byType(CountDisplay));
+    final before = tester.getSize(find.byType(TypedCount));
+    await tester.tap(find.byType(TypedCount));
     await tester.pump();
     final field = tester.widget<EditableText>(find.byType(EditableText));
     expect(field.controller.text, '9');
@@ -45,13 +44,20 @@ void main() {
       field.controller.selection,
       const TextSelection(baseOffset: 0, extentOffset: 1),
     );
-    // the display keeps its height, so nothing under it moves
-    expect(tester.getSize(find.byType(CountDisplay)).height, before.height);
+    // it keeps its size, so nothing beside it moves
+    expect(tester.getSize(find.byType(TypedCount)), before);
+  });
+
+  testWidgets('it is as wide for one episode as for the last', (tester) async {
+    await pump(tester);
+    final before = tester.getSize(find.byType(TypedCount));
+    await pump(tester, done: '28');
+    expect(tester.getSize(find.byType(TypedCount)), before);
   });
 
   testWidgets('typing over it and Enter sets the number', (tester) async {
     await pump(tester);
-    await tester.tap(find.byType(CountDisplay));
+    await tester.tap(find.byType(TypedCount));
     await tester.pump();
     await tester.enterText(find.byType(EditableText), '15');
     await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -62,7 +68,7 @@ void main() {
 
   testWidgets('Escape puts it back and sets nothing', (tester) async {
     await pump(tester);
-    await tester.tap(find.byType(CountDisplay));
+    await tester.tap(find.byType(TypedCount));
     await tester.pump();
     await tester.enterText(find.byType(EditableText), '15');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -73,7 +79,7 @@ void main() {
 
   testWidgets('a click away sets it', (tester) async {
     await pump(tester);
-    await tester.tap(find.byType(CountDisplay));
+    await tester.tap(find.byType(TypedCount));
     await tester.pump();
     await tester.enterText(find.byType(EditableText), '12');
     FocusManager.instance.primaryFocus?.unfocus();
@@ -85,12 +91,12 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    await tester.tap(find.byType(CountDisplay));
+    await tester.tap(find.byType(TypedCount));
     await tester.pump();
     await tester.enterText(find.byType(EditableText), '');
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
-    await tester.tap(find.byType(CountDisplay));
+    await tester.tap(find.byType(TypedCount));
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
@@ -99,7 +105,7 @@ void main() {
 
   testWidgets('only digits go in', (tester) async {
     await pump(tester);
-    await tester.tap(find.byType(CountDisplay));
+    await tester.tap(find.byType(TypedCount));
     await tester.pump();
     await tester.enterText(find.byType(EditableText), '1a2');
     expect(
@@ -113,7 +119,7 @@ void main() {
   ) async {
     final handle = tester.ensureSemantics();
     await pump(tester);
-    await tester.tap(find.byType(CountDisplay));
+    await tester.tap(find.byType(TypedCount));
     await tester.pump();
     // the focus is told a frame later
     await tester.pump();

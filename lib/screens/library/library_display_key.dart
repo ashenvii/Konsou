@@ -4,73 +4,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
 import '../../components/app_popover.dart';
-import '../../components/labelled_key.dart';
-import '../../components/icon_square_button.dart';
 import '../../components/hover_tip.dart';
+import '../../components/labelled_key.dart';
 import '../../components/popover_placement.dart';
 import '../../components/pressable.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
 import '../../library/library_view.dart';
 
-String _layoutName(LibraryLayout layout) => switch (layout) {
-  LibraryLayout.grid => 'Grid',
-  LibraryLayout.list => 'List',
-};
-
-/// The Library's split view key: an icon key showing the layout, which
-/// switches grid and list on a tap, joined to a Display key that opens
-/// [display] under it, as Shift V does. With no [display] the Display key is
-/// off. Display and the Filter panel are never open together: opening one
-/// closes the other.
-class LibraryViewKey extends StatelessWidget {
-  const LibraryViewKey({
-    super.key,
-    required this.layout,
-    required this.onLayout,
-    this.display,
-  });
+/// The Library's Display key, wearing the icon of the view that is on: it
+/// opens [display] under it, as Shift V does, where the view is chosen too.
+/// With no [display] it is off.
+class LibraryDisplayKey extends StatelessWidget {
+  const LibraryDisplayKey({super.key, required this.layout, this.display});
 
   final LibraryLayout layout;
-  final ValueChanged<LibraryLayout> onLayout;
   final WidgetBuilder? display;
 
-  // a click anywhere else closes Display, but a tap on the layout key
-  // switches the layout and leaves it open
-  Widget _layoutKey() => TapRegion(
-    groupId: LibraryViewKey,
-    child: IconSquareButton(
-      icon: layout == LibraryLayout.grid ? AppIcons.grid : AppIcons.list,
-      label: '${_layoutName(layout)} view, tap to switch',
-      onPressed: () => onLayout(
-        LibraryLayout.values[(layout.index + 1) % LibraryLayout.values.length],
-      ),
-    ),
-  );
-
-  // the layout key stands outside the popover's anchor, which only closes
-  // Display when pressed while it is open
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _layoutKey(),
-        const SizedBox(width: Tokens.space1),
-        _displayPopover(),
-      ],
-    );
-  }
-
-  Widget _displayPopover() {
     final display = this.display;
     return AppPopover(
-      arrow: true,
-      tapGroup: LibraryViewKey,
+      gap: Tokens.space1,
       builder: (context, handle) => Consumer(
         builder: (context, ref, _) {
           void open() {
-            ref.read(libraryFilterOpenProvider.notifier).close();
             final box = context.findRenderObject()! as RenderBox;
             handle.openOver(box.localToGlobal(Offset.zero) & box.size);
           }
@@ -78,15 +36,17 @@ class LibraryViewKey extends StatelessWidget {
           ref.listen(libraryDisplayRequestProvider, (_, _) {
             if (display != null && !handle.isOpen) open();
           });
-          ref.listen(libraryFilterOpenProvider, (_, filtersOpen) {
-            if (filtersOpen) handle.close();
+          // the page gives the filters room, and this key moves with it
+          ref.listen(libraryFilterOpenProvider, (_, _) {
+            if (handle.isOpen) handle.close();
           });
           if (display == null && handle.isOpen) {
             SchedulerBinding.instance.addPostFrameCallback(
               (_) => handle.close(),
             );
           }
-          return _DisplayKey(
+          return _Face(
+            layout: layout,
             open: handle.isOpen,
             onPressed: display == null ? null : open,
           );
@@ -98,9 +58,14 @@ class LibraryViewKey extends StatelessWidget {
   }
 }
 
-class _DisplayKey extends StatelessWidget {
-  const _DisplayKey({required this.open, required this.onPressed});
+class _Face extends StatelessWidget {
+  const _Face({
+    required this.layout,
+    required this.open,
+    required this.onPressed,
+  });
 
+  final LibraryLayout layout;
   final bool open;
   final VoidCallback? onPressed;
 
@@ -112,11 +77,16 @@ class _DisplayKey extends StatelessWidget {
       keys: 'Shift+V',
       place: placePopover,
       child: Pressable(
-        label: 'Display',
+        label: 'Display, ${layout.label} view',
         expanded: off ? null : open,
         onPressed: onPressed,
         builder: (context, state) => LabelledKey(
-          icon: AppIcons.display,
+          bare: true,
+          icon: switch (layout) {
+            LibraryLayout.grid => AppIcons.grid,
+            LibraryLayout.wide => AppIcons.wide,
+            LibraryLayout.list => AppIcons.list,
+          },
           label: 'Display',
           lit: !off && (state.hovered || state.focused),
           sunk: state.pressed,

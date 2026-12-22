@@ -21,6 +21,7 @@ class FindField extends StatefulWidget {
     this.width = Tokens.findFieldWidth,
     this.closeWhenEmpty = true,
     this.autofocus = true,
+    this.fill = Tokens.fieldFill,
   });
 
   final String initial;
@@ -29,6 +30,9 @@ class FindField extends StatefulWidget {
   final VoidCallback onClose;
 
   final double width;
+
+  /// As [FieldBox.fill].
+  final Color fill;
 
   /// The clear key's side, inside the field's height.
   static const clearSize = Tokens.controlHeight - Tokens.space2;
@@ -51,6 +55,11 @@ class _FindFieldState extends State<FindField> {
     super.initState();
     _focus.addListener(_leftEmpty);
     _focus.addListener(_ring);
+    if (!widget.autofocus) return;
+    // autofocus loses to whatever holds the keyboard; ask for it outright
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
   }
 
   void _ring() => setState(() {});
@@ -90,6 +99,7 @@ class _FindFieldState extends State<FindField> {
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
         child: FieldBox(
+          fill: widget.fill,
           width: widget.width,
           height: Tokens.controlHeight,
           hovered: _hovered && !_focus.hasFocus,
@@ -108,7 +118,6 @@ class _FindFieldState extends State<FindField> {
                   focusNode: _focus,
                   hint: widget.hint,
                   style: AppText.label(Tokens.ink),
-                  autofocus: widget.autofocus,
                   onChanged: (text) {
                     setState(() {});
                     widget.onChanged(text);

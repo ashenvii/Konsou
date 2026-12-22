@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -5,15 +7,15 @@ import 'close_only_guard.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../library/row_labels.dart';
-import 'count_display.dart';
+import 'flat_key.dart';
 import 'measure_text.dart';
 import 'pressable.dart';
 
-/// The episode count you can type into (owner, 2026-12-05, Typing A). It is a
-/// `CountDisplay`; tapping it turns the display itself into the field, the
-/// number selected, with a garnet edge. Enter or a click away sets it, Escape
-/// puts it back, and nothing typed leaves it as it was. Nothing marks it as
-/// tappable at rest: a text cursor and a light edge show under the pointer.
+/// The number of an `EpisodeControl`, "9 / 28", with a garnet line under it for
+/// how much is watched. A press turns it into a field with the number
+/// selected. Enter or a click away sets it, Escape puts it back, and nothing
+/// typed leaves it as it was. It is as wide for 1 as for the last episode, so
+/// the keys beside it never move.
 class TypedCount extends StatefulWidget {
   const TypedCount({
     super.key,
@@ -22,11 +24,12 @@ class TypedCount extends StatefulWidget {
     this.progress,
   });
 
-  /// What the display reads; [CardCount.done] is the number typed over.
+  /// What it reads; [CardCount.done] is the number typed over.
   final CardCount count;
 
-  /// Called with the number typed.
-  final ValueChanged<int> onSet;
+  /// Called with the number typed; null for a number that only shows.
+  final ValueChanged<int>? onSet;
+
   final double? progress;
 
   @override
@@ -70,7 +73,7 @@ class _TypedCountState extends State<TypedCount> {
     final number = int.tryParse(_controller.text);
     setState(() => _editing = false);
     if (save && number != null && '$number' != widget.count.done) {
-      widget.onSet(number);
+      widget.onSet?.call(number);
     }
   }
 
@@ -94,40 +97,97 @@ class _TypedCountState extends State<TypedCount> {
         : KeyEventResult.skipRemainingHandlers;
   }
 
+  // the number in the room the longest one takes, then the total
+  Widget _cell({required Widget done, required Color? fill}) {
+    final progress = widget.progress;
+    return Container(
+      height: Tokens.controlHeight,
+      color: fill,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Tokens.space3),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(width: _place(context) * _places, child: done),
+                Text(' / ', style: AppText.tally(Tokens.inkMuted)),
+                Text(widget.count.total, style: _style),
+              ],
+            ),
+          ),
+          if (progress != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: Tokens.hoverEdge,
+              child: FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: progress.clamp(0.0, 1.0),
+                child: const ColoredBox(color: Tokens.pop),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static final _style = AppText.tally(Tokens.ink);
+
+  int get _places => [
+    _minPlaces,
+    widget.count.total.length,
+    widget.count.done?.length ?? 0,
+  ].reduce(max);
+
+  static double _place(BuildContext context) => measureText(
+    '0',
+    _style,
+    textScaler: MediaQuery.textScalerOf(context),
+  ).width;
+
   @override
   Widget build(BuildContext context) {
     final count = widget.count;
     if (!_editing) {
-      // the display says its count; the hint says it takes a number
+      final done = count.done ?? '0';
+      final set = widget.onSet;
+      // the number says its count; the hint says it takes a new one
       return CloseOnlyGuard(
         child: Semantics(
-          hint: _hint,
+          hint: set == null ? null : _hint,
           child: Pressable(
-            onPressed: _begin,
+            onPressed: set == null ? null : _begin,
             cursor: SystemMouseCursors.text,
-            builder: (context, state) => CountDisplay.of(
-              count,
-              progress: widget.progress,
-              edge: state.hovered
-                  ? Tokens.ink.withValues(alpha: Tokens.flatPressAlpha)
-                  : null,
+            builder: (context, state) => FlatKey(
+              lit: state.hovered || state.focused,
+              sunk: state.pressed,
+              shrink: false,
+              corners: BorderRadius.zero,
+              child: Semantics(
+                label: '$done of ${count.total} episodes',
+                excludeSemantics: true,
+                child: _cell(
+                  done: Text(
+                    done,
+                    maxLines: 1,
+                    softWrap: false,
+                    textAlign: TextAlign.end,
+                    style: _style,
+                  ),
+                  fill: null,
+                ),
+              ),
             ),
           ),
         ),
       );
     }
-    final style = AppText.tally(Tokens.ink);
-    final place = measureText(
-      '0',
-      style,
-      textScaler: MediaQuery.textScalerOf(context),
-    ).width;
-    final places = count.total.length < _minPlaces
-        ? _minPlaces
-        : count.total.length;
-    final field = SizedBox(
-      width: place * places,
-      child: Focus(
+    return _cell(
+      fill: Tokens.wellFill,
+      done: Focus(
         onKeyEvent: _key,
         child: Semantics(
           label: _hint,
@@ -135,7 +195,7 @@ class _TypedCountState extends State<TypedCount> {
             controller: _controller,
             focusNode: _focus,
             autofocus: true,
-            style: style,
+            style: _style,
             cursorColor: Tokens.pop,
             backgroundCursorColor: Tokens.inkMuted,
             selectionColor: Tokens.popSelect,
@@ -144,18 +204,12 @@ class _TypedCountState extends State<TypedCount> {
             keyboardType: TextInputType.number,
             inputFormatters: [
               FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(places + 1),
+              LengthLimitingTextInputFormatter(_places + 1),
             ],
             onSubmitted: (_) => _finish(save: true),
           ),
         ),
       ),
-    );
-    return CountDisplay.of(
-      count,
-      progress: widget.progress,
-      doneField: field,
-      edge: Tokens.pop.withValues(alpha: Tokens.fieldFocusAlpha),
     );
   }
 }

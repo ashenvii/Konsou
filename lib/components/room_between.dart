@@ -9,7 +9,9 @@ import 'package:flutter/widgets.dart';
 /// gives way only when [end] leaves it too little; [middle] takes only what
 /// is left. Each is told how much it may take, so one that must fit wraps
 /// itself in a FittedBox. [end] may take at most [endShare] of the width,
-/// so a narrow screen shares it out. As tall as the tallest, each centred
+/// so a narrow screen shares it out. [middleRoom] is kept for [middle] before
+/// either of them, and all of it is [middle]'s when it asks for more than
+/// there is. As tall as the tallest, each centred
 /// down it.
 class RoomBetween extends MultiChildRenderObjectWidget {
   RoomBetween({
@@ -19,20 +21,23 @@ class RoomBetween extends MultiChildRenderObjectWidget {
     required Widget end,
     this.gap = 0,
     this.endShare = 1,
+    this.middleRoom = 0,
   }) : super(children: [start, middle, end]);
 
   final double gap;
   final double endShare;
+  final double middleRoom;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderRoomBetween(gap, endShare);
+      _RenderRoomBetween(gap, endShare, middleRoom);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) =>
       (renderObject as _RenderRoomBetween)
         ..gap = gap
-        ..endShare = endShare;
+        ..endShare = endShare
+        ..middleRoom = middleRoom;
 }
 
 class _RoomParentData extends ContainerBoxParentData<RenderBox> {}
@@ -41,7 +46,7 @@ class _RenderRoomBetween extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _RoomParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _RoomParentData> {
-  _RenderRoomBetween(this._gap, this._endShare);
+  _RenderRoomBetween(this._gap, this._endShare, this._middleRoom);
 
   double _gap;
   set gap(double value) {
@@ -54,6 +59,13 @@ class _RenderRoomBetween extends RenderBox
   set endShare(double value) {
     if (value == _endShare) return;
     _endShare = value;
+    markNeedsLayout();
+  }
+
+  double _middleRoom;
+  set middleRoom(double value) {
+    if (value == _middleRoom) return;
+    _middleRoom = value;
     markNeedsLayout();
   }
 
@@ -75,11 +87,17 @@ class _RenderRoomBetween extends RenderBox
     final [start, middle, end] = _children;
     BoxConstraints within(double room) =>
         BoxConstraints(maxWidth: max(0, room), maxHeight: maxHeight);
-    final endSize = size(end, within(width * _endShare));
-    final startSize = size(start, within(width - endSize.width - _gap));
+    final kept = _middleRoom == 0 ? 0.0 : _middleRoom + _gap;
+    final endSize = size(end, within(min(width * _endShare, width - kept)));
+    final startSize = size(start, within(width - endSize.width - _gap - kept));
     final middleSize = size(
       middle,
-      within(width - endSize.width - startSize.width - _gap * 2),
+      // the keys gone, the gaps beside them go too
+      within(
+        endSize.width == 0
+            ? width
+            : width - endSize.width - startSize.width - _gap * 2,
+      ),
     );
     return [startSize, middleSize, endSize];
   }
@@ -119,7 +137,9 @@ class _RenderRoomBetween extends RenderBox
       down(endSize),
     );
     (middle.parentData! as _RoomParentData).offset = Offset(
-      size.width - endSize.width - _gap - middleSize.width,
+      size.width -
+          middleSize.width -
+          (endSize.width == 0 ? 0 : endSize.width + _gap),
       down(middleSize),
     );
   }

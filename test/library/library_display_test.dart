@@ -21,38 +21,41 @@ void main() {
     expect(display.rowHeight, RowHeight.medium);
   });
 
-  test('a card starts with the status and the count, as today', () {
-    const display = GridDisplay();
-    expect(display.showsFoot, isTrue);
-    expect(display.perRow, isNull);
+  test('a card starts with the status, the count and your score; a wide one '
+      'with everything', () {
+    const cards = GridDisplay();
+    expect(cards.shown, {
+      TitleProperty.status,
+      TitleProperty.episodes,
+      TitleProperty.yourScore,
+    });
+    expect(cards.showsFacts, isFalse);
+    expect(cards.perRow, isNull);
+    final wide = GridDisplay.start(wide: true);
+    expect(wide.shown, TitleProperty.values.toSet());
+    expect(wide.isDefault, isTrue);
+    expect(wide.copyWith(shown: cards.shown).isDefault, isFalse);
   });
 
-  test('the row under the cover holds the year, MAL score and the count; '
-      'status and your score sit on the cover', () {
-    for (final property in [
-      TitleProperty.episodes,
-      TitleProperty.year,
-      TitleProperty.malScore,
-    ]) {
-      expect(GridDisplay(shown: {property}).showsFoot, isTrue);
-    }
-    expect(
-      const GridDisplay(
-        shown: {
-          TitleProperty.status,
-          TitleProperty.yourScore,
+  test('the small line holds the type, the year and MAL score', () {
+    for (final property in TitleProperty.values) {
+      expect(
+        GridDisplay(shown: {property}).showsFacts,
+        {
           TitleProperty.type,
-        },
-      ).showsFoot,
-      isFalse,
-    );
+          TitleProperty.year,
+          TitleProperty.malScore,
+        }.contains(property),
+        reason: property.name,
+      );
+    }
   });
 
   test('both layouts offer every property, each once', () {
     expect(listProperties.toSet(), TitleProperty.values.toSet());
-    expect(cardProperties.toSet(), TitleProperty.values.toSet());
+    expect(displayProperties.toSet(), TitleProperty.values.toSet());
     expect(listProperties, hasLength(TitleProperty.values.length));
-    expect(cardProperties, hasLength(TitleProperty.values.length));
+    expect(displayProperties, hasLength(TitleProperty.values.length));
   });
 
   test('a new layout is at its defaults; a change or Auto off is not', () {

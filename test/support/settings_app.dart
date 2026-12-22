@@ -49,6 +49,10 @@ class FakeListFiles extends ListFiles {
   @override
   Future<void> goBackTo(LocalCopy copy) async =>
       calls.add('go back to ${copy.titles}');
+
+  @override
+  Future<void> deleteLibrary({required bool everywhere}) async =>
+      calls.add(everywhere ? 'delete everywhere' : 'delete here');
 }
 
 /// A switch kept in memory.
@@ -64,6 +68,15 @@ class FakeSwitch extends SwitchSetting {
   Future<void> set({required bool on}) async => state = on;
 }
 
+/// The title names kept in memory.
+class FakeTitleNames extends TitleNames {
+  @override
+  TitleLanguage build() => TitleLanguage.romaji;
+
+  @override
+  Future<void> pick(TitleLanguage language) async => state = language;
+}
+
 const noFiles = (job: null, chosen: null, saved: null);
 
 /// The Settings page alone in a window of [size], over what it is given.
@@ -75,6 +88,7 @@ Future<({List<String> calls, GlobalKey shot})> pumpSettings(
   ListFilesState files = noFiles,
   List<LocalCopy> copies = const [],
   int? covers = 155189248,
+  int titles = 1241,
   bool canSave = true,
   bool streamer = false,
   double textScale = 1,
@@ -88,6 +102,8 @@ Future<({List<String> calls, GlobalKey shot})> pumpSettings(
     listFilesProvider.overrideWith(() => FakeListFiles(files, calls)),
     localCopiesProvider.overrideWith((ref) async => copies),
     coversSizeProvider.overrideWith((ref) async => covers),
+    titleCountProvider.overrideWith((ref) => Stream.value(titles)),
+    titleNamesProvider.overrideWith(FakeTitleNames.new),
     appVersionProvider.overrideWith((ref) async => '1.0.0'),
     canSaveFilesProvider.overrideWithValue(canSave),
     switchSettingProvider(autoMarkEarlierKey).overrideWith(FakeSwitch.new),

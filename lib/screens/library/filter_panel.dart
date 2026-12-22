@@ -1,35 +1,36 @@
 import 'package:flutter/widgets.dart';
 
 import '../../components/app_button.dart';
-import '../../components/app_menu.dart';
-import '../../components/app_popover.dart';
-import '../../components/cap_centered.dart';
 import '../../components/cap_centered_text.dart';
 import '../../components/panel_frame.dart';
-import '../../components/group_heading.dart';
-import '../../components/hairline.dart';
+import '../../components/close_on_escape.dart';
+import '../../components/panel_group.dart';
+import '../../components/panel_head.dart';
+import '../../components/presence.dart';
+import '../../components/section_frame.dart';
 import '../../components/link_row.dart';
-import '../../components/one_line_text.dart';
-import '../../components/pressable.dart';
+import '../../icons/app_icon.dart';
+import '../../components/hairline.dart';
 import '../../components/text_action.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
-import '../../icons/app_icon.dart';
 import '../../icons/app_icons.dart';
-import '../../icons/icon_def.dart';
 import '../../library/filter_presets.dart';
 import '../../library/library_filter.dart';
 import '../../library/library_row.dart';
 import 'filter_field_control.dart';
-import 'filter_field_panel.dart';
+import 'filter_value_page.dart';
 import 'preset_name_editor.dart';
+import 'preset_row.dart';
 
-/// What the Filter key opens (DECISIONS "Filter bar round 2", layout C): the presets,
-/// then every field as a row reading what is set, a row opening its panel in
-/// place under it, one at a time; at the foot how many titles match, Clear
-/// all and Save preset. It stays open while filters are set. On a phone
-/// ([sheet]) it is a sheet up from the foot whose rows slide in their panel,
-/// with Clear all, its name and Done along its head.
+/// The filters in framed parts, as Settings is: the presets, then every field
+/// with its control, kept together by what it asks. Genre and Studio, which
+/// have values without end, say what they are set to and open a page of their
+/// own over the rest. In the head Clear all, in the foot how many titles
+/// match and Save preset. It stands beside the page while filters are set, or
+/// on a phone ([sheet]) is a sheet up from the foot with Done in its head.
+/// Nothing in it moves as filters are set: a name being typed and a delete
+/// being asked lie over its foot.
 class FilterPanel extends StatefulWidget {
   const FilterPanel({
     super.key,
@@ -45,7 +46,6 @@ class FilterPanel extends StatefulWidget {
     required this.onRemovePreset,
     required this.onSavePreset,
     required this.onDone,
-    required this.maxHeight,
     this.sheet = false,
   });
 
@@ -70,18 +70,15 @@ class FilterPanel extends StatefulWidget {
   /// Closes it, as Done on a phone does.
   final VoidCallback onDone;
 
-  /// A sheet up from the foot of a phone, the window's full width.
+  /// A sheet up from the foot of a phone.
   final bool sheet;
-
-  /// The most it may take; the presets and fields scroll past it.
-  final double maxHeight;
 
   @override
   State<FilterPanel> createState() => _FilterPanelState();
 }
 
-/// What the panel shows besides its rows: one preset's name or one new name
-/// being typed, or one delete being asked.
+/// What lies over the panel's foot: nothing, a preset's name or a new one
+/// being typed, or a delete being asked.
 sealed class _Mode {
   const _Mode();
 }
@@ -105,9 +102,13 @@ class _Saving extends _Mode {
 }
 
 class _FilterPanelState extends State<FilterPanel> {
-  // the field whose panel is open under its row, or slid in on a phone
-  FilterField? _field;
   _Mode _mode = const _Listing();
+
+  // the field whose page lies over the rest
+  FilterField? _page;
+
+  void _openPage(FilterField field) => setState(() => _page = field);
+  void _closePage() => setState(() => _page = null);
 
   void _list() => setState(() => _mode = const _Listing());
 
@@ -129,131 +130,221 @@ class _FilterPanelState extends State<FilterPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final sheet = widget.sheet;
-    final field = _field;
-    final scroll = PanelScroll(
-      children: sheet && field != null
-          ? [_fieldPanel(field)]
-          : [
-              _presets(),
-              const Hairline(),
-              const _Heading('Filters'),
-              for (final each in FilterField.values) ...[
-                _fieldRow(each),
-                if (!sheet && each == field) _fieldPanel(each),
-              ],
-            ],
-    );
-    return PanelFrame(
-      sheet: sheet,
-      maxHeight: widget.maxHeight,
-      liftForKeyboard: true,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (sheet) ...[_head(), const Hairline()],
-          Flexible(child: scroll),
-          const Hairline(),
-          _foot(),
-        ],
-      ),
-    );
-  }
-
-  // a phone's head: Clear all, the name, Done; with a field slid in, Back
-  // to the rows in Clear all's place
-  Widget _head() {
-    final field = _field;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Tokens.space3,
-        vertical: Tokens.space2,
-      ),
-      // the keys keep their width; the name takes what is between them
-      child: Row(
-        children: [
-          if (field == null)
-            TextAction(
-              label: 'Clear all',
-              quiet: true,
-              onPressed: widget.filter.isEmpty ? null : widget.onClearAll,
-            )
-          else
-            _BackKey(onPressed: () => setState(() => _field = null)),
-          Expanded(
-            child: Center(
-              child: CapCenteredText(
-                field == null ? 'Filter' : formatFilterField(field),
-                style: AppText.label(Tokens.ink, bold: true),
+    return Stack(
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ClipRect(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // what a page covers takes no key and is not read out
+                    ExcludeFocus(
+                      excluding: _page != null,
+                      child: ExcludeSemantics(
+                        excluding: _page != null,
+                        child: _all(),
+                      ),
+                    ),
+                    Presence(
+                      visible: _page != null,
+                      openTime: Tokens.motionSlide,
+                      child: switch (_page) {
+                        final field? => _SlideOver(child: _pageOf(field)),
+                        null => null,
+                      },
+                    ),
+                  ],
+                ),
               ),
+            ),
+            const Hairline(color: Tokens.panelEdge),
+            _foot(),
+          ],
+        ),
+        if (_overFoot() case final over?)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              padding: const EdgeInsets.all(Tokens.space4),
+              decoration: const BoxDecoration(
+                color: Tokens.panelFill,
+                border: Border(top: BorderSide(color: Tokens.panelEdge)),
+              ),
+              child: over,
             ),
           ),
-          TextAction(label: 'Done', onPressed: widget.onDone),
-        ],
-      ),
-    );
-  }
-
-  Widget _presets() {
-    final presets = widget.presets;
-    final lit = findLitPreset(presets, widget.filter);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const _Heading('Presets'),
-        if (presets.isEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Tokens.space3,
-              Tokens.space1,
-              Tokens.space3,
-              Tokens.space3,
-            ),
-            child: Text(
-              'No presets yet. Set filters, then Save preset.',
-              style: AppText.label(Tokens.inkSoft).wrapped,
-            ),
-          )
-        else
-          for (final preset in presets)
-            switch (_mode) {
-              _Renaming(preset: final renaming) when renaming == preset =>
-                Padding(
-                  padding: const EdgeInsets.all(Tokens.space3),
-                  child: PresetNameEditor(
-                    initial: preset.name,
-                    action: 'Rename',
-                    taken: {
-                      for (final other in presets)
-                        if (other.id != preset.id) other.name,
-                    },
-                    onDone: (name) {
-                      if (name.isNotEmpty) {
-                        widget.onRenamePreset(preset.id, name);
-                      }
-                      _list();
-                    },
-                    onCancel: _list,
-                  ),
-                ),
-              _ => _PresetRow(
-                preset: preset,
-                on: preset == lit,
-                onApply: () => widget.onApplyPreset(preset),
-                onRename: () => setState(() => _mode = _Renaming(preset)),
-                onRemove: () => setState(() => _mode = _Deleting(preset)),
-              ),
-            },
-        if (_mode case _Deleting(:final preset)) _asking(preset),
       ],
     );
   }
 
+  Widget? get _done =>
+      widget.sheet ? TextAction(label: 'Done', onPressed: widget.onDone) : null;
+
+  Widget _all() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PanelHead(
+        title: 'Filters',
+        action: 'Clear all',
+        onAction: widget.filter.isEmpty ? null : widget.onClearAll,
+        trailing: _done,
+      ),
+      Expanded(
+        // the ground, so the frames stand on it as they do in Settings
+        child: ColoredBox(
+          color: Tokens.ground,
+          child: PanelScroll(
+            padding: const EdgeInsets.all(Tokens.space3),
+            children: [
+              _presets(),
+              for (final (:name, :fields) in filterGroups) ...[
+                const SizedBox(height: Tokens.space3),
+                SectionFrame(
+                  head: _head(name),
+                  rows: [for (final field in fields) _field(field)],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _pageOf(FilterField field) => FilterValuePage(
+    key: ValueKey(field),
+    field: field,
+    rows: widget.rows,
+    filter: widget.filter,
+    onToggle: (value) => widget.onToggle(field, value),
+    onClear: () => widget.onClear(field),
+    onBack: _closePage,
+    trailing: _done,
+  );
+
+  Widget _head(String name) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: Tokens.space4,
+      vertical: Tokens.space3,
+    ),
+    child: Semantics(
+      header: true,
+      child: CapCenteredText(name, style: AppText.heading),
+    ),
+  );
+
+  Widget _presets() {
+    final presets = widget.presets;
+    final lit = findLitPreset(presets, widget.filter);
+    return SectionFrame(
+      head: _head('Presets'),
+      rows: [
+        if (presets.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(Tokens.space4),
+            child: Text(
+              'None yet. Set filters, then save them as one.',
+              style: AppText.caption(Tokens.inkSoft).wrapped,
+            ),
+          ),
+        for (final preset in presets)
+          PresetRow(
+            preset: preset,
+            on: preset == lit,
+            onApply: () => widget.onApplyPreset(preset),
+            onRename: () => setState(() => _mode = _Renaming(preset)),
+            onRemove: () => setState(() => _mode = _Deleting(preset)),
+          ),
+      ],
+    );
+  }
+
+  Widget _field(FilterField field) {
+    if (hasManyValues(field)) {
+      return _PageRow(
+        name: formatFilterField(field),
+        set: widget.filter.isOn(field)
+            ? formatFilterSummary(widget.filter, field)
+            : null,
+        onPressed: () => _openPage(field),
+      );
+    }
+    final name = formatFilterField(field);
+    final isOn = widget.filter.isOn(field);
+    return PanelGroup(
+      title: name,
+      // only while there is something to clear, in a place that is always kept
+      trailing: Visibility(
+        visible: isOn,
+        maintainSize: true,
+        maintainAnimation: true,
+        maintainState: true,
+        child: ExcludeFocus(
+          excluding: !isOn,
+          child: Semantics(
+            label: isOn ? 'Clear $name' : null,
+            excludeSemantics: true,
+            button: true,
+            onTap: () => widget.onClear(field),
+            child: TextAction(
+              label: 'Clear',
+              quiet: true,
+              onPressed: () => widget.onClear(field),
+            ),
+          ),
+        ),
+      ),
+      child: FilterFieldControl(
+        field: field,
+        rows: widget.rows,
+        filter: widget.filter,
+        onToggle: widget.onToggle,
+        onRange: widget.onRange,
+      ),
+    );
+  }
+
+  Widget? _overFoot() {
+    final suggested = suggestPresetName(widget.filter);
+    return switch (_mode) {
+      _Listing() => null,
+      _Saving() => PresetNameEditor(
+        initial: suggested,
+        action: 'Save',
+        fallback: suggested,
+        taken: {for (final preset in widget.presets) preset.name},
+        onDone: (name) {
+          widget.onSavePreset(name);
+          _list();
+        },
+        onCancel: _list,
+      ),
+      _Renaming(:final preset) => PresetNameEditor(
+        key: ValueKey(preset.id),
+        initial: preset.name,
+        action: 'Rename',
+        taken: {
+          for (final other in widget.presets)
+            if (other.id != preset.id) other.name,
+        },
+        onDone: (name) {
+          if (name.isNotEmpty) widget.onRenamePreset(preset.id, name);
+          _list();
+        },
+        onCancel: _list,
+      ),
+      _Deleting(:final preset) => _asking(preset),
+    };
+  }
+
   Widget _asking(FilterPreset preset) {
-    return Padding(
-      padding: const EdgeInsets.all(Tokens.space3),
+    return CloseOnEscape(
+      onClose: _list,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -288,53 +379,14 @@ class _FilterPanelState extends State<FilterPanel> {
     );
   }
 
-  // a field's row reads what is set; a click opens its panel under it, or
-  // slides it in on a phone, and shuts an open one
-  Widget _fieldRow(FilterField field) => _FieldRow(
-    name: formatFilterField(field),
-    summary: formatFilterSummary(widget.filter, field),
-    on: widget.filter.isOn(field),
-    open: widget.sheet ? null : _field == field,
-    onPressed: () => setState(() => _field = _field == field ? null : field),
-  );
-
-  Widget _fieldPanel(FilterField field) => FilterFieldPanel(
-    control: FilterFieldControl(
-      field: field,
-      rows: widget.rows,
-      filter: widget.filter,
-      onToggle: widget.onToggle,
-      onRange: widget.onRange,
-    ),
-    onClear: widget.onClear,
-    inline: true,
-  );
-
   Widget _foot() {
     final filter = widget.filter;
-    if (_mode is _Saving) {
-      final suggested = suggestPresetName(filter);
-      return Padding(
-        padding: const EdgeInsets.all(Tokens.space3),
-        child: PresetNameEditor(
-          initial: suggested,
-          action: 'Save',
-          fallback: suggested,
-          taken: {for (final preset in widget.presets) preset.name},
-          onDone: (name) {
-            widget.onSavePreset(name);
-            _list();
-          },
-          onCancel: _list,
-        ),
-      );
-    }
     final shown = filterRows(widget.rows, filter).length;
     final can =
         !filter.isEmpty && findLitPreset(widget.presets, filter) == null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        Tokens.space3,
+        Tokens.space4,
         Tokens.space1,
         Tokens.space1,
         Tokens.space1,
@@ -351,21 +403,15 @@ class _FilterPanelState extends State<FilterPanel> {
               alignment: Alignment.centerLeft,
               widthFactor: 1,
               child: CapCenteredText(
-                '$shown of ${widget.rows.length}',
+                '$shown of ${widget.rows.length} ${widget.rows.length == 1 ? 'title' : 'titles'}',
                 style: AppText.label(Tokens.inkSoft),
               ),
             ),
           ),
           Wrap(
             children: [
-              if (!widget.sheet)
-                TextAction(
-                  label: 'Clear all',
-                  quiet: true,
-                  onPressed: filter.isEmpty ? null : widget.onClearAll,
-                ),
               TextAction(
-                label: 'Save preset',
+                label: 'Save preset...',
                 onPressed: can
                     ? () => setState(() => _mode = const _Saving())
                     : null,
@@ -378,59 +424,55 @@ class _FilterPanelState extends State<FilterPanel> {
   }
 }
 
-/// A field's row: its name, what is set at the end (Any muted, else pop) and
-/// a chevron, down while its panel is open under it.
-class _FieldRow extends StatelessWidget {
-  const _FieldRow({
+/// A field that opens a page of its own: its name, what it is set to, and a
+/// chevron the way the page comes from.
+class _PageRow extends StatelessWidget {
+  const _PageRow({
     required this.name,
-    required this.summary,
-    required this.on,
-    required this.open,
+    required this.set,
     required this.onPressed,
   });
 
   final String name;
-  final String summary;
-  final bool on;
 
-  /// Whether its panel is open under it, or null on a phone, where the row
-  /// slides its panel in.
-  final bool? open;
+  /// Null while it is not set.
+  final String? set;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    // the words are read once, as the label says them
+    final set = this.set;
     return LinkRow(
-      label: '$name, $summary',
-      expanded: open,
+      label: '$name, ${set ?? 'any'}',
       onPressed: onPressed,
       children: (lit) => [
-        const SizedBox(width: Tokens.space3),
+        const SizedBox(width: Tokens.space4, height: Tokens.controlHeight),
+        // the label has both, so they are read once
         ExcludeSemantics(
           child: CapCenteredText(
             name,
-            style: AppText.label(lit ? Tokens.ink : Tokens.inkSoft),
+            style: AppText.label(Tokens.ink, bold: true),
           ),
         ),
         const SizedBox(width: Tokens.space3),
         Expanded(
-          child: ExcludeSemantics(
-            child: CapCentered(
-              style: AppText.label(Tokens.ink),
-              child: OneLineText(
-                summary,
-                align: TextAlign.end,
-                style: AppText.label(on ? Tokens.pop : Tokens.inkMuted),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: ExcludeSemantics(
+              child: CapCenteredText(
+                set ?? 'Any',
+                style: AppText.label(
+                  set == null ? Tokens.inkMuted : Tokens.ink,
+                ),
               ),
             ),
           ),
         ),
         const SizedBox(width: Tokens.space2),
         AppIcon(
-          open ?? false ? AppIcons.chevronDown : AppIcons.chevronRight,
+          AppIcons.chevronRight,
           size: Tokens.iconSize,
-          color: Tokens.inkMuted,
+          color: lit ? Tokens.ink : Tokens.inkMuted,
         ),
         const SizedBox(width: Tokens.space3),
       ],
@@ -438,157 +480,17 @@ class _FieldRow extends StatelessWidget {
   }
 }
 
-/// A group's heading: Presets or Filters.
-class _Heading extends StatelessWidget {
-  const _Heading(this.text);
+/// A page of the panel that comes in from the right over the rest, and goes
+/// back the way it came.
+class _SlideOver extends StatelessWidget {
+  const _SlideOver({required this.child});
 
-  final String text;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      Tokens.space3,
-      Tokens.space3,
-      Tokens.space3,
-      Tokens.space1,
-    ),
-    child: GroupHeading(text),
+  Widget build(BuildContext context) => SlideTransition(
+    position: Presence.heldOf(context)!
+        .drive(Tween(begin: const Offset(1, 0), end: Offset.zero)),
+    child: ColoredBox(color: Tokens.panelFill, child: child),
   );
-}
-
-/// Back to the rows, at the start of a phone sheet's head.
-class _BackKey extends StatelessWidget {
-  const _BackKey({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    label: 'Back',
-    onPressed: onPressed,
-    builder: (context, state) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AppIcon(
-          AppIcons.chevronLeft,
-          size: Tokens.iconSize,
-          color: state.hovered || state.focused ? Tokens.ink : Tokens.pop,
-        ),
-        CapCenteredText(
-          'Filter',
-          style: AppText.label(
-            state.hovered || state.focused ? Tokens.ink : Tokens.pop,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-/// One preset: its name, ticked while it is on, then the pencil and the X.
-/// A right click or a long press gives Rename and Delete too.
-class _PresetRow extends StatelessWidget {
-  const _PresetRow({
-    required this.preset,
-    required this.on,
-    required this.onApply,
-    required this.onRename,
-    required this.onRemove,
-  });
-
-  final FilterPreset preset;
-  final bool on;
-  final VoidCallback onApply;
-  final VoidCallback onRename;
-  final VoidCallback onRemove;
-
-  // a small square key: muted ink, ink with a mark under the pointer; the
-  // row's own padding takes it to the row's height
-  Widget _iconKey(IconDef icon, String label, VoidCallback onPressed) =>
-      LinkRow(
-        label: label,
-        onPressed: onPressed,
-        children: (lit) => [
-          SizedBox(
-            width: Tokens.controlHeight,
-            height: Tokens.iconSize,
-            child: Center(
-              child: AppIcon(
-                icon,
-                size: Tokens.text2,
-                color: lit ? Tokens.ink : Tokens.inkMuted,
-              ),
-            ),
-          ),
-        ],
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    return AppPopover(
-      builder: (context, handle) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onSecondaryTapDown: (details) => handle.openAt(details.globalPosition),
-        onLongPressStart: (details) => handle.openAt(details.globalPosition),
-        child: Row(
-          children: [
-            Expanded(
-              child: LinkRow(
-                label: on ? '${preset.name}, on' : preset.name,
-                onPressed: onApply,
-                children: (lit) => [
-                  const SizedBox(width: Tokens.space3),
-                  Expanded(
-                    child: ExcludeSemantics(
-                      child: CapCenteredText(
-                        preset.name,
-                        style: AppText.label(
-                          on || lit ? Tokens.ink : Tokens.inkSoft,
-                          bold: on,
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox.square(
-                    dimension: Tokens.iconSize,
-                    child: on
-                        ? const AppIcon(
-                            AppIcons.check,
-                            size: Tokens.iconSize,
-                            color: Tokens.pop,
-                          )
-                        : null,
-                  ),
-                  const SizedBox(width: Tokens.space2),
-                ],
-              ),
-            ),
-            _iconKey(AppIcons.pencil, 'Rename ${preset.name}', onRename),
-            _iconKey(AppIcons.close, 'Delete ${preset.name}', onRemove),
-          ],
-        ),
-      ),
-      // Apple's context menu: the item's own commands, Delete last
-      popoverBuilder: (context, handle) => AppMenu(
-        entries: [
-          MenuEntry(
-            label: 'Rename',
-            onPressed: () {
-              handle.close();
-              onRename();
-            },
-          ),
-          MenuEntry(
-            label: 'Delete',
-            destructive: true,
-            hairlineAbove: true,
-            onPressed: () {
-              handle.close();
-              onRemove();
-            },
-          ),
-        ],
-      ),
-    );
-  }
 }

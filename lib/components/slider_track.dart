@@ -2,27 +2,28 @@ import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
 import 'focus_ring.dart';
+import 'nekomimi_peek.dart';
 
-/// What a slider draws: a thin track, pop between [fillFrom] and [fillTo],
-/// and a square ink thumb edged in pop at each of [thumbs]. Places are
-/// shares of the travel, 0 to 1; the travel is the width less a thumb, so a
-/// thumb at either end stays inside. An [off] slider is grayed out: the fill
-/// and thumb in muted ink, the thumb edged in the track's line.
+/// What a slider draws: the sunk track of an `AppSwitch`, filled with garnet
+/// between its outer handles, and a square knob at each of [thumbs]. One
+/// thumb fills from the left end. Places are shares of the travel, 0 to 1. The
+/// Nekomimi looks over the handle at [held]. A track whose value is not set,
+/// or that is [off], is filled with gray.
 class SliderTrack extends StatelessWidget {
   const SliderTrack({
     super.key,
     required this.thumbs,
-    required this.fillFrom,
-    required this.fillTo,
+    this.held,
     this.focused = false,
+    this.unset = false,
     this.off = false,
   });
 
   /// How tall a slider is.
-  static const height = Tokens.chipHeight;
+  static const height = Tokens.switchHeight;
 
-  /// The thumb's side, and so the room the travel leaves at each end.
-  static const thumb = Tokens.space4;
+  /// The room a handle takes, and so what the travel leaves at the ends.
+  static const thumb = Tokens.switchHeight;
 
   /// Where along a slider [width] wide a pointer at [dx] lands, 0 to 1.
   static double shareAt(double dx, double width) {
@@ -32,56 +33,75 @@ class SliderTrack extends StatelessWidget {
   }
 
   final List<double> thumbs;
-  final double fillFrom;
-  final double fillTo;
+
+  /// Which of [thumbs] is held, or null.
+  final int? held;
   final bool focused;
+
+  /// The slider lets everything through, as a range of Any does.
+  final bool unset;
   final bool off;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: height,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final travel = constraints.maxWidth - thumb;
-          final fill = off ? Tokens.inkMuted : Tokens.pop;
-          return Stack(
-            alignment: Alignment.centerLeft,
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final travel = constraints.maxWidth - thumb;
+        final from = thumbs.length > 1 ? thumbs.first : 0.0;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: Tokens.wellFill,
+            borderRadius: Tokens.wellCorners,
+            border: Border.all(
+              color: Tokens.checkboxEdge,
+              width: Tokens.checkboxRing,
+            ),
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
             children: [
               Positioned(
-                left: thumb / 2,
-                right: thumb / 2,
-                child: Container(height: Tokens.space1, color: Tokens.line),
+                left: travel * from,
+                width: travel * (thumbs.last - from) + thumb,
+                top: 0,
+                bottom: 0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: off || unset ? Tokens.checkboxEdge : Tokens.popFill,
+                    borderRadius: Tokens.wellCorners,
+                  ),
+                ),
               ),
-              Positioned(
-                left: thumb / 2 + travel * fillFrom,
-                width: travel * (fillTo - fillFrom),
-                child: Container(height: Tokens.space1, color: fill),
-              ),
-              for (final share in thumbs)
+              for (final (i, share) in thumbs.indexed)
                 Positioned(
                   left: travel * share,
-                  child: FocusRing(
-                    on: focused,
-                    corners: Tokens.keyCorners,
-                    child: Container(
-                      width: thumb,
-                      height: thumb,
-                      decoration: BoxDecoration(
-                        color: off ? Tokens.inkMuted : Tokens.ink,
-                        borderRadius: Tokens.keyCorners,
-                        border: Border.all(
-                          color: off ? Tokens.line : Tokens.pop,
-                          width: Tokens.hoverEdge,
+                  child: NekomimiPeek(
+                    up: held == i,
+                    child: SizedBox.square(
+                      dimension: thumb,
+                      child: Center(
+                        child: FocusRing(
+                          on: focused,
+                          corners: Tokens.coverCorners,
+                          child: SizedBox.square(
+                            dimension: Tokens.switchKnob,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: off ? Tokens.inkMuted : Tokens.ink,
+                                borderRadius: Tokens.coverCorners,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
             ],
-          );
-        },
-      ),
-    );
-  }
+          ),
+        );
+      },
+    ),
+  );
 }

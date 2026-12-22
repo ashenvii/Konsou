@@ -300,23 +300,11 @@ void main() {
     );
   });
 
-  test('Your score steps from 1 to 10, its ends meaning no limit', () {
-    FilterRange step(FilterRange range, {required bool from, int by = 1}) =>
-        stepScore(range, from: from, by: by);
-    const any = FilterRange();
-    expect(step(any, from: true), const FilterRange(from: 2));
-    expect(step(any, from: true, by: -1), any);
-    expect(step(any, from: false, by: -1), const FilterRange(to: 9));
-    expect(step(any, from: false), any);
-    expect(step(const FilterRange(from: 2), from: true, by: -1), any);
-    // From and To never pass each other
-    const five = FilterRange(from: 5, to: 5);
-    expect(step(five, from: true), five);
-    expect(step(five, from: false, by: -1), five);
-    // a step leaves Unrated
+  test('every filter stands in one group', () {
+    expect(filterGroups.expand((group) => group.fields), hasLength(11));
     expect(
-      step(const FilterRange(unrated: true), from: true),
-      const FilterRange(from: 2),
+      filterGroups.expand((group) => group.fields).toSet(),
+      FilterField.values.toSet(),
     );
   });
 

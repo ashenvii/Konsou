@@ -137,8 +137,8 @@ class _SkeletonPainter extends CustomPainter {
     final clock = this.clock;
     // 0 at the top of the breath, 1 at the bottom, eased both ways
     final down = clock == null ? 0.0 : (1 - cos(2 * pi * clock.phase)) / 2;
-    _paint.color = Tokens.surface.withValues(
-      alpha: 1 - (1 - Tokens.skeletonDim) * down,
+    _paint.color = Tokens.ink.withValues(
+      alpha: Tokens.skeletonAlpha * (1 - (1 - Tokens.skeletonDim) * down),
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),

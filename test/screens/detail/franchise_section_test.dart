@@ -152,7 +152,8 @@ void main() {
       (w) =>
           w is DecoratedBox &&
           w.decoration is BoxDecoration &&
-          (w.decoration as BoxDecoration).color == Tokens.popWash,
+          (w.decoration as BoxDecoration).color ==
+              Tokens.ink.withValues(alpha: Tokens.flatHoverAlpha),
     );
     expect(wash, findsOneWidget);
     final open = tester.getRect(

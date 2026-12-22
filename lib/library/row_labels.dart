@@ -1,4 +1,5 @@
 import 'count_format.dart';
+import 'entry_status.dart';
 import 'library_row.dart';
 
 /// The word for a MAL media type: "TV", "Movie", "TV Special".
@@ -118,6 +119,21 @@ CardCount countLibraryRow(LibraryRow row) =>
 /// its count fills; null when MAL gives no total.
 double? getWatchedShare(LibraryRow row) =>
     shareWatched(row.episodesWatched, row.episodes);
+
+/// Whether you are partway through a title: some of it watched, and neither
+/// finished nor only planned. Only these show a bar.
+bool isUnderway(LibraryRow row) =>
+    row.episodesWatched > 0 &&
+    row.status != EntryStatus.completed &&
+    row.status != EntryStatus.planned;
+
+/// How long a title is, "13 episodes"; what was watched where MAL gives no
+/// total, and nothing when neither is known.
+String formatLength(LibraryRow row) {
+  final total = row.episodes ?? 0;
+  final count = total > 0 ? total : row.episodesWatched;
+  return count > 0 ? formatEpisodes(count) : '';
+}
 
 /// [watched] of [total], 0 to 1, as a count fills; null with no total.
 double? shareWatched(int watched, int? total) =>

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
+import '../library/entry_status.dart';
 import 'motion.dart';
 import 'pressable.dart';
 
@@ -56,6 +57,7 @@ class AppCheckbox extends StatelessWidget {
         onExit: (_) => onHover?.call(false),
         child: Pressable(
           onPressed: onChanged == null ? null : () => onChanged!(_next),
+          label: completes ? EntryStatus.completed.label : null,
           checked: value == CheckValue.checked,
           builder: (context, state) {
             final box = _Box(

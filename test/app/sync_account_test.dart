@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/keys.dart';
-import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/services.dart';
 import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/app/toast_host.dart';
@@ -52,17 +51,7 @@ void main() {
       tokenStore: store,
       openBrowser: openBrowser ?? (_) async {},
     );
-    final container = ProviderContainer(
-      overrides: [
-        servicesProvider.overrideWithValue(services),
-        coverStoreProvider.overrideWithValue(null),
-      ],
-    );
-    addTearDown(() async {
-      container.dispose();
-      await services.stop();
-    });
-    return container;
+    return openContainer(services);
   }
 
   void haveTokens() => store.tokens = buildTokens(google);

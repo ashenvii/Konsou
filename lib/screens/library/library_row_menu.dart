@@ -229,7 +229,6 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
                   child: IgnorePointer(
                     child: _Risen(
                       shown: shown,
-                      grid: grid,
                       risen: _risen,
                       // a copy: the cover's flight to Detail starts from the
                       // card, and a screen reader finds the row itself, not
@@ -375,18 +374,12 @@ class _Details extends ConsumerWidget {
 }
 
 /// The card or row above the dim, risen toward you as the panel arrives and
-/// settled back as it leaves: a little larger, its cover casting a shadow.
+/// settled back as it leaves: a little larger, casting a shadow.
 /// Only layers move; the copy is not drawn again per frame.
 class _Risen extends StatefulWidget {
-  const _Risen({
-    required this.shown,
-    required this.grid,
-    required this.risen,
-    required this.child,
-  });
+  const _Risen({required this.shown, required this.risen, required this.child});
 
   final Animation<double> shown;
-  final bool grid;
 
   /// Told [shown] for as long as the copy is up.
   final ValueNotifier<Animation<double>?> risen;
@@ -431,7 +424,6 @@ class _RisenState extends State<_Risen> {
   @override
   Widget build(BuildContext context) {
     final shown = widget.shown;
-    final grid = widget.grid;
     final child = widget.child;
     return LayoutBuilder(
       builder: (context, box) {
@@ -446,14 +438,7 @@ class _RisenState extends State<_Risen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // the shadow falls from the cover, not from the name under it
-              Positioned(
-                left: 0,
-                top: 0,
-                right: 0,
-                height: grid
-                    ? CoverImage.heightFor(box.maxWidth)
-                    : box.maxHeight,
+              Positioned.fill(
                 child: LayerFade(
                   opacity: shown,
                   child: const DecoratedBox(

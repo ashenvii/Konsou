@@ -26,24 +26,40 @@ class RangeStepSlider extends StatefulWidget {
 }
 
 class _RangeStepSliderState extends State<RangeStepSlider> {
-  // the thumb a drag starts nearest keeps the drag, even past the other
-  bool? _dragging;
+  // the handle held, 0 for From and 1 for To. With both on one stop it is To
+  // until the drag goes the other way
+  int? _held;
 
   int get _last => widget.stops - 1;
   int get from => widget.from;
   int get to => widget.to;
 
-  void _move(double dx, double width, {required bool? fromThumb}) {
+  int _stopAt(double dx, double width) =>
+      (SliderTrack.shareAt(dx, width) * _last).round();
+
+  int _nearest(int stop) =>
+      stop < from || (stop - from).abs() < (stop - to).abs() ? 0 : 1;
+
+  void _drag(int stop) {
+    if (from == to && stop != from) {
+      final side = _nearest(stop);
+      if (side != _held) setState(() => _held = side);
+    }
+    _move(_held ?? _nearest(stop), stop);
+  }
+
+  void _move(int side, int stop) {
     if (_last <= 0) return;
-    final stop = (SliderTrack.shareAt(dx, width) * _last).round();
-    final moveFrom =
-        fromThumb ?? (stop - from).abs() <= (stop - to).abs() && stop <= to;
-    if (moveFrom) {
-      if (stop != from) widget.onChanged(stop > to ? to : stop, to);
-    } else if (stop != to) {
-      widget.onChanged(from, stop < from ? from : stop);
+    if (side == 0) {
+      final next = stop > to ? to : stop;
+      if (next != from) widget.onChanged(next, to);
+    } else {
+      final next = stop < from ? from : stop;
+      if (next != to) widget.onChanged(from, next);
     }
   }
+
+  void _letGo() => setState(() => _held = null);
 
   @override
   Widget build(BuildContext context) {
@@ -57,22 +73,22 @@ class _RangeStepSliderState extends State<RangeStepSlider> {
             cursor: SystemMouseCursors.click,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTapDown: (details) =>
-                  _move(details.localPosition.dx, width, fromThumb: null),
-              onHorizontalDragStart: (details) {
-                final share = SliderTrack.shareAt(
-                  details.localPosition.dx,
-                  width,
-                );
-                _dragging = (share - low).abs() <= (share - high).abs();
+              onHorizontalDragDown: (details) => setState(
+                () =>
+                    _held = _nearest(_stopAt(details.localPosition.dx, width)),
+              ),
+              onTapDown: (details) {
+                final stop = _stopAt(details.localPosition.dx, width);
+                _move(_nearest(stop), stop);
               },
               onHorizontalDragUpdate: (details) =>
-                  _move(details.localPosition.dx, width, fromThumb: _dragging),
-              onHorizontalDragEnd: (_) => _dragging = null,
+                  _drag(_stopAt(details.localPosition.dx, width)),
+              onHorizontalDragEnd: (_) => _letGo(),
+              onHorizontalDragCancel: _letGo,
               child: SliderTrack(
                 thumbs: [low, high],
-                fillFrom: low,
-                fillTo: high,
+                held: _held,
+                unset: low == 0 && high == 1,
               ),
             ),
           );

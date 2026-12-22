@@ -132,19 +132,16 @@ class LibraryRowList extends StatelessWidget {
           )
         : _plain();
     // the list's rows share one highlight that glides between them
-    return layout == LibraryLayout.grid ? list : RowGlideScope(child: list);
+    return layout.isGrid ? list : RowGlideScope(child: list);
   }
 
   Widget _plain() {
     // rows a screen either side are built, so they load ahead of the view
     const ahead = ScrollCacheExtent.viewport(1);
-    // room above the first row, with a hovered card's lift
-    final above =
-        topInset + (layout == LibraryLayout.grid ? Tokens.cardLift : 0);
     return SmoothScroll(
       restart: restart,
-      coveredTop: above,
-      builder: (context, controller) => layout == LibraryLayout.grid
+      coveredTop: topInset,
+      builder: (context, controller) => layout.isGrid
           ? LayoutBuilder(
               builder: (context, constraints) {
                 final cards = GridLayout.forWidth(
@@ -156,15 +153,15 @@ class LibraryRowList extends StatelessWidget {
                 return ScrollToLit(
                   rows: rows,
                   controller: controller,
-                  coveredTop: above,
+                  coveredTop: topInset,
                   findPlace: (index) => (
-                    top: above + cards.findTop(index),
+                    top: topInset + cards.findTop(index),
                     height: cards.cardHeight,
                   ),
                   child: GridView.builder(
                     controller: controller,
                     scrollCacheExtent: ahead,
-                    padding: PageFrame.content.copyWith(top: above),
+                    padding: PageFrame.content.copyWith(top: topInset),
                     gridDelegate: cards.delegate,
                     itemCount: rows.length,
                     itemBuilder: (context, index) =>
@@ -176,16 +173,16 @@ class LibraryRowList extends StatelessWidget {
           : ScrollToLit(
               rows: rows,
               controller: controller,
-              coveredTop: above,
+              coveredTop: topInset,
               findPlace: (index) => (
-                top: above + index * columns.rowExtent,
+                top: topInset + index * columns.rowExtent,
                 height: columns.rowExtent,
               ),
               child: ListView.builder(
                 controller: controller,
                 scrollCacheExtent: ahead,
                 // only Name's letter strip takes room on the right
-                padding: PageFrame.content.copyWith(top: above),
+                padding: PageFrame.content.copyWith(top: topInset),
                 itemExtent: columns.rowExtent,
                 itemCount: rows.length,
                 itemBuilder: (context, index) => _item(context, rows[index]),
@@ -195,7 +192,18 @@ class LibraryRowList extends StatelessWidget {
   }
 
   Widget _item(BuildContext context, LibraryRow row) {
-    final grid = layout == LibraryLayout.grid;
+    final grid = layout.isGrid;
+    // a Wide card's cover is at its left, where its panel opens beside it
+    Rect coverOf(Rect card) =>
+        card.topLeft & LibraryGridCard.wideCoverSize(card.size);
+    final cover = gridDisplay.wide ? coverOf : null;
+    Future<void> check(bool done) => editLibraryRow(
+      context,
+      row,
+      (actions) => done
+          ? actions.setStatus(row.entryId, EntryStatus.completed)
+          : actions.uncheck(row.entryId),
+    );
     final item = LitRow(
       row: row,
       layout: layout,
@@ -203,15 +211,22 @@ class LibraryRowList extends StatelessWidget {
         row: row,
         onOpen: onOpen,
         grid: grid,
+        coverOf: grid ? cover : null,
         columns: columns,
         builder: (context, handle, held) => grid
             ? LibraryGridCard(
                 row: row,
-                showStatus: showStatus || keptIds.contains(row.entryId),
+                showStatus: !showStatus && keptIds.contains(row.entryId),
                 display: gridDisplay,
                 onOpen: () => onOpen(row),
+                onCheck: check,
+                onPlus: () => editLibraryRow(
+                  context,
+                  row,
+                  (actions) => actions.addEpisode(row.entryId),
+                ),
                 onContextMenu: (_) =>
-                    openQuickPanel(context, handle, grid: true),
+                    openQuickPanel(context, handle, grid: true, coverOf: cover),
                 held: held,
               )
             : ScoreFill(
@@ -222,13 +237,7 @@ class LibraryRowList extends StatelessWidget {
                   showStatus: showStatus,
                   columns: columns,
                   onOpen: () => onOpen(row),
-                  onCheck: (done) => editLibraryRow(
-                    context,
-                    row,
-                    (actions) => done
-                        ? actions.setStatus(row.entryId, EntryStatus.completed)
-                        : actions.uncheck(row.entryId),
-                  ),
+                  onCheck: check,
                   onContextMenu: (_) => openQuickPanel(
                     context,
                     handle,

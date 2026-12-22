@@ -9,21 +9,20 @@ import '../../app/providers.dart';
 import '../../app/sync_account.dart';
 import '../../components/app_button.dart';
 import '../../design/timings.dart';
-import 'settings_group.dart';
 import 'settings_row.dart';
 import 'sync_words.dart';
 
-/// Sync in Settings: where it stands, the one key that helps, and Sign out.
-class SyncPart extends ConsumerStatefulWidget {
-  const SyncPart({super.key, this.phone = false});
+/// Where sync stands, and the one key that helps.
+class SyncRow extends ConsumerStatefulWidget {
+  const SyncRow({super.key, this.phone = false});
 
   final bool phone;
 
   @override
-  ConsumerState<SyncPart> createState() => _SyncPartState();
+  ConsumerState<SyncRow> createState() => _SyncRowState();
 }
 
-class _SyncPartState extends ConsumerState<SyncPart> {
+class _SyncRowState extends ConsumerState<SyncRow> {
   // "2 minutes ago" moves on while the page stays open
   late final Timer _tick;
 
@@ -85,29 +84,13 @@ class _SyncPartState extends ConsumerState<SyncPart> {
   Widget build(BuildContext context) {
     final account = ref.watch(syncAccountProvider);
     final phase = account?.status.phase;
-    final signedIn = phase != null && phase != SyncPhase.off;
     final key = _key(account);
-    return SettingsGroup(
-      note: explainSync(account, clock.now()),
-      rows: [
-        SettingsRow(
-          name: formatSyncPhase(phase),
-          lead: buildSyncLamp(phase),
-          keys: [?key],
-          stacks: widget.phone && phase == SyncPhase.waiting,
-        ),
-        if (signedIn)
-          SettingsRow(
-            name: 'Google Drive',
-            keys: [
-              AppButton(
-                label: 'Sign out',
-                kind: ButtonKind.secondary,
-                onPressed: ref.read(syncAccountProvider.notifier).signOut,
-              ),
-            ],
-          ),
-      ],
+    return SettingsRow(
+      text: describeSync(account, clock.now()),
+      lead: isSignedIn(account) ? buildSyncLamp(phase) : null,
+      keys: [?key],
+      // a phone has no room for these beside what they say
+      stacks: widget.phone && phase != SyncPhase.synced ? true : null,
     );
   }
 }

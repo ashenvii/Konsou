@@ -107,15 +107,13 @@ void main() {
   ) async {
     final key = await pump(tester, presets: few);
     // two types, which no saved preset has
-    await tester.tap(find.bySemanticsLabel(RegExp('^Type, ')));
-    await settle(tester);
+    await tester.ensureVisible(find.text('TV').last);
+    await tester.pump();
     await tester.tap(find.text('TV').last);
     await tester.pump();
     await tester.tap(find.text('Movie').last);
     await tester.pump();
-    await tester.tap(find.bySemanticsLabel(RegExp('^Type, ')));
-    await settle(tester);
-    await tester.tap(find.text('Save preset'));
+    await tester.tap(find.text('Save preset...'));
     await settle(tester);
     await capturePng(tester, key, '$folder/presets_save_offered.png');
     // one more than the most, to show where it stops

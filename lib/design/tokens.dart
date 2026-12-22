@@ -140,6 +140,8 @@ abstract final class Tokens {
   static const double skeletonRadius = 4;
   static const double skeletonTextShare = 0.75;
   static const double skeletonDim = 0.5;
+  // a skeleton is ink this faint, so it shows on a card as on the ground
+  static const double skeletonAlpha = 0.08;
   static const double arriveRise = 6;
   static const double focusRing = 2;
   static const double hoverEdge = 2;
@@ -157,10 +159,15 @@ abstract final class Tokens {
   static const double listCoverWidth = 40;
 
   // the card (DECISIONS "Card, round 6" to "round 9", owner, 2026-11-25):
-  // the footer under the cover, how far a hovered card rises, the quick
-  // panel's width
+  // the line with the status, the quick panel's width
   static const double cardFootHeight = 28;
-  static const double cardLift = 2;
+  // the card as one plate and the Wide view (DECISIONS "One look across the
+  // app", owner, 2026-12-22): a line of small facts or of progress, the bar
+  // and its bed, and in Wide the cover at the left and Auto's narrowest card
+  static const double cardLineHeight = 20;
+  static const double progressHeight = 6;
+  static const double progressBedAlpha = 0.18;
+  static const double wideCardMinWidth = 360;
   // a pressed card shrinks less than a key: a big surface moves more for the
   // same share (Claude's pick, 2026-12-03)
   static const double cardPressScale = 0.98;
@@ -188,13 +195,12 @@ abstract final class Tokens {
   static const double barFadeAlpha = 0.55;
   static const double phoneWidth = 600;
 
-  // the grid card's cover badges and footer (DECISIONS "Grid card, cover
-  // badges", owner, 2026-12-02): one width for each cap in the cover's top
-  // right stack, the pop wash (pop at 18%) that fills a count by how much is
-  // watched and marks a status tag, and Auto's narrowest card in a window
-  // narrower than narrowWindowWidth
-  static const double coverCapWidth = 28;
   static const Color popWash = Color(0x2EE0526A);
+  // the filters stand beside the page this wide; in a window narrower than
+  // filterSideMinWidth they are a sheet up from the foot
+  static const double filterPanelWidth = 360;
+  static const double filterSideMinWidth = 800;
+  // Auto's narrowest card in a window narrower than narrowWindowWidth
   static const double gridCardNarrowMinWidth = 150;
   static const double narrowWindowWidth = 400;
 
@@ -392,10 +398,6 @@ abstract final class Tokens {
   static const double popoverCloseResponse = 0.2;
   static const double popoverGrowScale = 0.88;
   static const double popoverFadeShare = 0.6;
-  // a popover of controls points at the key that opened it, as Apple's
-  // popovers do; a menu of choices has none (owner, 2026-12-15)
-  static const double popoverArrowWidth = 12;
-  static const double popoverArrowHeight = 6;
   // the card under a quick panel rises toward you on the panel's spring and
   // settles back (owner picked C on the scratch page, 2026-12-03): 4% larger,
   // never more than 12 px wider, about a point in the cover

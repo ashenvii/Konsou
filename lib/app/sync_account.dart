@@ -93,12 +93,17 @@ class SyncAccount extends _$SyncAccount {
 
   /// Forgets the sign-in. The library here and the file in Drive both stay.
   Future<void> signOut() async {
+    await endSignIn();
+    _say(signedOutText);
+  }
+
+  /// Signs out without a word, as part of something larger.
+  Future<void> endSignIn() async {
     final services = ref.read(servicesProvider);
     _attempt++;
     await services.signIn?.signOut();
     // with no sign-in a run only says that sync is off
     await services.sync?.run();
     _showSigningIn(false);
-    _say(signedOutText);
   }
 }

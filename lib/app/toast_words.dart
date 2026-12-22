@@ -184,9 +184,15 @@ const backupSavedText = 'Backup saved';
 /// Toast text when going back to a copy did not work.
 const restoreFailedText = "Couldn't go back. Your library is as it was.";
 
-/// Toast text after going back to a copy of [titles] titles.
-String formatWentBack(int titles) =>
-    'Back to ${formatCountOf(titles, 'title')}';
+/// Toast text when the library could not be deleted.
+const deleteFailedText = "Couldn't delete it. Your library is as it was.";
+
+/// Toast text after the library was deleted.
+const libraryDeletedText = 'Library deleted';
+
+/// Toast text after restoring a version of [titles] titles.
+String formatRestored(int titles) =>
+    'Library restored, ${formatCountOf(titles, 'title')}';
 
 /// Toast text after clearing [size] of covers.
 String formatCoversCleared(String size) => '$size cleared';

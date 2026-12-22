@@ -81,7 +81,7 @@ void main() {
       expect(more.left, greaterThan(status.right));
       expect(count.left, greaterThan(more.right));
       expect(minus.left, greaterThan(count.right));
-      expect(plus.left - minus.right, closeTo(Tokens.space1, 1));
+      expect(plus.left, greaterThan(minus.right));
       expect(score.left, greaterThan(plus.right));
       // one row, centred on one line
       expect(score.center.dy, closeTo(minus.center.dy, 1));

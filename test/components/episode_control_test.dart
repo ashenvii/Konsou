@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:konsou/components/episode_steppers.dart';
+import 'package:konsou/components/episode_control.dart';
 
 void main() {
   Future<void> pump(
@@ -14,7 +14,10 @@ void main() {
       child: MediaQuery(
         data: const MediaQueryData(),
         child: Center(
-          child: EpisodeSteppers(
+          child: EpisodeControl(
+            count: (done: '9', total: '28', unit: null),
+            progress: 0.3,
+            onSet: (_) {},
             onMinus: minusOff ? null : (by) => steps.add(-by),
             onPlus: steps.add,
           ),

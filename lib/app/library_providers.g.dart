@@ -1146,45 +1146,97 @@ abstract class _$LibraryListDisplayChoice extends $AsyncNotifier<ListDisplay> {
   }
 }
 
-/// The grid's Display: what a card shows and how many cards go across,
-/// saved between runs.
+/// The Cards or the Wide view's Display: what a card shows and how many go
+/// across, saved between runs, each view its own.
 
 @ProviderFor(LibraryGridDisplayChoice)
-final libraryGridDisplayChoiceProvider = LibraryGridDisplayChoiceProvider._();
+final libraryGridDisplayChoiceProvider = LibraryGridDisplayChoiceFamily._();
 
-/// The grid's Display: what a card shows and how many cards go across,
-/// saved between runs.
+/// The Cards or the Wide view's Display: what a card shows and how many go
+/// across, saved between runs, each view its own.
 final class LibraryGridDisplayChoiceProvider
     extends $AsyncNotifierProvider<LibraryGridDisplayChoice, GridDisplay> {
-  /// The grid's Display: what a card shows and how many cards go across,
-  /// saved between runs.
-  LibraryGridDisplayChoiceProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'libraryGridDisplayChoiceProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  /// The Cards or the Wide view's Display: what a card shows and how many go
+  /// across, saved between runs, each view its own.
+  LibraryGridDisplayChoiceProvider._({
+    required LibraryGridDisplayChoiceFamily super.from,
+    required bool super.argument,
+  }) : super(
+         retry: null,
+         name: r'libraryGridDisplayChoiceProvider',
+         isAutoDispose: false,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$libraryGridDisplayChoiceHash();
 
+  @override
+  String toString() {
+    return r'libraryGridDisplayChoiceProvider'
+        ''
+        '($argument)';
+  }
+
   @$internal
   @override
   LibraryGridDisplayChoice create() => LibraryGridDisplayChoice();
+
+  @override
+  bool operator ==(Object other) {
+    return other is LibraryGridDisplayChoiceProvider &&
+        other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
 }
 
 String _$libraryGridDisplayChoiceHash() =>
-    r'b6181e6957b245261cdd79f8e6b3934c725d9748';
+    r'476fed77a2ca4502bff68ebcd3f2a0c1a229158f';
 
-/// The grid's Display: what a card shows and how many cards go across,
-/// saved between runs.
+/// The Cards or the Wide view's Display: what a card shows and how many go
+/// across, saved between runs, each view its own.
+
+final class LibraryGridDisplayChoiceFamily extends $Family
+    with
+        $ClassFamilyOverride<
+          LibraryGridDisplayChoice,
+          AsyncValue<GridDisplay>,
+          GridDisplay,
+          FutureOr<GridDisplay>,
+          bool
+        > {
+  LibraryGridDisplayChoiceFamily._()
+    : super(
+        retry: null,
+        name: r'libraryGridDisplayChoiceProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: false,
+      );
+
+  /// The Cards or the Wide view's Display: what a card shows and how many go
+  /// across, saved between runs, each view its own.
+
+  LibraryGridDisplayChoiceProvider call({required bool wide}) =>
+      LibraryGridDisplayChoiceProvider._(argument: wide, from: this);
+
+  @override
+  String toString() => r'libraryGridDisplayChoiceProvider';
+}
+
+/// The Cards or the Wide view's Display: what a card shows and how many go
+/// across, saved between runs, each view its own.
 
 abstract class _$LibraryGridDisplayChoice extends $AsyncNotifier<GridDisplay> {
-  FutureOr<GridDisplay> build();
+  late final _$args = ref.$arg as bool;
+  bool get wide => _$args;
+
+  FutureOr<GridDisplay> build({required bool wide});
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -1197,19 +1249,19 @@ abstract class _$LibraryGridDisplayChoice extends $AsyncNotifier<GridDisplay> {
               Object?,
               Object?
             >;
-    return element.handleCreate(ref, build);
+    return element.handleCreate(ref, () => build(wide: _$args));
   }
 }
 
-/// Grid or list, saved between runs.
+/// The view the Library is in, saved between runs.
 
 @ProviderFor(LibraryLayoutChoice)
 final libraryLayoutChoiceProvider = LibraryLayoutChoiceProvider._();
 
-/// Grid or list, saved between runs.
+/// The view the Library is in, saved between runs.
 final class LibraryLayoutChoiceProvider
     extends $AsyncNotifierProvider<LibraryLayoutChoice, LibraryLayout> {
-  /// Grid or list, saved between runs.
+  /// The view the Library is in, saved between runs.
   LibraryLayoutChoiceProvider._()
     : super(
         from: null,
@@ -1232,7 +1284,7 @@ final class LibraryLayoutChoiceProvider
 String _$libraryLayoutChoiceHash() =>
     r'091ca932d2592b1d6ba01f37f58e59977ff1a083';
 
-/// Grid or list, saved between runs.
+/// The view the Library is in, saved between runs.
 
 abstract class _$LibraryLayoutChoice extends $AsyncNotifier<LibraryLayout> {
   FutureOr<LibraryLayout> build();

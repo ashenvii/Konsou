@@ -114,6 +114,102 @@ abstract class _$SwitchSetting extends $Notifier<bool> {
   }
 }
 
+/// Which title name every page shows, Romaji until it is read.
+
+@ProviderFor(TitleNames)
+final titleNamesProvider = TitleNamesProvider._();
+
+/// Which title name every page shows, Romaji until it is read.
+final class TitleNamesProvider
+    extends $NotifierProvider<TitleNames, TitleLanguage> {
+  /// Which title name every page shows, Romaji until it is read.
+  TitleNamesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'titleNamesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$titleNamesHash();
+
+  @$internal
+  @override
+  TitleNames create() => TitleNames();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(TitleLanguage value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<TitleLanguage>(value),
+    );
+  }
+}
+
+String _$titleNamesHash() => r'7cc546ee171ea39eda71ad9c3c8d10602687c21f';
+
+/// Which title name every page shows, Romaji until it is read.
+
+abstract class _$TitleNames extends $Notifier<TitleLanguage> {
+  TitleLanguage build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<TitleLanguage, TitleLanguage>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<TitleLanguage, TitleLanguage>,
+              TitleLanguage,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// How many titles are on the list, as it changes.
+
+@ProviderFor(titleCount)
+final titleCountProvider = TitleCountProvider._();
+
+/// How many titles are on the list, as it changes.
+
+final class TitleCountProvider
+    extends $FunctionalProvider<AsyncValue<int>, int, Stream<int>>
+    with $FutureModifier<int>, $StreamProvider<int> {
+  /// How many titles are on the list, as it changes.
+  TitleCountProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'titleCountProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$titleCountHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<int> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<int> create(Ref ref) {
+    return titleCount(ref);
+  }
+}
+
+String _$titleCountHash() => r'57db874eb05220dd65a4626f87b95a4817d533de';
+
 /// Whether this system has a window for saving a file.
 
 @ProviderFor(canSaveFiles)

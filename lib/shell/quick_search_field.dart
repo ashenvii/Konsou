@@ -98,7 +98,7 @@ class _QuickSearchFieldState extends State<QuickSearchField> {
             Tokens.panelFill,
             t,
           )!;
-          final ink = open || _hovered ? Tokens.ink : Tokens.inkMuted;
+          final ink = open || _hovered ? Tokens.ink : Tokens.inkSoft;
           return Align(
             // a closed field floats in the bar, an open one sits on its floor
             // so the panel can hang from it
@@ -184,8 +184,6 @@ class _QuickSearchFieldState extends State<QuickSearchField> {
                                               Tokens.ink,
                                               size: Tokens.text2,
                                             ),
-                                            hintColor: Tokens.inkMuted,
-                                            cursorColor: Tokens.ink,
                                             autofocus: true,
                                             // a click in the panel keeps the keyboard here
                                             onTapOutside: (_) {},

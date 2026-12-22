@@ -15,10 +15,16 @@ import '../../icons/app_icons.dart';
 const _shut = 0.02;
 
 /// The Library's Find field, wired to the find choice. Open, it is
-/// [Tokens.findFieldWidth] wide, or [room] when that is less, as in the
+/// [width] wide, or [room] when that is less, as in the
 /// smallest window, so the keys beside it never have to shrink.
 class LibraryFind extends ConsumerWidget {
-  const LibraryFind({super.key, this.room = double.infinity});
+  const LibraryFind({
+    super.key,
+    this.room = double.infinity,
+    this.width = Tokens.findFieldWidth,
+  });
+
+  final double width;
 
   /// The most it may take.
   final double room;
@@ -28,7 +34,10 @@ class LibraryFind extends ConsumerWidget {
     final choice = ref.read(libraryFindChoiceProvider.notifier);
     final find = ref.watch(libraryFindChoiceProvider);
     final open = find != null;
-    final openWidth = min(Tokens.findFieldWidth, room);
+    final openWidth = min(width, room);
+    // sliding shut on a phone the row is shared again and there is little
+    // room: the field keeps its width and is clipped, never squeezed
+    final fieldWidth = open ? openWidth : max(width, openWidth);
     // a click opens it, as a toolbar's search button does; an empty field
     // closes when it loses focus or on Escape
     // the slide open and shut is a spring, so a click while it moves turns
@@ -46,11 +55,11 @@ class LibraryFind extends ConsumerWidget {
             ? ClipRect(
                 child: OverflowBox(
                   alignment: Alignment.centerRight,
-                  minWidth: openWidth,
-                  maxWidth: openWidth,
+                  minWidth: fieldWidth,
+                  maxWidth: fieldWidth,
                   child: FindField(
                     initial: find ?? '',
-                    width: openWidth,
+                    width: fieldWidth,
                     hint: 'Search your library',
                     onChanged: choice.change,
                     onClose: choice.close,
@@ -60,6 +69,7 @@ class LibraryFind extends ConsumerWidget {
             : IconSquareButton(
                 icon: AppIcons.search,
                 label: 'Find',
+                flat: true,
                 onPressed: choice.open,
               ),
       ),

@@ -3,29 +3,34 @@ import 'package:flutter/widgets.dart';
 import '../../components/cap_centered_text.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
+import 'found_text.dart';
+import 'setting_text.dart';
 
-/// One row of a group: its [name], a quiet [value], then its [keys] at the
-/// right, and [below] them what the row opened. With [stacks], and on a phone
-/// with large text, the value and the keys go on a line of their own.
+/// One setting: its name with what it does under it, a quiet [value], then
+/// its [keys] at the right, and [below] them what the row opened. With
+/// [stacks], and on a phone with large text, the value and the keys go on a
+/// line of their own.
 class SettingsRow extends StatelessWidget {
   const SettingsRow({
     super.key,
-    required this.name,
+    required this.text,
     this.lead,
     this.value,
     this.keys = const [],
     this.below,
-    this.stacks = false,
+    this.stacks,
   });
 
-  final String name;
+  final SettingText text;
 
   /// Drawn before the name, such as a lamp.
   final Widget? lead;
   final String? value;
   final List<Widget> keys;
   final Widget? below;
-  final bool stacks;
+
+  /// Null leaves it to the room there is.
+  final bool? stacks;
 
   /// Whether large text on a phone leaves no room beside a row's name.
   static bool isCrowded(BuildContext context) =>
@@ -36,7 +41,7 @@ class SettingsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stacks = this.stacks || isCrowded(context);
+    final stacks = this.stacks ?? isCrowded(context);
     final said = value == null
         ? null
         : CapCenteredText(value!, style: AppText.tally(Tokens.inkMuted));
@@ -64,12 +69,7 @@ class SettingsRow extends StatelessWidget {
                   lead,
                   const SizedBox(width: Tokens.space3),
                 ],
-                Expanded(
-                  child: CapCenteredText(
-                    name,
-                    style: AppText.label(Tokens.ink, bold: true),
-                  ),
-                ),
+                Expanded(child: _words()),
                 if (!stacks && hasEnd) ...[
                   const SizedBox(width: Tokens.space4),
                   end,
@@ -89,4 +89,18 @@ class SettingsRow extends StatelessWidget {
       ),
     );
   }
+
+  Widget _words() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      FoundText(
+        text.name,
+        style: AppText.label(Tokens.ink, bold: true).wrapped,
+      ),
+      if (text.description case final description?) ...[
+        const SizedBox(height: Tokens.space1),
+        FoundText(description, style: AppText.caption(Tokens.inkMuted).wrapped),
+      ],
+    ],
+  );
 }

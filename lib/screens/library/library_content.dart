@@ -139,6 +139,12 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
   }
 
   final _sorted = KeptResult<List<LibraryRow>>();
+  final _oneStatus = KeptResult<GridDisplay>();
+
+  // a tab of one status already says it, so its cards leave the word out
+  GridDisplay get _gridDisplay => widget.tab == LibraryTab.all
+      ? widget.gridDisplay
+      : _oneStatus.read(widget.gridDisplay, widget.gridDisplay.withoutStatus);
 
   // the same list widget when nothing it shows has changed, so a rebuild
   // above it (a quick panel or a title's page opening or closing) does not
@@ -173,7 +179,7 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
             : LibrarySkeleton(
                 layout: widget.layout,
                 columns: widget.columns,
-                gridDisplay: widget.gridDisplay,
+                gridDisplay: _gridDisplay,
               ),
       ),
       child: all == null ? const SizedBox.shrink() : _rows(all),
@@ -225,7 +231,7 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
               widget.layout,
               widget.sort,
               widget.columns.display,
-              widget.gridDisplay,
+              _gridDisplay,
               widget.tab == LibraryTab.all,
               message ? 0.0 : widget.rest,
             );
@@ -242,7 +248,7 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
                 layout: widget.layout,
                 sort: widget.sort,
                 columns: widget.columns,
-                gridDisplay: widget.gridDisplay,
+                gridDisplay: _gridDisplay,
                 showStatus: widget.tab == LibraryTab.all,
                 keptIds: held.kept,
                 topInset: message ? 0 : widget.rest,

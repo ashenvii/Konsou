@@ -93,9 +93,7 @@ void main() {
       final scaler = TextScaler.linear(scale);
       for (final property in TitleProperty.values) {
         if (property == TitleProperty.status) continue;
-        final room =
-            ListColumns.widthOf(property, scaler) -
-            (property == TitleProperty.episodes ? ListColumns.seasonSlot : 0);
+        final room = ListColumns.widthOf(property, scaler);
         expect(
           room,
           greaterThanOrEqualTo(

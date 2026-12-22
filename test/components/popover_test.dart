@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/app_button.dart';
 import 'package:konsou/components/app_menu.dart';
 import 'package:konsou/components/hover_tip.dart';
-import 'package:konsou/components/anchored_grow.dart';
 import 'package:konsou/components/app_popover.dart';
 import 'package:konsou/components/popover_placement.dart';
 import 'package:konsou/design/tokens.dart';
@@ -226,7 +225,6 @@ void main() {
       WidgetTester tester, {
       Offset overlayAt = Offset.zero,
       double anchorTop = 100,
-      bool arrow = false,
     }) {
       picked = '';
       return tester.pumpWidget(
@@ -240,7 +238,6 @@ void main() {
                 Padding(
                   padding: EdgeInsets.only(left: 100, top: anchorTop),
                   child: AppPopover(
-                    arrow: arrow,
                     builder: (context, handle) => AppButton(
                       label: 'Sort',
                       kind: ButtonKind.secondary,
@@ -275,66 +272,6 @@ void main() {
       final anchor = tester.getRect(find.byType(AppButton));
       final menu = tester.getTopLeft(find.byType(AppMenu));
       expect(menu, Offset(anchor.left, anchor.bottom));
-    });
-
-    // the arrow is the only path drawn in the panel's fill
-    PaintPattern arrowAt(Offset tip, Offset beside) =>
-        paints
-          ..path(color: Tokens.panelFill, includes: [tip], excludes: [beside]);
-
-    testWidgets("a popover with an arrow sits the arrow's height lower, "
-        "flush on the left, the tip under the anchor's centre", (tester) async {
-      await pumpPopover(tester, arrow: true);
-      await tester.tap(find.text('Sort'));
-      await tester.pumpAndSettle();
-      final anchor = tester.getRect(find.byType(AppButton));
-      expect(
-        tester.getTopLeft(find.byType(AppMenu)),
-        Offset(
-          anchor.left,
-          anchor.bottom + Tokens.space1 + Tokens.popoverArrowHeight,
-        ),
-      );
-      final tipY = anchor.bottom + Tokens.space1 + 1;
-      expect(
-        find.byType(AnchoredGrow),
-        arrowAt(
-          Offset(anchor.center.dx, tipY),
-          Offset(anchor.center.dx + Tokens.popoverArrowWidth, tipY),
-        ),
-      );
-    });
-
-    testWidgets('opened above its anchor, the arrow points down from its '
-        'foot', (tester) async {
-      await pumpPopover(tester, anchorTop: 560, arrow: true);
-      await tester.tap(find.text('Sort'));
-      await tester.pumpAndSettle();
-      final anchor = tester.getRect(find.byType(AppButton));
-      expect(
-        tester.getRect(find.byType(AppMenu)).bottom,
-        anchor.top - Tokens.space1 - Tokens.popoverArrowHeight,
-      );
-      final tipY = anchor.top - Tokens.space1 - 1;
-      expect(
-        find.byType(AnchoredGrow),
-        arrowAt(
-          Offset(anchor.center.dx, tipY),
-          Offset(anchor.center.dx + Tokens.popoverArrowWidth, tipY),
-        ),
-      );
-    });
-
-    testWidgets('a menu has no arrow and opens flush under its key', (
-      tester,
-    ) async {
-      await pumpPopover(tester);
-      await tester.tap(find.text('Sort'));
-      await tester.pumpAndSettle();
-      expect(
-        find.byType(AnchoredGrow),
-        isNot(paints..path(color: Tokens.panelFill)),
-      );
     });
 
     testWidgets('grows down out of its anchor, its top edge held', (

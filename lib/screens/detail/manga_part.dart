@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../components/link_row.dart';
+import '../../components/row_glide.dart';
 import '../../components/one_line_text.dart';
 import '../../components/tag.dart';
 import '../../design/text_styles.dart';
@@ -27,17 +28,19 @@ class MangaPart extends ConsumerWidget {
       title: 'Manga',
       count: formatCountOf(titles.length, 'title'),
       child: ReadableWidth(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final title in titles)
-              _MangaRow(
-                title: title,
-                onPressed: () => ref.read(openLinkProvider)(
-                  Uri.https('myanimelist.net', '/manga/${title.malId}'),
+        child: RowGlideScope(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final title in titles)
+                _MangaRow(
+                  title: title,
+                  onPressed: () => ref.read(openLinkProvider)(
+                    Uri.https('myanimelist.net', '/manga/${title.malId}'),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -27,7 +27,6 @@ import '../components/skeleton.dart';
 import '../components/skeleton_lines.dart';
 import '../components/smooth_scroll.dart';
 import '../components/row_glide.dart';
-import '../components/sweep_button.dart';
 import '../design/text_styles.dart';
 import '../components/text_action.dart';
 import '../design/tokens.dart';
@@ -150,19 +149,11 @@ class _Open extends StatelessWidget {
                                   fit: FlexFit.loose,
                                   child: SingleChildScrollView(
                                     controller: scroll,
-                                    // the scrollbar lies over the right edge, so
-                                    // the rows end before it and the status marks
-                                    // stay clear of the thumb
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(
-                                        right:
-                                            Tokens.scrollbarWidth +
-                                            Tokens.space1,
-                                      ),
-                                      child: _Results(
-                                        state: state,
-                                        search: search,
-                                      ),
+                                    // the scrollbar lies in the margin beside
+                                    // the highlight, clear of what the rows hold
+                                    child: _Results(
+                                      state: state,
+                                      search: search,
                                     ),
                                   ),
                                 ),
@@ -337,7 +328,6 @@ class _GroupLabel extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(child: GroupHeading(text)),
             if (onClear case final clear?)
@@ -582,6 +572,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
             line: row.line,
             withScore: true,
             malScore: row.malScore ?? row.entry?.malScore,
+            yourScore: row.entry?.score,
             typed: widget.typed,
           ),
         ),
@@ -705,27 +696,35 @@ class _Footer extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.only(
             left: Tokens.space4,
-            right: Tokens.space3,
+            right: Tokens.space4,
           ),
           child: Row(
             children: [
-              hint(const ['↑', '↓'], 'Move'),
-              const SizedBox(width: Tokens.space4),
-              hint(const ['Enter'], 'Open'),
-              if (row != null) ...[
-                const SizedBox(width: Tokens.space4),
-                hint(
-                  const ['Ctrl+Enter'],
-                  !row.onList && shown == null
-                      ? 'Add'
-                      : status == EntryStatus.completed
-                      ? 'Uncheck'
-                      : 'Complete',
+              // in a narrow window the last hints go, whole, rather than
+              // being cut through
+              Expanded(
+                child: SizedBox(
+                  height: Tokens.text4,
+                  child: Wrap(
+                    clipBehavior: Clip.hardEdge,
+                    spacing: Tokens.space4,
+                    runSpacing: Tokens.space4,
+                    children: [
+                      hint(const ['↑', '↓'], 'Move'),
+                      hint(const ['Enter'], 'Open'),
+                      if (row != null)
+                        hint(
+                          const ['Ctrl+Enter'],
+                          !row.onList && shown == null
+                              ? 'Add'
+                              : status == EntryStatus.completed
+                              ? 'Uncheck'
+                              : 'Complete',
+                        ),
+                    ],
+                  ),
                 ),
-              ],
-              const Spacer(),
-              // search by screenshot is not built yet, so this does nothing
-              SweepButton(label: 'Screenshot', onPressed: () {}),
+              ),
             ],
           ),
         ),

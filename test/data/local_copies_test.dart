@@ -182,7 +182,11 @@ void main() {
     await addEntry(databases, 'a');
     await saveDailyCopy(folder, DateTime(2026, 12, 9));
     await addEntry(databases, 'b');
-    await saveExtraCopy(folder, DateTime(2026, 12, 9, 14, 5, 6));
+    await saveExtraCopy(
+      folder,
+      DateTime(2026, 12, 9, 14, 5, 6),
+      ListChange.add,
+    );
     await saveDailyCopy(folder, DateTime(2026, 12, 10));
     leave('konsou-2026-12-08.db');
     leave('notes.db');
@@ -197,15 +201,59 @@ void main() {
     );
   });
 
+  test('a copy says what it was saved before; an older one does not', () async {
+    await addEntry(databases, 'a');
+    final time = DateTime(2026, 12, 9, 14, 5, 6);
+    await saveExtraCopy(folder, time, ListChange.restore);
+    // the same second again is a copy of its own
+    await saveExtraCopy(folder, time, ListChange.delete);
+    inCopies('konsou-2026-12-09-140507-delete.db')
+        .copySync(inCopies('konsou-2026-12-08-090000.db').path);
+    final listed = await listLocalCopies(folder);
+    expect(
+      [for (final copy in listed) (copy.savedAt, copy.isExtra, copy.before)],
+      [
+        (DateTime(2026, 12, 9, 14, 5, 7), true, ListChange.delete),
+        (time, true, ListChange.restore),
+        (DateTime(2026, 12, 8, 9), true, null),
+      ],
+    );
+  });
+
+  test('a copy says what happened since it was saved', () async {
+    Future<void> run(String sql) => databases.record.customStatement(sql);
+    for (final id in ['gone', 'watched', 'scored', 'noted', 'same']) {
+      await addEntry(databases, id);
+    }
+    await run('UPDATE entry SET episodes_watched = 3');
+    await saveDailyCopy(folder, DateTime(2026, 12, 9));
+    await run("DELETE FROM entry WHERE entry_id = 'gone'");
+    await run(
+      "UPDATE entry SET episodes_watched = 12, status = 'completed' "
+      "WHERE entry_id = 'watched'",
+    );
+    await run("UPDATE entry SET score = 9 WHERE entry_id = 'scored'");
+    await run("UPDATE entry SET notes = 'x' WHERE entry_id = 'noted'");
+    await addEntry(databases, 'new');
+    await saveDailyCopy(folder, DateTime(2026, 12, 10));
+    final [today, yesterday] = await listLocalCopies(folder);
+    expect(today.since, (added: 0, removed: 0, watched: 0, changed: 0));
+    expect(yesterday.since, (added: 1, removed: 1, watched: 9, changed: 2));
+  });
+
   test('the newest three extra copies stay and never push out a day', () async {
     await saveDailyCopy(folder, DateTime(2026, 12, 9));
     for (var hour = 10; hour < 15; hour++) {
-      await saveExtraCopy(folder, DateTime(2026, 12, 9, hour));
+      await saveExtraCopy(
+        folder,
+        DateTime(2026, 12, 9, hour),
+        ListChange.delete,
+      );
     }
     expect(names(), [
-      'konsou-2026-12-09-120000.db',
-      'konsou-2026-12-09-130000.db',
-      'konsou-2026-12-09-140000.db',
+      'konsou-2026-12-09-120000-delete.db',
+      'konsou-2026-12-09-130000-delete.db',
+      'konsou-2026-12-09-140000-delete.db',
       'konsou-2026-12-09.db',
     ]);
   });

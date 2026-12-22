@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../components/link_row.dart';
+import '../../components/row_glide.dart';
 import '../../components/one_line_text.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
@@ -41,9 +42,13 @@ class MusicPart extends StatelessWidget {
       return DetailBlock(
         title: title,
         last: last,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [for (final song in songs) _SongRow(tag: tag, song: song)],
+        child: RowGlideScope(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final song in songs) _SongRow(tag: tag, song: song),
+            ],
+          ),
         ),
       );
     }

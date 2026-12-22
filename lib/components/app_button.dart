@@ -10,10 +10,11 @@ import 'menu_chevron.dart';
 import 'pressable.dart';
 import 'flat_key.dart';
 
-/// Primary or secondary button look.
-enum ButtonKind { primary, secondary }
+/// The look of a text button: the main one, any other, or a red one that
+/// deletes.
+enum ButtonKind { primary, secondary, danger }
 
-/// The text button, primary or secondary, with an optional leading [icon];
+/// The text button in one of the [ButtonKind]s, with an optional leading [icon];
 /// can open a menu or show a count.
 class AppButton extends StatelessWidget {
   const AppButton({
@@ -51,7 +52,11 @@ class AppButton extends StatelessWidget {
     final primary = kind == ButtonKind.primary;
     final ink = !enabled
         ? Tokens.inkMuted
-        : (primary ? Tokens.onPop : Tokens.ink);
+        : switch (kind) {
+            ButtonKind.primary => Tokens.onPop,
+            ButtonKind.secondary => Tokens.ink,
+            ButtonKind.danger => Tokens.red,
+          };
     return Pressable(
       onPressed: onPressed,
       focusColor: primary && enabled ? Tokens.onPop : Tokens.ink,

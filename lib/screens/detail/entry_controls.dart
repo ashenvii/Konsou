@@ -4,10 +4,8 @@ import '../../components/app_button.dart';
 import '../../components/app_menu.dart';
 import '../../components/app_popover.dart';
 import '../../components/cap_centered_text.dart';
-import '../../components/count_display.dart';
-import '../../components/episode_steppers.dart';
+import '../../components/episode_control.dart';
 import '../../components/status_mark.dart';
-import '../../components/typed_count.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../icons/icon_def.dart';
@@ -61,16 +59,6 @@ class EntryControls extends StatelessWidget {
   /// The user's score, a key that opens the ten stars.
   final Widget? score;
   final bool statusOnly;
-
-  // the count, typed into when the controls can set it
-  Widget _count() {
-    final count = countCard(onList: true, watched: watched, total: total);
-    final progress = shareWatched(watched, total);
-    final set = onSetEpisodes;
-    return set == null
-        ? CountDisplay.of(count, progress: progress)
-        : TypedCount(count: count, progress: progress, onSet: set);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -126,13 +114,16 @@ class EntryControls extends StatelessWidget {
                   padding: const EdgeInsets.only(left: Tokens.space2),
                   child: word,
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _count(),
-                    const SizedBox(width: Tokens.space1),
-                    EpisodeSteppers(onMinus: onMinus, onPlus: onPlus),
-                  ],
+                EpisodeControl(
+                  count: countCard(
+                    onList: true,
+                    watched: watched,
+                    total: total,
+                  ),
+                  progress: shareWatched(watched, total),
+                  onSet: onSetEpisodes,
+                  onMinus: onMinus,
+                  onPlus: onPlus,
                 ),
               ],
             ),

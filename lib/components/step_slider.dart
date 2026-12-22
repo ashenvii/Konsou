@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 
 import 'slider_track.dart';
 
-/// A slider over a few stops, such as Display's Card size, drawn as a
+/// A slider over a few stops, such as Display's Across, drawn as a
 /// [SliderTrack] filled up to its thumb. A tap or a drag lands on the
 /// nearest stop; the arrow keys step. With no [onChanged] it is off: grayed
 /// out, and it takes no pointer, key or focus.
@@ -30,6 +30,7 @@ class StepSlider extends StatefulWidget {
 
 class _StepSliderState extends State<StepSlider> {
   bool _focused = false;
+  bool _held = false;
 
   int get _last => widget.stops.length - 1;
 
@@ -80,6 +81,11 @@ class _StepSliderState extends State<StepSlider> {
               behavior: HitTestBehavior.opaque,
               // the slider's own increase and decrease stand for these
               excludeFromSemantics: true,
+              onHorizontalDragDown: on
+                  ? (_) => setState(() => _held = true)
+                  : null,
+              onHorizontalDragEnd: (_) => setState(() => _held = false),
+              onHorizontalDragCancel: () => setState(() => _held = false),
               onTapDown: on
                   ? (details) => _pickAt(details.localPosition.dx, width)
                   : null,
@@ -88,8 +94,7 @@ class _StepSliderState extends State<StepSlider> {
                   : null,
               child: SliderTrack(
                 thumbs: [share],
-                fillFrom: 0,
-                fillTo: share,
+                held: on && _held ? 0 : null,
                 focused: on && _focused,
                 off: !on,
               ),

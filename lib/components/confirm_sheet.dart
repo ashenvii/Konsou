@@ -17,6 +17,8 @@ class ConfirmSheet extends StatelessWidget {
     required this.action,
     required this.onConfirm,
     required this.onCancel,
+    this.choice,
+    this.kind = ButtonKind.primary,
   });
 
   final String title;
@@ -24,6 +26,12 @@ class ConfirmSheet extends StatelessWidget {
   final String action;
   final VoidCallback onConfirm;
   final VoidCallback onCancel;
+
+  /// Something to decide along with it, such as a [CheckRow].
+  final Widget? choice;
+
+  /// The action's look: red for one that deletes.
+  final ButtonKind kind;
 
   @override
   Widget build(BuildContext context) => SheetLayer(
@@ -54,6 +62,10 @@ class ConfirmSheet extends StatelessWidget {
         ),
         const SizedBox(height: Tokens.space3),
         Text(text, style: AppText.paragraph(Tokens.inkSoft)),
+        if (choice case final choice?) ...[
+          const SizedBox(height: Tokens.space4),
+          choice,
+        ],
         const SizedBox(height: Tokens.space5),
         Wrap(
           alignment: WrapAlignment.end,
@@ -65,7 +77,7 @@ class ConfirmSheet extends StatelessWidget {
               kind: ButtonKind.secondary,
               onPressed: onCancel,
             ),
-            AppButton(label: action, onPressed: onConfirm),
+            AppButton(label: action, kind: kind, onPressed: onConfirm),
           ],
         ),
       ],

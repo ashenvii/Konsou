@@ -98,6 +98,7 @@ class _PresetNameEditorState extends State<PresetNameEditor> {
   Widget build(BuildContext context) {
     // as wide as Find beside its keys, the full width over them
     Widget field({double? width}) => FieldBox(
+      fill: Tokens.ground,
       width: width,
       height: Tokens.controlHeight,
       focused: _focus.hasFocus,

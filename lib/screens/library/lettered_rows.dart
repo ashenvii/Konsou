@@ -86,10 +86,10 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
       if (request != null) _jump(request.letter);
     });
     final groups = groupByLetter(widget.rows, order: widget.letters);
-    final grid = widget.layout == LibraryLayout.grid;
+    final grid = widget.layout.isGrid;
     return SmoothScroll(
       restart: widget.restart,
-      coveredTop: widget.topInset + (grid ? Tokens.cardLift : 0),
+      coveredTop: widget.topInset,
       builder: (context, scroll) => LayoutBuilder(
         builder: (context, constraints) {
           _scroll = scroll;
@@ -103,11 +103,11 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
           double extent(int count) {
             final lines = grid ? (count / layout.columns).ceil() : count;
             final lineHeight = grid ? layout.cardHeight : widget.rowHeight;
-            final between = grid ? GridLayout.rowGap * (lines - 1) : 0;
+            final between = grid ? layout.rowGap * (lines - 1) : 0;
             return Tokens.controlHeight +
                 lines * lineHeight +
                 between +
-                GridLayout.rowGap;
+                Tokens.space5;
           }
 
           var at = 0.0;
@@ -176,7 +176,7 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
                                     .itemBuilder(context, group.rows[index]),
                               ),
                             const SliverToBoxAdapter(
-                              child: SizedBox(height: GridLayout.rowGap),
+                              child: SizedBox(height: Tokens.space5),
                             ),
                           ],
                         ),

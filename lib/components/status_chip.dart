@@ -105,7 +105,9 @@ class StatusChip extends StatelessWidget {
                       decoration: status == null
                           ? null
                           : BoxDecoration(
-                              color: Tokens.greyFill,
+                              color: status == EntryStatus.completed
+                                  ? Tokens.live
+                                  : Tokens.greyFill,
                               borderRadius: Tokens.checkboxCorners,
                             ),
                       child: AppIcon(
@@ -113,7 +115,9 @@ class StatusChip extends StatelessWidget {
                             ? AppIcons.plus
                             : StatusMark.iconFor(status),
                         size: Tokens.statusIconSize,
-                        color: ink,
+                        color: status == EntryStatus.completed
+                            ? Tokens.onLive
+                            : ink,
                       ),
                     ),
                     const SizedBox(width: Tokens.space2),

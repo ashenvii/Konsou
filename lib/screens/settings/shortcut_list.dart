@@ -3,9 +3,9 @@ import 'package:flutter/widgets.dart';
 import '../../app/shortcuts.dart';
 import '../../components/group_heading.dart';
 import '../../components/key_cap.dart';
-import '../../components/one_line_text.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
+import 'found_text.dart';
 
 /// The shortcuts of one [place]: what each does, and its keys at the right.
 class ShortcutList extends StatelessWidget {
@@ -26,7 +26,7 @@ class ShortcutList extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: OneLineText(
+                  child: FoundText(
                     shortcut.name,
                     style: AppText.label(Tokens.inkSoft),
                   ),

@@ -16,9 +16,8 @@ class HoverMark extends StatelessWidget {
     this.picked = false,
   });
 
-  /// A row of a list: the pop wash Quick search's highlight has, inset from
-  /// the row's edges with well corners (owner, 2026-12-07), not the faint
-  /// white over the full width.
+  /// A row of a list: the wash is inset from the row's edges with well
+  /// corners, as the list highlight of a `RowGlideScope` is.
   final bool picked;
 
   final bool on;
@@ -40,8 +39,8 @@ class HoverMark extends StatelessWidget {
                 duration: chooseMotionDuration(context, Tokens.motionOpen),
                 curve: Curves.easeOut,
                 decoration: BoxDecoration(
-                  color: Tokens.popWash.withValues(
-                    alpha: on ? Tokens.popWash.a : 0,
+                  color: Tokens.ink.withValues(
+                    alpha: on ? Tokens.flatHoverAlpha : 0,
                   ),
                   borderRadius: Tokens.wellCorners,
                 ),

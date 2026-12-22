@@ -15,7 +15,7 @@ import 'library_captions.dart';
 import 'library_content.dart';
 import 'library_heading.dart';
 import 'filters_on_line.dart';
-import 'library_filter_key.dart';
+import 'library_filters.dart';
 import 'library_top.dart';
 import 'list_columns.dart';
 
@@ -76,17 +76,30 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         tween: Tween(end: loaded && !filter.isEmpty ? FiltersOnLine.height : 0),
         duration: chooseMotionDuration(context, Tokens.motionSlide),
         curve: Curves.easeOut,
-        builder: (context, line, _) =>
-            _page(context, width: constraints.maxWidth, line: line),
+        builder: (context, line, _) {
+          final beside =
+              loaded &&
+              ref.watch(libraryFilterOpenProvider) &&
+              !hasFilterSheet(context);
+          return _page(
+            context,
+            width:
+                constraints.maxWidth - (beside ? Tokens.filterPanelWidth : 0),
+            line: line,
+            beside: beside,
+          );
+        },
       ),
     );
   }
 
-  /// The page, [width] wide, with the line of filters [line] tall.
+  /// The page, [width] wide, with the line of filters [line] tall and the
+  /// filters' controls [beside] it.
   Widget _page(
     BuildContext context, {
     required double width,
     required double line,
+    required bool beside,
   }) {
     final loadedRows = ref.watch(libraryShownRowsProvider);
     final failed = ref.watch(
@@ -101,16 +114,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final panelOpen = ref.watch(
       libraryPanelOpenProvider.select((panels) => panels.up > 0),
     );
-    final list = layout == LibraryLayout.list;
+    final wide = layout == LibraryLayout.wide;
     final listDisplay =
         ref.watch(libraryListDisplayChoiceProvider).value ??
         const ListDisplay();
     final gridDisplay =
-        ref.watch(libraryGridDisplayChoiceProvider).value ??
-        const GridDisplay();
+        ref.watch(libraryGridDisplayChoiceProvider(wide: wide)).value ??
+        GridDisplay.start(wide: wide);
     final columns = ListColumns(listDisplay);
     // the list always has its header bar
-    final bar = list;
+    final bar = !layout.isGrid;
     final matches = ref.watch(libraryFindMatchesProvider).value;
     final filter = ref.watch(libraryFilterChoiceProvider);
     // find narrows the rows first, then the filters, so the counts follow both
@@ -144,75 +157,88 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     }
 
     final filterChoice = ref.read(libraryFilterChoiceProvider.notifier);
+    final page = Stack(
+      children: [
+        Positioned.fill(
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            // the scrollbar runs the page's full height, so its thumb goes
+            // under the top's scrim as the rows do (owner, 2026-12-11)
+            child: LibraryContent(
+              all: all,
+              loadedRows: loadedRows,
+              failed: failed,
+              tab: tab,
+              sort: sort,
+              layout: layout,
+              kept: kept,
+              panelOpen: panelOpen,
+              finding: matches != null,
+              filter: filter,
+              viewKey: key,
+              columns: columns,
+              gridDisplay: gridDisplay,
+              rest: rest,
+              onImport: widget.onImport,
+              onOpen: widget.onOpen,
+            ),
+          ),
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: _topScope(
+            child: LibraryTop(
+              lift: _lift,
+              heading: LibraryHeading(
+                width: width,
+                tab: tab,
+                counts: counts,
+                sort: sort,
+                layout: layout,
+                rows: inTab,
+                listDisplay: listDisplay,
+                gridDisplay: gridDisplay,
+              ),
+              lineHeight: line,
+              line: line == 0
+                  ? null
+                  : FiltersOnLine(
+                      filter: filter,
+                      onClear: filterChoice.clear,
+                      onClearAll: filterChoice.clearAll,
+                    ),
+              captions: bar
+                  ? LibraryCaptions(
+                      sort: sort,
+                      columns: columns,
+                      tab: tab,
+                      filter: filter,
+                      found: found,
+                    )
+                  : null,
+            ),
+          ),
+        ),
+      ],
+    );
+    // the page takes its new width at once and the filters slide over the
+    // ground, so the rows are laid out once, not on every frame
     return ColoredBox(
       color: Tokens.ground,
       child: Stack(
         children: [
-          Positioned.fill(
-            child: NotificationListener<ScrollNotification>(
-              onNotification: _onScroll,
-              // the scrollbar runs the page's full height, so its thumb goes
-              // under the top's scrim as the rows do (owner, 2026-12-11)
-              child: LibraryContent(
-                all: all,
-                loadedRows: loadedRows,
-                failed: failed,
-                tab: tab,
-                sort: sort,
-                layout: layout,
-                kept: kept,
-                panelOpen: panelOpen,
-                finding: matches != null,
-                filter: filter,
-                viewKey: key,
-                columns: columns,
-                gridDisplay: gridDisplay,
-                rest: rest,
-                onImport: widget.onImport,
-                onOpen: widget.onOpen,
-              ),
-            ),
-          ),
+          Positioned(top: 0, bottom: 0, left: 0, width: width, child: page),
           Positioned(
             top: 0,
-            left: 0,
+            bottom: 0,
             right: 0,
-            child: _topScope(
-              child: LibraryTop(
-                lift: _lift,
-                heading: LibraryHeading(
-                  width: width,
-                  tab: tab,
-                  counts: counts,
-                  sort: sort,
-                  layout: layout,
-                  rows: inTab,
-                  listDisplay: listDisplay,
-                  gridDisplay: gridDisplay,
-                ),
-                lineHeight: line,
-                // in the Filter key's tap group: its chips and Clear all work
-                // without closing the key's panel
-                line: line == 0
-                    ? null
-                    : TapRegion(
-                        groupId: LibraryFilterKey,
-                        child: FiltersOnLine(
-                          filter: filter,
-                          onClear: filterChoice.clear,
-                          onClearAll: filterChoice.clearAll,
-                        ),
-                      ),
-                captions: bar
-                    ? LibraryCaptions(
-                        sort: sort,
-                        columns: columns,
-                        tab: tab,
-                        filter: filter,
-                        found: found,
-                      )
-                    : null,
-              ),
+            width: Tokens.filterPanelWidth,
+            child: SideFilters(
+              open: beside,
+              rows: inTab ?? const [],
+              onDone: ref.read(libraryFilterOpenProvider.notifier).close,
             ),
           ),
         ],
@@ -220,8 +246,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     );
   }
 
-  // the top's popovers leave the rows scrolling, and a tap in them counts as
-  // inside the Filter key's panel
+  // the top's popovers leave the rows scrolling
   Widget _topScope({required Widget child}) =>
-      ScrollThroughPopovers(group: LibraryFilterKey, child: child);
+      ScrollThroughPopovers(group: LibraryTop, child: child);
 }

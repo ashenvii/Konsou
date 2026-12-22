@@ -138,7 +138,7 @@ String _pickTitleName(QueryRow row, TitleLanguage language) =>
 
 /// The user's title language setting.
 Future<TitleLanguage> readTitleLanguage(RecordDatabase record) async =>
-    TitleLanguage.parse(await record.readSetting('title_language'));
+    TitleLanguage.parse(await record.readSetting(titleLanguageKey));
 
 /// What a card shows of a saved title: its shown name, type, start date,
 /// episode count, MAL score, airing status, and the episodes out so far of a

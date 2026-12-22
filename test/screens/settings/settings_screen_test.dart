@@ -6,10 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/list_files.dart';
 import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/components/app_button.dart';
+import 'package:konsou/components/choice_key.dart';
 import 'package:konsou/components/confirm_sheet.dart';
 import 'package:konsou/components/pressable.dart';
 import 'package:konsou/screens/settings/settings_list.dart';
 import 'package:konsou/screens/settings/settings_screen.dart';
+import 'package:konsou/screens/settings/settings_section.dart';
 import 'package:konsou/sync/sync_record.dart';
 
 import '../../support/render_png.dart' show loadAppFonts;
@@ -41,7 +43,7 @@ void main() {
   Future<void> close(WidgetTester tester) =>
       tester.pumpWidget(const SizedBox.shrink());
 
-  int active(WidgetTester tester) =>
+  int? active(WidgetTester tester) =>
       tester.widget<SettingsList>(find.byType(SettingsList)).active;
 
   Finder inList(String label) => find.descendant(
@@ -54,7 +56,9 @@ void main() {
       file: File('none'),
       savedAt: DateTime(2025, 3, 4),
       isExtra: false,
+      before: null,
       titles: 12,
+      since: (added: 1, removed: 0, watched: 24, changed: 0),
     ),
   ];
 
@@ -87,7 +91,7 @@ void main() {
     final scroll = tester
         .widget<SingleChildScrollView>(find.byType(SingleChildScrollView))
         .controller!;
-    scroll.jumpTo(300);
+    scroll.jumpTo(150);
     await tester.pump();
     await tester.pump();
     expect(active(tester), 1);
@@ -111,7 +115,7 @@ void main() {
   ) async {
     final handle = tester.ensureSemantics();
     await pumpSettings(tester, size: _pc);
-    final row = find.bySemanticsLabel('Streamer mode');
+    final row = find.bySemanticsLabel(RegExp('^Streamer mode'));
     expect(
       tester.getSemantics(row),
       isSemantics(hasToggledState: true, isToggled: false),
@@ -127,7 +131,12 @@ void main() {
   });
 
   for (final (state, words, key, asks) in [
-    (_at(SyncPhase.off), 'Not signed in', 'Sign in with Google', 'sign in'),
+    (
+      _at(SyncPhase.off),
+      'Keep your library on all your devices',
+      'Sign in with Google',
+      'sign in',
+    ),
     (_at(SyncPhase.synced), 'Synced', 'Sync now', 'sync'),
     (_at(SyncPhase.waiting), 'Waiting for a connection', 'Try now', 'sync'),
     (
@@ -190,21 +199,21 @@ void main() {
       size: const Size(1232, 2400),
       files: _chosen(added: 0),
     );
-    expect(find.textContaining('Add '), findsNWidgets(1)); // Add an episode
+    expect(find.textContaining(RegExp(r'^Add \d')), findsNothing);
     expect(find.text('Done'), findsOneWidget);
     await close(tester);
   });
 
-  testWidgets('without a save window there is no Export', (tester) async {
+  testWidgets('without a save window there is nothing to save', (tester) async {
     await pumpSettings(tester, size: _pc, canSave: false);
-    expect(find.text('Export'), findsNothing);
-    expect(find.text('Choose file'), findsOneWidget);
+    expect(find.textContaining('Save '), findsNothing);
+    expect(find.text('Import file...'), findsOneWidget);
     await close(tester);
   });
 
-  testWidgets('without kept covers there is no Covers row', (tester) async {
+  testWidgets('without kept covers there is no row for them', (tester) async {
     await pumpSettings(tester, size: _pc, covers: null);
-    expect(find.text('Covers'), findsNothing);
+    expect(find.text('Downloaded covers'), findsNothing);
     await close(tester);
   });
 
@@ -215,7 +224,20 @@ void main() {
     await close(tester);
   });
 
-  group('going back to a copy', () {
+  testWidgets('an earlier version says what changed since', (tester) async {
+    await pumpSettings(tester, size: _pc, copies: copies, lessMotion: true);
+    await tester.ensureVisible(find.text('Show'));
+    await tester.pump();
+    await tester.tap(find.text('Show'));
+    await tester.pump();
+    expect(
+      find.text('Since then: 1 title added, 24 episodes watched'),
+      findsOneWidget,
+    );
+    await close(tester);
+  });
+
+  group('restoring an earlier version', () {
     Future<List<String>> ask(
       WidgetTester tester, {
       SyncAccountState? sync,
@@ -229,10 +251,13 @@ void main() {
       );
       await tester.tap(find.text('Show'));
       await tester.pump();
-      await tester.tap(find.text('Go back to this'));
+      await tester.tap(find.text('Restore'));
       await tester.pump();
       await tester.pump();
-      expect(find.text('Go back to 4 March 2025?'), findsOneWidget);
+      expect(
+        find.text('Restore the version from 4 March 2025?'),
+        findsOneWidget,
+      );
       expect(page.calls, isEmpty);
       return page.calls;
     }
@@ -240,7 +265,7 @@ void main() {
     testWidgets('goes on only after the yes', (tester) async {
       final calls = await ask(tester);
       expect(find.textContaining('other devices follow'), findsNothing);
-      await tester.tap(find.text('Go back to this copy'));
+      await tester.tap(find.widgetWithText(AppButton, 'Restore'));
       await tester.pumpAndSettle();
       expect(calls, ['go back to 12']);
       expect(find.byType(ConfirmSheet), findsNothing);
@@ -271,6 +296,129 @@ void main() {
     }
   });
 
+  group('the search', () {
+    Future<void> type(WidgetTester tester, String text) async {
+      await tester.enterText(find.byType(EditableText), text);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    for (final (size, name) in [(_pc, 'a window'), (_phone, 'a phone')]) {
+      testWidgets('leaves only what it finds, on $name', (tester) async {
+        await pumpSettings(tester, size: size);
+        await type(tester, 'nsfw');
+        expect(find.text('Streamer mode'), findsOneWidget);
+        expect(find.byType(SettingsSection), findsOneWidget);
+        expect(find.text('Title names'), findsNothing);
+        await close(tester);
+      });
+    }
+
+    testWidgets('says when nothing matches, and Clear brings all back', (
+      tester,
+    ) async {
+      await pumpSettings(tester, size: _pc);
+      await type(tester, 'zzz');
+      expect(find.text('No setting matches "zzz".'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Clear'));
+      await tester.pump();
+      expect(find.byType(SettingsSection), findsNWidgets(5));
+      await close(tester);
+    });
+
+    testWidgets('a part picked in the list ends it and goes there', (
+      tester,
+    ) async {
+      await pumpSettings(tester, size: _pc, lessMotion: true);
+      await type(tester, 'nsfw');
+      expect(active(tester), isNull);
+      await tester.tap(inList('Your data'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('nsfw'), findsNothing);
+      expect(active(tester), 2);
+      expect(tester.getTopLeft(find.text('Your data').last).dy, lessThan(80));
+      await close(tester);
+    });
+  });
+
+  testWidgets('title names has one of three on', (tester) async {
+    await pumpSettings(tester, size: _pc);
+    bool on(String label) =>
+        tester.widget<ChoiceKey>(find.widgetWithText(ChoiceKey, label)).on;
+    expect(on('Romaji'), isTrue);
+    await tester.tap(find.text('English'));
+    await tester.pump();
+    expect((on('Romaji'), on('English'), on('Japanese')), (false, true, false));
+    await close(tester);
+  });
+
+  group('deleting the library', () {
+    Future<List<String>> ask(WidgetTester tester, SyncPhase phase) async {
+      final page = await pumpSettings(
+        tester,
+        size: const Size(1232, 2400),
+        sync: _at(phase),
+        lessMotion: true,
+      );
+      await tester.tap(find.widgetWithText(AppButton, 'Delete library...'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Delete your library?'), findsOneWidget);
+      expect(find.textContaining('1,241 titles'), findsOneWidget);
+      expect(page.calls, isEmpty);
+      return page.calls;
+    }
+
+    final confirm = find.widgetWithText(AppButton, 'Delete library');
+
+    testWidgets('signed in, it leaves Drive alone unless asked', (
+      tester,
+    ) async {
+      final calls = await ask(tester, SyncPhase.synced);
+      expect(find.textContaining('keep theirs'), findsOneWidget);
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      expect(calls, ['delete here']);
+      await close(tester);
+    });
+
+    testWidgets('the check takes Drive too, and is off the next time', (
+      tester,
+    ) async {
+      final calls = await ask(tester, SyncPhase.synced);
+      await tester.tap(find.text('Delete from Google Drive too'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.textContaining('delete theirs'), findsOneWidget);
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      expect(calls, ['delete everywhere']);
+      await tester.tap(find.widgetWithText(AppButton, 'Delete library...'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('keep theirs'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('signed out, it says nothing of Drive', (tester) async {
+      final calls = await ask(tester, SyncPhase.off);
+      expect(find.text('Delete from Google Drive too'), findsNothing);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(calls, isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('an empty library has nothing to delete', (tester) async {
+      await pumpSettings(tester, size: _pc, titles: 0);
+      final key = tester.widget<AppButton>(
+        find.widgetWithText(AppButton, 'Delete library...'),
+      );
+      expect(key.onPressed, isNull);
+      await close(tester);
+    });
+  });
+
   testWidgets('keys do nothing while a file is worked on', (tester) async {
     await pumpSettings(
       tester,
@@ -278,7 +426,7 @@ void main() {
       files: (job: ListJob.exporting, chosen: null, saved: null),
     );
     final key = tester.widget<AppButton>(
-      find.widgetWithText(AppButton, 'Choose file'),
+      find.widgetWithText(AppButton, 'Import file...'),
     );
     expect(key.onPressed, isNull);
     await close(tester);

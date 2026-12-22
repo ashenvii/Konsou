@@ -1,8 +1,8 @@
 /// What a list row or a grid card can show beside the name, as Display's
-/// Properties chips turn on and off.
+/// Show chips turn on and off.
 enum TitleProperty { status, episodes, malScore, yourScore, type, year }
 
-/// The list's Properties, in the order its chips and columns run.
+/// The properties in the order the list's columns run.
 const listProperties = [
   TitleProperty.status,
   TitleProperty.episodes,
@@ -12,8 +12,9 @@ const listProperties = [
   TitleProperty.year,
 ];
 
-/// The grid's Properties, in the order its chips run.
-const cardProperties = [
+/// The properties in the order Display's chips run, the same in every view
+/// so a chip stays put as the view changes.
+const displayProperties = [
   TitleProperty.status,
   TitleProperty.episodes,
   TitleProperty.type,
@@ -72,19 +73,38 @@ class ListDisplay {
       );
 }
 
-/// How the grid looks: what a card shows on and under its cover, and how many
-/// cards go across.
+/// What a card's checkbox stands beside.
+enum CheckLine { status, progress, name }
+
+/// How the Cards or the Wide view looks: what a card shows beside its cover
+/// and name, and how many cards go across.
 class GridDisplay {
   const GridDisplay({
-    this.shown = const {TitleProperty.status, TitleProperty.episodes},
+    this.shown = _cardsShown,
     this.count,
     this.auto = true,
+    this.wide = false,
   });
+
+  /// As a new Wide view starts, or a new Cards view with [wide] off.
+  GridDisplay.start({required this.wide, this.count})
+    : shown = wide ? _wideShown : _cardsShown,
+      auto = true;
+
+  static const _cardsShown = {
+    TitleProperty.status,
+    TitleProperty.episodes,
+    TitleProperty.yourScore,
+  };
+  static final _wideShown = TitleProperty.values.toSet();
+
+  /// The Wide view: the cover at the left of its card, not on top of it.
+  final bool wide;
 
   final Set<TitleProperty> shown;
 
-  /// Card size's count across, as its slider shows it; null until it is
-  /// first set. It stays put while [auto] is on.
+  /// The count across, as Across' slider shows it; null until it is first
+  /// set. It stays put while [auto] is on.
   final int? count;
 
   /// Auto, the default: as many cards as fit at the narrowest card there is.
@@ -94,31 +114,46 @@ class GridDisplay {
   /// growing or shrinking to fill the row; null for Auto.
   int? get perRow => auto ? null : count;
 
-  /// Card size's ends.
-  static const fewestPerRow = 3;
-  static const mostPerRow = 8;
+  /// The slider's ends.
+  int get fewestPerRow => wide ? 1 : 2;
+  int get mostPerRow => wide ? 6 : 8;
 
   bool shows(TitleProperty property) => shown.contains(property);
 
-  /// Whether it is as a new grid starts (the slider's count aside), so Reset
+  /// Whether it is as a new view starts (the slider's count aside), so Reset
   /// has nothing to do.
-  bool get isDefault => auto && _sameShown(shown, const GridDisplay().shown);
+  bool get isDefault =>
+      auto && _sameShown(shown, GridDisplay.start(wide: wide).shown);
 
-  /// The row under the cover: the year, MAL's score and the count. Status
-  /// and your score sit on the cover.
-  bool get showsFoot =>
-      shows(TitleProperty.episodes) ||
+  /// The small line under the name: the type, the year and MAL's score.
+  bool get showsFacts =>
+      shows(TitleProperty.type) ||
       shows(TitleProperty.year) ||
       shows(TitleProperty.malScore);
 
-  GridDisplay withShown(Set<TitleProperty> shown) =>
-      GridDisplay(shown: shown, count: count, auto: auto);
+  /// What stands beside the checkbox. The first thing shown takes the place,
+  /// so the line is never empty and the card is no taller than it needs.
+  CheckLine get checkLine => shows(TitleProperty.status)
+      ? CheckLine.status
+      : shows(TitleProperty.episodes)
+      ? CheckLine.progress
+      : CheckLine.name;
 
-  GridDisplay withCount(int? count) =>
-      GridDisplay(shown: shown, count: count, auto: auto);
+  /// Whether how far you are has a line of its own.
+  bool get showsProgress =>
+      shows(TitleProperty.episodes) && checkLine != CheckLine.progress;
 
-  GridDisplay withAuto(bool auto) =>
-      GridDisplay(shown: shown, count: count, auto: auto);
+  /// The same without the status, for a tab of one status.
+  GridDisplay withoutStatus() =>
+      copyWith(shown: {...shown}..remove(TitleProperty.status));
+
+  GridDisplay copyWith({Set<TitleProperty>? shown, int? count, bool? auto}) =>
+      GridDisplay(
+        shown: shown ?? this.shown,
+        count: count ?? this.count,
+        auto: auto ?? this.auto,
+        wide: wide,
+      );
 }
 
 /// [shown] with [property] turned on or off.

@@ -7,7 +7,6 @@ import '../../components/app_checkbox.dart';
 import '../../components/count_display.dart';
 import '../../components/mal_score_line.dart';
 import '../../components/row_titles.dart';
-import '../../components/season_cap.dart';
 import '../../components/row_glide.dart';
 import '../../components/one_line_text.dart';
 import '../../components/skeleton_lines.dart';
@@ -22,6 +21,7 @@ import '../../library/library_row.dart';
 import '../../library/row_labels.dart';
 import 'list_columns.dart';
 import 'row_tap_area.dart';
+import 'title_progress.dart';
 import '../../components/skeleton_line.dart';
 
 /// A Library title as a row: the checkbox, the cover, the name over its type,
@@ -156,7 +156,10 @@ class _LibraryListRowState extends State<LibraryListRow> {
                         ),
                       ),
                     if (has(TitleProperty.episodes))
-                      (TitleProperty.episodes, _EpisodeCell(row)),
+                      (
+                        TitleProperty.episodes,
+                        TitleProgress(row, centred: true),
+                      ),
                     if (has(TitleProperty.malScore))
                       (TitleProperty.malScore, _MalCell(row)),
                     if (has(TitleProperty.yourScore))
@@ -272,50 +275,6 @@ class _Titles extends StatelessWidget {
       withScore: withScore && !row.isNotLinked && !row.isScorePending,
       malScore: row.malScore,
       yourScore: withYourScore ? row.score : null,
-    );
-  }
-}
-
-/// The count with its slashes in the column's one place, filled by how much
-/// is watched as a grid card's is, and a franchise's season cap hung in the
-/// slot in front of it.
-class _EpisodeCell extends StatelessWidget {
-  const _EpisodeCell(this.row);
-
-  final LibraryRow row;
-
-  @override
-  Widget build(BuildContext context) {
-    final season = row.seasonNumber;
-    return Row(
-      children: [
-        SizedBox(
-          width: ListColumns.seasonSlot,
-          child: season == null
-              ? null
-              : Align(
-                  alignment: Alignment.centerRight,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: Tokens.space2),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: SeasonCap(season),
-                    ),
-                  ),
-                ),
-        ),
-        // centred under its caption
-        Expanded(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: CountDisplay.of(
-              countLibraryRow(row),
-              digits: ListColumns.countDigits,
-              progress: getWatchedShare(row),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

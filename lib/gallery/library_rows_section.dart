@@ -9,6 +9,7 @@ import '../components/icon_square_button.dart';
 import '../design/tokens.dart';
 import '../icons/app_icons.dart';
 import '../library/entry_status.dart';
+import '../library/library_display.dart';
 import '../library/library_row.dart';
 import '../screens/library/library_grid_card.dart';
 import '../screens/library/library_list_row.dart';
@@ -118,9 +119,9 @@ final sampleRows = [
   ),
 ];
 
-/// The Library's list rows and grid cards as the screen will draw them, on the
-/// All tab (status shown) and on another tab (status left out). Covers are the
-/// blank squares, since no files are kept here.
+/// The Library's list rows and its cards, tall and wide, as the screen draws
+/// them, on the All tab (status shown) and on another tab (status left out).
+/// Covers are the blank squares, since no files are kept here.
 class LibraryRowsSection extends StatelessWidget {
   const LibraryRowsSection({super.key});
 
@@ -131,28 +132,48 @@ class LibraryRowsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: Tokens.space4,
-            runSpacing: Tokens.space4,
-            children: [
-              for (final row in sampleRows.take(6))
-                SizedBox(
-                  width: Tokens.gridCardMinWidth,
-                  child: LibraryGridCard(
-                    row: row,
-                    onOpen: () {},
-                    onContextMenu: (_) {},
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: Tokens.space5),
+          for (final display in [
+            const GridDisplay(),
+            GridDisplay.start(wide: true),
+          ]) ...[
+            Wrap(
+              spacing: Tokens.space4,
+              runSpacing: Tokens.space4,
+              children: [
+                for (final row in sampleRows.take(6))
+                  _card(context, row, display),
+              ],
+            ),
+            const SizedBox(height: Tokens.space5),
+          ],
           LibraryListHeader(shown: recentFirst, onPick: (_) {}),
           for (final row in sampleRows) _listRow(row),
         ],
       ),
     );
   }
+}
+
+Widget _card(BuildContext context, LibraryRow row, GridDisplay display) {
+  final width = display.wide
+      ? Tokens.wideCardMinWidth
+      : Tokens.gridCardMinWidth;
+  return SizedBox(
+    width: width,
+    height: LibraryGridCard.heightFor(
+      width,
+      MediaQuery.textScalerOf(context),
+      display,
+    ),
+    child: LibraryGridCard(
+      row: row,
+      display: display,
+      onOpen: () {},
+      onCheck: (_) {},
+      onPlus: () {},
+      onContextMenu: (_) {},
+    ),
+  );
 }
 
 Widget _listRow(LibraryRow row) => LibraryListRow(

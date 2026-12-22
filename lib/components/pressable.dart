@@ -76,6 +76,10 @@ class _PressableState extends State<Pressable> {
   bool _pressed = false;
   final _hold = HoldRepeat();
 
+  // the press the innermost control took: a control inside another, as a
+  // card's checkbox is, hears it first and the one around it stays up
+  static int? _taken;
+
   // where a finger went down on a stepping key, until it moves off
   Offset? _fingerDown;
 
@@ -168,6 +172,8 @@ class _PressableState extends State<Pressable> {
             onPointerDown: enabled
                 ? (event) {
                     if (event.buttons != kPrimaryButton) return;
+                    if (_taken == event.pointer) return;
+                    _taken = event.pointer;
                     _setPressed(true);
                     final repeat = widget.onRepeat;
                     if (repeat == null) return;

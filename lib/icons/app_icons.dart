@@ -160,6 +160,20 @@ abstract final class AppIcons {
     lines: [((6, 3), (14, 3)), ((6, 8), (14, 8)), ((6, 13), (14, 13))],
   );
 
+  // two wide cards, a cover at the left of each
+  static const wide = IconDef(
+    fills: [
+      [(2, 2), (6, 2), (6, 7), (2, 7)],
+      [(2, 9), (6, 9), (6, 14), (2, 14)],
+    ],
+    lines: [
+      ((9, 3), (14, 3)),
+      ((9, 6), (13, 6)),
+      ((9, 10), (14, 10)),
+      ((9, 13), (13, 13)),
+    ],
+  );
+
   // two sliders on their tracks: the filter key
   static const sliders = IconDef(
     lines: [
@@ -167,18 +181,6 @@ abstract final class AppIcons {
       ((2, 11), (14, 11)),
       ((10, 3), (10, 7)),
       ((5, 9), (5, 13)),
-    ],
-  );
-
-  // a table with its columns: what the view shows, the Display key
-  static const display = IconDef(
-    lines: [
-      ((2, 3), (14, 3)),
-      ((14, 3), (14, 13)),
-      ((14, 13), (2, 13)),
-      ((2, 13), (2, 3)),
-      ((2, 7), (14, 7)),
-      ((6, 7), (6, 13)),
     ],
   );
 
@@ -497,7 +499,7 @@ abstract final class AppIcons {
     'grid': grid,
     'list': list,
     'sliders': sliders,
-    'display': display,
+    'wide': wide,
     'chevronDown': chevronDown,
     'check': check,
     'menu': menu,

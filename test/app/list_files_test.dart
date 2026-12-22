@@ -98,6 +98,20 @@ void main() {
     expect(toast(), isNull);
   });
 
+  test('the job shows once a file is chosen, not while the window is '
+      'open', () async {
+    final jobs = <ListJob?>[];
+    container.listen(
+      listFilesProvider.select((files) => files.job),
+      (_, job) => jobs.add(job),
+    );
+    await files().choose();
+    expect(jobs, isEmpty);
+    pick('list.json', backupOf([buildEntry('y', malId: 2)]));
+    await files().choose();
+    expect(jobs, [ListJob.reading, null]);
+  });
+
   test('a chosen list is counted, and nothing is added yet', () async {
     await addEntry(databases, 'a', name: 'Alpha', malId: 1);
     pick(
@@ -137,7 +151,7 @@ void main() {
     await addEntry(databases, 'b', name: 'Bravo');
     await files().exportForMal();
     final (name, text) = saved.single;
-    expect(name, matches(r'^konsou-myanimelist-\d{4}-\d\d-\d\d\.xml$'));
+    expect(name, matches(r'^Konsou list \d{4}-\d\d-\d\d\.xml$'));
     expect(text, contains('<series_animedb_id>1</series_animedb_id>'));
     expect(state().saved!.written, 1);
     expect(state().saved!.leftOut.single.name, 'Bravo');
@@ -178,7 +192,7 @@ void main() {
 
     await files().goBackTo(before);
     expect(await names(), ['Alpha']);
-    expect(toast(), formatWentBack(1));
+    expect(toast(), formatRestored(1));
 
     final all = await copies();
     expect(all, hasLength(2));
@@ -196,7 +210,7 @@ void main() {
     final oldest = (await copies()).last;
     expect(oldest.titles, 1);
     await files().goBackTo(oldest);
-    expect(toast(), formatWentBack(1));
+    expect(toast(), formatRestored(1));
     expect(await names(), ['Alpha']);
   });
 
@@ -206,7 +220,9 @@ void main() {
       file: File('${folder.path}/gone.sqlite'),
       savedAt: DateTime(2026),
       isExtra: false,
+      before: null,
       titles: 9,
+      since: (added: 0, removed: 0, watched: 0, changed: 0),
     ));
     expect(toast(), restoreFailedText);
     expect(await names(), ['Alpha']);

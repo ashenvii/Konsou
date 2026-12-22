@@ -52,17 +52,8 @@ class ListColumns {
   /// room.
   static const status = Tokens.space5 * 6;
 
-  /// The season cap's slot, then a count display of four places a side, at
-  /// least.
-  // wide enough for "12 / 24 seasons" at the value size
+  /// A season's cap, a bar and a count of two places a side, at least.
   static const episodes = Tokens.space5 * 6;
-
-  /// In front of the count, room for a franchise's season cap ("S2"), so the
-  /// counts down the column keep one place whether a row has a cap or not.
-  static const seasonSlot = Tokens.space5 + Tokens.space3;
-
-  /// The places each number of the count takes, so the slashes line up.
-  static const countDigits = 4;
 
   /// The score with its star, at least.
   static const mal = Tokens.space5 * 2 + Tokens.space4;
@@ -122,8 +113,7 @@ class ListColumns {
   static double _measure(TitleProperty property, TextScaler textScaler) =>
       switch (property) {
         TitleProperty.status => max(status, StatusChip.widest(textScaler)),
-        TitleProperty.episodes =>
-          seasonSlot + _captioned(property, episodes - seasonSlot, textScaler),
+        TitleProperty.episodes => _captioned(property, episodes, textScaler),
         TitleProperty.malScore => _captioned(property, mal, textScaler),
         TitleProperty.yourScore => _captioned(
           property,
@@ -148,8 +138,8 @@ class ListColumns {
   /// Where the middle of [property]'s values sits from its column's start,
   /// which its caption is centred on: the status chip at rest at the end
   /// (pulled in only as far as large text needs to keep its caption clear of
-  /// the next column), the count past the season caps' slot, else the
-  /// column's middle.
+  /// the next column), else the column's
+  /// middle.
   static double centreOf(TitleProperty property, TextScaler textScaler) {
     final width = widthOf(property, textScaler);
     return switch (property) {
@@ -159,7 +149,6 @@ class ListColumns {
               Tokens.statusChipHeight / 2,
               captionWidth(property, textScaler) / 2 - gap,
             ),
-      TitleProperty.episodes => seasonSlot + (width - seasonSlot) / 2,
       _ => width / 2,
     };
   }

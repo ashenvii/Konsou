@@ -126,5 +126,21 @@ List<LibraryRow> sortRows(List<LibraryRow> rows, LibrarySort sort) {
   return [...rows]..sort(compare);
 }
 
-/// Grid or list.
-enum LibraryLayout { grid, list }
+/// The Library's views: covers on a wall, wide cards with the cover beside
+/// the facts, or rows.
+enum LibraryLayout {
+  grid('Cards'),
+  wide('Wide'),
+  list('List');
+
+  const LibraryLayout(this.label);
+
+  /// The word Display shows.
+  final String label;
+
+  /// Cards of either shape, not rows.
+  bool get isGrid => this != list;
+
+  /// The view V goes to from this one.
+  LibraryLayout get next => values[(index + 1) % values.length];
+}

@@ -7,7 +7,8 @@ import '../design/tokens.dart';
 import 'hover_mark.dart';
 import 'motion.dart';
 
-/// One highlight for a list of rows: it glides from the row it was on to the
+/// One grey highlight for a list of rows, the same in every list (garnet only
+/// means on): it glides from the row it was on to the
 /// next, so moving the pointer or the keys down a list never shows a row go
 /// dark and the next light up. Rows inside a scope mark themselves with
 /// [RowGlide]; a row with no scope above it (a copy drawn over a dim, a lone
@@ -182,7 +183,9 @@ class _RowGlideScopeState extends State<RowGlideScope>
                           height: size.height,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: Tokens.popWash,
+                              color: Tokens.ink.withValues(
+                                alpha: Tokens.flatHoverAlpha,
+                              ),
                               borderRadius: widget.corners,
                             ),
                           ),

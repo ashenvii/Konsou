@@ -8,14 +8,16 @@ import '../../components/open_layer.dart';
 import '../../library/entry_status.dart';
 import '../../library/library_view.dart';
 import 'edit_entry.dart';
-import 'library_view_key.dart';
+import 'library_display_key.dart';
+import 'library_filters.dart';
 import 'quick_panel.dart';
 import 'row_marker.dart';
 import 'status_keys.dart';
 
-/// The Library's keys: a row's menu, the Filter panel, Display, status 1 to 4,
-/// +1 and letter jumps. While anything is open over the page they wait, but
-/// for the ones that close the Filter panel or swap it and Display.
+/// The Library's keys: a row's menu, the filters, Display, status 1 to 4, +1,
+/// the next view and letter jumps. While anything is open over the page they
+/// wait, but for the ones that close a sheet of filters or swap the filters
+/// and Display.
 KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
   if (event is! KeyDownEvent) return KeyEventResult.ignored;
   if (isTyping()) return KeyEventResult.ignored;
@@ -28,10 +30,13 @@ KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
   final openDisplay = key == LogicalKeyboardKey.keyV && keys.isShiftPressed;
   if (OpenLayer.isAnyOpen) {
     final inDisplay =
-        focusContext?.findAncestorWidgetOfExactType<LibraryViewKey>() != null;
+        focusContext?.findAncestorWidgetOfExactType<LibraryDisplayKey>() !=
+        null;
+    // beside the page the filters are no layer: what is open is over them
+    final inSheet = filterOpen && hasFilterSheet(ref.context);
     final ownKey =
         toggleFilter || openDisplay || key == LogicalKeyboardKey.escape;
-    if (!(ownKey && (filterOpen || inDisplay))) return KeyEventResult.ignored;
+    if (!(ownKey && (inSheet || inDisplay))) return KeyEventResult.ignored;
   }
 
   final menuKey =
@@ -47,7 +52,7 @@ KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
   if (keys.isControlPressed || keys.isAltPressed || keys.isMetaPressed) {
     return KeyEventResult.ignored;
   }
-  // Escape closes the Filter panel; a name being typed in it takes it first
+  // Escape closes the filters; a name being typed in it takes it first
   if (key == LogicalKeyboardKey.escape && filterOpen) {
     ref.read(libraryFilterOpenProvider.notifier).close();
     return KeyEventResult.handled;
@@ -65,6 +70,12 @@ KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
   final sort = ref.read(librarySortChoiceProvider).value;
   if (RegExp(r'^[A-Z]$').hasMatch(letter) && sort != null && isLettered(sort)) {
     ref.read(libraryLetterJumpProvider.notifier).to(letter);
+    return KeyEventResult.handled;
+  }
+  if (key == LogicalKeyboardKey.keyV) {
+    final layout = ref.read(libraryLayoutChoiceProvider).value;
+    if (layout == null) return KeyEventResult.ignored;
+    ref.read(libraryLayoutChoiceProvider.notifier).select(layout.next);
     return KeyEventResult.handled;
   }
   final status = _statusFor(key);

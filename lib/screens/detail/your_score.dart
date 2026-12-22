@@ -38,7 +38,7 @@ class YourScore extends ConsumerWidget {
     );
     final score = shown == null ? entry.score : shown.score;
     return AppPopover(
-      arrow: true,
+      gap: Tokens.space1,
       builder: (context, handle) => Pressable(
         label: 'Your score',
         onPressed: handle.open,

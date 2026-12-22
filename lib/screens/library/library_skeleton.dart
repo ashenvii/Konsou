@@ -8,9 +8,10 @@ import '../../design/tokens.dart';
 import '../../library/library_display.dart';
 import '../../library/library_view.dart';
 import 'grid_layout.dart';
+import 'library_grid_card.dart';
 import 'list_columns.dart';
 
-/// Placeholder rows while the Library loads, in grid or list, sized as each
+/// Placeholder rows while the Library loads, in cards or rows, sized as each
 /// layout's Display sets.
 class LibrarySkeleton extends StatelessWidget {
   const LibrarySkeleton({
@@ -26,9 +27,7 @@ class LibrarySkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return layout == LibraryLayout.grid
-        ? _GridSkeleton(gridDisplay)
-        : _ListSkeleton(columns);
+    return layout.isGrid ? _GridSkeleton(gridDisplay) : _ListSkeleton(columns);
   }
 }
 
@@ -47,22 +46,31 @@ class _GridSkeleton extends StatelessWidget {
           windowWidth: MediaQuery.sizeOf(context).width,
           display: display,
         );
+        final cover = display.wide
+            ? LibraryGridCard.wideCoverSize(
+                Size(layout.cardWidth, layout.cardHeight),
+              )
+            : Size(layout.cardWidth, CoverImage.heightFor(layout.cardWidth));
         return GridView.builder(
           padding: PageFrame.content,
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: layout.delegate,
           itemCount: layout.columns * 3,
-          itemBuilder: (context, index) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Skeleton(
-                width: layout.cardWidth,
-                height: CoverImage.heightFor(layout.cardWidth),
-                radius: 0,
-              ),
-              const SizedBox(height: Tokens.space2),
-              const SkeletonLines(gap: Tokens.space1),
-            ],
+          itemBuilder: (context, index) => DecoratedBox(
+            decoration: cardPlate,
+            child: Flex(
+              direction: display.wide ? Axis.horizontal : Axis.vertical,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Skeleton(width: cover.width, height: cover.height, radius: 0),
+                const Flexible(
+                  child: Padding(
+                    padding: EdgeInsets.all(Tokens.space3),
+                    child: SkeletonLines(),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },

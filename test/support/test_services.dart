@@ -46,6 +46,21 @@ Services buildOfflineServices(Databases databases, Directory folder) =>
       malClientId: '',
     );
 
+/// A container on [services] with no covers, both ended after the test.
+ProviderContainer openContainer(Services services) {
+  final container = ProviderContainer(
+    overrides: [
+      servicesProvider.overrideWithValue(services),
+      coverStoreProvider.overrideWithValue(null),
+    ],
+  );
+  addTearDown(() async {
+    container.dispose();
+    await services.stop();
+  });
+  return container;
+}
+
 /// A container on new databases whose entry table is moved aside, so the
 /// shown entry map is up but could not read the saved entries. Closed and
 /// deleted after the test.

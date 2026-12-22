@@ -8,12 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/design/timings.dart';
 import 'package:konsou/screens/library/library_filter_key.dart';
-import 'package:konsou/screens/library/grid_display_panel.dart';
-import 'package:konsou/screens/library/list_display_panel.dart';
+import 'package:konsou/screens/library/display_panel.dart';
 import 'package:konsou/gallery/library_rows_section.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/library_rows.dart';
 import 'support/library_screen_app.dart';
 import 'support/render_png.dart';
 
@@ -37,7 +37,7 @@ void main() {
     );
   }
 
-  for (final layout in ['grid', 'list']) {
+  for (final layout in ['grid', 'wide', 'list']) {
     testWidgets('render the loading $layout', (tester) async {
       final key = await pump(tester, rows: null, layout: layout);
       await tester.pump(const Duration(milliseconds: 500));
@@ -45,7 +45,7 @@ void main() {
     }, skip: folder == null);
   }
 
-  for (final layout in ['grid', 'list']) {
+  for (final layout in ['grid', 'wide', 'list']) {
     for (final size in const [
       Size(1100, 700),
       Size(1600, 860),
@@ -94,13 +94,15 @@ void main() {
     await capturePng(tester, key, '$folder/row_menu.png');
   }, skip: folder == null);
 
-  testWidgets('render the grid Display panel', (tester) async {
-    final key = await pump(tester, rows: sampleRows, layout: 'grid');
-    await tester.tap(find.bySemanticsLabel('Display'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await capturePng(tester, key, '$folder/display_grid.png');
-  }, skip: folder == null);
+  for (final layout in ['grid', 'wide', 'list']) {
+    testWidgets('render the $layout Display panel', (tester) async {
+      final key = await pump(tester, rows: sampleRows, layout: layout);
+      await tester.tap(find.bySemanticsLabel(RegExp('^Display, ')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await capturePng(tester, key, '$folder/display_$layout.png');
+    }, skip: folder == null);
+  }
 
   testWidgets('render the Sort key and its menu', (tester) async {
     final key = await pump(tester, rows: sampleRows, layout: 'grid');
@@ -112,13 +114,13 @@ void main() {
 
   testWidgets('render the grid Display with every property', (tester) async {
     final key = await pump(tester, rows: sampleRows, layout: 'grid');
-    await tester.tap(find.bySemanticsLabel('Display'));
+    await tester.tap(find.bySemanticsLabel(RegExp('^Display, ')));
     await tester.pump();
-    for (final chip in ['Type', 'Year', 'MAL', 'Your score']) {
+    for (final chip in ['Type', 'Year', 'MAL']) {
       await tester.tap(
         find
             .descendant(
-              of: find.byType(GridDisplayPanel),
+              of: find.byType(DisplayPanel),
               matching: find.text(chip),
             )
             .last,
@@ -129,37 +131,21 @@ void main() {
     await capturePng(tester, key, '$folder/display_grid_all.png');
   }, skip: folder == null);
 
-  testWidgets('render the list Display', (tester) async {
-    final key = await pump(tester, rows: sampleRows, layout: 'list');
-    await tester.tap(find.bySemanticsLabel('Display'));
-    await tester.pump();
-    for (final chip in ['Type', 'Year', 'Tall']) {
-      await tester.tap(
-        find.descendant(
-          of: find.byType(ListDisplayPanel),
-          matching: find.text(chip),
-        ),
-      );
-      await tester.pump();
-    }
-    await tester.pump(const Duration(milliseconds: 600));
-    await capturePng(tester, key, '$folder/display_list.png');
-  }, skip: folder == null);
-
   testWidgets('render the Filter panel and its fields', (tester) async {
     final key = await pump(tester, rows: sampleRows, layout: 'grid');
     await tester.tap(find.byType(LibraryFilterKey));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     await capturePng(tester, key, '$folder/filter_panel.png');
-    await tester.tap(find.bySemanticsLabel(RegExp('^Type, ')));
-    await tester.pump();
-    await tester.tap(find.text('TV').last);
+    await tester.tap(find.bySemanticsLabel(RegExp('^TV, ')));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.text('Save preset...'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     await capturePng(tester, key, '$folder/filter_type.png');
-    await tester.tap(find.bySemanticsLabel(RegExp('^Your score, ')));
+    await tester.tap(find.text('Cancel'));
     await tester.pump();
+    await tester.ensureVisible(find.text('Unrated only'));
     await tester.pump(const Duration(milliseconds: 600));
     await capturePng(tester, key, '$folder/filter_score.png');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -167,6 +153,46 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await capturePng(tester, key, '$folder/filter_line.png');
   }, skip: folder == null);
+
+  for (final (size, scale) in const [
+    (Size(1600, 860), 1.0),
+    (Size(380, 760), 1.0),
+    (Size(360, 760), 1.5),
+  ]) {
+    testWidgets('render the filters of a full library, ${size.width}', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({'library.layout': 'grid'});
+      final key = await pumpLibraryShot(
+        tester,
+        rows: Future.value(manyRows(400)),
+        size: size,
+        textScale: scale,
+      );
+      await tester.tap(find.byType(LibraryFilterKey));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      final width = size.width.round();
+      await capturePng(tester, key, '$folder/filter_full_$width.png');
+      final genre = find.bySemanticsLabel(RegExp('^Genre, '));
+      await tester.ensureVisible(genre);
+      await tester.pump(const Duration(milliseconds: 600));
+      await capturePng(tester, key, '$folder/filter_middle_$width.png');
+      await tester.tap(genre);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      for (final value in ['Adventure', 'Combat Sports', 'Drama']) {
+        await tester.tap(find.bySemanticsLabel(RegExp('^$value, ')));
+        await tester.pump();
+      }
+      await tester.pump(const Duration(milliseconds: 600));
+      await capturePng(tester, key, '$folder/filter_genre_$width.png');
+      await tester.tap(find.bySemanticsLabel('Back to all filters'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await capturePng(tester, key, '$folder/filter_set_$width.png');
+    }, skip: folder == null);
+  }
 
   testWidgets('render the shortcut tip under the Filter key', (tester) async {
     final key = await pump(tester, rows: sampleRows, layout: 'grid');

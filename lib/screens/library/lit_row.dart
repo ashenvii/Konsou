@@ -2,15 +2,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
-import '../../components/cover_image.dart';
 import '../../components/motion.dart';
 import '../../design/tokens.dart';
 import '../../library/library_row.dart';
 import '../../library/library_view.dart';
 
 /// Lights a Library row or card for a moment after Undo or Redo changed its
-/// title: a wash with an edge at the left of a row, a ring round a card's
-/// cover.
+/// title: a wash with an edge at the left of a row, a ring round a card.
 class LitRow extends ConsumerStatefulWidget {
   const LitRow({
     super.key,
@@ -52,8 +50,8 @@ class _LitRowState extends ConsumerState<LitRow> {
                     ? Duration.zero
                     : chooseMotionDuration(context, Tokens.litFade),
                 curve: Curves.easeOut,
-                child: widget.layout == LibraryLayout.grid
-                    ? const _CoverLight()
+                child: widget.layout.isGrid
+                    ? const _CardLight()
                     : const _RowLight(),
               ),
             ),
@@ -77,24 +75,15 @@ class _RowLight extends StatelessWidget {
   );
 }
 
-class _CoverLight extends StatelessWidget {
-  const _CoverLight();
+class _CardLight extends StatelessWidget {
+  const _CardLight();
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => Align(
-      alignment: Alignment.topLeft,
-      child: SizedBox(
-        width: constraints.maxWidth,
-        height: CoverImage.heightFor(constraints.maxWidth),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Tokens.popWash,
-            borderRadius: Tokens.coverCorners,
-            border: Border.all(color: Tokens.pop, width: Tokens.hoverEdge),
-          ),
-        ),
-      ),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Tokens.popWash,
+      borderRadius: Tokens.wellCorners,
+      border: Border.all(color: Tokens.pop, width: Tokens.hoverEdge),
     ),
   );
 }

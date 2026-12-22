@@ -256,19 +256,23 @@ void main() {
     expect(saved.rowHeight, RowHeight.tall);
   });
 
-  test('a saved count past Card size\'s ends reads as Auto', () async {
+  test('a saved count past Across\'s ends reads as Auto', () async {
     SharedPreferences.setMockInitialValues({'library.grid.perRow': 20});
     final fresh = ProviderContainer(
       overrides: [servicesProvider.overrideWithValue(services)],
     );
     addTearDown(fresh.dispose);
-    final saved = await fresh.read(libraryGridDisplayChoiceProvider.future);
+    final saved = await fresh.read(
+      libraryGridDisplayChoiceProvider(wide: false).future,
+    );
     expect(saved.perRow, equals(null));
   });
 
-  test('the grid Display remembers its properties and card size', () async {
-    final grid = container.read(libraryGridDisplayChoiceProvider.notifier);
-    await container.read(libraryGridDisplayChoiceProvider.future);
+  test('the grid Display remembers its properties and count', () async {
+    final grid = container.read(
+      libraryGridDisplayChoiceProvider(wide: false).notifier,
+    );
+    await container.read(libraryGridDisplayChoiceProvider(wide: false).future);
     await grid.toggle(TitleProperty.malScore);
     await grid.setAuto(false);
     await grid.setCount(5);
@@ -280,25 +284,33 @@ void main() {
       return fresh;
     }
 
-    var saved = await reopen().read(libraryGridDisplayChoiceProvider.future);
+    var saved = await reopen().read(
+      libraryGridDisplayChoiceProvider(wide: false).future,
+    );
     expect(saved.shows(TitleProperty.malScore), isTrue);
     expect(saved.perRow, 5);
     await grid.setAuto(true);
-    saved = await reopen().read(libraryGridDisplayChoiceProvider.future);
+    saved = await reopen().read(
+      libraryGridDisplayChoiceProvider(wide: false).future,
+    );
     expect(saved.perRow, equals(null));
     // Auto keeps the slider's count
     expect(saved.count, 5);
   });
 
   test('a count first set under Auto leaves Auto on', () async {
-    final grid = container.read(libraryGridDisplayChoiceProvider.notifier);
-    await container.read(libraryGridDisplayChoiceProvider.future);
+    final grid = container.read(
+      libraryGridDisplayChoiceProvider(wide: false).notifier,
+    );
+    await container.read(libraryGridDisplayChoiceProvider(wide: false).future);
     await grid.setCount(6);
     final fresh = ProviderContainer(
       overrides: [servicesProvider.overrideWithValue(services)],
     );
     addTearDown(fresh.dispose);
-    final saved = await fresh.read(libraryGridDisplayChoiceProvider.future);
+    final saved = await fresh.read(
+      libraryGridDisplayChoiceProvider(wide: false).future,
+    );
     expect(saved.auto, isTrue);
     expect(saved.count, 6);
   });
@@ -309,8 +321,28 @@ void main() {
       overrides: [servicesProvider.overrideWithValue(services)],
     );
     addTearDown(fresh.dispose);
-    final saved = await fresh.read(libraryGridDisplayChoiceProvider.future);
+    final saved = await fresh.read(
+      libraryGridDisplayChoiceProvider(wide: false).future,
+    );
     expect(saved.perRow, 4);
+  });
+
+  test('Cards and Wide keep their own Display', () async {
+    final wide = libraryGridDisplayChoiceProvider(wide: true);
+    final cards = libraryGridDisplayChoiceProvider(wide: false);
+    await container.read(wide.future);
+    await container.read(wide.notifier).toggle(TitleProperty.year);
+    await container.read(wide.notifier).setCount(1);
+    await container.read(wide.notifier).setAuto(false);
+    final fresh = ProviderContainer(
+      overrides: [servicesProvider.overrideWithValue(services)],
+    );
+    addTearDown(fresh.dispose);
+    final saved = await fresh.read(wide.future);
+    expect(saved.wide, isTrue);
+    expect(saved.shows(TitleProperty.year), isFalse);
+    expect(saved.perRow, 1);
+    expect((await fresh.read(cards.future)).isDefault, isTrue);
   });
 
   test('the layout is grid until picked, then remembered', () async {

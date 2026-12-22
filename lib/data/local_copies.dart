@@ -10,13 +10,32 @@ const _extraCopiesKept = 3;
 
 final _copyName = RegExp(r'^konsou-\d{4}-\d{2}-\d{2}\.db$');
 final _extraName = RegExp(
-  r'^konsou-(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2})(\d{2})\.db$',
+  r'^konsou-(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2})(\d{2})(?:-([a-z]+))?\.db$',
 );
-final _partName = RegExp(r'^konsou-\d{4}-\d{2}-\d{2}(-\d{6})?\.db\.part$');
+final _partName = RegExp(
+  r'^konsou-\d{4}-\d{2}-\d{2}(-\d{6}(-[a-z]+)?)?\.db\.part$',
+);
+
+/// A change to the whole list, which has a copy saved before it. Its name is
+/// in the copy's file name.
+enum ListChange { add, restore, delete }
+
+/// What the library holds now that a copy does not: titles [added] and
+/// [removed] since, episodes [watched], and titles [changed] in any other way
+/// a person would see (status, score, notes).
+typedef CopyChanges = ({int added, int removed, int watched, int changed});
 
 /// A saved copy of the record. A daily one has a date only; [isExtra] marks
-/// one made at a moment, before a change to the whole list.
-typedef LocalCopy = ({File file, DateTime savedAt, bool isExtra, int titles});
+/// one made at a moment, [before] a change to the whole list, which older
+/// copies do not name.
+typedef LocalCopy = ({
+  File file,
+  DateTime savedAt,
+  bool isExtra,
+  ListChange? before,
+  int titles,
+  CopyChanges since,
+});
 
 /// Saves the record in [folder] as `copies/konsou-YYYY-MM-DD.db`, once per
 /// day, and deletes the oldest copies past the newest seven. Runs on its own
@@ -33,79 +52,137 @@ void _saveCopy(String folder, DateTime today) {
   _removeOldest(copies, _copyName, name, _copiesKept);
 }
 
-/// Saves the record as it is now, next to the daily copies, before a change
-/// to the whole list. The newest three are kept, and [keep] with them: the
-/// copy that change is about to read.
-Future<void> saveExtraCopy(Directory folder, DateTime now, {File? keep}) {
+/// Saves the record as it is now, next to the daily copies, before [change].
+/// The newest three are kept, and [keep] with them: the copy that change is
+/// about to read.
+Future<void> saveExtraCopy(
+  Directory folder,
+  DateTime now,
+  ListChange change, {
+  File? keep,
+}) {
   final path = folder.path;
   final kept = keep == null ? null : _nameOf(keep);
   return Isolate.run(() {
     final copies = _openCopies(path);
     var time = now;
     // a copy of this second is of an earlier state, so it is not this one
-    while (_fileNamed(copies, _nameExtra(time)).existsSync()) {
+    while (_listNamed(
+      copies,
+      _extraName,
+    ).any((file) => _nameOf(file).startsWith(_stampExtra(time)))) {
       time = time.add(const Duration(seconds: 1));
     }
-    final name = _nameExtra(time);
+    final name = '${_stampExtra(time)}-${change.name}.db';
     _writeNamed(path, copies, name);
     _removeOldest(copies, _extraName, name, _extraCopiesKept, keep: kept);
   });
 }
 
-String _nameExtra(DateTime time) {
+String _stampExtra(DateTime time) {
   final clock = [
     for (final part in [time.hour, time.minute, time.second])
       '$part'.padLeft(2, '0'),
   ].join();
-  return 'konsou-${_writeDay(time)}-$clock.db';
+  return 'konsou-${_writeDay(time)}-$clock';
 }
 
 File _fileNamed(Directory copies, String name) =>
     File('${copies.path}${Platform.pathSeparator}$name');
 
-/// The saved copies, newest first. One that cannot be read is left out.
+/// The saved copies, newest first, each against the record as it is now. One
+/// that cannot be read is left out.
 Future<List<LocalCopy>> listLocalCopies(Directory folder) {
   final path = folder.path;
   return Isolate.run(() {
     final copies = Directory('$path${Platform.pathSeparator}copies');
     if (!copies.existsSync()) return <LocalCopy>[];
+    final now = _readTitles(
+      File('$path${Platform.pathSeparator}$recordDatabaseName'),
+    );
     return [
-      for (final file in _listNamed(copies, _copyName)) ?_readCopy(file),
-      for (final file in _listNamed(copies, _extraName)) ?_readCopy(file),
+      for (final file in _listNamed(copies, _copyName)) ?_readCopy(file, now),
+      for (final file in _listNamed(copies, _extraName)) ?_readCopy(file, now),
     ]..sort((a, b) => b.savedAt.compareTo(a.savedAt));
   });
 }
 
-LocalCopy? _readCopy(File file) {
+LocalCopy? _readCopy(File file, Map<String, _Title> now) {
   final name = _nameOf(file);
   final extra = _extraName.firstMatch(name);
   final day = DateTime.parse(name.substring(7, 17));
+  final Map<String, _Title> titles;
   try {
-    final copy = sqlite3.open(file.path, mode: OpenMode.readOnly);
-    try {
-      return (
-        file: file,
-        savedAt: extra == null
-            ? day
-            : DateTime(
-                day.year,
-                day.month,
-                day.day,
-                int.parse(extra.group(2)!),
-                int.parse(extra.group(3)!),
-                int.parse(extra.group(4)!),
-              ),
-        isExtra: extra != null,
-        titles:
-            copy.select('SELECT count(*) FROM entry').single.values.single
-                as int,
-      );
-    } finally {
-      copy.close();
-    }
+    titles = _readTitles(file);
   } on SqliteException {
     return null;
   }
+  return (
+    file: file,
+    savedAt: extra == null
+        ? day
+        : DateTime(
+            day.year,
+            day.month,
+            day.day,
+            int.parse(extra.group(2)!),
+            int.parse(extra.group(3)!),
+            int.parse(extra.group(4)!),
+          ),
+    isExtra: extra != null,
+    before: ListChange.values.asNameMap()[extra?.group(5)],
+    titles: titles.length,
+    since: _compare(titles, now),
+  );
+}
+
+// what a person sees of a title, apart from its name
+typedef _Title = ({String status, int watched, int? score, String? notes});
+
+Map<String, _Title> _readTitles(File file) {
+  final record = sqlite3.open(file.path, mode: OpenMode.readOnly);
+  try {
+    record.execute('PRAGMA busy_timeout = 5000');
+    return {
+      for (final row in record.select(
+        'SELECT entry_id, status, episodes_watched, score, notes FROM entry',
+      ))
+        row['entry_id'] as String: (
+          // the upgrade makes the old status this one
+          status: switch (row['status'] as String) {
+            'not_interested' => 'dropped',
+            final status => status,
+          },
+          watched: row['episodes_watched'] as int,
+          score: row['score'] as int?,
+          notes: row['notes'] as String?,
+        ),
+    };
+  } finally {
+    record.close();
+  }
+}
+
+CopyChanges _compare(Map<String, _Title> then, Map<String, _Title> now) {
+  var added = 0;
+  var watched = 0;
+  var changed = 0;
+  for (final MapEntry(key: id, value: title) in now.entries) {
+    final old = then[id];
+    if (old == null) {
+      added++;
+    } else if (title.watched > old.watched) {
+      watched += title.watched - old.watched;
+    } else if (title != old) {
+      changed++;
+    }
+  }
+  return (
+    added: added,
+    removed: then.keys.where((id) => !now.containsKey(id)).length,
+    watched: watched,
+    changed: changed,
+  );
 }
 
 String _writeDay(DateTime day) => day.toIso8601String().substring(0, 10);

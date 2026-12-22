@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
-import 'hover_mark.dart';
 import 'pressable.dart';
+import 'row_glide.dart';
 
 /// A row that does one thing when clicked, such as opening a link: the hover
 /// mark under the pointer and on focus, and [children] laid out in a line,
@@ -32,9 +32,8 @@ class LinkRow extends StatelessWidget {
       onPressed: onPressed,
       builder: (context, state) {
         final lit = state.hovered || state.focused;
-        return HoverMark(
+        return RowGlide(
           on: lit,
-          picked: true,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: Tokens.space2),
             child: Row(children: children(lit)),

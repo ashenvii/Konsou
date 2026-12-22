@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/list_files.dart';
 import 'package:konsou/app/settings_providers.dart';
 import 'package:konsou/app/sync_account.dart';
+import 'package:konsou/components/app_button.dart';
 import 'package:konsou/sync/sync_record.dart';
 
 import 'support/render_png.dart';
@@ -13,7 +14,8 @@ import 'support/settings_app.dart';
 
 /// Renders the Settings page at phone, window and wide sizes, in each state of
 /// sync, with a list waiting to be added, an export that left titles out, the
-/// copies open and the question before going back to one. Does nothing in
+/// copies open, the search, and the questions before going back to a copy and
+/// before deleting the library. Does nothing in
 /// `check`. Set KONSOU_SHOTS to an output folder and run this file.
 void main() {
   final folder = Platform.environment['KONSOU_SHOTS'];
@@ -29,14 +31,41 @@ void main() {
       );
   final synced = at(SyncPhase.synced, now.subtract(const Duration(minutes: 2)));
 
-  LocalCopy copy(DateTime time, int titles, {bool extra = false}) =>
-      (file: File('none'), savedAt: time, isExtra: extra, titles: titles);
+  LocalCopy copy(
+    DateTime time,
+    int titles, {
+    ListChange? before,
+    CopyChanges since = (added: 0, removed: 0, watched: 0, changed: 0),
+  }) => (
+    file: File('none'),
+    savedAt: time,
+    isExtra: before != null,
+    before: before,
+    titles: titles,
+    since: since,
+  );
   final copies = [
-    copy(DateTime(2026, 12, 22, 9, 12), 1241, extra: true),
-    copy(DateTime(2026, 12, 22), 1241),
-    copy(DateTime(2026, 12, 21), 1238),
-    copy(DateTime(2026, 12, 9), 1),
-    copy(DateTime(2025, 11, 30), 12197),
+    copy(DateTime(2026, 12, 22, 9, 12), 1241, before: ListChange.add),
+    copy(
+      DateTime(2026, 12, 22),
+      1241,
+      since: (added: 1180, removed: 0, watched: 1, changed: 0),
+    ),
+    copy(
+      DateTime(2026, 12, 21),
+      1238,
+      since: (added: 1183, removed: 1, watched: 14, changed: 6),
+    ),
+    copy(
+      DateTime(2026, 12, 9),
+      1,
+      since: (added: 2420, removed: 0, watched: 2204, changed: 0),
+    ),
+    copy(
+      DateTime(2025, 11, 30),
+      12197,
+      since: (added: 0, removed: 9776, watched: 31408, changed: 1204),
+    ),
   ];
 
   final chosen = (
@@ -114,10 +143,57 @@ void main() {
       sync: synced,
       then: () async {
         await openCopies();
-        await tester.ensureVisible(find.text('Go back to this').at(2));
+        await tester.ensureVisible(find.text('Restore').at(2));
         await tester.pump();
-        await tester.tap(find.text('Go back to this').at(2));
+        await tester.tap(find.text('Restore').at(2));
       },
+    );
+    Future<void> askDelete() async {
+      final key = find.widgetWithText(AppButton, 'Delete library...');
+      await tester.ensureVisible(key);
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(key);
+    }
+
+    Future<void> typeFind(String typed) =>
+        tester.enterText(find.byType(EditableText), typed);
+    await shoot(
+      tester,
+      'pc_find',
+      size: pc,
+      sync: synced,
+      then: () => typeFind('mal list'),
+    );
+    await shoot(
+      tester,
+      'pc_find_none',
+      size: pc,
+      sync: synced,
+      then: () => typeFind('wallpaper'),
+    );
+    await shoot(tester, 'pc_delete', size: pc, sync: synced, then: askDelete);
+    await shoot(
+      tester,
+      'pc_end',
+      size: pc,
+      sync: at(SyncPhase.stopped, yesterday, StopReason.signInAgain),
+      then: () => tester.tap(find.text('About').first),
+    );
+    await shoot(
+      tester,
+      'phone_delete',
+      size: const Size(360, 740),
+      sync: synced,
+      textScale: 1.6,
+      then: askDelete,
+    );
+    await shoot(
+      tester,
+      'phone_find',
+      size: const Size(390, 844),
+      sync: synced,
+      then: () => typeFind('copy'),
     );
     await shoot(
       tester,

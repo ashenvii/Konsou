@@ -73,6 +73,8 @@ void main() {
           pageLinkingProvider.overrideWithValue(null),
           coverStoreProvider.overrideWithValue(null),
           syncAccountProvider.overrideWith(() => FakeSyncAccount(null, [])),
+          titleCountProvider.overrideWith((ref) => Stream.value(1)),
+          titleNamesProvider.overrideWith(FakeTitleNames.new),
           localCopiesProvider.overrideWith((ref) async => []),
           appVersionProvider.overrideWith((ref) async => '1.0.0'),
           canSaveFilesProvider.overrideWithValue(true),

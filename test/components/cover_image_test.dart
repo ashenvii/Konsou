@@ -10,13 +10,11 @@ import 'package:konsou/design/tokens.dart';
 import '../support/pump_widget.dart';
 
 void main() {
-  testWidgets('without a file it is a blank surface square, 2:3', (
-    tester,
-  ) async {
+  testWidgets('without a file it is a blank square, 2:3', (tester) async {
     await pumpWidget(tester, const CoverImage(width: 40));
     expect(tester.getSize(find.byType(CoverImage)), const Size(40, 60));
     expect(find.byType(Image), findsNothing);
-    expect(fillOf(tester, find.byType(CoverImage)), Tokens.surface);
+    expect(fillOf(tester, find.byType(CoverImage)), Tokens.keyCapSlab);
   });
 
   testWidgets('with a file it draws that file at the same size', (

@@ -350,10 +350,29 @@ void main() {
   // the heading's word, which opens the statuses
   final heading = find.byType(HeadingSwitcher);
 
+  testWidgets('with the filters beside it, the page keeps its keys', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    // by touch, which leaves the mouse free to hover
+    await pressAt(
+      tester,
+      tester.getCenter(labelled('Filter').first),
+      kind: PointerDeviceKind.touch,
+    );
+    await settle(tester);
+    expect(OpenLayer.isAnyOpen, isFalse);
+    final row = tester.getRect(find.byType(LibraryListRow));
+    final mouse = await hoverMouse(tester);
+    await mouse.moveTo(row.centerLeft + const Offset(200, 0));
+    await settle(tester);
+    await key(tester, LogicalKeyboardKey.digit3);
+    expect(edits.calls, ['status a completed']);
+  });
+
   for (final (name, opener, across) in [
     ('Sort', () => sortKey, 0.25),
-    ('the filters', () => labelled('Filter'), 0.25),
-    ('Display', () => labelled('Display'), 0.25),
+    ('Display', () => labelled('Display, List view'), 0.25),
     ('the heading menu', () => heading, 0.6),
   ]) {
     testWidgets('with $name open, the Library\'s keys do nothing to the page '

@@ -13,9 +13,6 @@ class FieldText extends StatelessWidget {
     required this.focusNode,
     required this.hint,
     required this.style,
-    // soft ink: muted ink on the surface fill is under 4.5:1
-    this.hintColor = Tokens.inkSoft,
-    this.cursorColor = Tokens.pop,
     this.autofocus = false,
     this.multiline = false,
     this.onChanged,
@@ -29,8 +26,6 @@ class FieldText extends StatelessWidget {
   final FocusNode focusNode;
   final String hint;
   final TextStyle style;
-  final Color hintColor;
-  final Color cursorColor;
   final bool autofocus;
   final bool multiline;
   final ValueChanged<String>? onChanged;
@@ -47,6 +42,8 @@ class FieldText extends StatelessWidget {
     final stack = Stack(
       alignment: multiline
           ? AlignmentDirectional.topStart
+          : textAlign == TextAlign.center
+          ? Alignment.center
           : Alignment.centerLeft,
       children: [
         ListenableBuilder(
@@ -56,7 +53,8 @@ class FieldText extends StatelessWidget {
                   hint,
                   maxLines: multiline ? null : 1,
                   softWrap: multiline,
-                  style: style.copyWith(color: hintColor),
+                  // soft ink: muted ink on the surface fill is under 4.5:1
+                  style: style.copyWith(color: Tokens.inkSoft),
                 )
               : const SizedBox.shrink(),
         ),
@@ -65,7 +63,7 @@ class FieldText extends StatelessWidget {
           focusNode: focusNode,
           autofocus: autofocus,
           style: style,
-          cursorColor: cursorColor,
+          cursorColor: Tokens.pop,
           backgroundCursorColor: Tokens.inkMuted,
           // the garnet slab: ink reads on it at 7.9:1, where the old light
           // grey left ink at 2.6:1 and pop digits near invisible
