@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'close_only_guard.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../library/row_labels.dart';
@@ -143,11 +144,13 @@ class _TypedCountState extends State<TypedCount> {
         ),
       ),
     );
-    return CountDisplay.of(
-      count,
-      progress: widget.progress,
-      doneField: field,
-      edge: Tokens.pop.withValues(alpha: Tokens.fieldFocusAlpha),
+    return CloseOnlyGuard(
+      child: CountDisplay.of(
+        count,
+        progress: widget.progress,
+        doneField: field,
+        edge: Tokens.pop.withValues(alpha: Tokens.fieldFocusAlpha),
+      ),
     );
   }
 }

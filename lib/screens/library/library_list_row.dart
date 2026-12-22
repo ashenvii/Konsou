@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../components/close_only_guard.dart';
 import '../../app/cover_view.dart';
 import '../../components/cover_hero.dart';
 import '../../components/app_checkbox.dart';
@@ -94,13 +95,15 @@ class _LibraryListRowState extends State<LibraryListRow> {
               padding: const EdgeInsets.only(right: Tokens.space3),
               child: Row(
                 children: [
-                  AppCheckbox(
-                    value: completed ? CheckValue.checked : CheckValue.empty,
-                    onChanged: (value) =>
-                        widget.onCheck(value == CheckValue.checked),
-                    onHover: (over) => setState(() => _overBox = over),
-                    zone: Size(Tokens.touchTarget, columns.rowHeight),
-                    completes: true,
+                  CloseOnlyGuard(
+                    child: AppCheckbox(
+                      value: completed ? CheckValue.checked : CheckValue.empty,
+                      onChanged: (value) =>
+                          widget.onCheck(value == CheckValue.checked),
+                      onHover: (over) => setState(() => _overBox = over),
+                      zone: Size(Tokens.touchTarget, columns.rowHeight),
+                      completes: true,
+                    ),
                   ),
                   CoverHero(
                     entryId: row.entryId,

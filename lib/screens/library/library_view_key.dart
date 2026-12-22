@@ -48,8 +48,21 @@ class LibraryViewKey extends StatelessWidget {
     ),
   );
 
+  // the layout key stands outside the popover's anchor, which only closes
+  // Display when pressed while it is open
   @override
   Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _layoutKey(),
+        const SizedBox(width: Tokens.space1),
+        _displayPopover(),
+      ],
+    );
+  }
+
+  Widget _displayPopover() {
     final display = this.display;
     return AppPopover(
       arrow: true,
@@ -73,16 +86,9 @@ class LibraryViewKey extends StatelessWidget {
               (_) => handle.close(),
             );
           }
-          return Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _layoutKey(),
-              const SizedBox(width: Tokens.space1),
-              _DisplayKey(
-                open: handle.isOpen,
-                onPressed: display == null ? null : open,
-              ),
-            ],
+          return _DisplayKey(
+            open: handle.isOpen,
+            onPressed: display == null ? null : open,
           );
         },
       ),

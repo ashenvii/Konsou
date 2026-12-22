@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../components/close_only_guard.dart';
 import '../../app/cover_view.dart';
 import '../../app/detail_providers.dart';
 import '../../app/library_providers.dart';
@@ -559,20 +560,22 @@ class _FranchiseRow extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: Tokens.space3),
-          AppCheckbox(
-            value: completed ? CheckValue.checked : CheckValue.empty,
-            completes: true,
-            onChanged: (_) {
-              final actions = ref.read(entryActionsProvider);
-              final entryId = row.entryId;
-              entryId != null && completed
-                  ? actions.uncheck(entryId)
-                  : actions.setOrAdd(
-                      _title,
-                      EntryStatus.completed,
-                      airing: _airing,
-                    );
-            },
+          CloseOnlyGuard(
+            child: AppCheckbox(
+              value: completed ? CheckValue.checked : CheckValue.empty,
+              completes: true,
+              onChanged: (_) {
+                final actions = ref.read(entryActionsProvider);
+                final entryId = row.entryId;
+                entryId != null && completed
+                    ? actions.uncheck(entryId)
+                    : actions.setOrAdd(
+                        _title,
+                        EntryStatus.completed,
+                        airing: _airing,
+                      );
+              },
+            ),
           ),
           const SizedBox(width: Tokens.space3),
           CoverView(

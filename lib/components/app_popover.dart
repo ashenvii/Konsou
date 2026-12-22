@@ -1,9 +1,11 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
 import 'anchored_grow.dart';
 import 'close_on_escape.dart';
+import 'close_only_guard.dart';
 import 'popover_placement.dart';
 import 'fading_portal.dart';
 import 'presence.dart';
@@ -30,8 +32,11 @@ typedef PopoverBuilder = Widget Function(
 );
 
 /// An anchor that opens a floating panel beside it, placed to fit the window.
-/// A click outside closes it and goes no further; under
-/// [ScrollThroughPopovers] the wheel still scrolls the page.
+/// A click outside closes it and, with no [backdrop], still does its job, so
+/// one click leaves one menu and opens the next (Apple's popover guidance).
+/// A [CloseOnlyGuard] takes the click instead: the list's edit controls, a
+/// dim, and the anchor itself. Under [ScrollThroughPopovers] the wheel still
+/// scrolls the page.
 class AppPopover extends StatefulWidget {
   const AppPopover({
     super.key,
@@ -112,6 +117,15 @@ class _AppPopoverState extends State<AppPopover>
   // fading starts afresh
   int _opening = 0;
 
+  // open with no backdrop, so counted by CloseOnlyGuard
+  var _counted = false;
+
+  void _count(bool open) {
+    if (open == _counted) return;
+    _counted = open;
+    open ? CloseOnlyGuard.addMenu() : CloseOnlyGuard.removeMenu();
+  }
+
   @override
   bool get isOpen => portalOpen;
 
@@ -131,6 +145,7 @@ class _AppPopoverState extends State<AppPopover>
 
   void _show(Rect anchor, {Rect? lift}) {
     if (!portalOpen) _opening++;
+    _count(widget.backdrop == null);
     _window = View.of(context).physicalSize;
     if (_scope == null) {
       _scope = _scopeHere();
@@ -257,6 +272,7 @@ class _AppPopoverState extends State<AppPopover>
   void close() {
     if (portalOpen) widget.onOpenChanged?.call(false, this);
     _leaveScope();
+    _count(false);
     closePortal();
     _rebuildEntry();
   }
@@ -289,22 +305,29 @@ class _AppPopoverState extends State<AppPopover>
     WidgetsBinding.instance.removeObserver(this);
     if (portalOpen) widget.onOpenChanged?.call(false, this);
     _leaveScope();
+    _count(false);
     _entry?.remove();
     _entry?.dispose();
     _entry = null;
     super.dispose();
   }
 
+  // a press on what opened it only closes it
+  Widget _anchorChild(BuildContext context) => CloseOnlyGuard(
+    when: () => _counted,
+    child: widget.builder(context, this),
+  );
+
   @override
   Widget build(BuildContext context) {
-    if (widget.ownLayer) return widget.builder(context, this);
+    if (widget.ownLayer) return _anchorChild(context);
     final scope = _scopeHere();
     return FadingPortal(
       controller: portal,
       visible: portalOpen,
       spring: true,
       overlay: (context) => _panel(context, scope),
-      child: widget.builder(context, this),
+      child: _anchorChild(context),
     );
   }
 }
@@ -347,10 +370,14 @@ class _PopoverLayer extends StatelessWidget {
           Positioned.fill(
             child:
                 backdrop?.call(context) ??
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onClose,
-                  onSecondaryTap: onClose,
+                // the page under a menu does not scroll away from it
+                Listener(
+                  behavior: HitTestBehavior.translucent,
+                  onPointerSignal: (event) => GestureBinding
+                      .instance
+                      .pointerSignalResolver
+                      .register(event, (_) {}),
+                  onPointerPanZoomStart: (_) => onClose(),
                 ),
           ),
         if (onAnchorHover != null)
@@ -376,26 +403,24 @@ class _PopoverLayer extends StatelessWidget {
         ),
       ],
     );
+    // a backdrop takes its own clicks; otherwise a press anywhere outside
+    // closes it and carries on to what it landed on
+    final watched = scope == null && backdrop != null
+        ? layer
+        // asked, not turned off while it fades: a region turned off is still
+        // registered until the next layout, which Flutter asserts against
+        : TapRegion(
+            groupId: tapGroup,
+            onTapOutside: (_) {
+              if (open) onClose();
+            },
+            child: scope == null
+                ? layer
+                : TapRegion(groupId: scope.group, child: layer),
+          );
     return CloseOnEscape(
       onClose: onClose,
-      child: FocusScope(
-        autofocus: true,
-        child: scope == null
-            ? layer
-            // only the panel is hit, so the wheel and the pointer reach the
-            // page around it; a press there closes it and is held back
-            : TapRegion(
-                enabled: open,
-                groupId: tapGroup,
-                consumeOutsideTaps: true,
-                onTapOutside: (_) => onClose(),
-                child: TapRegion(
-                  enabled: open,
-                  groupId: scope.group,
-                  child: layer,
-                ),
-              ),
-      ),
+      child: FocusScope(autofocus: true, child: watched),
     );
   }
 }

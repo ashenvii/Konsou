@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
+import 'close_only_guard.dart';
 
 /// The dim laid over a page under something that asks for all the attention:
 /// Quick search, the Library's quick panel, the picture viewer, the toast's
@@ -46,11 +47,14 @@ class PageDim extends StatelessWidget {
             : null,
         // a touchpad's two finger scroll is a pan, not a wheel signal
         onPointerPanZoomStart: closeOnWheel ? (_) => onClose() : null,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onClose,
-          onSecondaryTap: onClose,
-          child: ColoredBox(color: color, child: child),
+        // with a menu open over it, the click closes only the menu
+        child: CloseOnlyGuard(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onClose,
+            onSecondaryTap: onClose,
+            child: ColoredBox(color: color, child: child),
+          ),
         ),
       ),
     );

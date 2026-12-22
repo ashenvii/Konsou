@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../components/close_only_guard.dart';
 import '../../app/rate_panel.dart';
 import '../../components/app_menu.dart';
 import '../../components/app_popover.dart';
@@ -164,19 +165,21 @@ class QuickPanel extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      for (final (index, status) in keyed.indexed) ...[
-                        if (index > 0) const SizedBox(width: Tokens.space2),
-                        Expanded(
-                          child: _StatusKey(
-                            status,
-                            current: status == current,
-                            onPressed: () => onStatus(status),
+                  CloseOnlyGuard(
+                    child: Row(
+                      children: [
+                        for (final (index, status) in keyed.indexed) ...[
+                          if (index > 0) const SizedBox(width: Tokens.space2),
+                          Expanded(
+                            child: _StatusKey(
+                              status,
+                              current: status == current,
+                              onPressed: () => onStatus(status),
+                            ),
                           ),
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                   const SizedBox(height: Tokens.space3),
                   _EpisodeStep(
@@ -250,15 +253,17 @@ class QuickPanel extends StatelessWidget {
               ),
             ),
             const Hairline(),
-            _rows([
-              MenuEntry(
-                label: 'Remove from list',
-                destructive: true,
-                shortcut: removeKeys,
-                showKeys: true,
-                onPressed: listed ? remove : null,
-              ),
-            ]),
+            CloseOnlyGuard(
+              child: _rows([
+                MenuEntry(
+                  label: 'Remove from list',
+                  destructive: true,
+                  shortcut: removeKeys,
+                  showKeys: true,
+                  onPressed: listed ? remove : null,
+                ),
+              ]),
+            ),
           ],
         ),
       ),

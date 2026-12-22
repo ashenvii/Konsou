@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'close_only_guard.dart';
 import '../design/tokens.dart';
 import '../icons/app_icons.dart';
 import 'icon_square_button.dart';
@@ -26,25 +27,27 @@ class EpisodeSteppers extends StatelessWidget {
   Widget build(BuildContext context) {
     final minus = onMinus;
     final plus = onPlus;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconSquareButton(
-          icon: AppIcons.minus,
-          label: 'One episode less',
-          onPressed: minus == null ? null : () => minus(1),
-          onRepeat: onMinus,
-          flat: flat,
-        ),
-        const SizedBox(width: Tokens.space1),
-        IconSquareButton(
-          icon: AppIcons.plus,
-          label: 'One episode more',
-          onPressed: plus == null ? null : () => plus(1),
-          onRepeat: onPlus,
-          flat: flat,
-        ),
-      ],
+    return CloseOnlyGuard(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconSquareButton(
+            icon: AppIcons.minus,
+            label: 'One episode less',
+            onPressed: minus == null ? null : () => minus(1),
+            onRepeat: onMinus,
+            flat: flat,
+          ),
+          const SizedBox(width: Tokens.space1),
+          IconSquareButton(
+            icon: AppIcons.plus,
+            label: 'One episode more',
+            onPressed: plus == null ? null : () => plus(1),
+            onRepeat: onPlus,
+            flat: flat,
+          ),
+        ],
+      ),
     );
   }
 }

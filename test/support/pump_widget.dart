@@ -45,12 +45,19 @@ Future<void> pumpRow(WidgetTester tester, List<Widget> children) =>
 
 /// An overlay with [child] at its top left, so a popover it opens has
 /// somewhere to go.
-Widget overlayAtTopLeft(Widget child) => Overlay(
-  initialEntries: [
-    OverlayEntry(
-      builder: (_) => Align(alignment: Alignment.topLeft, child: child),
-    ),
-  ],
+// the surface an app has, which tells a popover of a press outside it, over a
+// ground, which the app's pages have everywhere
+Widget overlayAtTopLeft(Widget child) => TapRegionSurface(
+  child: Overlay(
+    initialEntries: [
+      OverlayEntry(
+        builder: (_) => ColoredBox(
+          color: const Color(0x00000000),
+          child: Align(alignment: Alignment.topLeft, child: child),
+        ),
+      ),
+    ],
+  ),
 );
 
 /// Puts [child] at the top left of an overlay in an 800 by 600 window, for

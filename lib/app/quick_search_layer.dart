@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/close_only_guard.dart';
 import '../components/group_heading.dart';
 import '../components/message.dart';
 import '../components/page_dim.dart';
@@ -559,12 +560,14 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
       onTap: widget.onOpen,
       onContextMenu: handle == null ? null : (_) => _openPanel(),
       children: [
-        AppCheckbox(
-          value: status == EntryStatus.completed
-              ? CheckValue.checked
-              : CheckValue.empty,
-          onChanged: (_) => widget.onTick(),
-          completes: true,
+        CloseOnlyGuard(
+          child: AppCheckbox(
+            value: status == EntryStatus.completed
+                ? CheckValue.checked
+                : CheckValue.empty,
+            onChanged: (_) => widget.onTick(),
+            completes: true,
+          ),
         ),
         const SizedBox(width: Tokens.space3),
         CoverView(

@@ -1544,7 +1544,7 @@ void main() {
       expect(find.byType(FilterPanel), findsOneWidget);
     });
 
-    testWidgets('a click on the rows closes Display and goes no further', (
+    testWidgets('a click on the rows closes Display and opens the title', (
       tester,
     ) async {
       await pumpScreen(tester, sample);
@@ -1553,14 +1553,23 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(GridDisplayPanel), findsNothing);
-      expect(opened, isEmpty);
-      // closed, the next click goes through
-      await tester.tap(find.text('Alpha'));
-      await tester.pump();
       expect(opened, ['Alpha']);
     });
 
-    testWidgets('with Display open a click on Filter only closes Display', (
+    testWidgets('with Display open a tick on a row only closes Display', (
+      tester,
+    ) async {
+      await pumpScreen(tester, sample);
+      await showList(tester);
+      await openDisplay(tester);
+      await tester.tap(find.byType(AppCheckbox).last, warnIfMissed: false);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(ListDisplayPanel), findsNothing);
+      expect(edits.calls, isEmpty);
+    });
+
+    testWidgets('with Display open one click on Filter opens Filter', (
       tester,
     ) async {
       await pumpScreen(tester, sample);
@@ -1569,7 +1578,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(GridDisplayPanel), findsNothing);
-      expect(find.byType(FilterPanel), findsNothing);
+      expect(find.byType(FilterPanel), findsOneWidget);
     });
 
     testWidgets('Display and the Filter panel are never open together', (
