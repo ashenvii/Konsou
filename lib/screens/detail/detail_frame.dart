@@ -203,11 +203,19 @@ class _DetailFrameState extends State<DetailFrame> {
 
   Widget _body(List<DetailPart> parts, List<GlobalKey> keys) {
     final facts = widget.facts;
+    // with no part to stand beside, the facts keep their width at the left
+    final beside = facts != null && !_phone && parts.isNotEmpty;
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (facts != null && _phone) ...[
-          facts,
+        if (facts != null && !beside) ...[
+          if (_phone)
+            facts
+          else
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SizedBox(width: Tokens.detailFactsWidth, child: facts),
+            ),
           const SizedBox(height: _factsGap),
         ],
         for (final (i, part) in parts.indexed)
@@ -215,7 +223,7 @@ class _DetailFrameState extends State<DetailFrame> {
         ?widget.footer,
       ],
     );
-    if (facts == null || _phone) return column;
+    if (!beside) return column;
     return _SideColumns(
       scroll: _controller,
       // under the stuck bar, a step down, where the parts start; with no
@@ -249,7 +257,9 @@ class _DetailFrameState extends State<DetailFrame> {
               SliverToBoxAdapter(
                 child: KeyedSubtree(key: _topKey, child: widget.top),
               ),
-              if (parts.isNotEmpty) ...[
+              if (parts.isNotEmpty ||
+                  widget.facts != null ||
+                  widget.footer != null) ...[
                 if (_hasBar)
                   SliverPersistentHeader(
                     pinned: true,

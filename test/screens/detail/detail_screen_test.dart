@@ -486,6 +486,37 @@ void main() {
           tester.widget<DetailFrame>(find.byType(DetailFrame)).parts,
           isEmpty,
         );
+        expect(find.text('Data from MyAnimeList'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('shows its facts over the credit when it has some, '
+          '${size.width.round()} wide', (tester) async {
+        await open(
+          tester,
+          page: const DetailPageData(
+            details: TitleDetails(
+              malId: frierenId,
+              name: 'Sousou no Frieren',
+              isFull: true,
+              fetchedAt: 0,
+              mediaType: 'tv',
+              studios: ['Madhouse'],
+              genres: ['Fantasy'],
+            ),
+          ),
+          size: size,
+        );
+        final facts = tester.getRect(find.byType(DetailFacts));
+        for (final text in ['Madhouse', 'Fantasy']) {
+          expect(find.text(text), findsOneWidget);
+        }
+        final credit = tester.getRect(find.text('Data from MyAnimeList'));
+        expect(credit.top, greaterThan(facts.bottom));
+        expect(credit.left, facts.left);
+        if (size.width >= Tokens.phoneWidth) {
+          expect(facts.width, Tokens.detailFactsWidth);
+        }
         expect(tester.takeException(), isNull);
       });
     }
