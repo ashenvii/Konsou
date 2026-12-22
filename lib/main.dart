@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'app/daily_copy.dart';
 import 'app/keys.dart';
 import 'app/load_wordmark.dart';
 import 'app/providers.dart';
@@ -81,6 +82,8 @@ Future<void> main() async {
       ),
     ),
   );
+  // started ahead of sync, and nothing waits for it
+  unawaited(startDailyCopy(folder, DateTime.now()));
   services.start();
   Timer(
     Timings.quickWarmDelay,

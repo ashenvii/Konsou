@@ -6,6 +6,9 @@ import 'package:sqlite3/sqlite3.dart';
 import 'details_database.dart';
 import 'record_database.dart';
 
+/// The record's file name in the app's data folder.
+const recordDatabaseName = 'konsou.db';
+
 /// konsou.db and details.db, opened together.
 class Databases {
   Databases(this.record, this.details, {this.detailsRebuilt = false});
@@ -43,7 +46,7 @@ const entryWithMalDetails =
 /// details.db attached as `details`, so one query can read both files.
 Future<Databases> openDatabases(Directory folder) async {
   final separator = Platform.pathSeparator;
-  final recordFile = File('${folder.path}${separator}konsou.db');
+  final recordFile = File('${folder.path}$separator$recordDatabaseName');
   final detailsPath = '${folder.path}${separator}details.db';
 
   final detailsRebuilt = discardBrokenDetails(detailsPath);
