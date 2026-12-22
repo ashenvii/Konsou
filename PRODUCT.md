@@ -36,11 +36,11 @@ Operate mode. The user is completing small tasks (change a status, add an episod
 ## Brand Commitments
 
 - The Nekomimi is a logo and mascot, not an icon. It keeps its own painting and must not be redrawn by an icon pass.
-- Square corners, one flat dark ground, cyan pop for the chosen thing, teal for done and live things. The owner's approved screenshots in `notes/design/` are the visual source.
+- The garnet console: square corners, one dark ground, keys, wells and lamps. Garnet pop for the chosen thing, green for done and live things, red for remove. `DESIGN.md` has the values.
 
 ## Evidence on Hand
 
-Screenshots of the previous app in `notes/design/`, the old code in `legacy/` (read only), rendered screens in `shots/`.
+Screenshots of the previous app in `notes/design/`, the old code in `legacy/` (read only), rendered screens in `renders/`.
 
 ## Product Principles
 
