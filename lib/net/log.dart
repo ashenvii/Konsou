@@ -107,7 +107,8 @@ final RegExp _credential = RegExp(
   caseSensitive: false,
 );
 final RegExp _homeFolder = RegExp(
-  r'(?<=Users[\\/]|home[\\/])[^\\/\s]+',
+  // a name can hold spaces, so it runs to the next slash
+  r'''(?<=Users[\\/]|home[\\/])[^\\/\r\n:"'<>|]+''',
   caseSensitive: false,
 );
 
@@ -142,10 +143,11 @@ void log(String tag, String message) => Logger(tag).info(message);
 void logWarning(String tag, String message) => Logger(tag).warning(message);
 
 /// A line for something that went wrong and was not handled, with the [error]
-/// and its [stack] under it (both through [scrubLogText]) and the user's latest
-/// actions under that.
+/// and its [stack] under it and the user's latest actions under that. All but
+/// the actions go through [scrubLogText], [message] too, since it can be the
+/// framework's own text.
 void logError(String tag, String message, [Object? error, StackTrace? stack]) =>
-    Logger(tag).severe(message, error, stack);
+    Logger(tag).severe(scrubLogText(message), error, stack);
 
 /// Closes the log file.
 Future<void> closeLog() async {

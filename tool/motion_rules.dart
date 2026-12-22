@@ -32,7 +32,7 @@ final _rules = <(String, RegExp, Set<String>)>[
   (
     'a shader is built once and kept, never per paint',
     RegExp(r'\.createShader\('),
-    {'lib/components/skeleton.dart'},
+    {},
   ),
   (
     'shouldRepaint must compare, never answer true',

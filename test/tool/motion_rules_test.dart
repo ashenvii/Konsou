@@ -33,17 +33,18 @@ void main() {
     );
   });
 
-  test('fails a shader built outside the skeleton, a true shouldRepaint, '
+  test('fails a shader built anywhere, the skeleton too, a true shouldRepaint, '
       'a ListView of children and a hard-coded frame time', () {
     expect(
       motionProblems({
         'lib/a.dart': 'gradient.createShader(rect)',
+        'lib/components/skeleton.dart': 'gradient.createShader(rect)',
         'lib/b.dart': 'bool shouldRepaint(P old) => true;',
         'lib/c.dart': 'ListView(children: rows)',
         'lib/d.dart': 'const frame = 16.7;',
         'lib/e.dart': 'final dt = 1 / 60;',
       }),
-      hasLength(5),
+      hasLength(6),
     );
   });
 }

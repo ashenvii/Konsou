@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import '../components/app_button.dart';
 import '../components/app_menu.dart';
 import '../components/app_popover.dart';
+import '../components/app_sheet.dart';
+import '../components/fading_portal.dart';
 import '../components/hover_tip.dart';
 import '../components/icon_square_button.dart';
 import '../components/presence.dart';
@@ -12,7 +14,7 @@ import '../design/tokens.dart';
 import '../icons/app_icons.dart';
 import 'gallery_panel.dart';
 
-/// Things appearing and going, live: a menu, a tip and a toast.
+/// Things appearing and going, live: a menu, a sheet, a tip and a toast.
 class MotionSection extends StatefulWidget {
   const MotionSection({super.key});
 
@@ -53,6 +55,7 @@ class _MotionSectionState extends State<MotionSection> {
                   ],
                 ),
               ),
+              const _SheetKey(),
               HoverTip(
                 label: 'Marked as seen',
                 child: IconSquareButton(
@@ -96,4 +99,39 @@ class _MotionSectionState extends State<MotionSection> {
       ],
     );
   }
+}
+
+/// Opens a real sheet over the gallery. It always counts as changed, so
+/// Cancel asks first; Done closes it.
+class _SheetKey extends StatefulWidget {
+  const _SheetKey();
+
+  @override
+  State<_SheetKey> createState() => _SheetKeyState();
+}
+
+class _SheetKeyState extends State<_SheetKey>
+    with FadingPortalOwner<_SheetKey> {
+  @override
+  Widget build(BuildContext context) => FadingPortal(
+    controller: portal,
+    visible: portalOpen,
+    ownLayer: true,
+    overlay: (context) => AppSheet(
+      title: 'Sheet',
+      changed: () => true,
+      onCancel: closePortal,
+      onDone: closePortal,
+      child: Text(
+        'Cancel, Escape, Back and a click on the dim ask first, as with an '
+        'edit made. Done closes it.',
+        style: AppText.paragraph(Tokens.inkSoft),
+      ),
+    ),
+    child: AppButton(
+      label: 'Open the sheet',
+      kind: ButtonKind.secondary,
+      onPressed: openPortal,
+    ),
+  );
 }

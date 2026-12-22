@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/app_button.dart';
 import 'package:konsou/components/app_checkbox.dart';
+import 'package:konsou/components/app_sheet.dart';
 import 'package:konsou/components/app_tab.dart';
 import 'package:konsou/components/key_count.dart';
 import 'package:konsou/gallery/gallery_screen.dart';
@@ -34,6 +35,36 @@ void main() {
     await pumpGallery(tester, 360);
     // A layout overflow is reported as an exception by the test binding.
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the sheet opens over the gallery, and Cancel asks first', (
+    tester,
+  ) async {
+    setWindow(tester, const Size(1200, 4000));
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: overlayAtTopLeft(const GalleryScreen()),
+      ),
+    );
+    Future<void> press(String label) async {
+      await tester.tap(find.text(label));
+      // the gallery's skeletons never settle
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    final sheet = find.byType(AppSheet);
+    Finder inSheet(String text) =>
+        find.descendant(of: sheet, matching: find.text(text));
+    await press('Open the sheet');
+    expect(sheet, findsOneWidget);
+    await tester.tap(inSheet('Cancel'));
+    await tester.pump();
+    expect(inSheet('Discard changes?'), findsOneWidget);
+    await press('Discard');
+    expect(sheet, findsNothing);
   });
 
   testWidgets('clicking a tab selects it', (tester) async {

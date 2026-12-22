@@ -49,15 +49,17 @@ const sampleSynopsis =
 
 /// The gallery's sample title with the prose the Overview shows.
 /// [airingStatus] and [startDate] stand in for the sample's own, for a title
-/// still on the air.
+/// still on the air, and [name] and [otherName] for a long one.
 TitleDetails frierenDetails({
+  String? name,
+  String? otherName,
   String? nsfw,
   String? airingStatus,
   String? startDate,
 }) => TitleDetails(
   malId: frierenId,
-  name: sampleDetails.name,
-  otherName: sampleDetails.otherName,
+  name: name ?? sampleDetails.name,
+  otherName: otherName ?? sampleDetails.otherName,
   englishName: sampleDetails.englishName,
   japaneseName: sampleDetails.japaneseName,
   synonyms: sampleDetails.synonyms,
@@ -113,12 +115,12 @@ const notLinkedEntry = TitleEntry(
 );
 
 /// The app with the Detail page's providers answered from memory: the title
-/// page of [frierenId] shows [page], and the entry `n` is not linked. Entry
-/// edits go to [actions] when given; [cover], a large cover file read as
+/// page of [frierenId] shows [page], a future while it is still being read,
+/// and the entry `n` is not linked. Entry edits go to [actions] when given; [cover], a large cover file read as
 /// [coverLook], lights the top; [tone] answers the cover's tone.
 Widget detailApp(
   GoRouter router, {
-  DetailPageData? page,
+  FutureOr<DetailPageData>? page,
   WatchOrder order = const WatchOrder([]),
   EntryActions? actions,
   File? cover,

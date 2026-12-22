@@ -13,7 +13,7 @@ typedef PageTone = ({Color color, bool nearPop, bool fresh});
 
 /// The colour a cover gives the Detail page: the most common colour in it,
 /// not an average, which turns most covers brown or grey. A cover with too
-/// little colour has none, and the page uses garnet.
+/// little colour has none, and the page draws no tint.
 ///
 /// [read] and [pick] give the cover's own colour; [forPage] evens it out for
 /// the page.

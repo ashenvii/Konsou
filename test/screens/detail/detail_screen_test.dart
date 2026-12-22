@@ -13,11 +13,13 @@ import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/components/app_menu.dart';
 import 'package:konsou/components/pressable.dart';
+import 'package:konsou/components/skeleton_lines.dart';
 import 'package:konsou/components/app_button.dart';
 import 'package:konsou/components/flat_key.dart';
 import 'package:konsou/components/toast_view.dart';
 import 'package:konsou/components/tag.dart';
 import 'package:konsou/design/tokens.dart';
+import 'package:konsou/detail/title_details.dart';
 import 'package:konsou/detail/watch_order.dart';
 
 import 'package:konsou/gallery/detail_parts_section.dart';
@@ -77,7 +79,7 @@ void main() {
   Future<GoRouter> open(
     WidgetTester tester, {
     String? path,
-    DetailPageData? page,
+    FutureOr<DetailPageData>? page,
     WatchOrder order = const WatchOrder([]),
     Size size = const Size(1200, 800),
     double textScale = 1,
@@ -323,6 +325,170 @@ void main() {
     expect(find.text('Retry'), findsOneWidget);
     // nothing to add without the title's details
     expect(find.byType(EntryControls), findsNothing);
+  });
+
+  final skeleton = find.descendant(
+    of: find.byType(DetailTop),
+    matching: find.byType(SkeletonLines),
+  );
+
+  testWidgets('while the saved page is read the top is a skeleton, then the '
+      'page', (tester) async {
+    final read = Completer<DetailPageData>();
+    await open(tester, page: read.future);
+    expect(skeleton, findsOneWidget);
+    expect(find.byType(EntryControls), findsNothing);
+    expect(find.text('This title could not be read.'), findsNothing);
+
+    read.complete(onList);
+    await tester.pumpAndSettle();
+    expect(skeleton, findsNothing);
+    expect(nameRect(tester).isEmpty, isFalse);
+    expect(find.byType(EntryControls), findsWidgets);
+  });
+
+  testWidgets('a title fetched for the first time is a skeleton with nothing '
+      'to press yet', (tester) async {
+    await open(tester, page: const DetailPageData(fetch: DetailFetch.running));
+    expect(skeleton, findsOneWidget);
+    expect(find.byType(SkeletonLines), findsNWidgets(3));
+    expect(find.byType(EntryControls), findsNothing);
+    expect(find.byType(DetailBand), findsNothing);
+    expect(find.text("Can't reach MyAnimeList."), findsNothing);
+    expect(find.text('Retry'), findsNothing);
+    expect(find.text('Data from MyAnimeList'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a page MAL no longer has says so, with nothing to retry', (
+    tester,
+  ) async {
+    await open(tester, page: const DetailPageData(fetch: DetailFetch.gone));
+    expect(find.text('MyAnimeList no longer has this page.'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+    expect(find.byType(SkeletonLines), findsNothing);
+    expect(find.byType(EntryControls), findsNothing);
+  });
+
+  testWidgets('a page MAL no longer has still shows the saved details', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      page: DetailPageData(
+        details: onList.details,
+        entry: onList.entry,
+        fetch: DetailFetch.gone,
+      ),
+    );
+    expect(
+      find.text('MyAnimeList no longer has this page, showing saved details'),
+      findsOneWidget,
+    );
+    expect(find.text('Retry'), findsNothing);
+    expect(nameRect(tester).isEmpty, isFalse);
+    expect(find.byType(OverviewPart), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r' of 28 episodes$')), findsOneWidget);
+  });
+
+  group('a long title', () {
+    const longName =
+        'The Long Road Home of the Retired Hero Who Only Wanted a Quiet Shop '
+        'by the Sea but Was Asked to Save the Kingdom One Last Time, and Then '
+        'Once More After That, With the Whole Village Coming Along';
+    for (final (size, fontSize) in [
+      (const Size(1200, 600), Tokens.text5),
+      // a 390 phone's page, beside the desktop rail the test shell keeps
+      (const Size(390 + Tokens.railWidth, 800), Tokens.text4),
+    ]) {
+      testWidgets('is cut to two lines, ${size.width.round()} wide', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          page: DetailPageData(
+            details: frierenDetails(name: longName, otherName: longName * 2),
+            entry: frierenEntry,
+          ),
+          size: size,
+        );
+        Rect inTop(Finder finder) => tester.getRect(
+          find.descendant(of: find.byType(DetailTop), matching: finder).first,
+        );
+        final top = tester.getRect(find.byType(DetailTop));
+        final name = inTop(find.text(longName));
+        final other = inTop(find.text(longName * 2));
+        expect(name.height, inInclusiveRange(2 * fontSize, 3 * fontSize));
+        expect(name.left, greaterThanOrEqualTo(top.left + PageFrame.edge));
+        expect(name.right, lessThanOrEqualTo(top.right - PageFrame.edge));
+        expect(other.top, greaterThan(name.bottom));
+        expect(other.right, lessThanOrEqualTo(top.right - PageFrame.edge));
+        expect(
+          inTop(find.byType(EntryControls)).top,
+          greaterThan(other.bottom),
+        );
+        expect(tester.takeException(), isNull);
+
+        // in the stuck bar it is clear of the status key; on a phone it may
+        // step aside for the keys, which stay on the page
+        pageScroll(tester).jumpTo(top.height + 200);
+        await tester.pumpAndSettle();
+        expect(bar(tester).stuck, isTrue);
+        Finder inBar(Finder finder) =>
+            find.descendant(of: find.byType(JumpBar), matching: finder);
+        final key = tester.getRect(inBar(find.byType(EntryControls)));
+        expect(key.right, lessThanOrEqualTo(top.right - PageFrame.edge));
+        final barName = inBar(find.text(longName));
+        if (size.width >= Tokens.phoneWidth) {
+          expect(tester.getRect(barName).right, lessThan(key.left));
+        } else {
+          expect(barName, findsNothing);
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('a title with no synopsis, pictures or optional parts', () {
+    const bare = TitleDetails(
+      malId: frierenId,
+      name: 'Sousou no Frieren',
+      isFull: true,
+      fetchedAt: 0,
+    );
+    for (final size in [const Size(1200, 800), const Size(390, 800)]) {
+      testWidgets('is its top alone, ${size.width.round()} wide', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          page: const DetailPageData(details: bare),
+          size: size,
+        );
+        expect(nameRect(tester).isEmpty, isFalse);
+        expect(find.text('Add to list'), findsWidgets);
+        // the cover stands in for the banner
+        expect(
+          tester.widget<HeroGround>(find.byType(HeroGround)).bannerUrl,
+          isNull,
+        );
+        for (final part in [
+          DetailBand,
+          DetailFacts,
+          OverviewPart,
+          FranchiseSection,
+          AiringTag,
+          SkeletonLines,
+        ]) {
+          expect(find.byType(part), findsNothing, reason: '$part');
+        }
+        expect(
+          tester.widget<DetailFrame>(find.byType(DetailFrame)).parts,
+          isEmpty,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   testWidgets('an adult title in Streamer mode hides its synopsis', (
@@ -1084,6 +1250,17 @@ void main() {
   });
 
   group('every window size', () {
+    // the desktop title bar is not a phone's frame, which comes with the
+    // Android work; only the page is held to the phone width
+    void ignoreShellSpill() {
+      final report = FlutterError.onError;
+      FlutterError.onError = (details) {
+        final shell = details.toString().contains('lib/shell/');
+        if (!shell) report?.call(details);
+      };
+      addTearDown(() => FlutterError.onError = report);
+    }
+
     // a phone, the smallest window Konsou allows and a 4K screen, with the
     // text at normal size, 150% and 200%; nothing may spill over
     for (final size in [
@@ -1096,16 +1273,7 @@ void main() {
         testWidgets('${size.width.round()} wide, text at $textScale', (
           tester,
         ) async {
-          // the desktop title bar is not a phone's frame, which comes with
-          // the Android work; only the page is held to the phone width
-          if (size.width < Tokens.phoneWidth) {
-            final report = FlutterError.onError;
-            FlutterError.onError = (details) {
-              final shell = details.toString().contains('lib/shell/');
-              if (!shell) report?.call(details);
-            };
-            addTearDown(() => FlutterError.onError = report);
-          }
+          if (size.width < Tokens.phoneWidth) ignoreShellSpill();
           await open(
             tester,
             page: onList,
@@ -1124,6 +1292,43 @@ void main() {
           expect(tester.takeException(), isNull);
         });
       }
+
+      testWidgets('${size.width.round()} wide, text at 1.5, not on the list', (
+        tester,
+      ) async {
+        if (size.width < Tokens.phoneWidth) ignoreShellSpill();
+        await open(tester, size: size, textScale: 1.5);
+        expect(tester.takeException(), isNull);
+        // the name, the key under it and the band, one clear of the other
+        final name = nameRect(tester);
+        final add = tester.getRect(
+          find.descendant(
+            of: find.byType(DetailTop),
+            matching: find.byType(EntryControls),
+          ),
+        );
+        final top = tester.getRect(find.byType(DetailTop));
+        expect(add.top, greaterThan(name.bottom));
+        expect(add.left, greaterThanOrEqualTo(top.left + PageFrame.edge));
+        expect(add.right, lessThanOrEqualTo(top.right - PageFrame.edge));
+        expect(
+          tester.getRect(find.byType(DetailBand)).top,
+          greaterThan(add.bottom),
+        );
+        // and in the stuck bar, Add to list stays on the page
+        pageScroll(tester).jumpTo(pageScroll(tester).maxScrollExtent);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        if (bar(tester).stuck) {
+          final key = tester.getRect(
+            find.descendant(
+              of: find.byType(JumpBar),
+              matching: find.text('Add to list'),
+            ),
+          );
+          expect(key.right, lessThanOrEqualTo(top.right - PageFrame.edge));
+        }
+      });
     }
   });
 }

@@ -122,7 +122,7 @@ void main() {
     test('hides the user folder name in both slash styles', () {
       expect(
         scrubLogText(r'C:\Users\Jane Doe\app and file:///C:/Users/Jane/app'),
-        isNot(contains('Jane')),
+        r'C:\Users\<user>\app and file:///C:/Users/<user>/app',
       );
       expect(scrubLogText('/home/jane/app'), '/home/<user>/app');
     });
@@ -138,6 +138,15 @@ void main() {
     await closeLog();
     final text = named('latest.log').readAsStringSync();
     expect(text, contains('StateError: Bad state: bad <text> row'));
+    expect(text, isNot(contains('Naruto')));
+  });
+
+  test('an error in the file has its message scrubbed too', () async {
+    await openLog(folder);
+    logError('flutter', 'while building Text("Naruto")', StateError('late'));
+    await closeLog();
+    final text = named('latest.log').readAsStringSync();
+    expect(text, contains('SEVERE  flutter while building Text(<text>)'));
     expect(text, isNot(contains('Naruto')));
   });
 
