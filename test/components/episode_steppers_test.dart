@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/episode_steppers.dart';
@@ -37,6 +38,7 @@ void main() {
     await pump(tester, steps);
     final hold = await tester.startGesture(
       tester.getCenter(find.bySemanticsLabel('One episode more')),
+      kind: PointerDeviceKind.mouse,
     );
     await tester.pump();
     expect(steps, [1]);

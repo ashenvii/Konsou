@@ -4,6 +4,7 @@ import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../icons/score_star.dart';
 import '../library/row_labels.dart';
+import 'one_line_text.dart';
 
 /// The small line under a row's name: "TV · 2023" (the Library list gives
 /// what has no column of its own). Where the MAL column has no room, MAL's
@@ -27,7 +28,7 @@ class RowSmallLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = AppText.caption(Tokens.inkMuted);
-    return Text.rich(
+    return OneLineText.rich(
       TextSpan(
         style: style,
         children: [
@@ -59,9 +60,6 @@ class RowSmallLine extends StatelessWidget {
           ],
         ],
       ),
-      maxLines: 1,
-      softWrap: false,
-      overflow: TextOverflow.ellipsis,
     );
   }
 }

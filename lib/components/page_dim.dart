@@ -27,6 +27,7 @@ class PageDim extends StatefulWidget {
     required this.onClose,
     this.closeOnWheel = false,
     this.blocksSemantics = false,
+    this.offersClose = true,
     this.child,
   });
 
@@ -36,6 +37,10 @@ class PageDim extends StatefulWidget {
   final VoidCallback onClose;
   final bool closeOnWheel;
   final bool blocksSemantics;
+
+  /// Whether a screen reader is offered the click that closes. Off where a
+  /// named key on the panel does the same.
+  final bool offersClose;
   final Widget? child;
 
   @override
@@ -80,6 +85,7 @@ class _PageDimState extends State<PageDim> {
         onPointerPanZoomStart: widget.closeOnWheel ? (_) => onClose() : null,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: !widget.offersClose,
           onTap: _tap,
           onSecondaryTap: _tap,
           child: ColoredBox(color: PageDim.color, child: widget.child),

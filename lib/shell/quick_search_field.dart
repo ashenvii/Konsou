@@ -116,6 +116,8 @@ class _QuickSearchFieldState extends State<QuickSearchField> {
               onExit: (_) => setState(() => _hovered = false),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
+                // told below, with its name
+                excludeFromSemantics: true,
                 onTap: open ? null : widget.onOpen,
                 child: Semantics(
                   container: true,

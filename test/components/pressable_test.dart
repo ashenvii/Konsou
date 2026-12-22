@@ -109,6 +109,84 @@ void main() {
     expect(hovered(), isFalse);
   });
 
+  group('a stepping key in a list', () {
+    late List<int> steps;
+    late ScrollController scroll;
+
+    Future<Offset> pumpKey(WidgetTester tester) async {
+      steps = [];
+      scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await pumpWidget(
+        tester,
+        SizedBox(
+          width: 200,
+          height: 200,
+          child: ListView.builder(
+            controller: scroll,
+            itemCount: 40,
+            itemExtent: 60,
+            itemBuilder: (_, i) => Pressable(
+              onPressed: () => steps.add(1),
+              onRepeat: steps.add,
+              builder: (_, _) => Text('key $i'),
+            ),
+          ),
+        ),
+      );
+      return tester.getCenter(find.text('key 2'));
+    }
+
+    testWidgets('a mouse steps as the button goes down', (tester) async {
+      final at = await pumpKey(tester);
+      final mouse = await tester.startGesture(
+        at,
+        kind: PointerDeviceKind.mouse,
+      );
+      expect(steps, [1]);
+      await mouse.up();
+      expect(steps, [1]);
+    });
+
+    testWidgets('a finger steps once, as it lifts', (tester) async {
+      final at = await pumpKey(tester);
+      final finger = await tester.startGesture(at);
+      expect(steps, isEmpty);
+      await finger.up();
+      expect(steps, [1]);
+    });
+
+    testWidgets('a finger that swipes scrolls and steps nothing', (
+      tester,
+    ) async {
+      final at = await pumpKey(tester);
+      final finger = await tester.startGesture(at);
+      for (var i = 0; i < 6; i++) {
+        await finger.moveBy(const Offset(0, -10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(scroll.offset, greaterThan(0));
+      expect(steps, isEmpty);
+    });
+
+    testWidgets('a held finger keeps stepping, and lifting adds none', (
+      tester,
+    ) async {
+      final at = await pumpKey(tester);
+      final finger = await tester.startGesture(at);
+      await tester.pump(const Duration(milliseconds: 499));
+      expect(steps, isEmpty);
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(steps, [1, 1]);
+      await finger.up();
+      await tester.pump(const Duration(seconds: 2));
+      expect(steps, [1, 1]);
+    });
+  });
+
   testWidgets('a key that steps while held is one node, its name with the '
       'focus and the tap', (tester) async {
     final handle = tester.ensureSemantics();

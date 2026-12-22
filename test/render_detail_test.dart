@@ -25,7 +25,7 @@ void main() {
     await loadAppFonts();
     await renderPng(
       tester,
-      size: const Size(1000, 3700),
+      size: const Size(1000, 4000),
       path: '$folder/detail_widgets.png',
       child: Directionality(
         textDirection: TextDirection.ltr,

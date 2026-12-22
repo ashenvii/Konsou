@@ -45,8 +45,10 @@ void main() {
 
   testWidgets('render the status menu and a row menu', (tester) async {
     final key = await pump(tester, rows: sampleRows, layout: 'list');
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('All').first);
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await capturePng(tester, key, '$folder/status_menu.png');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
@@ -55,6 +57,7 @@ void main() {
       buttons: kSecondaryButton,
     );
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await capturePng(tester, key, '$folder/row_menu.png');
   }, skip: folder == null);
 

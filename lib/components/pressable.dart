@@ -1,4 +1,5 @@
-import 'package:flutter/gestures.dart' show kPrimaryButton;
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, computeHitSlop, kPrimaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -54,7 +55,8 @@ class Pressable extends StatefulWidget {
 
   /// For a key that steps while it is held: told how many each step takes,
   /// once as the button goes down and again and again while it stays down
-  /// (`HoldRepeat`). The key's own press and Enter step by one through
+  /// (`HoldRepeat`). A finger steps as it lifts or once it holds, and not at
+  /// all when it moves off into a scroll. The key's own press and Enter step by one through
   /// [onPressed]; the tap itself does nothing more.
   final ValueChanged<int>? onRepeat;
 
@@ -69,6 +71,9 @@ class _PressableState extends State<Pressable> {
   bool _focused = false;
   bool _pressed = false;
   final _hold = HoldRepeat();
+
+  // where a finger went down on a stepping key, until it moves off
+  Offset? _fingerDown;
 
   @override
   void didUpdateWidget(Pressable old) {
@@ -160,12 +165,30 @@ class _PressableState extends State<Pressable> {
                     if (event.buttons != kPrimaryButton) return;
                     _setPressed(true);
                     final repeat = widget.onRepeat;
-                    if (repeat != null) _hold.start(repeat);
+                    if (repeat == null) return;
+                    final mouse = event.kind == PointerDeviceKind.mouse;
+                    _fingerDown = mouse ? null : event.position;
+                    _hold.start(repeat, waits: !mouse);
+                  }
+                : null,
+            // a finger moving as far as starts a scroll lets go of the key
+            onPointerMove: enabled
+                ? (event) {
+                    final down = _fingerDown;
+                    if (down == null) return;
+                    final slop = computeHitSlop(
+                      event.kind,
+                      MediaQuery.maybeGestureSettingsOf(context),
+                    );
+                    if ((event.position - down).distance <= slop) return;
+                    _fingerDown = null;
+                    _hold.stop();
+                    _setPressed(false);
                   }
                 : null,
             onPointerUp: enabled
                 ? (_) {
-                    _hold.stop();
+                    _hold.lift();
                     _setPressed(false);
                   }
                 : null,

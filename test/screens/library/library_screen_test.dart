@@ -634,7 +634,7 @@ void main() {
       await mouse.moveTo(tester.getCenter(header));
       await tester.pump();
       final caption = tester.getRect(
-        find.descendant(of: header, matching: find.text('Episodes')),
+        lineOf(find.descendant(of: header, matching: find.text('Episodes'))),
       );
       final icon = find.descendant(
         of: find.ancestor(

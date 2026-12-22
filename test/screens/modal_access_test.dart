@@ -225,6 +225,13 @@ void main() {
       expect(nodesLabelled(tester, 'Your entry'), 1);
       final labels = listNodes(tester).map((node) => node.label);
       expect(labels, containsAll(['Cancel', 'Done']));
+      // everything a screen reader can press has a name
+      final unnamed = listNodes(tester).where(
+        (node) =>
+            node.getSemanticsData().hasAction(SemanticsAction.tap) &&
+            node.label.isEmpty,
+      );
+      expect(unnamed, isEmpty);
       await press(tester, LogicalKeyboardKey.escape);
       await runFrames(tester);
       expect(getRouteName(tester), isNot('Your entry'));

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/components/one_line_text.dart';
 
 /// Sizes the test window to [physicalSize] at [pixelRatio] pixels a point,
 /// put back after the test.
@@ -16,6 +17,11 @@ void setWindow(
     ..devicePixelRatio = pixelRatio;
   addTearDown(tester.view.reset);
 }
+
+/// The line [text] stands on, to measure where it is: the text inside is laid
+/// out taller than the line.
+Finder lineOf(Finder text) =>
+    find.ancestor(of: text, matching: find.byType(OneLineText));
 
 /// Answers the window manager as a window of [size] would, since a test has
 /// no window and the shell asks for its bounds on first run.

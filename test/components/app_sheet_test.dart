@@ -67,9 +67,17 @@ void main() {
     expect(calls, isEmpty);
     expect(find.text('Discard changes?'), findsOneWidget);
 
+    // the question has the keys until it is answered
+    FocusScopeNode scopeOf(String label) =>
+        FocusScope.of(tester.element(find.text(label)));
+    final sheet = scopeOf('Done');
+    await tester.pump();
+    expect(scopeOf('Keep editing'), isNot(sheet));
+    expect(scopeOf('Keep editing').hasPrimaryFocus, isTrue);
     await tester.tap(find.text('Keep editing'));
     await tester.pump();
     expect(find.text('Discard changes?'), findsNothing);
+    expect(sheet.hasFocus, isTrue);
     expect(calls, isEmpty);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);

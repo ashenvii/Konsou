@@ -179,8 +179,8 @@ class LinkedDetail extends ConsumerWidget {
             ),
           if (shown == null)
             Padding(
-              padding: PageFrame.content,
-              child: _missing(data.fetch, ref),
+              padding: PageFrame.content.copyWith(top: Tokens.space5),
+              child: _missing(load, ref),
             ),
         ],
       ),
@@ -296,15 +296,15 @@ class LinkedDetail extends ConsumerWidget {
   };
 
   // nothing saved for the title and nothing on its way
-  Widget _missing(DetailFetch fetch, WidgetRef ref) => switch (fetch) {
-    DetailFetch.gone => const _Notice(
-      'MyAnimeList no longer has this page.',
-      inset: false,
+  Widget _missing(DetailsLoad load, WidgetRef ref) => switch (load) {
+    DetailsLoad.gone => const MissingPanel(
+      title: 'This page is gone',
+      text: 'MyAnimeList no longer has this title.',
     ),
-    _ => _Notice(
-      "Can't reach MyAnimeList.",
+    _ => MissingPanel(
+      title: 'This page has not loaded',
+      text: '${load.reason}. Nothing is saved for this title yet.',
       onRetry: () => _retry(ref),
-      inset: false,
     ),
   };
 }
@@ -328,21 +328,16 @@ class _WaitingSection extends StatelessWidget {
 }
 
 class _Notice extends StatelessWidget {
-  const _Notice(this.text, {this.onRetry, this.inset = true});
+  const _Notice(this.text, {this.onRetry});
 
   final String text;
   final VoidCallback? onRetry;
-
-  /// Off when the parent already keeps the page's side space.
-  final bool inset;
 
   @override
   Widget build(BuildContext context) {
     return Message(
       text,
-      padding: inset
-          ? PageFrame.content.copyWith(top: Tokens.space4, bottom: 0)
-          : const EdgeInsets.only(bottom: Tokens.space5),
+      padding: PageFrame.content.copyWith(top: Tokens.space4, bottom: 0),
       action: onRetry == null
           ? null
           : TextAction(label: 'Retry', onPressed: onRetry),

@@ -48,6 +48,7 @@ import 'package:konsou/shell/window_config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/detail_app.dart';
+import '../../support/pump_widget.dart';
 
 /// Entry edits as the sheet makes them, recorded.
 class SheetActions implements EntryActions {
@@ -318,12 +319,12 @@ void main() {
     expect(find.text('Data from MyAnimeList'), findsOneWidget);
   });
 
-  testWidgets('offline with nothing saved cannot reach MyAnimeList', (
-    tester,
-  ) async {
+  testWidgets('offline with nothing saved says so in a panel', (tester) async {
     await open(tester, page: const DetailPageData(fetch: DetailFetch.offline));
 
-    expect(find.text("Can't reach MyAnimeList."), findsOneWidget);
+    expect(find.byType(MissingPanel), findsOneWidget);
+    expect(find.text('This page has not loaded'), findsOneWidget);
+    expect(find.textContaining('You are offline.'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
     // nothing to add without the title's details
     expect(find.byType(EntryControls), findsNothing);
@@ -371,7 +372,6 @@ void main() {
     );
     expect(bar(tester).labels, ['Overview', 'Pictures', 'Stats']);
     expect(find.byType(MissingPanel), findsNothing);
-    expect(find.text("Can't reach MyAnimeList."), findsNothing);
     expect(find.text('Retry'), findsNothing);
     expect(find.text('Data from MyAnimeList'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -381,7 +381,7 @@ void main() {
     tester,
   ) async {
     await open(tester, page: const DetailPageData(fetch: DetailFetch.gone));
-    expect(find.text('MyAnimeList no longer has this page.'), findsOneWidget);
+    expect(find.text('This page is gone'), findsOneWidget);
     expect(find.text('Retry'), findsNothing);
     expect(find.byType(SkeletonLines), findsNothing);
     expect(find.byType(EntryControls), findsNothing);
@@ -434,7 +434,7 @@ void main() {
         );
         final top = tester.getRect(find.byType(DetailTop));
         final name = inTop(find.text(longName));
-        final other = inTop(find.text(longName * 2));
+        final other = inTop(lineOf(find.text(longName * 2)));
         expect(name.height, inInclusiveRange(2 * fontSize, 3 * fontSize));
         expect(name.left, greaterThanOrEqualTo(top.left + PageFrame.edge));
         expect(name.right, lessThanOrEqualTo(top.right - PageFrame.edge));
@@ -897,8 +897,8 @@ void main() {
       tester.widget<Text>(other).style?.fontSize,
     );
     expect(
-      tester.getRect(japanese).top,
-      greaterThan(tester.getRect(other).bottom),
+      tester.getRect(lineOf(japanese)).top,
+      greaterThan(tester.getRect(lineOf(other)).bottom),
     );
     expect(
       tester

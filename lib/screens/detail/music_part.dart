@@ -116,7 +116,7 @@ class _SongRow extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text.rich(
+              OneLineText.rich(
                 TextSpan(
                   children: [
                     TextSpan(
@@ -130,9 +130,6 @@ class _SongRow extends ConsumerWidget {
                       ),
                   ],
                 ),
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
               ),
               if (artist != null) ...[
                 const SizedBox(height: Tokens.space1),

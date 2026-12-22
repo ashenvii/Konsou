@@ -75,6 +75,8 @@ class _AppSheetState extends State<AppSheet> {
             onClose: _close,
             // an entry of the overlay of its own (FadingPortal.ownLayer)
             blocksSemantics: true,
+            // Cancel does it, with a name
+            offersClose: false,
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final centred = AppSheet.centres(constraints.maxWidth, width);
@@ -83,9 +85,11 @@ class _AppSheetState extends State<AppSheet> {
                   onCancel: _close,
                   onDone: widget.onDone,
                   asking: _asking
-                      ? _Discard(
-                          onDiscard: widget.onCancel,
-                          onKeep: () => setState(() => _asking = false),
+                      ? OpenLayer(
+                          child: _Discard(
+                            onDiscard: widget.onCancel,
+                            onKeep: () => setState(() => _asking = false),
+                          ),
                         )
                       : null,
                   child: widget.child,

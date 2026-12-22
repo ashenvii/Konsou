@@ -22,29 +22,47 @@ const _holdJump = 5;
 }
 
 /// Steps while a key is held: once as it goes down, then, after
-/// [Timings.holdDelay], again and again at the pace of [holdPace].
+/// [Timings.holdDelay], again and again at the pace of [holdPace]. A finger's
+/// first step waits for the hold or for [lift], since it may be the start of
+/// a scroll.
 class HoldRepeat {
   Timer? _timer;
   var _held = Duration.zero;
+  ValueChanged<int>? _onLift;
 
   bool get running => _timer != null;
 
-  /// Steps once at once; [step] is told how many each time.
-  void start(ValueChanged<int> step) {
+  /// Steps once at once, or with [waits] at the hold or the lift; [step] is
+  /// told how many each time.
+  void start(ValueChanged<int> step, {bool waits = false}) {
     stop();
-    step(1);
+    if (waits) {
+      _onLift = step;
+    } else {
+      step(1);
+    }
     _held = Timings.holdDelay;
     _timer = Timer(Timings.holdDelay, () => _tick(step));
   }
 
   void _tick(ValueChanged<int> step) {
+    _onLift = null;
     final pace = holdPace(_held);
     step(pace.by);
     _held += pace.gap;
     _timer = Timer(pace.gap, () => _tick(step));
   }
 
+  /// The key is let go: a step still waiting is taken now.
+  void lift() {
+    final step = _onLift;
+    stop();
+    step?.call(1);
+  }
+
+  /// Ends it with no further step.
   void stop() {
+    _onLift = null;
     _timer?.cancel();
     _timer = null;
   }

@@ -95,7 +95,7 @@ void main() {
     // YOU marks the Watching line, and only it
     expect(find.text('YOU'), findsOneWidget);
     expect(
-      tester.getCenter(find.text('YOU')).dy,
+      tester.getCenter(lineOf(find.text('YOU'))).dy,
       closeTo(tester.getCenter(find.text('Watching')).dy, 1),
     );
   });
