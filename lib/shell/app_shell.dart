@@ -212,6 +212,12 @@ class _AppShellState extends State<AppShell> with WindowListener {
     }
   }
 
+  // a full screen window ignores a minimize, so it goes back first
+  Future<void> _minimize() async {
+    if (_fullScreen) await _toggleFullScreen();
+    await windowManager.minimize();
+  }
+
   Future<void> _toggleMaximize() async {
     if (_fullScreen) {
       await _toggleFullScreen();
@@ -258,7 +264,7 @@ class _AppShellState extends State<AppShell> with WindowListener {
               child: TitleBar(
                 maximized: _maximized || _fullScreen,
                 maximizeButton: _maximizeButton,
-                onMinimize: windowManager.minimize,
+                onMinimize: _minimize,
                 onToggleMaximize: _toggleMaximize,
                 onClose: _close,
                 onSupport: widget.openSupport,

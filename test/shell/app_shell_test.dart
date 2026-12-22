@@ -153,7 +153,7 @@ void main() {
             calls.add(on ? 'full' : 'back');
             bounds = on ? screen : normal;
           }
-          if (call.method == 'maximize' || call.method == 'unmaximize') {
+          if (['maximize', 'unmaximize', 'minimize'].contains(call.method)) {
             calls.add(call.method);
           }
           return call.method == 'getBounds'
@@ -265,6 +265,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(calls, ['full', 'back']);
       expect(buttonWidths, [0.0, Tokens.windowButtonWidth]);
+    });
+
+    // a full screen window ignores a minimize
+    testWidgets('minimize leaves full screen first', (tester) async {
+      await pumpStarted(tester);
+      await tester.tap(find.bySemanticsLabel('Minimize'));
+      await tester.pumpAndSettle();
+      expect(calls, ['minimize']);
+      calls.clear();
+      await pressF11(tester);
+      await tester.tap(find.bySemanticsLabel('Minimize'));
+      await tester.pumpAndSettle();
+      expect(calls, ['full', 'back', 'minimize']);
     });
   });
 
