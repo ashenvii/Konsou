@@ -68,36 +68,41 @@ class DateField extends StatelessWidget {
           ),
         ),
       ),
-      popoverBuilder: (context, handle) => FloatingPanel(
-        child: IntrinsicWidth(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _MonthGrid(
-                selected: value,
-                latest: latest,
-                onPicked: (date) {
-                  onChanged(date);
-                  handle.close();
-                },
-              ),
-              const Hairline(),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: IntrinsicWidth(
-                  child: TextAction(
-                    label: 'Clear',
-                    onPressed: value == null
-                        ? null
-                        : () {
-                            onChanged(null);
-                            handle.close();
-                          },
+      // focus moves into it, so the days are reached and Escape closes it
+      // before the sheet it is on
+      popoverBuilder: (context, handle) => Focus(
+        autofocus: true,
+        child: FloatingPanel(
+          child: IntrinsicWidth(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _MonthGrid(
+                  selected: value,
+                  latest: latest,
+                  onPicked: (date) {
+                    onChanged(date);
+                    handle.close();
+                  },
+                ),
+                const Hairline(),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: IntrinsicWidth(
+                    child: TextAction(
+                      label: 'Clear',
+                      onPressed: value == null
+                          ? null
+                          : () {
+                              onChanged(null);
+                              handle.close();
+                            },
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -227,14 +232,17 @@ class _MonthGridState extends State<_MonthGrid> {
           height: cell,
           alignment: Alignment.center,
           color: isSelected ? Tokens.pop : null,
-          child: Text(
-            '$day',
-            style: AppText.tally(
-              isSelected
-                  ? Tokens.onPop
-                  : !allowed
-                  ? Tokens.inkMuted
-                  : (isToday ? Tokens.pop : Tokens.ink),
+          // the date says it
+          child: ExcludeSemantics(
+            child: Text(
+              '$day',
+              style: AppText.tally(
+                isSelected
+                    ? Tokens.onPop
+                    : !allowed
+                    ? Tokens.inkMuted
+                    : (isToday ? Tokens.pop : Tokens.ink),
+              ),
             ),
           ),
         ),

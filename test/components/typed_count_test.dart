@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +7,7 @@ import 'package:konsou/components/count_display.dart';
 import 'package:konsou/components/typed_count.dart';
 
 import '../support/render_png.dart';
+import '../support/semantics_tree.dart';
 
 void main() {
   late List<int> set;
@@ -103,5 +106,22 @@ void main() {
       tester.widget<EditableText>(find.byType(EditableText)).controller.text,
       '12',
     );
+  });
+
+  testWidgets('a screen reader reaches the field while it is typed in', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester);
+    await tester.tap(find.byType(CountDisplay));
+    await tester.pump();
+    // the focus is told a frame later
+    await tester.pump();
+    final field = listNodes(tester)
+        .singleWhere((n) => n.flagsCollection.isTextField);
+    expect(field.label, 'Type a number');
+    expect(field.value, '9');
+    expect(field.flagsCollection.isFocused, Tristate.isTrue);
+    handle.dispose();
   });
 }

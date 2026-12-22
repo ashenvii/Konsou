@@ -38,6 +38,8 @@ class _TypedCountState extends State<TypedCount> {
   late final _focus = FocusNode()..addListener(_focusChanged);
   var _editing = false;
 
+  static const _hint = 'Type a number';
+
   // the digits a count can have: the total's, and at least two
   static const _minPlaces = 2;
 
@@ -99,7 +101,7 @@ class _TypedCountState extends State<TypedCount> {
       // the display says its count; the hint says it takes a number
       return CloseOnlyGuard(
         child: Semantics(
-          hint: 'Type a number',
+          hint: _hint,
           child: Pressable(
             onPressed: _begin,
             cursor: SystemMouseCursors.text,
@@ -127,22 +129,25 @@ class _TypedCountState extends State<TypedCount> {
       width: place * places,
       child: Focus(
         onKeyEvent: _key,
-        child: EditableText(
-          controller: _controller,
-          focusNode: _focus,
-          autofocus: true,
-          style: style,
-          cursorColor: Tokens.pop,
-          backgroundCursorColor: Tokens.inkMuted,
-          selectionColor: Tokens.popSlab,
-          maxLines: 1,
-          textAlign: TextAlign.end,
-          keyboardType: TextInputType.number,
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(places + 1),
-          ],
-          onSubmitted: (_) => _finish(save: true),
+        child: Semantics(
+          label: _hint,
+          child: EditableText(
+            controller: _controller,
+            focusNode: _focus,
+            autofocus: true,
+            style: style,
+            cursorColor: Tokens.pop,
+            backgroundCursorColor: Tokens.inkMuted,
+            selectionColor: Tokens.popSlab,
+            maxLines: 1,
+            textAlign: TextAlign.end,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(places + 1),
+            ],
+            onSubmitted: (_) => _finish(save: true),
+          ),
         ),
       ),
     );

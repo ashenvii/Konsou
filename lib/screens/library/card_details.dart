@@ -112,6 +112,12 @@ class CardDetails extends StatelessWidget {
     final caption = AppText.caption(Tokens.inkMuted);
     final heading = AppText.heading.wrapped;
     final textScaler = MediaQuery.textScalerOf(context);
+    // names the quick panel it is on, for a screen reader
+    final nameLines = Semantics(
+      container: true,
+      namesRoute: true,
+      child: HeldLines(shownName, lines: 2, style: heading),
+    );
     final status = this.status;
     // a title not on the list has no status to show, so no tag: the panel's
     // own keys add it
@@ -148,9 +154,7 @@ class CardDetails extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: HeldLines(shownName, lines: 2, style: heading),
-                  ),
+                  Expanded(child: nameLines),
                   const SizedBox(width: Tokens.space3),
                   Transform.translate(
                     offset: Offset(
@@ -162,7 +166,7 @@ class CardDetails extends StatelessWidget {
                 ],
               )
             else ...[
-              HeldLines(shownName, lines: 2, style: heading),
+              nameLines,
               if (tag != null) ...[
                 const SizedBox(height: Tokens.space2),
                 tag,

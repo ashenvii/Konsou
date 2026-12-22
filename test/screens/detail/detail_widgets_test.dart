@@ -14,6 +14,7 @@ import 'package:konsou/screens/detail/jump_bar.dart';
 import 'package:konsou/screens/detail/overview_part.dart';
 
 import '../../support/pump_widget.dart';
+import '../../support/semantics_tree.dart';
 
 void main() {
   test("the facts run in MAL's order and leave out what it did not give", () {
@@ -159,6 +160,20 @@ void main() {
     await tester.tap(find.text('Clear'));
     await tester.pump();
     expect(value, isNull);
+  });
+
+  testWidgets('a day in the calendar says its date once', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpInOverlay(
+      tester,
+      DateField(value: DateTime(2023, 10, 6), onChanged: (_) {}),
+    );
+    await tester.tap(find.text('6 Oct 2023'));
+    await tester.pump();
+    final day = listNodes(tester)
+        .singleWhere((n) => n.label.contains('15 Oct 2023'));
+    expect(day.label, '15 Oct 2023');
+    handle.dispose();
   });
 
   group('the overview', () {

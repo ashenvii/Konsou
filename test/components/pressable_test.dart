@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction, Tristate;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/pressable.dart';
 
 import '../support/pump_widget.dart';
+import '../support/semantics_tree.dart';
 
 void main() {
   testWidgets('a tap calls onPressed', (tester) async {
@@ -104,5 +107,28 @@ void main() {
     await mouse.moveTo(const Offset(500, 500));
     await tester.pump();
     expect(hovered(), isFalse);
+  });
+
+  testWidgets('a key that steps while held is one node, its name with the '
+      'focus and the tap', (tester) async {
+    final handle = tester.ensureSemantics();
+    var taps = 0;
+    await pumpWidget(
+      tester,
+      Pressable(
+        label: 'More',
+        autofocus: true,
+        onPressed: () => taps++,
+        onRepeat: (_) {},
+        builder: (_, _) => const SizedBox(width: 40, height: 40),
+      ),
+    );
+    await tester.pump();
+    final node = listNodes(tester).singleWhere((n) => n.label == 'More');
+    expect(node.childrenCount, 0);
+    expect(node.flagsCollection.isFocused, Tristate.isTrue);
+    node.owner!.performAction(node.id, SemanticsAction.tap);
+    expect(taps, 1);
+    handle.dispose();
   });
 }

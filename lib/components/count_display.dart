@@ -130,18 +130,17 @@ class CountDisplay extends StatelessWidget {
       ),
     );
     final edge = this.edge;
-    return Semantics(
-      label: spoken,
-      excludeSemantics: true,
-      child: edge == null
-          ? display
-          : FocusRing(
-              on: true,
-              color: edge,
-              corners: Tokens.coverCorners,
-              child: display,
-            ),
-    );
+    final edged = edge == null
+        ? display
+        : FocusRing(
+            on: true,
+            color: edge,
+            corners: Tokens.coverCorners,
+            child: display,
+          );
+    // a count being typed is a field a screen reader has to reach
+    if (doneField != null) return edged;
+    return Semantics(label: spoken, excludeSemantics: true, child: edged);
   }
 }
 

@@ -2,7 +2,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/library_screen_app.dart';
 import '../../support/semantics_spy.dart';
@@ -12,11 +11,7 @@ void main() {
   SemanticsSpyBinding();
   late FakeEdits edits;
 
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
-    edits = FakeEdits();
-    orphans.clear();
-  });
+  setUp(() => edits = resetSpiedApp());
 
   // twelve watching rows, Title 0 to Title 11
   Future<void> pumpTitles(WidgetTester tester) => pumpLibraryScreen(tester, [

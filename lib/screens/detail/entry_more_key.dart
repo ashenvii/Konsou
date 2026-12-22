@@ -67,17 +67,21 @@ class _EntryMoreKeyState extends ConsumerState<EntryMoreKey>
             flat: true,
             onPressed: handle.open,
           ),
-          popoverBuilder: (context, handle) => AppMenu(
-            entries: [
-              MenuEntry(label: 'Edit entry', onPressed: openPortal),
-              if (!entry.isNotLinked)
-                ?buildWrongTitleEntry(
-                  linking,
-                  id,
-                  onUnlinked: widget.onUnlinked,
-                ),
-              removeEntry(() => ref.read(entryActionsProvider), id),
-            ].map((entry) => entry.thenRun(handle.close)).toList(),
+          // focus moves into it, so the keyboard reaches its rows
+          popoverBuilder: (context, handle) => Focus(
+            autofocus: true,
+            child: AppMenu(
+              entries: [
+                MenuEntry(label: 'Edit entry', onPressed: openPortal),
+                if (!entry.isNotLinked)
+                  ?buildWrongTitleEntry(
+                    linking,
+                    id,
+                    onUnlinked: widget.onUnlinked,
+                  ),
+                removeEntry(() => ref.read(entryActionsProvider), id),
+              ].map((entry) => entry.thenRun(handle.close)).toList(),
+            ),
           ),
         ),
       ],

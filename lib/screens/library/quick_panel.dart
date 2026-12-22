@@ -123,7 +123,7 @@ class QuickPanel extends StatelessWidget {
         for (final key in _openKeys) key: open,
       if (listed) _removeKey: remove,
     };
-    return Focus(
+    final panel = Focus(
       autofocus: true,
       onKeyEvent: (node, event) {
         final run = _matching(bindings, event);
@@ -214,6 +214,7 @@ class QuickPanel extends StatelessWidget {
                       count: row.score?.toString(),
                       value: row.score == null ? 'Rate' : null,
                       opensMenu: true,
+                      menuOpen: handle.isOpen,
                       onPressed: listed ? handle.open : null,
                     ),
                     menu: (handle) => RatePanel(
@@ -230,6 +231,7 @@ class QuickPanel extends StatelessWidget {
                           ? current.label
                           : null,
                       opensMenu: true,
+                      menuOpen: handle.isOpen,
                       onPressed: handle.open,
                     ),
                     menu: (handle) => AppMenu(
@@ -277,6 +279,8 @@ class QuickPanel extends StatelessWidget {
         ),
       ),
     );
+    // named by the title at its top (CardDetails)
+    return Semantics(scopesRoute: true, explicitChildNodes: true, child: panel);
   }
 
   static const _openKeys = [

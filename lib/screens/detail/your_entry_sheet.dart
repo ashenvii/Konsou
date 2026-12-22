@@ -118,21 +118,27 @@ class _YourEntrySheetState extends ConsumerState<YourEntrySheet> {
           const SizedBox(height: Tokens.space2),
           Align(
             alignment: Alignment.centerLeft,
-            child: DateField(
-              value: _started,
-              latest: DateTime.now(),
-              // fields sit on the ground, apart from the panel
-              fill: Tokens.ground,
-              onChanged: (date) => setState(() => _started = date),
+            child: Semantics(
+              label: 'Started',
+              child: DateField(
+                value: _started,
+                latest: DateTime.now(),
+                // fields sit on the ground, apart from the panel
+                fill: Tokens.ground,
+                onChanged: (date) => setState(() => _started = date),
+              ),
             ),
           ),
           const SizedBox(height: Tokens.space4),
           const DetailHeading('Note'),
           const SizedBox(height: Tokens.space2),
-          NotesField(
-            controller: _note,
-            hint: 'Anything you want to remember about it',
-            fill: Tokens.ground,
+          Semantics(
+            label: 'Note',
+            child: NotesField(
+              controller: _note,
+              hint: 'Anything you want to remember about it',
+              fill: Tokens.ground,
+            ),
           ),
           const SizedBox(height: Tokens.space4),
           const DetailHeading('Finished watches'),

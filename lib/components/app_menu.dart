@@ -27,6 +27,7 @@ class MenuEntry {
     this.hairlineAbove = false,
     this.showKeys = false,
     this.opensMenu = false,
+    this.menuOpen = false,
   });
 
   final String label;
@@ -36,6 +37,9 @@ class MenuEntry {
 
   /// Opens a menu of its own beside it: a chevron at the row's end.
   final bool opensMenu;
+
+  /// Whether the menu it opens is showing, for a screen reader.
+  final bool menuOpen;
   final VoidCallback? onPressed;
 
   final String? shortcut;
@@ -73,6 +77,7 @@ class MenuEntry {
       hairlineAbove: hairlineAbove,
       showKeys: showKeys,
       opensMenu: opensMenu,
+      menuOpen: menuOpen,
     );
   }
 }
@@ -163,6 +168,9 @@ class _MenuRow extends StatelessWidget {
   Widget _row(BuildContext context) {
     return Pressable(
       onPressed: entry.onPressed,
+      // the check says it on screen
+      selected: showMarks ? entry.selected : null,
+      expanded: entry.opensMenu ? entry.menuOpen : null,
       builder: (context, state) {
         final ink = entry.destructive ? Tokens.red : Tokens.ink;
         // washed like the flat keys, without their shrink

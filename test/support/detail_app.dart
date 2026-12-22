@@ -116,8 +116,9 @@ const notLinkedEntry = TitleEntry(
 
 /// The app with the Detail page's providers answered from memory: the title
 /// page of [frierenId] shows [page], a future while it is still being read,
-/// and the entry `n` is not linked. Entry edits go to [actions] when given; [cover], a large cover file read as
-/// [coverLook], lights the top; [tone] answers the cover's tone.
+/// and the entry `n` is not linked. Entry edits go to [actions] when given;
+/// [cover], a large cover file read as [coverLook], lights the top; [tone]
+/// answers the cover's tone. The Library under it lists [rows].
 Widget detailApp(
   GoRouter router, {
   FutureOr<DetailPageData>? page,
@@ -126,6 +127,7 @@ Widget detailApp(
   File? cover,
   PictureLook? coverLook,
   Future<PageTone?>? tone,
+  List<LibraryRow> rows = const [],
 }) => ProviderScope(
   overrides: [
     if (tone != null) coverToneProvider(frierenId).overrideWith((ref) => tone),
@@ -134,7 +136,7 @@ Widget detailApp(
       pictureLookProvider(cover.path).overrideWith((ref) async => coverLook),
     ],
     if (actions != null) entryActionsProvider.overrideWithValue(actions),
-    libraryRowsProvider.overrideWith((ref) async => <LibraryRow>[]),
+    libraryRowsProvider.overrideWith((ref) async => rows),
     // never read here, so the page's own entry shows
     shownEntryProvider.overrideWithBuild(
       (ref, notifier) => Completer<ShownEntries>().future,

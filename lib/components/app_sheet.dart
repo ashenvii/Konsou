@@ -93,9 +93,19 @@ class _AppSheetState extends State<AppSheet> {
                 // a click on the sheet is not a click on the dim
                 final held = GestureDetector(
                   behavior: HitTestBehavior.opaque,
+                  // it does nothing, so a screen reader is not offered it
+                  excludeFromSemantics: true,
                   onTap: () {},
                   onSecondaryTap: () {},
-                  child: panel,
+                  // named by its title
+                  child: Semantics(
+                    container: true,
+                    scopesRoute: true,
+                    explicitChildNodes: true,
+                    // takes the focus as it opens: the scope's own autofocus
+                    // gives way to the page, which holds it already
+                    child: Focus(autofocus: true, child: panel),
+                  ),
                 );
                 if (!centred) {
                   return Align(
@@ -157,7 +167,9 @@ class SheetPanel extends StatelessWidget {
             ),
           ),
           Semantics(
+            container: true,
             header: true,
+            namesRoute: true,
             child: CapCenteredText(
               title,
               style: AppText.label(Tokens.ink, bold: true),
@@ -214,7 +226,6 @@ class _SheetKey extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Pressable(
-      label: label,
       onPressed: onPressed,
       builder: (context, state) => FlatKey(
         lit: state.hovered || state.focused,

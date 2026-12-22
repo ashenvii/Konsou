@@ -60,9 +60,8 @@ class StatusChip extends StatelessWidget {
     final status = this.status;
     final textScaler = MediaQuery.textScalerOf(context);
     final full = openWidth(status, textScaler);
-    return Pressable(
+    final chip = Pressable(
       onPressed: onPressed,
-      label: _word(status),
       builder: (context, state) {
         final hovered = onPressed != null && state.hovered;
         final shown = open || hovered;
@@ -139,5 +138,8 @@ class StatusChip extends StatelessWidget {
         );
       },
     );
+    if (onPressed != null) return chip;
+    // it only shows, so it is not read as a button that is off
+    return Semantics(label: _word(status), excludeSemantics: true, child: chip);
   }
 }

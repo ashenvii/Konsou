@@ -63,4 +63,29 @@ void main() {
       lessThanOrEqualTo(ListColumns.status),
     );
   });
+
+  testWidgets('a chip that only shows says its word once and is no button', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpWidget(
+      tester,
+      const Center(child: StatusChip(status: EntryStatus.watching, open: true)),
+    );
+    final word = EntryStatus.watching.label;
+    expect(
+      tester.getSemantics(find.byType(StatusChip)),
+      matchesSemantics(label: word),
+    );
+    await pumpWidget(
+      tester,
+      Center(
+        child: StatusChip(status: EntryStatus.watching, onPressed: () {}),
+      ),
+    );
+    final node = tester.getSemantics(find.byType(StatusChip));
+    expect(node.label, word);
+    expect(node.flagsCollection.isButton, isTrue);
+    handle.dispose();
+  });
 }

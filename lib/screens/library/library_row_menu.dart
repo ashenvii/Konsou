@@ -204,10 +204,14 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
               Positioned.fill(
                 child: FadeTransition(
                   opacity: shown,
-                  child: PageDim(
-                    onClose: handle.close,
-                    closeOnWheel: true,
-                    blocksSemantics: true,
+                  child: Semantics(
+                    button: true,
+                    label: 'Close panel',
+                    child: PageDim(
+                      onClose: handle.close,
+                      closeOnWheel: true,
+                      blocksSemantics: true,
+                    ),
                   ),
                 ),
               ),
@@ -233,8 +237,11 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
                       child: ExcludeSemantics(
                         child: HeroMode(
                           enabled: false,
-                          child: RowGlideOff(
-                            child: builder(context, handle, true),
+                          // Tab stays in the panel
+                          child: ExcludeFocus(
+                            child: RowGlideOff(
+                              child: builder(context, handle, true),
+                            ),
                           ),
                         ),
                       ),

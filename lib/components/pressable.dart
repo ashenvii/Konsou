@@ -177,6 +177,9 @@ class _PressableState extends State<Pressable> {
                 : null,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
+              // the held key's tap is told above; a second one here would
+              // split it in two, the one with the focus unnamed
+              excludeFromSemantics: widget.onRepeat != null,
               onTap: widget.onRepeat == null ? widget.onPressed : null,
               // a drag away from it lets go of the press
               onTapCancel: enabled ? () => _setPressed(false) : null,

@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsFlags, Tristate;
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +14,7 @@ import 'package:konsou/icons/app_icon.dart';
 import 'package:konsou/icons/app_icons.dart';
 
 import '../support/pump_widget.dart';
+import '../support/semantics_tree.dart';
 
 void main() {
   group('placement', () {
@@ -429,5 +432,40 @@ void main() {
       await tester.pump();
       expect(find.byType(AppMenu), findsNothing);
     });
+  });
+
+  testWidgets('a screen reader hears which row is checked and whether the '
+      'menu a row opens is showing', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpWidget(
+      tester,
+      AppMenu(
+        entries: [
+          MenuEntry(label: 'On', selected: true, onPressed: () {}),
+          MenuEntry(
+            label: 'Opens',
+            opensMenu: true,
+            menuOpen: true,
+            onPressed: () {},
+          ),
+        ],
+      ),
+    );
+    SemanticsFlags flags(String label) =>
+        listNodes(tester).singleWhere((n) => n.label == label).flagsCollection;
+    expect(flags('On').isSelected, Tristate.isTrue);
+    expect(flags('On').isExpanded, Tristate.none);
+    expect(flags('Opens').isSelected, Tristate.isFalse);
+    expect(flags('Opens').isExpanded, Tristate.isTrue);
+
+    // a menu of actions has nothing to pick
+    await pumpWidget(
+      tester,
+      AppMenu(
+        entries: [MenuEntry(label: 'Remove', onPressed: () {})],
+      ),
+    );
+    expect(flags('Remove').isSelected, Tristate.none);
+    handle.dispose();
   });
 }
