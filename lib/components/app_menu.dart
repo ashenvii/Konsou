@@ -90,11 +90,16 @@ class AppMenu extends StatelessWidget {
     this.footnote,
     this.panel = true,
     this.marks,
+    this.tickAtEnd = false,
   });
 
   /// Room for the check marks: by default only once a row is checked; on
   /// for a list of choices that starts with none, so the labels never move.
   final bool? marks;
+
+  /// The check mark goes at the row's end, so nothing moves as it comes, for
+  /// rows beside others with no marks.
+  final bool tickAtEnd;
 
   final List<MenuEntry> entries;
 
@@ -107,24 +112,24 @@ class AppMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final marks = this.marks ?? entries.any((entry) => entry.selected);
+    final marks =
+        !tickAtEnd && (this.marks ?? entries.any((entry) => entry.selected));
     final rows = RowGlideScope(
-      inset: 0,
       corners: Tokens.coverCorners,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final entry in entries) ...[
-            if (entry.hairlineAbove) const Hairline(),
-            _MenuRow(entry, showMarks: marks),
+            if (entry.hairlineAbove) const _GroupLine(),
+            _MenuRow(entry, showMarks: marks, tickAtEnd: tickAtEnd),
           ],
           if (footnote != null) ...[
-            const Hairline(),
+            const _GroupLine(),
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: Tokens.space3,
-                vertical: Tokens.space2,
+                vertical: Tokens.space1,
               ),
               // soft ink: muted ink on the surface fill is under 4.5:1
               child: Text(footnote!, style: AppText.caption(Tokens.inkSoft)),
@@ -150,11 +155,31 @@ class AppMenu extends StatelessWidget {
   }
 }
 
+/// The line between two groups of a menu's rows. It starts and ends with
+/// their text, clear of the rows' highlight above and below.
+class _GroupLine extends StatelessWidget {
+  const _GroupLine();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(
+      horizontal: Tokens.space3,
+      vertical: Tokens.space1,
+    ),
+    child: Hairline.inPanel(),
+  );
+}
+
 class _MenuRow extends StatelessWidget {
-  const _MenuRow(this.entry, {required this.showMarks});
+  const _MenuRow(
+    this.entry, {
+    required this.showMarks,
+    required this.tickAtEnd,
+  });
 
   final MenuEntry entry;
   final bool showMarks;
+  final bool tickAtEnd;
 
   @override
   Widget build(BuildContext context) {
@@ -169,7 +194,7 @@ class _MenuRow extends StatelessWidget {
     return Pressable(
       onPressed: entry.onPressed,
       // the check says it on screen
-      selected: showMarks ? entry.selected : null,
+      selected: showMarks || tickAtEnd ? entry.selected : null,
       expanded: entry.opensMenu ? entry.menuOpen : null,
       builder: (context, state) {
         final ink = entry.destructive ? Tokens.red : Tokens.ink;
@@ -191,22 +216,10 @@ class _MenuRow extends StatelessWidget {
                       // the label is centred on its capitals, so the mark is
                       // centred on the row and fades in when it shows
                       child: entry.selected
-                          ? TweenAnimationBuilder<double>(
-                              tween: Tween(begin: 0, end: 1),
-                              duration: chooseMotionDuration(
-                                context,
-                                Tokens.motionOpen,
-                              ),
-                              curve: Curves.easeOut,
-                              builder: (context, opacity, child) =>
-                                  Opacity(opacity: opacity, child: child),
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: AppIcon(
-                                  AppIcons.check,
-                                  size: Tokens.iconSize,
-                                  color: entry.destructive ? ink : Tokens.pop,
-                                ),
+                          ? Align(
+                              alignment: Alignment.centerLeft,
+                              child: _Tick(
+                                entry.destructive ? ink : Tokens.pop,
                               ),
                             )
                           : null,
@@ -220,12 +233,7 @@ class _MenuRow extends StatelessWidget {
                   if (entry.showKeys)
                     if (entry.shortcut case final keys?) ...[
                       const SizedBox(width: Tokens.space4),
-                      // the face, not face and side together, sits on the
-                      // row's centre line, level with the label
-                      Transform.translate(
-                        offset: const Offset(0, Tokens.keyDepth / 2),
-                        child: KeyCaps(keys),
-                      ),
+                      KeyCaps(keys),
                     ],
                   if (entry.count ?? entry.value case final end?) ...[
                     const SizedBox(width: Tokens.space4),
@@ -237,6 +245,7 @@ class _MenuRow extends StatelessWidget {
                           ),
                     ),
                   ],
+                  if (tickAtEnd && entry.selected) const _Tick(Tokens.pop),
                   // last, so the chevrons of rows that open a menu line up
                   if (entry.opensMenu) ...[
                     SizedBox(
@@ -258,4 +267,21 @@ class _MenuRow extends StatelessWidget {
       },
     );
   }
+}
+
+/// A chosen row's check mark, fading in as it is picked.
+class _Tick extends StatelessWidget {
+  const _Tick(this.color);
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: chooseMotionDuration(context, Tokens.motionOpen),
+    curve: Curves.easeOut,
+    builder: (context, opacity, child) =>
+        Opacity(opacity: opacity, child: child),
+    child: AppIcon(AppIcons.check, size: Tokens.iconSize, color: color),
+  );
 }

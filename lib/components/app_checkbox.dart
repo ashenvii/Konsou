@@ -21,6 +21,7 @@ class AppCheckbox extends StatelessWidget {
     this.allowExclude = false,
     this.onHover,
     this.zone,
+    this.alignment = Alignment.center,
     this.completes = false,
   });
 
@@ -33,9 +34,10 @@ class AppCheckbox extends StatelessWidget {
   /// give up its own hover mark and the two never both light.
   final ValueChanged<bool>? onHover;
 
-  /// The area that takes the tap, with the box centred in it. Without it only
+  /// The area that takes the tap, with the box in it at [alignment]. Without it only
   /// the box does (and a touch screen widens that to the touch target).
   final Size? zone;
+  final Alignment alignment;
 
   CheckValue get _next => switch (value) {
     CheckValue.empty => CheckValue.checked,
@@ -70,7 +72,7 @@ class AppCheckbox extends StatelessWidget {
             if (zone == null) return box;
             return SizedBox.fromSize(
               size: zone,
-              child: Center(child: box),
+              child: Align(alignment: alignment, child: box),
             );
           },
         ),

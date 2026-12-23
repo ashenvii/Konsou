@@ -25,14 +25,10 @@ class SectionFrame extends StatelessWidget {
       children: [
         head,
         RowGlideScope(
-          inset: 0,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final row in rows) ...[
-                const Hairline(color: Tokens.panelEdge),
-                row,
-              ],
+              for (final row in rows) ...[const Hairline.inPanel(), row],
             ],
           ),
         ),

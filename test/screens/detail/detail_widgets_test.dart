@@ -162,6 +162,25 @@ void main() {
     expect(value, isNull);
   });
 
+  testWidgets('the calendar keeps its height from month to month', (
+    tester,
+  ) async {
+    await pumpInOverlay(
+      tester,
+      DateField(value: DateTime(2021, 8, 6), onChanged: (_) {}),
+    );
+    await tester.tap(find.byType(DateField));
+    await tester.pumpAndSettle();
+    // from August 2021, over six weeks, back to February, which takes four
+    final heights = <double>{};
+    for (var month = 8; month >= 2; month--) {
+      heights.add(tester.getRect(find.text('Clear')).top);
+      await tester.tap(find.bySemanticsLabel('Previous month'));
+      await tester.pumpAndSettle();
+    }
+    expect(heights, hasLength(1));
+  });
+
   testWidgets('a day in the calendar says its date once', (tester) async {
     final handle = tester.ensureSemantics();
     await pumpInOverlay(

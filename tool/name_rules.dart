@@ -20,6 +20,7 @@ const verbs = {
   'describe',
   'discard',
   'drain',
+  'draw',
   'edit',
   'encode',
   'explain',

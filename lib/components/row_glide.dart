@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
@@ -25,15 +26,22 @@ class RowGlideScope extends StatefulWidget {
   const RowGlideScope({
     super.key,
     required this.child,
-    this.inset = Tokens.space2,
+    this.inset = 0,
     this.corners = Tokens.wellCorners,
   });
 
   final Widget child;
 
-  /// How far the highlight stops short of a row's left and right edges.
+  /// How far the highlight stops short of a row's left and right edges: none
+  /// in a list or a frame, where it meets the lines above and below, and
+  /// [panelInset] in a floating panel. Rows whose text stands at the page's
+  /// own edge, with nothing around them, take [pageInset], which goes past
+  /// them so the highlight never cuts a letter.
   final double inset;
   final BorderRadius corners;
+
+  static const panelInset = Tokens.space1;
+  static const pageInset = -Tokens.space3;
 
   @override
   State<RowGlideScope> createState() => _RowGlideScopeState();
@@ -153,8 +161,10 @@ class _RowGlideScopeState extends State<RowGlideScope>
   Widget build(BuildContext context) {
     final on = _on;
     return ClipRect(
+      clipper: _GlideClip(math.min(0, widget.inset)),
       child: Stack(
         fit: StackFit.passthrough,
+        clipBehavior: Clip.none,
         children: [
           _GlideHost(scope: this, child: widget.child),
           if (on != null)
@@ -264,13 +274,27 @@ class _RowGlideState extends State<RowGlide> {
   Widget build(BuildContext context) {
     if (_scope == null) {
       return HoverMark(
-        picked: true,
+        corners: Tokens.wellCorners,
         on: widget.on || widget.rests,
         child: widget.child,
       );
     }
     return CompositedTransformTarget(link: link, child: widget.child);
   }
+}
+
+/// Cuts the highlight at the list's edges, or [inset] past its sides.
+class _GlideClip extends CustomClipper<Rect> {
+  const _GlideClip(this.inset);
+
+  final double inset;
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(inset, 0, size.width - inset, size.height);
+
+  @override
+  bool shouldReclip(_GlideClip old) => inset != old.inset;
 }
 
 /// Tells the rows under it which scope's highlight to ride.

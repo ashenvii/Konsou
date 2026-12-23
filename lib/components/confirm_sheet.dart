@@ -4,6 +4,7 @@ import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import 'app_button.dart';
 import 'floating_panel.dart';
+import 'row_glide.dart';
 import 'sheet_hold.dart';
 import 'sheet_layer.dart';
 
@@ -64,7 +65,7 @@ class ConfirmSheet extends StatelessWidget {
         Text(text, style: AppText.paragraph(Tokens.inkSoft)),
         if (choice case final choice?) ...[
           const SizedBox(height: Tokens.space4),
-          choice,
+          RowGlideScope(inset: RowGlideScope.pageInset, child: choice),
         ],
         const SizedBox(height: Tokens.space5),
         Wrap(

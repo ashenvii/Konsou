@@ -57,12 +57,12 @@ class DisplayPanel extends StatelessWidget {
                   onPick: onLayout,
                 ),
               ),
-              const Hairline(color: Tokens.panelEdge),
+              const Hairline.inPanel(),
               PanelGroup(
                 title: 'Show',
                 child: Wrap(
-                  spacing: Tokens.besideGap,
-                  runSpacing: Tokens.besideGap,
+                  spacing: Tokens.space2,
+                  runSpacing: Tokens.space2,
                   children: [
                     for (final property in displayProperties)
                       ToggleChip(
@@ -73,7 +73,7 @@ class DisplayPanel extends StatelessWidget {
                   ],
                 ),
               ),
-              const Hairline(color: Tokens.panelEdge),
+              const Hairline.inPanel(),
               size,
             ],
           ),
@@ -175,7 +175,7 @@ class _Choices<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-    spacing: Tokens.besideGap,
+    spacing: Tokens.space2,
     children: [
       for (final value in values)
         Expanded(

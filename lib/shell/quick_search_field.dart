@@ -1,10 +1,12 @@
 import 'dart:math' show max, min;
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../components/cap_centered_text.dart';
 import '../components/field_text.dart';
+import '../components/focus_ring.dart';
 import '../components/hover_tip.dart';
 import '../components/key_cap.dart';
 import '../components/popover_placement.dart';
@@ -63,6 +65,21 @@ class _QuickSearchFieldState extends State<QuickSearchField> {
   final _text = TextEditingController();
   final _focus = FocusNode();
   bool _hovered = false;
+  bool _focused = false;
+
+  // closed it is a button, so the keyboard opens it as one
+  KeyEventResult _openOnKey(FocusNode node, KeyEvent event) {
+    final key = event.logicalKey;
+    if (event is! KeyDownEvent ||
+        widget.onOpen == null ||
+        (key != LogicalKeyboardKey.enter &&
+            key != LogicalKeyboardKey.numpadEnter &&
+            key != LogicalKeyboardKey.space)) {
+      return KeyEventResult.ignored;
+    }
+    widget.onOpen!();
+    return KeyEventResult.handled;
+  }
 
   @override
   void didUpdateWidget(QuickSearchField old) {
@@ -130,75 +147,80 @@ class _QuickSearchFieldState extends State<QuickSearchField> {
                     enabled: open,
                     onTapOutside: (_) => widget.onClose?.call(),
                     child: Focus(
-                      onKeyEvent: widget.onKeyEvent,
+                      onKeyEvent: open ? widget.onKeyEvent : _openOnKey,
+                      onFocusChange: (on) => setState(() => _focused = on),
                       // closed, a hover says the shortcut
                       child: HoverTip(
                         label: 'Search',
                         keys: 'Ctrl+K',
                         place: placePopover,
                         enabled: !open,
-                        child: DecoratedBox(
-                          key: QuickSearchField.boxKey,
-                          decoration: BoxDecoration(
-                            color: fill,
-                            borderRadius: BorderRadius.lerp(
-                              Tokens.wellCorners,
-                              Tokens.wellTopCorners,
-                              t,
-                            ),
-                          ),
-                          child: SizedBox(
-                            width: lerpDouble(
-                              Tokens.quickSearchWidth,
-                              QuickSearchField.openWidth(box.maxWidth),
-                              t,
-                            ),
-                            height: lerpDouble(
-                              Tokens.quickSearchHeight,
-                              Tokens.barHeight,
-                              t,
-                            ),
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: lerpDouble(
-                                  Tokens.space2,
-                                  Tokens.space4,
-                                  t,
-                                )!,
+                        child: FocusRing(
+                          on: _focused && !open,
+                          corners: Tokens.wellCorners,
+                          child: DecoratedBox(
+                            key: QuickSearchField.boxKey,
+                            decoration: BoxDecoration(
+                              color: fill,
+                              borderRadius: BorderRadius.lerp(
+                                Tokens.wellCorners,
+                                Tokens.wellTopCorners,
+                                t,
                               ),
-                              child: Row(
-                                children: [
-                                  AppIcon(
-                                    AppIcons.search,
-                                    size: Tokens.iconSize,
-                                    color: ink,
-                                  ),
-                                  const SizedBox(width: Tokens.space2),
-                                  Expanded(
-                                    child: open
-                                        ? FieldText(
-                                            controller: _text,
-                                            focusNode: _focus,
-                                            hint: 'Type a title',
-                                            style: AppText.label(
-                                              Tokens.ink,
-                                              size: Tokens.text2,
-                                            ),
-                                            autofocus: true,
-                                            // a click in the panel keeps the keyboard here
-                                            onTapOutside: (_) {},
-                                            onChanged: widget.onChanged,
-                                          )
-                                        : CapCenteredText(
-                                            'Search your list and all anime',
-                                            style: AppText.label(ink),
-                                          ),
-                                  ),
-                                  if (open) ...[
+                            ),
+                            child: SizedBox(
+                              width: lerpDouble(
+                                Tokens.quickSearchWidth,
+                                QuickSearchField.openWidth(box.maxWidth),
+                                t,
+                              ),
+                              height: lerpDouble(
+                                Tokens.quickSearchHeight,
+                                Tokens.barHeight,
+                                t,
+                              ),
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: lerpDouble(
+                                    Tokens.space2,
+                                    Tokens.space4,
+                                    t,
+                                  )!,
+                                ),
+                                child: Row(
+                                  children: [
+                                    AppIcon(
+                                      AppIcons.search,
+                                      size: Tokens.iconSize,
+                                      color: ink,
+                                    ),
                                     const SizedBox(width: Tokens.space2),
-                                    const KeyCaps('Esc'),
+                                    Expanded(
+                                      child: open
+                                          ? FieldText(
+                                              controller: _text,
+                                              focusNode: _focus,
+                                              hint: 'Type a title',
+                                              style: AppText.label(
+                                                Tokens.ink,
+                                                size: Tokens.text2,
+                                              ),
+                                              autofocus: true,
+                                              // a click in the panel keeps the keyboard here
+                                              onTapOutside: (_) {},
+                                              onChanged: widget.onChanged,
+                                            )
+                                          : CapCenteredText(
+                                              'Search your list and all anime',
+                                              style: AppText.label(ink),
+                                            ),
+                                    ),
+                                    if (open) ...[
+                                      const SizedBox(width: Tokens.space2),
+                                      const KeyCaps('Esc'),
+                                    ],
                                   ],
-                                ],
+                                ),
                               ),
                             ),
                           ),

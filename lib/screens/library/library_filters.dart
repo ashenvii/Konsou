@@ -80,8 +80,12 @@ class SideFilters extends StatelessWidget {
             color: Tokens.panelFill,
             border: Border(left: BorderSide(color: Tokens.panelEdge)),
           ),
-          child: RepaintBoundary(
-            child: LibraryFilters(rows: rows, onDone: onDone),
+          // its head's keys are level with the page's
+          child: Padding(
+            padding: const EdgeInsets.only(top: Tokens.space1),
+            child: RepaintBoundary(
+              child: LibraryFilters(rows: rows, onDone: onDone),
+            ),
           ),
         ),
       ),

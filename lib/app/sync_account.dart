@@ -107,3 +107,22 @@ class SyncAccount extends _$SyncAccount {
     _showSigningIn(false);
   }
 }
+
+/// Whether the lamp and the house in the title bar are lit: always, but while
+/// sync has lost its connection. A try after a lost one stays dark until it
+/// works, so the lights do not blink with every try.
+@Riverpod(keepAlive: true)
+class SceneLit extends _$SceneLit {
+  @override
+  bool build() {
+    ref.listen(syncAccountProvider, (_, now) {
+      state = switch (now?.status.phase) {
+        SyncPhase.waiting || SyncPhase.stopped => false,
+        SyncPhase.syncing => state,
+        _ => true,
+      };
+    });
+    final phase = ref.read(syncAccountProvider)?.status.phase;
+    return phase != SyncPhase.waiting && phase != SyncPhase.stopped;
+  }
+}

@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/cap_centered_text.dart';
 import '../components/close_only_guard.dart';
 import '../components/group_heading.dart';
 import '../components/message.dart';
@@ -305,6 +306,7 @@ class _ResultsState extends State<_Results> {
     }
     // the rows share one highlight that glides to the row in focus
     return RowGlideScope(
+      inset: RowGlideScope.panelInset,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: children,
@@ -324,9 +326,13 @@ class _GroupLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: Tokens.quickLabelHeight,
+      height: Tokens.controlHeight + Tokens.space2,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+        // Clear's word ends where Esc does, its face where the rows' does
+        padding: EdgeInsets.only(
+          left: Tokens.space4,
+          right: onClear == null ? Tokens.space4 : Tokens.space1,
+        ),
         child: Row(
           children: [
             Expanded(child: GroupHeading(text)),
@@ -557,9 +563,14 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
                 : CheckValue.empty,
             onChanged: (_) => widget.onTick(),
             completes: true,
+            // the gap beside the box takes the tap too
+            zone: const Size(
+              Tokens.checkboxSize + Tokens.space3,
+              Tokens.controlHeight,
+            ),
+            alignment: Alignment.centerLeft,
           ),
         ),
-        const SizedBox(width: Tokens.space3),
         CoverView(
           malId: row.malId,
           width: Tokens.quickCoverWidth,
@@ -570,7 +581,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
           child: RowTitles(
             name: row.name,
             line: row.line,
-            withScore: true,
+            withScore: row.malId != null,
             malScore: row.malScore ?? row.entry?.malScore,
             yourScore: row.entry?.score,
             typed: widget.typed,
@@ -670,16 +681,19 @@ class _Footer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    Widget hint(List<String> keys, String words) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final key in keys) ...[
-          KeyCaps(key),
+    Widget hint(List<String> keys, String words) => SizedBox(
+      height: Tokens.text4,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final key in keys) ...[
+            KeyCaps(key),
+            const SizedBox(width: Tokens.space1),
+          ],
           const SizedBox(width: Tokens.space1),
+          CapCenteredText(words, style: AppText.caption(Tokens.inkMuted)),
         ],
-        const SizedBox(width: Tokens.space1),
-        Text(words, style: AppText.caption(Tokens.inkMuted)),
-      ],
+      ),
     );
     final row = this.row;
     // the entry shown, which the rows may not have read yet

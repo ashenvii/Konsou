@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -212,6 +213,24 @@ void main() {
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a narrow row cuts its words, never the scores after them', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        listRow(row(malId: 1, malScore: 9.29, score: 10)),
+        width: 360,
+      );
+      final scores = find.descendant(
+        of: find.byType(RowSmallLine),
+        matching: find.textContaining('9.29', findRichText: true),
+      );
+      final text = tester.renderObject<RenderParagraph>(scores);
+      expect(text.didExceedMaxLines, isFalse);
+      expect(text.text.toPlainText(), contains('10'));
+      expect(text.text.toPlainText(), isNot(contains('Watching')));
     });
 
     testWidgets('a bar shows only for a title you are partway through', (
@@ -536,7 +555,13 @@ void main() {
         await pumpCard(tester, card(row(malId: 1), display: display));
         final box = tester.getRect(find.byType(AppCheckbox));
         final word = tester.getRect(find.text('Watching'));
-        expect(word.left - box.right, Tokens.besideGap);
+        // the gap beside the box takes its tap too
+        expect(word.left, box.right);
+        expect(
+          word.left - box.left,
+          moreOrLessEquals(Tokens.checkboxSize + Tokens.besideGap),
+        );
+        expect(box.width, greaterThanOrEqualTo(24));
         expect(word.center.dy, closeTo(box.center.dy, 3));
       }
     });
@@ -739,8 +764,8 @@ void main() {
         );
         final box = tester.getRect(find.byType(AppCheckbox));
         final next = tester.getRect(beside);
-        expect(next.left - box.right, Tokens.besideGap);
-        expect(next.overlaps(box.inflate(Tokens.besideGap + 1)), isTrue);
+        expect(next.left, box.right);
+        expect(next.overlaps(box.inflate(1)), isTrue);
         heights.add(height(tester));
       }
       for (var i = 1; i < heights.length; i++) {

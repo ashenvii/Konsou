@@ -56,7 +56,7 @@ class MenuSwitcher extends StatelessWidget {
                     ),
                   ),
                 ],
-                MenuChevron(color: Tokens.pop, open: handle.isOpen),
+                MenuChevron(color: Tokens.inkMuted, open: handle.isOpen),
               ],
             ),
           );

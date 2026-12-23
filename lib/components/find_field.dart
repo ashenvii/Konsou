@@ -102,6 +102,12 @@ class _FindFieldState extends State<FindField> {
           fill: widget.fill,
           width: widget.width,
           height: Tokens.controlHeight,
+          // the mark and the words stand where a list's under it do, and the
+          // clear key has the same room on its three sides
+          padding: const EdgeInsets.only(
+            left: Tokens.space3,
+            right: Tokens.space1,
+          ),
           hovered: _hovered && !_focus.hasFocus,
           focused: _focus.hasFocus,
           child: Row(
@@ -111,7 +117,7 @@ class _FindFieldState extends State<FindField> {
                 size: Tokens.iconSize,
                 color: Tokens.inkSoft,
               ),
-              const SizedBox(width: Tokens.space2),
+              const SizedBox(width: Tokens.space3),
               Expanded(
                 child: FieldText(
                   controller: _controller,

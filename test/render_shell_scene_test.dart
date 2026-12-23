@@ -1,0 +1,110 @@
+import 'dart:io';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/app/load_progress.dart';
+import 'package:konsou/app/load_wordmark.dart';
+import 'package:konsou/design/tokens.dart';
+import 'package:konsou/shell/app_rail.dart';
+import 'package:konsou/shell/app_shell.dart';
+import 'package:konsou/shell/shell_scene.dart';
+import 'package:konsou/shell/support_key.dart';
+
+import 'support/pump_widget.dart';
+import 'support/render_png.dart';
+
+/// Renders the picture behind the title bar and the rail: the smallest and a
+/// wide window, unlit, while the library loads, and the heart opening and
+/// closing frame by frame.
+void main() {
+  final folder = Platform.environment['KONSOU_SHOTS'];
+
+  Future<GlobalKey> pumpShell(
+    WidgetTester tester,
+    Size size, {
+    required bool lit,
+    LoadProgress progress = const LoadProgress(),
+  }) async {
+    await loadAppFonts();
+    setWindow(tester, size);
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      shotFrame(
+        key,
+        MediaQuery(
+          data: MediaQueryData(size: size),
+          child: Overlay(
+            initialEntries: [
+              OverlayEntry(
+                builder: (_) => AppShell(
+                  scene: ShellScene(lit: lit),
+                  wordmark: LoadWordmark(
+                    progress: progress,
+                    updates: const Stream.empty(),
+                  ),
+                  rail: AppRail(location: libraryPath, onSelect: (_) {}),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 2));
+    return key;
+  }
+
+  for (final (name, size, lit) in const [
+    ('960', Size(960, 600), true),
+    ('1280', Size(1280, 800), true),
+    ('1600', Size(1600, 660), true),
+    ('2560', Size(2560, 660), true),
+    ('unlit_960', Size(960, 600), false),
+  ]) {
+    testWidgets('render the shell, $name', (tester) async {
+      final key = await pumpShell(tester, size, lit: lit);
+      await capturePng(tester, key, '$folder/shell_$name.png');
+    }, skip: folder == null);
+  }
+
+  testWidgets('render the shell while it loads', (tester) async {
+    final key = await pumpShell(
+      tester,
+      const Size(960, 600),
+      lit: true,
+      progress: const LoadProgress(
+        job: LoadJob.details,
+        details: (done: 12345, total: 12999),
+      ),
+    );
+    await capturePng(tester, key, '$folder/shell_loading.png');
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, skip: folder == null);
+
+  testWidgets('render the heart opening and closing', (tester) async {
+    await loadAppFonts();
+    setWindow(tester, const Size.square(176));
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      shotFrame(
+        key,
+        const ColoredBox(
+          color: Tokens.sceneSky,
+          child: FittedBox(child: SupportKey()),
+        ),
+      ),
+    );
+    final shoot = frameShooter(tester, key, '$folder/heart');
+    await shoot();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: const Offset(88, 88));
+    await tester.pump();
+    await shootFrames(tester, shoot, 24);
+    await mouse.moveTo(const Offset(-50, -50));
+    await tester.pump();
+    await shootFrames(tester, shoot, 24);
+  }, skip: folder == null);
+}

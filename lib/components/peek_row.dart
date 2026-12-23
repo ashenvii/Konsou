@@ -19,7 +19,7 @@ class PeekLayout {
   });
 
   /// Items as wide as possible while [whole] of them and the sliver fill
-  /// [width] exactly, and none narrower than [minItem]. The sliver keeps its
+  /// [width], and none narrower than [minItem]. The sliver keeps its
   /// share at every width, so it never shrinks to a hairline or grows into a
   /// whole item.
   factory PeekLayout.fit({
@@ -32,7 +32,10 @@ class PeekLayout {
       1,
       ((width - Tokens.peekShare * minItem) / (minItem + gap)).floor(),
     );
-    final itemWidth = (width - whole * gap) / (whole + Tokens.peekShare);
+    // an even width, so a cover two by three ends on a whole pixel; the sliver
+    // takes what is over
+    final itemWidth =
+        ((width - whole * gap) / (whole + Tokens.peekShare) / 2).floor() * 2.0;
     return PeekLayout(
       whole: whole,
       // too narrow even for one item and its sliver: the item keeps its least

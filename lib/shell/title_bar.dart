@@ -1,15 +1,13 @@
 import 'package:flutter/widgets.dart';
 import 'package:window_manager/window_manager.dart';
 
-import '../components/pressable.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
-import '../icons/icon_def.dart';
-import 'bar_key.dart';
 import 'maximize_button_link.dart';
 import 'quick_search_field.dart';
+import 'support_key.dart';
 import 'window_buttons.dart';
 import 'window_config.dart';
 
@@ -83,11 +81,7 @@ class TitleBar extends StatelessWidget {
                   ),
                 ),
               ),
-              _BarIcon(
-                icon: AppIcons.heart,
-                label: 'Support',
-                color: Tokens.red,
-                hoverColor: Tokens.red,
+              SupportKey(
                 onPressed: onSupport == null ? null : () => onSupport!(),
               ),
               WindowButton(glyph: WindowGlyph.minimize, onPressed: onMinimize),
@@ -103,40 +97,6 @@ class TitleBar extends StatelessWidget {
           // on top of the drag area, on the window's centre
           Center(child: search ?? const QuickSearchField()),
         ],
-      ),
-    );
-  }
-}
-
-/// A square icon key in the bar, the same size as the window buttons.
-class _BarIcon extends StatelessWidget {
-  const _BarIcon({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.hoverColor,
-    this.onPressed,
-  });
-
-  final IconDef icon;
-  final String label;
-  final Color color;
-  final Color hoverColor;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      label: label,
-      onPressed: onPressed ?? () {},
-      builder: (context, state) => BarKey(
-        icon: icon,
-        color: color,
-        lit: state.hovered,
-        sunk: state.pressed,
-        tint: hoverColor,
-        litAlpha: 0.14,
-        sunkAlpha: 0.22,
       ),
     );
   }

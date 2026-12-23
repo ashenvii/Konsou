@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/shown_entries.dart';
-import 'package:konsou/components/key_cap.dart';
+import 'package:konsou/components/tag.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/watch_order.dart';
 import 'package:konsou/library/entry_status.dart';
@@ -117,7 +117,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Title 1'), findsOneWidget);
     expect(find.text('Show less'), findsOneWidget);
-    expect(find.byType(KeyCaps), findsOneWidget);
+    expect(find.byType(Tag), findsOneWidget);
   });
 
   testWidgets('rows keep the order\'s own entries while the map has not read '

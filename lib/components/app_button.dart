@@ -57,11 +57,14 @@ class AppButton extends StatelessWidget {
             ButtonKind.secondary => Tokens.ink,
             ButtonKind.danger => Tokens.red,
           };
+    final danger = enabled && kind == ButtonKind.danger;
     return Pressable(
       onPressed: onPressed,
       focusColor: primary && enabled ? Tokens.onPop : Tokens.ink,
       builder: (context, state) => FlatKey(
         face: true,
+        // red turns to a red face with light words: red on grey is too faint
+        tint: danger ? Tokens.red : Tokens.ink,
         main: primary && enabled,
         corners: corners,
         lit: enabled && state.hovered,
@@ -81,7 +84,12 @@ class AppButton extends StatelessWidget {
                 Flexible(
                   child: CapCenteredText(
                     label,
-                    style: AppText.label(ink, bold: primary && enabled),
+                    style: AppText.label(
+                      danger && (state.hovered || state.pressed)
+                          ? Tokens.ink
+                          : ink,
+                      bold: primary && enabled,
+                    ),
                   ),
                 ),
                 if (opensMenu) MenuChevron(color: ink, open: menuOpen),

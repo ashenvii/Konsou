@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
-import 'one_line_text.dart';
+import 'cap_centered_text.dart';
 
 /// A bold title in a panel with what it holds at its right, one height with
 /// or without that, so nothing moves when it comes or goes.
@@ -28,7 +28,7 @@ class PanelTitle extends StatelessWidget {
           const SizedBox(width: Tokens.space1),
         ],
         Expanded(
-          child: OneLineText(
+          child: CapCenteredText(
             title,
             style: AppText.label(Tokens.ink, bold: true),
           ),

@@ -7,7 +7,6 @@ import '../app/load_wordmark.dart';
 import '../components/app_button.dart';
 import '../design/tokens.dart';
 import '../net/net_timings.dart';
-import '../shell/app_shell.dart';
 
 /// The wordmark on a strip of title bar, fed a made-up first import of 6,499
 /// titles, so each moment can be seen without a real one.
@@ -74,8 +73,8 @@ class _WordmarkSectionState extends State<WordmarkSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DecoratedBox(
-          decoration: titleBarFill,
+        ColoredBox(
+          color: Tokens.railFill,
           child: SizedBox(
             height: Tokens.barHeight,
             child: Padding(

@@ -49,37 +49,38 @@ class DetailSection extends StatelessWidget {
             header: true,
             child: Text(title, style: AppText.heading.wrapped),
           );
+    // beside an aside they keep their size; alone they give way under very
+    // large text in a narrow column
+    final gives = phone || aside == null;
+    final named = Row(
+      mainAxisSize: gives ? MainAxisSize.max : MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        if (heading != null) gives ? Flexible(child: heading) : heading,
+        if (count != null) ...[
+          const SizedBox(width: Tokens.space3),
+          Flexible(
+            flex: gives ? 1 : 0,
+            child: Text(count, style: AppText.caption(Tokens.inkMuted)),
+          ),
+        ],
+      ],
+    );
     return Padding(
       padding: EdgeInsets.only(bottom: last ? 0 : gap),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (title != null) ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                // beside an Expanded aside a Flexible title would
-                // take half the row, leaving the aside short of the
-                // right edge; with no aside beside them, name and count
-                // give way under very large text in a narrow column
-                if (phone || aside == null)
-                  Flexible(child: heading!)
-                else
-                  heading!,
-                if (count != null) ...[
-                  const SizedBox(width: Tokens.space3),
-                  if (aside == null)
-                    Flexible(
-                      child: Text(
-                        count,
-                        style: AppText.caption(Tokens.inkMuted),
-                      ),
-                    )
-                  else
-                    Text(count, style: AppText.caption(Tokens.inkMuted)),
-                ],
-                if (!phone && aside != null) ...[
+            // the name and its count share a baseline, and keys beside them
+            // their centre line
+            if (phone || aside == null)
+              named
+            else
+              Row(
+                children: [
+                  named,
                   const SizedBox(width: Tokens.space4),
                   Expanded(
                     child: Align(
@@ -88,8 +89,7 @@ class DetailSection extends StatelessWidget {
                     ),
                   ),
                 ],
-              ],
-            ),
+              ),
             if (phone && aside != null) ...[
               const SizedBox(height: Tokens.space2),
               Align(alignment: Alignment.centerLeft, child: aside),

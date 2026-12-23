@@ -180,6 +180,7 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
                 layout: widget.layout,
                 columns: widget.columns,
                 gridDisplay: _gridDisplay,
+                lettered: isLettered(widget.sort),
               ),
       ),
       child: all == null ? const SizedBox.shrink() : _rows(all),

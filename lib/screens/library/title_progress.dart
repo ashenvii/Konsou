@@ -89,7 +89,7 @@ class TitleProgress extends StatelessWidget {
         children: [
           if (season != null) ...[
             SeasonTag(season),
-            const SizedBox(width: Tokens.besideGap),
+            const SizedBox(width: Tokens.space2),
           ],
           if (share == null)
             Flexible(child: numbers)

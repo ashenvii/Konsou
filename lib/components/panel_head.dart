@@ -49,7 +49,7 @@ class PanelHead extends StatelessWidget {
           ],
         ),
       ),
-      const Hairline(color: Tokens.panelEdge),
+      const Hairline.inPanel(),
     ],
   );
 }

@@ -219,7 +219,7 @@ void main() {
 
   testWidgets('no copy yet says so and has nothing to show', (tester) async {
     await pumpSettings(tester, size: _pc);
-    expect(find.text('None yet'), findsOneWidget);
+    expect(find.textContaining('None saved yet.'), findsOneWidget);
     expect(find.text('Show'), findsNothing);
     await close(tester);
   });
@@ -265,7 +265,7 @@ void main() {
     testWidgets('goes on only after the yes', (tester) async {
       final calls = await ask(tester);
       expect(find.textContaining('other devices follow'), findsNothing);
-      await tester.tap(find.widgetWithText(AppButton, 'Restore'));
+      await tester.tap(find.widgetWithText(AppButton, 'Restore').last);
       await tester.pumpAndSettle();
       expect(calls, ['go back to 12']);
       expect(find.byType(ConfirmSheet), findsNothing);

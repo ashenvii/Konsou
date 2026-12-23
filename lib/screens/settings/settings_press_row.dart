@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../../design/tokens.dart';
+import '../../components/flat_key.dart';
 import '../../components/pressable.dart';
 import '../../components/row_glide.dart';
 import 'setting_text.dart';
@@ -27,8 +29,17 @@ class SettingsPressRow extends StatelessWidget {
     toggled: toggled,
     onPressed: onPressed,
     builder: (context, state) => RowGlide(
-      on: state.hovered,
-      child: SettingsRow(text: text, keys: [end(state.hovered)], stacks: false),
+      on: state.hovered || state.focused,
+      child: FlatKey(
+        sunk: state.pressed,
+        shrink: false,
+        corners: Tokens.wellCorners,
+        child: SettingsRow(
+          text: text,
+          keys: [end(state.hovered)],
+          stacks: false,
+        ),
+      ),
     ),
   );
 }

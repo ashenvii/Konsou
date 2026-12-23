@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../components/cap_centered.dart';
 import '../../app/shortcuts.dart';
 import '../../components/group_heading.dart';
 import '../../components/key_cap.dart';
@@ -26,9 +27,12 @@ class ShortcutList extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: FoundText(
-                    shortcut.name,
+                  child: CapCentered(
                     style: AppText.label(Tokens.inkSoft),
+                    child: FoundText(
+                      shortcut.name,
+                      style: AppText.label(Tokens.inkSoft),
+                    ),
                   ),
                 ),
                 const SizedBox(width: Tokens.space3),

@@ -33,6 +33,7 @@ class LibrarySortKey extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = formatSortBy(sort.by);
+    final phone = MediaQuery.sizeOf(context).width < Tokens.phoneWidth;
     return AppPopover(
       gap: Tokens.space1,
       builder: (context, handle) => Pressable(
@@ -46,10 +47,14 @@ class LibrarySortKey extends StatelessWidget {
           lit: state.hovered || state.focused,
           sunk: state.pressed,
           on: handle.isOpen,
-          trailing: SortArrow(
-            sort: sort,
-            color: handle.isOpen ? Tokens.onPop : Tokens.pop,
-          ),
+          // a phone's heading has no room for the word
+          iconOnly: phone,
+          trailing: phone
+              ? null
+              : SortArrow(
+                  sort: sort,
+                  color: handle.isOpen ? Tokens.onPop : Tokens.inkMuted,
+                ),
         ),
       ),
       popoverBuilder: (context, handle) => _panel(),
@@ -69,26 +74,29 @@ class LibrarySortKey extends StatelessWidget {
     );
     return PanelFrame(
       child: PanelScroll(
-        padding: const EdgeInsets.all(Tokens.space1),
         children: [
-          AppMenu(
-            panel: false,
-            marks: true,
-            entries: [
-              for (final by in SortBy.values)
-                MenuEntry(
-                  label: formatSortBy(by),
-                  selected: by == sort.by,
-                  onPressed: () => onPick(by),
-                ),
-            ],
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: Tokens.space1),
-            child: Hairline(),
-          ),
           Padding(
-            padding: const EdgeInsets.all(Tokens.space2),
+            padding: const EdgeInsets.all(Tokens.space1),
+            child: AppMenu(
+              panel: false,
+              marks: true,
+              entries: [
+                for (final by in SortBy.values)
+                  MenuEntry(
+                    label: formatSortBy(by),
+                    selected: by == sort.by,
+                    onPressed: () => onPick(by),
+                  ),
+              ],
+            ),
+          ),
+          const Hairline.inPanel(),
+          Padding(
+            // level with the rows' text
+            padding: const EdgeInsets.symmetric(
+              horizontal: Tokens.space4,
+              vertical: Tokens.space3,
+            ),
             child: Row(
               children: [
                 order(first, first: true),

@@ -145,8 +145,11 @@ class _YourEntrySheetState extends ConsumerState<YourEntrySheet> {
           const SizedBox(height: Tokens.space2),
           _FinishedWatches(entry.finishedWatches),
           const SizedBox(height: Tokens.space4),
-          ColoredBox(
-            color: Tokens.ground,
+          DecoratedBox(
+            decoration: const BoxDecoration(
+              color: Tokens.ground,
+              borderRadius: Tokens.wellCorners,
+            ),
             child: Padding(
               padding: const EdgeInsets.all(Tokens.space1),
               child: CloseOnlyGuard(

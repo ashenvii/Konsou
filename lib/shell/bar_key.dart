@@ -1,28 +1,27 @@
 import 'package:flutter/widgets.dart';
 
 import '../components/flat_key.dart';
+import '../components/focus_ring.dart';
 import '../design/tokens.dart';
-import '../icons/app_icon.dart';
-import '../icons/icon_def.dart';
 
-/// One icon key in the title bar: a flat key a control tall, centred in a slot
+/// One key in the title bar: a flat key a control tall, centred in a slot
 /// as tall as the bar. The window buttons and Support are all this.
 class BarKey extends StatelessWidget {
   const BarKey({
     super.key,
-    required this.icon,
-    required this.color,
+    required this.child,
     required this.lit,
     required this.sunk,
+    this.focused = false,
     this.tint = Tokens.ink,
     this.litAlpha = Tokens.flatHoverAlpha,
     this.sunkAlpha = Tokens.flatPressAlpha,
   });
 
-  final IconDef icon;
-  final Color color;
+  final Widget child;
   final bool lit;
   final bool sunk;
+  final bool focused;
   final Color tint;
   final double litAlpha;
   final double sunkAlpha;
@@ -36,14 +35,16 @@ class BarKey extends StatelessWidget {
         child: SizedBox(
           width: Tokens.windowKeyWidth,
           height: Tokens.windowKeyHeight,
-          child: FlatKey(
-            lit: lit,
-            sunk: sunk,
-            tint: tint,
-            litAlpha: litAlpha,
-            sunkAlpha: sunkAlpha,
-            child: Center(
-              child: AppIcon(icon, size: Tokens.iconSize, color: color),
+          child: FocusRing(
+            on: focused,
+            corners: Tokens.keyCorners,
+            child: FlatKey(
+              lit: lit,
+              sunk: sunk,
+              tint: tint,
+              litAlpha: litAlpha,
+              sunkAlpha: sunkAlpha,
+              child: Center(child: child),
             ),
           ),
         ),

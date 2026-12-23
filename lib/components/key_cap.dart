@@ -13,21 +13,31 @@ class KeyCaps extends StatelessWidget {
   Widget build(BuildContext context) {
     // a lone "+" is the key itself, not a separator
     final parts = keys == '+' ? const ['+'] : keys.split('+');
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final (index, part) in parts.indexed) ...[
-          if (index > 0)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Tokens.space1),
-              child: Text(
-                '+',
-                style: AppText.tally(Tokens.inkMuted, size: Tokens.text1),
+    // the face, not face and side together, sits on the line of what is
+    // beside it
+    return Transform.translate(
+      offset: const Offset(0, Tokens.keyDepth / 2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (index, part) in parts.indexed) ...[
+            if (index > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Tokens.space1,
+                  0,
+                  Tokens.space1,
+                  Tokens.keyDepth,
+                ),
+                child: Text(
+                  '+',
+                  style: AppText.tally(Tokens.inkMuted, size: Tokens.text1),
+                ),
               ),
-            ),
-          _KeyCap(part),
+            _KeyCap(part),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

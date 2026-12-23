@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/widgets.dart';
 
 import '../../app/cover_view.dart';
@@ -9,6 +10,7 @@ import '../../components/card_name.dart';
 import '../../components/close_only_guard.dart';
 import '../../components/cover_hero.dart';
 import '../../components/cover_image.dart';
+import '../../components/edged_plate.dart';
 import '../../components/hairline.dart';
 import '../../components/hover_mark.dart';
 import '../../components/icon_square_button.dart';
@@ -77,6 +79,10 @@ class LibraryGridCard extends StatelessWidget {
   static bool _isRoomy(double width, GridDisplay display) =>
       display.wide && width >= Tokens.wideCardMinWidth;
 
+  /// The room round the words of a card [width] wide.
+  static EdgeInsets paddingFor(double width, GridDisplay display) =>
+      _padFor(roomy: _isRoomy(width, display));
+
   // the longest status word and a score of 10 fit side by side on Auto's
   // narrowest card
   static EdgeInsets _padFor({required bool roomy}) =>
@@ -124,6 +130,9 @@ class LibraryGridCard extends StatelessWidget {
   // bar goes under them, the card's whole width
   static bool _hasBarBelow(GridDisplay display) =>
       !display.wide && display.checkLine == CheckLine.progress;
+
+  // the checkbox and the gap after it
+  static const double _checkRoom = Tokens.checkboxSize + Tokens.besideGap;
 
   static const double _barHeight = Tokens.space1 + Tokens.progressHeight;
 
@@ -224,6 +233,9 @@ class LibraryGridCard extends StatelessWidget {
                     value: completed ? CheckValue.checked : CheckValue.empty,
                     onChanged: (value) => onCheck(value == CheckValue.checked),
                     completes: true,
+                    // the gap beside the box takes the tap too
+                    zone: Size(min(_checkRoom, room.maxWidth), height),
+                    alignment: Alignment.centerLeft,
                   ),
                 ),
               ),
@@ -233,54 +245,60 @@ class LibraryGridCard extends StatelessWidget {
             Expanded(
               child: Padding(
                 padding: EdgeInsets.only(
-                  left: Tokens.besideGap,
                   right: display.wide ? Tokens.space3 : Tokens.space1,
                 ),
                 child: beside,
               ),
             ),
             // the plus and your score share one place, so neither moves
-            // anything as it comes
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: max(0, room.maxWidth - Tokens.checkboxSize),
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Stack(
-                  alignment: Alignment.centerRight,
-                  children: [
-                    if (score != null)
-                      Visibility.maintain(
-                        visible: !plus,
-                        child: _YourScore(
-                          score,
-                          // a phone's two across have no room for it
-                          star:
-                              room.maxWidth >=
-                              Tokens.gridCardMinWidth - 2 * Tokens.space2,
-                        ),
-                      ),
-                    if (row.status.isWatching)
-                      Visibility(
-                        visible: plus,
-                        maintainSize: true,
-                        maintainAnimation: true,
-                        maintainState: true,
-                        child: ExcludeFocus(
-                          child: CloseOnlyGuard(
-                            child: SizedBox.square(
-                              dimension: Tokens.cardFootHeight,
-                              child: IconSquareButton(
-                                icon: AppIcons.plus,
-                                label: 'One episode more',
-                                onPressed: onPlus,
+            // anything as it comes. The plus is taller than a name's line, so
+            // it goes past it both ways and the two stay level
+            onFirstLine(
+              OverflowBox(
+                fit: OverflowBoxFit.deferToChild,
+                maxHeight: max(height, Tokens.cardFootHeight),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: max(0, room.maxWidth - _checkRoom),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Stack(
+                      alignment: Alignment.centerRight,
+                      children: [
+                        if (score != null)
+                          Visibility.maintain(
+                            visible: !plus,
+                            child: _YourScore(
+                              score,
+                              // a phone's two across have no room for it
+                              star:
+                                  room.maxWidth >=
+                                  Tokens.gridCardMinWidth - 2 * Tokens.space2,
+                            ),
+                          ),
+                        if (row.status.isWatching)
+                          Visibility(
+                            visible: plus,
+                            maintainSize: true,
+                            maintainAnimation: true,
+                            maintainState: true,
+                            child: ExcludeFocus(
+                              child: CloseOnlyGuard(
+                                child: SizedBox.square(
+                                  dimension: Tokens.cardFootHeight,
+                                  child: IconSquareButton(
+                                    icon: AppIcons.plus,
+                                    label: 'One episode more',
+                                    onPressed: onPlus,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -302,7 +320,13 @@ class LibraryGridCard extends StatelessWidget {
       large: roomy,
     );
     final line = display.checkLine;
-    final beside = showStatus && line != CheckLine.name
+    // the checkbox never stands alone: with no number to give, the status
+    final silent =
+        line == CheckLine.progress &&
+        !isUnderway(row) &&
+        formatLength(row).isEmpty &&
+        row.seasonNumber == null;
+    final beside = silent || (showStatus && line != CheckLine.name)
         ? _statusWord()
         : switch (line) {
             CheckLine.status => _statusWord(),
@@ -395,30 +419,23 @@ class LibraryGridCard extends StatelessWidget {
           child: HoverMark(
             on: lit,
             corners: Tokens.wellCorners,
-            child: DecoratedBox(
-              decoration: cardPlate,
-              child: DecoratedBox(
-                position: DecorationPosition.foreground,
-                decoration: cardEdge,
-                child: ClipRRect(
-                  borderRadius: Tokens.wellCorners,
-                  child: LayoutBuilder(
-                    builder: (context, room) {
-                      final words = wordsFor(room.maxWidth);
-                      return display.wide
-                          ? _wide(room.biggest, words)
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _cover(room.maxWidth),
-                                const Hairline(color: Tokens.panelEdge),
-                                words,
-                              ],
-                            );
-                    },
-                  ),
-                ),
+            child: EdgedPlate(
+              fill: Tokens.surface,
+              child: LayoutBuilder(
+                builder: (context, room) {
+                  final words = wordsFor(room.maxWidth);
+                  return display.wide
+                      ? _wide(room.biggest, words)
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _cover(room.maxWidth),
+                            const Hairline.inPanel(),
+                            words,
+                          ],
+                        );
+                },
               ),
             ),
           ),
@@ -448,18 +465,6 @@ class LibraryGridCard extends StatelessWidget {
     );
   }
 }
-
-/// The plate a Library card and its skeleton stand on.
-const cardPlate = BoxDecoration(
-  color: Tokens.surface,
-  borderRadius: Tokens.wellCorners,
-);
-
-/// The faint line round a card, drawn over its cover too.
-final cardEdge = BoxDecoration(
-  borderRadius: Tokens.wellCorners,
-  border: Border.all(color: Tokens.panelEdge),
-);
 
 /// Your score on a card: a garnet star and the number, or the number alone in
 /// garnet.

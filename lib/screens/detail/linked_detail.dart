@@ -7,7 +7,7 @@ import '../../components/message.dart';
 import '../../components/page_frame.dart';
 import '../../components/held_lines.dart';
 import '../../components/skeleton_lines.dart';
-import '../../components/text_action.dart';
+import '../../components/app_button.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../detail/missing_info.dart';
@@ -345,7 +345,11 @@ class _Notice extends StatelessWidget {
       padding: PageFrame.content.copyWith(top: Tokens.space4, bottom: 0),
       action: onRetry == null
           ? null
-          : TextAction(label: 'Retry', onPressed: onRetry),
+          : AppButton(
+              label: 'Retry',
+              kind: ButtonKind.secondary,
+              onPressed: onRetry,
+            ),
     );
   }
 }

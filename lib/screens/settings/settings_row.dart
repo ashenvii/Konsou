@@ -14,7 +14,7 @@ class SettingsRow extends StatelessWidget {
   const SettingsRow({
     super.key,
     required this.text,
-    this.lead,
+    this.mark,
     this.value,
     this.keys = const [],
     this.below,
@@ -23,8 +23,8 @@ class SettingsRow extends StatelessWidget {
 
   final SettingText text;
 
-  /// Drawn before the name, such as a lamp.
-  final Widget? lead;
+  /// Drawn after the name, such as a lamp.
+  final Widget? mark;
   final String? value;
   final List<Widget> keys;
   final Widget? below;
@@ -65,10 +65,6 @@ class SettingsRow extends StatelessWidget {
           children: [
             Row(
               children: [
-                if (lead case final lead?) ...[
-                  lead,
-                  const SizedBox(width: Tokens.space3),
-                ],
                 Expanded(child: _words()),
                 if (!stacks && hasEnd) ...[
                   const SizedBox(width: Tokens.space4),
@@ -93,9 +89,19 @@ class SettingsRow extends StatelessWidget {
   Widget _words() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      FoundText(
-        text.name,
-        style: AppText.label(Tokens.ink, bold: true).wrapped,
+      Row(
+        children: [
+          Flexible(
+            child: FoundText(
+              text.name,
+              style: AppText.label(Tokens.ink, bold: true).wrapped,
+            ),
+          ),
+          if (mark case final mark?) ...[
+            const SizedBox(width: Tokens.space2),
+            mark,
+          ],
+        ],
       ),
       if (text.description case final description?) ...[
         const SizedBox(height: Tokens.space1),

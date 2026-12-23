@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../components/pressable.dart';
 import '../design/tokens.dart';
+import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
 import '../icons/icon_def.dart';
 import 'bar_key.dart';
@@ -49,6 +50,7 @@ class WindowButton extends StatelessWidget {
       label: _label,
       child: Pressable(
         onPressed: onPressed,
+        ring: false,
         cursor: SystemMouseCursors.basic,
         builder: (context, state) {
           final held = state.pressed || pressed;
@@ -56,13 +58,13 @@ class WindowButton extends StatelessWidget {
           final close = glyph == WindowGlyph.close;
           final color = !over && !held ? Tokens.inkMuted : Tokens.ink;
           return BarKey(
-            icon: _icon,
-            color: color,
             lit: over && !held,
             sunk: held,
+            focused: state.focused,
             tint: close ? Tokens.red : Tokens.ink,
             litAlpha: close ? 1 : Tokens.flatHoverAlpha,
             sunkAlpha: close ? 0.8 : Tokens.flatPressAlpha,
+            child: AppIcon(_icon, size: Tokens.iconSize, color: color),
           );
         },
       ),

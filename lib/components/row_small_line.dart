@@ -9,8 +9,8 @@ import 'one_line_text.dart';
 /// The small line under a row's name: "TV · 2023" (the Library list gives
 /// what has no column of its own). Where the MAL column has no room, MAL's
 /// score joins it, "TV · ★ 9.29", and then your score in pop, as a card
-/// draws it. One line of text, so on a very small row it ends in an ellipsis
-/// like the name.
+/// draws it. On a small row the words end in an ellipsis and the scores
+/// stay whole.
 class RowSmallLine extends StatelessWidget {
   const RowSmallLine(
     this.text, {
@@ -28,18 +28,15 @@ class RowSmallLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = AppText.caption(Tokens.inkMuted);
-    return OneLineText.rich(
+    // an empty line is a space, so it keeps the height of a full one and the
+    // name above it stays put whatever the columns (DECISIONS "Row text")
+    if (!withScore && yourScore == null) {
+      return OneLineText(text.isEmpty ? '\u00A0' : text, style: style);
+    }
+    final scores = OneLineText.rich(
       TextSpan(
         style: style,
         children: [
-          // an empty line is a space, so it keeps the height of a full one and
-          // the name above it stays put whatever the columns (DECISIONS
-          // "Row text")
-          TextSpan(
-            text: text.isEmpty && !withScore && yourScore == null
-                ? '\u00A0'
-                : text,
-          ),
           if (withScore) ...[
             if (text.isNotEmpty) const TextSpan(text: partsDot),
             const WidgetSpan(
@@ -58,6 +55,19 @@ class RowSmallLine extends StatelessWidget {
               style: AppText.tally(Tokens.pop, size: Tokens.text1),
             ),
           ],
+        ],
+      ),
+    );
+    if (text.isEmpty) return scores;
+    // the words give way, never the scores after them
+    return LayoutBuilder(
+      builder: (context, room) => Row(
+        children: [
+          Flexible(child: OneLineText(text, style: style)),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: room.maxWidth),
+            child: scores,
+          ),
         ],
       ),
     );

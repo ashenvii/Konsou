@@ -26,7 +26,8 @@ class DetailBlock extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           DetailHeading(title),
-          const SizedBox(height: Tokens.space3),
+          // the songs' own rows leave the rest
+          const SizedBox(height: Tokens.space1),
           child,
         ],
       ),

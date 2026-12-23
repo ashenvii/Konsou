@@ -8,13 +8,10 @@ import '../components/countdown.dart';
 import '../design/timings.dart';
 import '../design/tokens.dart';
 import 'maximize_button_link.dart';
+import 'shell_scene.dart';
 import 'window_config.dart';
 import 'title_bar.dart';
 import 'window_memory.dart';
-
-/// The title bar: one flat tone with the rail beside it, so the two read as one
-/// frame around the page (owner, 2026-12-10, D2 of the shell scratch page).
-const titleBarFill = BoxDecoration(color: Tokens.railFill);
 
 /// The window frame around every page: title bar, rail, page and overlays.
 class AppShell extends StatefulWidget {
@@ -28,6 +25,7 @@ class AppShell extends StatefulWidget {
     this.openSupport,
     this.search,
     this.wordmark,
+    this.scene,
   });
 
   final Widget child;
@@ -49,6 +47,9 @@ class AppShell extends StatefulWidget {
 
   /// The wordmark in the title bar; plain Konsou when null.
   final Widget? wordmark;
+
+  /// The picture behind the title bar and the rail; the lit one when null.
+  final Widget? scene;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -257,45 +258,47 @@ class _AppShellState extends State<AppShell> with WindowListener {
           : const [ResizeEdge.top, ResizeEdge.topLeft, ResizeEdge.topRight],
       child: ColoredBox(
         color: Tokens.ground,
-        child: Column(
+        child: Stack(
           children: [
-            DecoratedBox(
-              decoration: titleBarFill,
-              child: TitleBar(
-                maximized: _maximized || _fullScreen,
-                maximizeButton: _maximizeButton,
-                onMinimize: _minimize,
-                onToggleMaximize: _toggleMaximize,
-                onClose: _close,
-                onSupport: widget.openSupport,
-                search: widget.search,
-                wordmark: widget.wordmark,
-              ),
-            ),
-            Expanded(
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: Row(
-                      children: [
-                        // the rail: a flat strip on the window's edge, the title bar's tone
-                        ColoredBox(
-                          color: Tokens.railFill,
-                          child: SizedBox(
-                            width: Tokens.railWidth,
-                            child: widget.rail,
-                          ),
+            Positioned.fill(child: widget.scene ?? const ShellScene()),
+            Column(
+              children: [
+                TitleBar(
+                  maximized: _maximized || _fullScreen,
+                  maximizeButton: _maximizeButton,
+                  onMinimize: _minimize,
+                  onToggleMaximize: _toggleMaximize,
+                  onClose: _close,
+                  onSupport: widget.openSupport,
+                  search: widget.search,
+                  wordmark: widget.wordmark,
+                ),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: Tokens.railWidth,
+                              child: widget.rail,
+                            ),
+                            // its own tap surface, so a click on the title
+                            // bar or the rail never closes the page's popovers
+                            Expanded(
+                              child: TapRegionSurface(child: widget.child),
+                            ),
+                          ],
                         ),
-                        // its own tap surface, so a click on the title
-                        // bar or the rail never closes the page's popovers
-                        Expanded(child: TapRegionSurface(child: widget.child)),
-                      ],
-                    ),
+                      ),
+                      if (widget.overlay != null)
+                        Positioned.fill(
+                          child: widget.overlay!(Tokens.railWidth),
+                        ),
+                    ],
                   ),
-                  if (widget.overlay != null)
-                    Positioned.fill(child: widget.overlay!(Tokens.railWidth)),
-                ],
-              ),
+                ),
+              ],
             ),
           ],
         ),

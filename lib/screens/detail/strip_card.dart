@@ -45,14 +45,16 @@ class StripCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loading = title.isLoadingDetails;
-    return HoverMark(
-      on: lit,
-      corners: Tokens.wellCorners,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CoverWell(
-            // the state is the word under the name, so the footer is the count
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // the cover alone lights: the words stand at the page's edge
+        HoverMark(
+          on: lit,
+          corners: Tokens.wellCorners,
+          child: CoverWell(
+            // the state is the word under the name, so the footer is the
+            // count
             foot: CardFoot(count: title.count),
             child: CoverView(
               lane: Lane.page,
@@ -62,22 +64,19 @@ class StripCard extends StatelessWidget {
               loading: loading,
             ),
           ),
-          const SizedBox(height: Tokens.space2),
-          CardName(title.name, loading: title.name.isEmpty),
-          const SizedBox(height: Tokens.space1),
-          SkeletonSwap(
-            loading: loading || title.isScorePending,
-            skeleton: const SkeletonLine(size: Tokens.text1),
-            child: MalScoreLine(score: title.malScore),
-          ),
-          const SizedBox(height: Tokens.space1),
-          OneLineText(
-            state,
-            style: AppText.caption(Tokens.inkMuted, bold: true),
-          ),
-          const SizedBox(height: Tokens.space2),
-        ],
-      ),
+        ),
+        const SizedBox(height: Tokens.space2),
+        CardName(title.name, loading: title.name.isEmpty),
+        const SizedBox(height: Tokens.space1),
+        SkeletonSwap(
+          loading: loading || title.isScorePending,
+          skeleton: const SkeletonLine(size: Tokens.text1),
+          child: MalScoreLine(score: title.malScore),
+        ),
+        const SizedBox(height: Tokens.space1),
+        OneLineText(state, style: AppText.caption(Tokens.inkMuted, bold: true)),
+        const SizedBox(height: Tokens.space2),
+      ],
     );
   }
 }

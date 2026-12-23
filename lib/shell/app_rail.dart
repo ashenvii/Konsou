@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../components/flat_key.dart';
+import '../components/focus_ring.dart';
 import '../components/hover_tip.dart';
 import '../components/icon_face.dart';
 import '../components/pressable.dart';
@@ -104,19 +105,24 @@ class _RailItem extends StatelessWidget {
           child: Pressable(
             onPressed: () => onSelect(destination.path),
             selected: active,
+            ring: false,
             builder: (context, state) => SizedBox(
               width: Tokens.railWidth,
               height: Tokens.railItemSize,
               child: Center(
-                child: FlatKey(
-                  on: active,
-                  lit: state.hovered || state.focused,
-                  sunk: state.pressed,
-                  child: IconFace(
-                    destination.icon,
-                    color: active
-                        ? Tokens.onPop
-                        : (state.hovered ? Tokens.ink : Tokens.inkSoft),
+                child: FocusRing(
+                  on: state.focused,
+                  corners: Tokens.keyCorners,
+                  child: FlatKey(
+                    on: active,
+                    lit: state.hovered || state.focused,
+                    sunk: state.pressed,
+                    child: IconFace(
+                      destination.icon,
+                      color: active
+                          ? Tokens.onPop
+                          : (state.hovered ? Tokens.ink : Tokens.inkSoft),
+                    ),
                   ),
                 ),
               ),

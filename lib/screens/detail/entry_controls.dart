@@ -88,7 +88,7 @@ class EntryControls extends StatelessWidget {
         padding: const EdgeInsets.all(Tokens.space1),
         child: Wrap(
           alignment: phone ? WrapAlignment.center : WrapAlignment.start,
-          spacing: Tokens.space2,
+          spacing: Tokens.space4,
           runSpacing: Tokens.space2,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
@@ -106,14 +106,11 @@ class EntryControls extends StatelessWidget {
             // both, on a phone or with large text
             Wrap(
               alignment: phone ? WrapAlignment.center : WrapAlignment.start,
-              spacing: Tokens.space3,
+              spacing: Tokens.space2,
               runSpacing: Tokens.space2,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(left: Tokens.space2),
-                  child: word,
-                ),
+                word,
                 EpisodeControl(
                   count: countCard(
                     onList: true,
@@ -134,7 +131,12 @@ class EntryControls extends StatelessWidget {
     );
     return phone
         ? Align(alignment: Alignment.center, widthFactor: 1, child: bar)
-        : bar;
+        // the plate's edge goes past the name's, so the keys start level with
+        // it, as Add to list does
+        : Transform.translate(
+            offset: const Offset(-Tokens.space1, 0),
+            child: bar,
+          );
   }
 
   // the main key: the status with its mark, or Add to list, opening the menu

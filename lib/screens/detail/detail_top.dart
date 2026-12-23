@@ -9,6 +9,7 @@ import '../../components/pressable.dart';
 import '../../design/tokens.dart';
 import 'cover_viewer.dart';
 import 'detail_frame.dart';
+import 'expand_mark.dart';
 import 'hero_ground.dart';
 import 'tone_light.dart';
 
@@ -195,15 +196,18 @@ class _LiftedCoverState extends State<_LiftedCover>
               ),
             ],
           ),
-          child: ClipRRect(
-            borderRadius: Tokens.coverCorners,
-            child: CoverHero(
-              entryId: widget.entryId,
-              child: CoverView(
-                lane: Lane.page,
-                malId: widget.malId,
-                width: Tokens.detailCoverWidth,
-                loading: widget.loading,
+          child: ExpandMark(
+            lit: state.hovered || state.focused,
+            child: ClipRRect(
+              borderRadius: Tokens.coverCorners,
+              child: CoverHero(
+                entryId: widget.entryId,
+                child: CoverView(
+                  lane: Lane.page,
+                  malId: widget.malId,
+                  width: Tokens.detailCoverWidth,
+                  loading: widget.loading,
+                ),
               ),
             ),
           ),

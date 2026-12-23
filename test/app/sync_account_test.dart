@@ -128,4 +128,37 @@ void main() {
     expect(container.read(syncAccountProvider)!.signingIn, isTrue);
     expect(toast(container), isNull);
   });
+
+  test('the lights go out only while sync has lost its connection', () {
+    final container = ProviderContainer(
+      overrides: [syncAccountProvider.overrideWith(_SetAccount.new)],
+    );
+    addTearDown(container.dispose);
+    final account = container.read(syncAccountProvider.notifier) as _SetAccount;
+    bool litAfter(SyncPhase phase) {
+      account.show(phase);
+      return container.read(sceneLitProvider);
+    }
+
+    // no Google account is nothing to warn about
+    expect(container.read(sceneLitProvider), isTrue);
+    expect(litAfter(SyncPhase.syncing), isTrue);
+    expect(litAfter(SyncPhase.synced), isTrue);
+    expect(litAfter(SyncPhase.syncing), isTrue);
+    expect(litAfter(SyncPhase.waiting), isFalse);
+    // a new try stays dark until it works, or they would blink
+    expect(litAfter(SyncPhase.syncing), isFalse);
+    expect(litAfter(SyncPhase.synced), isTrue);
+    expect(litAfter(SyncPhase.stopped), isFalse);
+    expect(litAfter(SyncPhase.off), isTrue);
+  });
+}
+
+class _SetAccount extends SyncAccount {
+  @override
+  SyncAccountState? build() =>
+      (status: const SyncStatus(SyncPhase.off), signingIn: false);
+
+  void show(SyncPhase phase) =>
+      state = (status: SyncStatus(phase), signingIn: false);
 }

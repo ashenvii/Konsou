@@ -87,7 +87,7 @@ class _SyncRowState extends ConsumerState<SyncRow> {
     final key = _key(account);
     return SettingsRow(
       text: describeSync(account, clock.now()),
-      lead: isSignedIn(account) ? buildSyncLamp(phase) : null,
+      mark: isSignedIn(account) ? buildSyncLamp(phase) : null,
       keys: [?key],
       // a phone has no room for these beside what they say
       stacks: widget.phone && phase != SyncPhase.synced ? true : null,

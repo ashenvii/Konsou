@@ -191,6 +191,15 @@ void main() {
     expect(taken, isEmpty);
   });
 
+  testWidgets('the tick leaves Dropped where it stands', (tester) async {
+    final places = <double>{};
+    for (final status in ['watching', 'dropped']) {
+      await pumpPanel(tester, row(status: status));
+      places.add(tester.getTopLeft(find.text('Dropped')).dx);
+    }
+    expect(places, hasLength(1));
+  });
+
   testWidgets('one height for every status', (tester) async {
     final heights = <double>{};
     for (final status in [

@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../design/tokens.dart';
 import '../../app/list_files.dart';
 import '../../app/settings_providers.dart';
 import '../../app/sync_account.dart';
@@ -87,32 +88,41 @@ class _CopiesRowState extends ConsumerState<CopiesRow> with FadingPortalOwner {
     final job = ref.watch(listFilesProvider.select((state) => state.job));
     final list = copies.value ?? const [];
     final now = clock.now();
+    final restoring = job == ListJob.restoring;
     final row = SettingsRow(
-      text: CopiesRow.text,
-      // the time and the key would leave a phone's words no room
+      text: SettingText(
+        CopiesRow.text.name,
+        description: [
+          CopiesRow.text.description!,
+          if (list.isNotEmpty)
+            'Last saved '
+                '${formatCopyTime(list.first, now, inSentence: true)}.'
+          else if (!copies.isLoading)
+            'None saved yet.',
+        ].join(' '),
+        words: CopiesRow.text.words,
+      ),
+      // the key would leave a phone's words little room
       stacks: widget.phone ? true : null,
-      value: job == ListJob.restoring
-          ? 'Restoring'
-          : list.isEmpty
-          ? (copies.isLoading ? null : 'None yet')
-          : 'Last saved ${formatCopyTime(list.first, now, inSentence: true)}',
       keys: [
         if (list.isNotEmpty)
           AppButton(
-            label: _open ? 'Hide' : 'Show',
+            label: restoring ? 'Restoring' : (_open ? 'Hide' : 'Show'),
             kind: ButtonKind.secondary,
-            onPressed: _toggle,
+            onPressed: restoring ? null : _toggle,
           ),
       ],
       below: _open && list.isNotEmpty
           ? SettingsBox(
               children: [
-                for (final copy in list)
+                for (final (index, copy) in list.indexed) ...[
+                  if (index > 0) const SizedBox(height: Tokens.space4),
                   CopyLine(
                     copy: copy,
                     now: now,
                     onRestore: job == null ? () => _ask(copy) : null,
                   ),
+                ],
               ],
             )
           : null,

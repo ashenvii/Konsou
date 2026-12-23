@@ -29,6 +29,7 @@ class MangaPart extends ConsumerWidget {
       count: formatCountOf(titles.length, 'title'),
       child: ReadableWidth(
         child: RowGlideScope(
+          inset: RowGlideScope.pageInset,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -74,7 +75,7 @@ class _MangaRow extends StatelessWidget {
         AppIcon(
           AppIcons.external,
           size: Tokens.iconSize,
-          color: lit ? Tokens.pop : Tokens.inkMuted,
+          color: lit ? Tokens.ink : Tokens.inkMuted,
         ),
       ],
     );

@@ -600,7 +600,9 @@ void main() {
         place.width,
         moreOrLessEquals(Tokens.filterPanelWidth, epsilon: 2),
       );
-      expect(place.height, window.height);
+      expect(place.bottom, window.height);
+      // its keys are level with the page's
+      expect(place.top, Tokens.space1);
       for (final part in [
         find.byType(LibraryFilterKey),
         find.byType(LibraryGridCard).last,

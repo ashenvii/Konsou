@@ -58,6 +58,7 @@ class YourScore extends ConsumerWidget {
           trailing: MenuChevron(
             color: handle.isOpen ? Tokens.onPop : Tokens.inkMuted,
             open: handle.isOpen,
+            gap: 0,
           ),
         ),
       ),

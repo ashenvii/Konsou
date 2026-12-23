@@ -43,6 +43,7 @@ class MusicPart extends StatelessWidget {
         title: title,
         last: last,
         child: RowGlideScope(
+          inset: RowGlideScope.pageInset,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -160,7 +161,7 @@ class _SongRow extends ConsumerWidget {
           child: const AppIcon(
             AppIcons.search,
             size: Tokens.iconSize,
-            color: Tokens.pop,
+            color: Tokens.ink,
           ),
         ),
       ],

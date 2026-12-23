@@ -2,14 +2,12 @@ import 'package:flutter/widgets.dart';
 
 import '../../components/cover_image.dart';
 import '../../components/fading_portal.dart';
-import '../../components/page_dim.dart';
 import '../../components/peek_row.dart';
 import '../../components/pressable.dart';
 import '../../design/tokens.dart';
-import '../../icons/app_icon.dart';
-import '../../icons/app_icons.dart';
 import '../../library/count_format.dart';
 import 'detail_section.dart';
+import 'expand_mark.dart';
 import 'picture_viewer.dart';
 import 'title_picture.dart';
 
@@ -53,28 +51,13 @@ class _PicturesPartState extends State<PicturesPart>
           itemBuilder: (context, i, width) => Pressable(
             label: 'Open picture ${i + 1} full size',
             onPressed: () => openPortal(() => _open = i),
-            builder: (context, state) => Stack(
-              children: [
-                TitlePicture(
-                  malId: widget.malId,
-                  url: pictures[i],
-                  width: width,
-                ),
-                if (state.hovered || state.focused)
-                  Positioned(
-                    top: Tokens.space2,
-                    right: Tokens.space2,
-                    child: Container(
-                      padding: const EdgeInsets.all(Tokens.space1),
-                      color: PageDim.color,
-                      child: const AppIcon(
-                        AppIcons.expand,
-                        size: Tokens.iconSize,
-                        color: Tokens.ink,
-                      ),
-                    ),
-                  ),
-              ],
+            builder: (context, state) => ExpandMark(
+              lit: state.hovered || state.focused,
+              child: TitlePicture(
+                malId: widget.malId,
+                url: pictures[i],
+                width: width,
+              ),
             ),
           ),
         ),

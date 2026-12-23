@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 
 import '../../components/cover_image.dart';
+import '../../components/edged_plate.dart';
+import '../../components/hairline.dart';
 import '../../components/page_frame.dart';
 import '../../components/skeleton.dart';
 import '../../components/skeleton_lines.dart';
@@ -8,6 +10,7 @@ import '../../design/tokens.dart';
 import '../../library/library_display.dart';
 import '../../library/library_view.dart';
 import 'grid_layout.dart';
+import 'lettered_rows.dart';
 import 'library_grid_card.dart';
 import 'list_columns.dart';
 
@@ -19,15 +22,28 @@ class LibrarySkeleton extends StatelessWidget {
     required this.layout,
     this.columns = const ListColumns(),
     this.gridDisplay = const GridDisplay(),
+    this.lettered = false,
   });
 
   final LibraryLayout layout;
   final ListColumns columns;
   final GridDisplay gridDisplay;
 
+  /// Sorted by name: room for the letter strip, and over cards for the first
+  /// letter.
+  final bool lettered;
+
   @override
   Widget build(BuildContext context) {
-    return layout.isGrid ? _GridSkeleton(gridDisplay) : _ListSkeleton(columns);
+    return Padding(
+      padding: EdgeInsets.only(
+        top: lettered && layout.isGrid ? Tokens.controlHeight : 0,
+        right: lettered ? LetteredRows.stripGutter : 0,
+      ),
+      child: layout.isGrid
+          ? _GridSkeleton(gridDisplay)
+          : _ListSkeleton(columns),
+    );
   }
 }
 
@@ -56,17 +72,21 @@ class _GridSkeleton extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: layout.delegate,
           itemCount: layout.columns * 3,
-          itemBuilder: (context, index) => DecoratedBox(
-            decoration: cardPlate,
+          itemBuilder: (context, index) => EdgedPlate(
+            fill: Tokens.surface,
             child: Flex(
               direction: display.wide ? Axis.horizontal : Axis.vertical,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Skeleton(width: cover.width, height: cover.height, radius: 0),
-                const Flexible(
+                if (!display.wide) const Hairline.inPanel(),
+                Flexible(
                   child: Padding(
-                    padding: EdgeInsets.all(Tokens.space3),
-                    child: SkeletonLines(),
+                    padding: LibraryGridCard.paddingFor(
+                      layout.cardWidth,
+                      display,
+                    ),
+                    child: const SkeletonLines(),
                   ),
                 ),
               ],
@@ -83,6 +103,12 @@ class _ListSkeleton extends StatelessWidget {
 
   final ListColumns columns;
 
+  double _roomBeside(BuildContext context, double width) {
+    final textScaler = MediaQuery.textScalerOf(context);
+    final kept = columns.columnsFor(width, textScaler);
+    return columns.besideName(textScaler, columns: kept) - columns.lead;
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
@@ -91,30 +117,31 @@ class _ListSkeleton extends StatelessWidget {
       itemExtent: columns.rowExtent,
       itemCount: 8,
       itemBuilder: (context, index) => Padding(
-        padding: const EdgeInsets.only(
-          right: Tokens.space3,
-          bottom: ListColumns.rowGap,
-        ),
-        child: Row(
-          children: [
-            const SizedBox(
-              width: Tokens.touchTarget,
-              child: Center(
-                child: Skeleton(
-                  width: Tokens.checkboxSize,
-                  height: Tokens.checkboxSize,
-                  radius: Tokens.checkboxRadius,
+        padding: const EdgeInsets.only(bottom: ListColumns.rowGap),
+        child: LayoutBuilder(
+          builder: (context, room) => Row(
+            children: [
+              const SizedBox(
+                width: Tokens.touchTarget,
+                child: Center(
+                  child: Skeleton(
+                    width: Tokens.checkboxSize,
+                    height: Tokens.checkboxSize,
+                    radius: Tokens.checkboxRadius,
+                  ),
                 ),
               ),
-            ),
-            Skeleton(
-              width: columns.coverWidth,
-              height: CoverImage.heightFor(columns.coverWidth),
-              radius: 0,
-            ),
-            const SizedBox(width: Tokens.space3),
-            const Expanded(child: SkeletonLines()),
-          ],
+              Skeleton(
+                width: columns.coverWidth,
+                height: CoverImage.heightFor(columns.coverWidth),
+                radius: 0,
+              ),
+              const SizedBox(width: Tokens.space3),
+              const Expanded(child: SkeletonLines()),
+              // the columns' room, so the name ends where a real one does
+              SizedBox(width: _roomBeside(context, room.maxWidth)),
+            ],
+          ),
         ),
       ),
     );

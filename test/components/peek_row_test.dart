@@ -13,30 +13,38 @@ void main() {
     // every page width from the smallest window to a 4K screen, at the
     // narrowest items normal, 125% and 150% text could ask for
     for (final minItem in [112.0, 140.0, 198.0]) {
-      test('items no narrower than $minItem, the sliver always its share', () {
-        for (var width = 300.0; width <= 3800; width += 1) {
-          final layout = PeekLayout.fit(
-            width: width,
-            minItem: minItem,
-            gap: gap,
-            count: 100,
-          );
-          expect(layout.itemWidth, greaterThanOrEqualTo(minItem - 1e-9));
-          final used = layout.whole * layout.step;
-          final sliver = width - used;
-          expect(
-            sliver,
-            closeTo(Tokens.peekShare * layout.itemWidth, 1e-6),
-            reason: 'width $width',
-          );
-          // one more whole item would not have fit
-          expect(
-            (layout.whole + 1) * (minItem + gap) + Tokens.peekShare * minItem,
-            greaterThan(width),
-            reason: 'width $width',
-          );
-        }
-      });
+      test(
+        'items no narrower than $minItem, an even width, the sliver its share',
+        () {
+          for (var width = 300.0; width <= 3800; width += 1) {
+            final layout = PeekLayout.fit(
+              width: width,
+              minItem: minItem,
+              gap: gap,
+              count: 100,
+            );
+            expect(layout.itemWidth, greaterThanOrEqualTo(minItem - 1e-9));
+            final used = layout.whole * layout.step;
+            final sliver = width - used;
+            expect(
+              sliver,
+              // the sliver takes what rounding the items down leaves over
+              inInclusiveRange(
+                Tokens.peekShare * layout.itemWidth - 1e-6,
+                Tokens.peekShare * layout.itemWidth + 2 * (layout.whole + 1),
+              ),
+              reason: 'width $width',
+            );
+            expect(layout.itemWidth % 2, 0, reason: 'width $width');
+            // one more whole item would not have fit
+            expect(
+              (layout.whole + 1) * (minItem + gap) + Tokens.peekShare * minItem,
+              greaterThan(width),
+              reason: 'width $width',
+            );
+          }
+        },
+      );
     }
 
     test('a few titles fit whole with nothing to peek at', () {

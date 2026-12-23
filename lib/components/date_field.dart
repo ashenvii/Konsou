@@ -7,12 +7,15 @@ import 'floating_panel.dart';
 import 'hairline.dart';
 import 'hover_mark.dart';
 import 'menu_chevron.dart';
-import 'one_line_text.dart';
+import 'cap_centered_text.dart';
 import 'pressable.dart';
 import 'text_action.dart';
 import 'icon_square_button.dart';
 import '../icons/app_icons.dart';
 import '../library/row_labels.dart';
+
+// the most a month reaches over, so the panel keeps its height
+const _weeks = 6;
 
 const _weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
@@ -50,18 +53,21 @@ class DateField extends StatelessWidget {
             width: Tokens.findFieldWidth,
             height: Tokens.controlHeight,
             padding: const EdgeInsets.only(left: Tokens.space3),
-            color: fill,
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: Tokens.wellCorners,
+            ),
             child: Row(
               children: [
                 Expanded(
-                  child: OneLineText(
+                  child: CapCenteredText(
                     value == null ? 'Not set' : formatDate(value!),
                     style: AppText.label(
                       value == null ? Tokens.inkSoft : Tokens.ink,
                     ),
                   ),
                 ),
-                MenuChevron(color: Tokens.pop, open: handle.isOpen),
+                MenuChevron(color: Tokens.inkMuted, open: handle.isOpen),
                 const SizedBox(width: Tokens.space2),
               ],
             ),
@@ -82,8 +88,9 @@ class DateField extends StatelessWidget {
                   handle.close();
                 },
               ),
-              const Hairline(),
-              Align(
+              const Hairline.inPanel(),
+              Container(
+                padding: const EdgeInsets.all(Tokens.space2),
                 alignment: Alignment.centerLeft,
                 child: IntrinsicWidth(
                   child: TextAction(
@@ -183,7 +190,7 @@ class _MonthGridState extends State<_MonthGrid> {
                   ),
               ],
             ),
-            for (var week = 0; week < (lead + days + 6) ~/ 7; week++)
+            for (var week = 0; week < _weeks; week++)
               Row(
                 children: [
                   for (var col = 0; col < 7; col++)
@@ -222,11 +229,15 @@ class _MonthGridState extends State<_MonthGrid> {
       onPressed: allowed ? () => widget.onPicked(date) : null,
       builder: (context, state) => HoverMark(
         on: state.hovered && !isSelected,
+        corners: Tokens.keyCorners,
         child: Container(
           width: cell,
           height: cell,
           alignment: Alignment.center,
-          color: isSelected ? Tokens.popFill : null,
+          decoration: BoxDecoration(
+            color: isSelected ? Tokens.popFill : null,
+            borderRadius: Tokens.keyCorners,
+          ),
           // the date says it
           child: ExcludeSemantics(
             child: Text(

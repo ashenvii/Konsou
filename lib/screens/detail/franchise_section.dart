@@ -10,7 +10,6 @@ import '../../app/library_providers.dart';
 import '../../app/providers.dart';
 import '../../app/shown_entries.dart';
 import '../../components/app_checkbox.dart';
-import '../../components/key_cap.dart';
 import '../../components/pressable.dart';
 import '../../components/row_glide.dart';
 import '../../components/row_titles.dart';
@@ -115,6 +114,7 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
     for (final row in shown) {
       final number = list.indexOf(row) + 1;
       final group = groupOf(row);
+      final end = row == shown.last;
       // a band over each group, and over a window that opens inside one
       if (group.title != null &&
           (number - 1 == start || groupOf(list[number - 2]) != group)) {
@@ -131,11 +131,13 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
           key: ValueKey(row.malId),
           row: row,
           number: number,
-          showExtra: story && row.isExtra,
+          // the band over the extras says it already
+          showExtra: story && row.isExtra && group != _Group.extras,
           nextUp: row.malId == nextUp,
           now: now,
           onOpen: () => widget.onOpen(row),
           onWrongTitle: widget.onWrongTitle,
+          last: end ? !many : groupOf(list[number]) != group,
         ),
       );
     }
@@ -186,7 +188,6 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
               ),
             ),
           ),
-          const _Rule(height: 0),
           RowGlideScope(child: Column(children: rows)),
           if (many)
             _ShowMore(
@@ -215,23 +216,6 @@ WatchOrder _asShown(WatchOrder order, ShownEntries shown) => WatchOrder([
     else
       WatchOrderRow.withEntry(row),
 ], order.sequels);
-
-/// A hairline under some room, as between the rows.
-class _Rule extends StatelessWidget {
-  const _Rule({required this.height});
-
-  final double height;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: height + 1,
-    alignment: Alignment.bottomCenter,
-    child: const ColoredBox(
-      color: Tokens.line,
-      child: SizedBox(height: 1, width: double.infinity),
-    ),
-  );
-}
 
 /// The groups of the list: the story, the extras, the titles not aired yet.
 /// By release date the aired titles are one group with no band.
@@ -344,8 +328,11 @@ class _FranchiseRow extends ConsumerWidget {
     required this.now,
     required this.onOpen,
     this.onWrongTitle,
+    this.last = false,
   });
 
+  /// The last of its group: the gap under it separates, so it has no line.
+  final bool last;
   final ValueChanged<String>? onWrongTitle;
   final WatchOrderRow row;
   final int number;
@@ -519,7 +506,7 @@ class _FranchiseRow extends ConsumerWidget {
       nameTrailing: [
         if (nextUp)
           const Tag('NEXT UP', color: Tokens.onPop, fill: Tokens.popFill),
-        if (showExtra) const KeyCaps('Extra'),
+        if (showExtra) const Tag('Extra'),
       ],
       line: joinParts([
         if (row.isNotAired) 'Not aired yet',
@@ -542,7 +529,7 @@ class _FranchiseRow extends ConsumerWidget {
           left: open
               ? const BorderSide(color: Tokens.pop, width: Tokens.hoverEdge)
               : BorderSide.none,
-          bottom: const BorderSide(color: Tokens.line),
+          bottom: last ? BorderSide.none : const BorderSide(color: Tokens.line),
         ),
       ),
       child: Row(
@@ -560,9 +547,10 @@ class _FranchiseRow extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(width: Tokens.space3),
+          const SizedBox(width: Tokens.space1),
           CloseOnlyGuard(
             child: AppCheckbox(
+              zone: const Size.square(Tokens.controlHeight),
               value: completed ? CheckValue.checked : CheckValue.empty,
               completes: true,
               onChanged: (_) {
@@ -578,7 +566,7 @@ class _FranchiseRow extends ConsumerWidget {
               },
             ),
           ),
-          const SizedBox(width: Tokens.space3),
+          const SizedBox(width: Tokens.space1),
           CoverView(
             malId: row.malId,
             width: Tokens.quickCoverWidth,

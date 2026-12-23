@@ -89,7 +89,7 @@ components:
 
 ## Overview
 
-One flat dark ground, square edges, and almost no color, so that the few marks that do carry color (garnet pop for the chosen thing, true red for remove) read at once. It is an Operate surface: the user is scanning hundreds of entries and changing a status in two keystrokes, so familiarity and speed outrank expression. Personality lives in details: the Nekomimi, the key caps, the live edge under a hovered control.
+One flat dark ground, square edges, and almost no color, so that the few marks that do carry color (garnet pop for the chosen thing, true red for remove) read at once. It is an Operate surface: the user is scanning hundreds of entries and changing a status in two keystrokes, so familiarity and speed outrank expression. Personality lives in details: the still picture behind the title bar and the rail, the Nekomimi, the key caps, the live edge under a hovered control.
 
 **Key Characteristics:**
 - One dark ground with two fill steps above it. No gradients inside content. Corners are small: 3, 5 or 6, never a pill.
@@ -108,7 +108,7 @@ A neutral near-black ground with warm-white inks and one garnet pop. Black and g
 - **Live Green** (#3DD6A0): what is on the air now and what is done. A title on the air carries the airing tag, a pulsing green lamp with "AIRING" on a green wash (#3DD6A0 at 16%); a check that means Completed fills green with a near-black check (#09090B); Stats' Completed slice is green. Filter checks and every other choice stay pop. Added 2026-12-11; the value is to be matched to the console icon's live colour.
 
 ### Tertiary
-- **Star Gold** (#F2B33D): the star beside MyAnimeList's score, so it reads as the ordinary rating star and apart from the user's own garnet one. Nothing else uses it.
+- **Star Gold** (#F2B33D): the star beside MyAnimeList's score, so it reads as the ordinary rating star and apart from the user's own garnet one. The only other use is the middle of the Support heart's flower.
 - **Remove Red** (#FF453A): remove, exclude, sync lost. Never the only cue. A true red, the same one other apps use, whatever the app color. The orange-red tried on 2026-11-22 read as orange and was dropped.
 
 ### The cover's own colour (Detail page only)
@@ -117,9 +117,9 @@ A neutral near-black ground with warm-white inks and one garnet pop. Black and g
 
 ### Neutral
 - **Night Ground** (#111113): every page.
-- **Panel Slate** (#18181B): the rail, the title bar, settings frames, skeletons.
+- **Panel Slate** (#18181B): the rail, the title bar under its picture, settings frames, skeletons.
 - **Panel Fill** (#1B1A1E) with a **Panel Edge** (#2A282D): menus and popovers, lifted a step above the bar. **Field Fill** (#1C1B1F), **Field Hover** (#242328): every text field and the top search.
-- **Divider Slate** (#3A383B): the hairline inside menus. Decoration only.
+- **Divider Slate** (#3A383B): the hairline on the page. Lines inside panels, menus and frames are Panel Edge. Decoration only.
 - **Ink** (#F6F4F5), **Soft Ink** (#CFC9CC), **Muted Ink** (#9A9296): main, secondary and meta text. Soft and Muted are Ink stepped toward the ground.
 - **Grey Fill** (#3A383D): the status chip and Planned in Stats. **Cap Face** (#2C2B2E) and **Cap Slab** (#222124): the two steps of a key cap. **Well Edge** (#151517): the top cut of a sunk well.
 
@@ -167,10 +167,10 @@ Corners are 3 on covers and count wells, 5 on buttons, 6 on fields, wells and pa
 - **One button** (`FlatKey`), 36 tall, corners 5: Ink at 10% with a 9% edge, 16% under the pointer, 21% pressed and shrunk to 0.95. It is see-through, so it works on any ground; over a picture it stands on the panel fill. No slab, no cut corners, no glow.
 - **On, and the main button:** solid Garnet Fill, white text or icon. A button that comes on lands like a stamp: 1.28 of its size and turned 3 degrees, down to 0.93, home in 300 ms. The main button does not stamp. At most one main button in view.
 - **The Nekomimi** looks over the status a title has in the quick panel and ducks when another is chosen. It keeps its green and dark lines whatever the accent or theme. It shows nowhere else on buttons.
-- **Hover / Focus:** a button in a bar has no face until the pointer is on it, like minimize and close. In every list one grey mark glides from row to row under the pointer. Garnet only means on. Focus is a 2px Ink ring on every pressable.
+- **Hover / Focus:** a button in a bar has no face until the pointer is on it, like minimize and close. In every list one grey mark glides from row to row under the pointer. It runs from edge to edge in a list or a frame, stands 4 in from the edge of a floating panel, and goes 12 past the words of rows that start at the page's own edge. It never cuts what is in the row or touches a line. Garnet only means on, so a red or garnet word turns to Ink under the pointer. Focus is a 2px Ink ring on every pressable, with the corners of the key it is on.
 
 ### Menus and popovers
-- **Style:** Panel Fill with its edge, rows inset 4 and washed like the flat keys, status names left, counts or shortcut keys right, a divider between groups, an optional footnote. One `AppMenu` serves every dropdown, including the sort and the status switcher.
+- **Style:** Panel Fill with its edge, rows inset 4 and washed like the flat keys, status names left, counts or shortcut keys right, a divider between groups that starts and ends with the text, 4 clear of the rows, an optional footnote. One `AppMenu` serves every dropdown, including the sort and the status switcher.
 - **One panel look:** every menu and panel opens flush with its key's left edge, grows out of the key, and has no arrow. Nothing in it moves or changes size while it is used: Clear and Reset have a fixed place at the head and are dim until there is something to clear, and a question or a name to type lies over the foot.
 - **Quick panel:** 290 wide on Panel Fill with the soft shadow, opened by right click, the three dots or the Menu key, never by hover. The title's details on top, a hairline, the statuses as keys (the current one primary), progress with a +1 key while watching, a hairline, Open details and Remove from list (one click, with Undo).
 
@@ -197,7 +197,9 @@ Corners are 3 on covers and count wells, 5 on buttons, 6 on fields, wells and pa
 - **Style:** a Cap Face over a 4px Cap Slab, mono 12, joined by a muted plus. They size to whatever keys the user sets.
 
 ### Navigation
-- **Style:** the Windows rail is the faceplate: a flat strip (Rail Fill) with a dark cut and a faint lit lip on its edge. It holds icons only; the page showing is a button that is on. Garnet count badge on Watching. The title bar above has the same fill. Each icon shows its name in a hover tip beside it (a Raised Slate panel, Ink text, no click taken). Android gets labels on the bottom bar.
+- **Style:** the Windows rail is a flat strip (Rail Fill). It holds icons only; the page showing is a button that is on. Garnet count badge on Watching. The title bar above shares one picture with it. Each icon shows its name in a hover tip beside it (a Raised Slate panel, Ink text, no click taken). Android gets labels on the bottom bar.
+- **The picture:** a still evening behind the title bar and the rail. The Nekomimi sits on a power pole with a street lamp under Watching; its wires run past the search to an old house; a cherry branch hangs beside the wordmark, and the tree by the house holds the Support heart. Nothing in it is drawn twice but the poles and it stays empty round the search. Its colours are the evening's mixed half and half with Rail Fill, the two lights 60 to 40, so every key and word stands out before it. The lamp and the house's window are lit, and go dark while sync has lost its connection. It is decoration: nothing is said by it alone.
+- **Support:** the heart opens into a flower of five hearts under the pointer or the focus, on a spring, and closes the same way. With reduced motion it changes at once.
 
 ### Toast
 - **Style:** bottom, max 480 wide, an optional 2px timer bar, actions and a star rating. Pauses on hover.

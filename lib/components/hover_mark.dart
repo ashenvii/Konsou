@@ -13,12 +13,7 @@ class HoverMark extends StatelessWidget {
     required this.on,
     required this.child,
     this.corners = BorderRadius.zero,
-    this.picked = false,
   });
-
-  /// A row of a list: the wash is inset from the row's edges with well
-  /// corners, as the list highlight of a `RowGlideScope` is.
-  final bool picked;
 
   final bool on;
   final Widget child;
@@ -28,29 +23,6 @@ class HoverMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (picked) {
-      return Stack(
-        children: [
-          Positioned.fill(
-            left: Tokens.space2,
-            right: Tokens.space2,
-            child: IgnorePointer(
-              child: AnimatedContainer(
-                duration: chooseMotionDuration(context, Tokens.motionOpen),
-                curve: Curves.easeOut,
-                decoration: BoxDecoration(
-                  color: Tokens.ink.withValues(
-                    alpha: on ? Tokens.flatHoverAlpha : 0,
-                  ),
-                  borderRadius: Tokens.wellCorners,
-                ),
-              ),
-            ),
-          ),
-          child,
-        ],
-      );
-    }
     return AnimatedContainer(
       duration: chooseMotionDuration(context, Tokens.motionOpen),
       curve: Curves.easeOut,

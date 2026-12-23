@@ -34,8 +34,8 @@ class FilterValues extends StatelessWidget {
       textScaler: MediaQuery.textScalerOf(context),
     ).width.ceilToDouble();
     return Wrap(
-      spacing: Tokens.besideGap,
-      runSpacing: Tokens.besideGap,
+      spacing: Tokens.space2,
+      runSpacing: Tokens.space2,
       children: [
         for (final (:value, :count) in values)
           ToggleChip(

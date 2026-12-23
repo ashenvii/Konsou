@@ -15,8 +15,8 @@ import 'load_progress.dart';
 
 enum _Side { word, count, allLoaded }
 
-// the title bar's fill, so a turning half looks cut from the bar
-const _plate = Tokens.railFill;
+// the sky behind it, so a turning half looks cut from the bar
+const _plate = Tokens.sceneSky;
 
 /// The Konsou wordmark. While the background work loads, it flaps over to the
 /// count and back, taking turns until everything is in; then "All loaded" for
@@ -99,7 +99,14 @@ class _LoadWordmarkState extends State<LoadWordmark> {
     final face = switch (_side) {
       _Side.word => Text(WindowConfig.title, style: AppText.heading),
       _Side.allLoaded => Text('All loaded', style: AppText.heading),
-      _Side.count => _LoadCount(progress),
+      // a long count reaches the blossoms, so it covers what is behind it
+      _Side.count => DecoratedBox(
+        decoration: const BoxDecoration(
+          color: _plate,
+          borderRadius: Tokens.keyCorners,
+        ),
+        child: _LoadCount(progress),
+      ),
     };
     final faceKey = _side == _Side.count
         ? (progress.job, progress.waiting)

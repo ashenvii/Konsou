@@ -119,7 +119,7 @@ class _OverviewPartState extends State<OverviewPart> {
                 ),
               ),
               if (hides) ...[
-                const SizedBox(height: Tokens.space2),
+                const SizedBox(height: Tokens.space1),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: _MoreKey(
@@ -129,7 +129,7 @@ class _OverviewPartState extends State<OverviewPart> {
                 ),
               ],
               if (note != null && note.isNotEmpty) ...[
-                const SizedBox(height: Tokens.space4),
+                SizedBox(height: hides ? Tokens.space3 : Tokens.space4),
                 ReadableWidth(child: _YourNote(note)),
               ],
             ],
@@ -153,13 +153,17 @@ class _MoreKey extends StatelessWidget {
     return Pressable(
       label: open ? 'Show less' : 'Show the whole synopsis',
       onPressed: onPressed,
-      builder: (context, state) => Text(
-        open ? 'Less' : 'More',
-        style: AppText.label(Tokens.ink, bold: true).copyWith(
-          decoration: TextDecoration.underline,
-          decorationColor: state.hovered || state.focused
-              ? Tokens.ink
-              : Tokens.line,
+      builder: (context, state) => Padding(
+        // tall enough to hit
+        padding: const EdgeInsets.symmetric(vertical: Tokens.space1),
+        child: Text(
+          open ? 'Less' : 'More',
+          style: AppText.label(Tokens.ink, bold: true).copyWith(
+            decoration: TextDecoration.underline,
+            decorationColor: state.hovered || state.focused
+                ? Tokens.ink
+                : Tokens.line,
+          ),
         ),
       ),
     );

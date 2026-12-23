@@ -236,7 +236,7 @@ void main() {
         .toggle(FilterField.genre, 'Action')
         .toggle(FilterField.genre, 'Drama')
         .toggle(FilterField.genre, 'Comedy');
-    expect(formatFilterSummary(three, FilterField.genre), 'Action, Drama +1');
+    expect(formatFilterSummary(three, FilterField.genre), 'Action +2');
     String range(FilterRange r) => formatFilterSummary(
       none.withRange(FilterField.year, r),
       FilterField.year,

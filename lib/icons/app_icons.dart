@@ -273,21 +273,6 @@ abstract final class AppIcons {
     ],
   );
 
-  static const heart = IconDef(
-    lines: [
-      ((8, 5), (6, 3)),
-      ((6, 3), (4, 3)),
-      ((4, 3), (2, 5)),
-      ((2, 5), (2, 7)),
-      ((2, 7), (8, 13)),
-      ((8, 13), (14, 7)),
-      ((14, 7), (14, 5)),
-      ((14, 5), (12, 3)),
-      ((12, 3), (10, 3)),
-      ((10, 3), (8, 5)),
-    ],
-  );
-
   static const arrowLeft = IconDef(
     lines: [((3, 8), (13, 8)), ((7, 4), (3, 8)), ((3, 8), (7, 12))],
   );
@@ -490,7 +475,6 @@ abstract final class AppIcons {
     'keyboard': keyboard,
     'sync': sync,
     'bin': bin,
-    'heart': heart,
     'discover': discover,
     'library': library,
     'watching': watching,

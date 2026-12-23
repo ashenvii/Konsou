@@ -105,7 +105,7 @@ class _Figures extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final (i, (value, label)) in figures.indexed) ...[
-            if (i > 0) const SizedBox(width: Tokens.space1 / 2),
+            if (i > 0) const SizedBox(width: Tokens.space2),
             Expanded(
               child: ColoredBox(
                 color: Tokens.panelFill,

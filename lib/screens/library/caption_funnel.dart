@@ -24,7 +24,7 @@ FilterField? getCaptionFilter(TitleProperty property) => switch (property) {
 const _funnelSize = Tokens.text2;
 
 /// How much room a caption's funnel takes beside its name.
-const captionFunnelRoom = Tokens.space1 + _funnelSize;
+const captionFunnelRoom = Tokens.space2 + _funnelSize;
 
 /// A list caption's funnel: opens its column's filter under it. It shows
 /// while the pointer is over its own caption ([shown]), while focused, and in

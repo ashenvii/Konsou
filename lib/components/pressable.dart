@@ -36,6 +36,8 @@ class Pressable extends StatefulWidget {
     this.autofocus = false,
     this.cursor = SystemMouseCursors.click,
     this.focusColor = Tokens.ink,
+    this.corners = Tokens.keyCorners,
+    this.ring = true,
     this.onRepeat,
   });
 
@@ -56,6 +58,13 @@ class Pressable extends StatefulWidget {
   final MouseCursor cursor;
 
   final Color focusColor;
+
+  /// The focus ring's corners.
+  final BorderRadius corners;
+
+  /// Off where the key is drawn smaller than what can be hit, which rings
+  /// itself.
+  final bool ring;
 
   /// For a key that steps while it is held: told how many each step takes,
   /// once as the button goes down and again and again while it stays down
@@ -219,8 +228,9 @@ class _PressableState extends State<Pressable> {
               onTapCancel: enabled ? () => _setPressed(false) : null,
               child: TouchTarget(
                 child: FocusRing(
-                  on: _focused,
+                  on: _focused && widget.ring,
                   color: widget.focusColor,
+                  corners: widget.corners,
                   child: child,
                 ),
               ),

@@ -11,7 +11,7 @@ Lamp buildSyncLamp(SyncPhase? phase) => switch (phase) {
   SyncPhase.syncing => const Lamp(lit: Tokens.live, pulse: true),
   SyncPhase.synced => const Lamp(lit: Tokens.live),
   SyncPhase.waiting => const Lamp(lit: Tokens.star),
-  SyncPhase.stopped => const Lamp(lit: Tokens.pop),
+  SyncPhase.stopped => const Lamp(lit: Tokens.red),
 };
 
 /// A sync phase in a few words.

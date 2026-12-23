@@ -10,7 +10,15 @@ import 'spring_to.dart';
 /// The chevron after the label of something that opens a menu. It turns up
 /// while the menu is [open].
 class MenuChevron extends StatelessWidget {
-  const MenuChevron({super.key, required this.color, this.open = false});
+  const MenuChevron({
+    super.key,
+    required this.color,
+    this.open = false,
+    this.gap = Tokens.space2,
+  });
+
+  /// Before it; none where the key already leaves room.
+  final double gap;
 
   final Color color;
   final bool open;
@@ -18,7 +26,7 @@ class MenuChevron extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: Tokens.space2),
+      padding: EdgeInsets.only(left: gap),
       // on the popovers' spring, so it turns in step with the menu growing
       // under it and turns straight back on a click mid way
       child: SpringTo(

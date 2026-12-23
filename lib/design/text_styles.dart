@@ -52,9 +52,8 @@ abstract final class AppText {
   static TextStyle paragraph(Color color) => TextStyle(
     fontFamily: Tokens.sans,
     fontSize: Tokens.text2,
-    height: Tokens.lineHeightWrapped,
     color: color,
-  );
+  ).wrapped;
 
   /// A page or section title: a bold [label] one size up.
   static final heading = label(Tokens.ink, bold: true, size: Tokens.text3);
@@ -73,6 +72,8 @@ abstract final class AppText {
   static TextStyle tally(Color color, {double size = Tokens.text2}) =>
       TextStyle(
         fontFamily: Tokens.mono,
+        // Share Tech Mono has no arrows
+        fontFamilyFallback: const [Tokens.sans],
         fontSize: size,
         height: 1,
         color: color,
@@ -82,5 +83,12 @@ abstract final class AppText {
 /// Any style on the taller line height, for text that may wrap onto more
 /// lines.
 extension WrappedText on TextStyle {
-  TextStyle get wrapped => copyWith(height: Tokens.lineHeightWrapped);
+  /// Rounded to an even number of pixels a line (16, 22, 28), so what stands
+  /// under or beside the text never starts on half a pixel and blurs.
+  TextStyle get wrapped {
+    final size = fontSize ?? Tokens.text2;
+    return copyWith(
+      height: (size * Tokens.lineHeightWrapped / 2).round() * 2 / size,
+    );
+  }
 }

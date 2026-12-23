@@ -2,7 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
-import 'hover_mark.dart';
+import 'cap_centered_text.dart';
+import 'flat_key.dart';
 import 'measure_text.dart';
 import 'pressable.dart';
 
@@ -13,13 +14,18 @@ class TextAction extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.quiet = false,
+    this.bold = true,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool quiet;
 
-  static TextStyle _style(Color color) => AppText.label(color, bold: true);
+  /// Off for the lesser of two, as Cancel beside Done.
+  final bool bold;
+
+  static TextStyle _style(Color color, {bool bold = true}) =>
+      AppText.label(color, bold: bold);
 
   /// How wide one with [label] is at this text size.
   static double widthFor(String label, TextScaler textScaler) =>
@@ -34,23 +40,25 @@ class TextAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onPressed: onPressed,
-      builder: (context, state) => HoverMark(
-        on: state.hovered,
-        corners: Tokens.keyCorners,
+      builder: (context, state) => FlatKey(
+        lit: state.hovered || state.focused,
+        sunk: state.pressed,
         child: Container(
           height: Tokens.controlHeight,
           padding: const EdgeInsets.symmetric(horizontal: Tokens.space3),
           // as wide as its label, wherever it is put
           child: Center(
             widthFactor: 1,
-            child: Text(
+            child: CapCenteredText(
               label,
-              maxLines: 1,
-              softWrap: false,
               style: _style(
                 onPressed == null
                     ? Tokens.inkMuted
-                    : (quiet ? Tokens.ink : Tokens.pop),
+                    // garnet is too faint on the hover's grey
+                    : (quiet || state.hovered || state.pressed
+                          ? Tokens.ink
+                          : Tokens.pop),
+                bold: bold,
               ),
             ),
           ),

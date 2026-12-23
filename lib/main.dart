@@ -18,6 +18,7 @@ import 'app/quick_search_providers.dart';
 import 'app/routes.dart';
 import 'app/secure_token_store.dart';
 import 'app/services.dart';
+import 'app/sync_account.dart';
 import 'app/system_file_windows.dart';
 import 'app/uncaught_errors.dart';
 import 'app/window_log.dart';
@@ -29,6 +30,7 @@ import 'net/log.dart';
 import 'net/log_header.dart';
 import 'shell/maximize_button_link.dart';
 import 'shell/native_window.dart';
+import 'shell/shell_scene.dart';
 import 'shell/window_config.dart';
 import 'shell/window_memory.dart';
 
@@ -76,6 +78,10 @@ Future<void> main() async {
           wordmark: LoadWordmark(
             progress: services.progress,
             updates: services.loadProgress,
+          ),
+          scene: Consumer(
+            builder: (context, ref, _) =>
+                ShellScene(lit: ref.watch(sceneLitProvider)),
           ),
           openSupport: support == null || !support.hasScheme
               ? null

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
+import 'cap_centered_text.dart';
 import 'hairline.dart';
 
 /// The heading over a group of rows, with a hairline out to the edge and how
@@ -14,13 +15,13 @@ class GroupHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = AppText.caption(Tokens.inkMuted);
+    final style = AppText.caption(Tokens.inkMuted).wrapped;
     return Row(
       children: [
-        Text(text, style: style),
+        CapCenteredText(text, style: style),
         if (count != null) ...[
           const SizedBox(width: Tokens.space2),
-          Text('$count', style: style),
+          CapCenteredText('$count', style: style),
         ],
         const SizedBox(width: Tokens.space3),
         const Expanded(child: Hairline()),

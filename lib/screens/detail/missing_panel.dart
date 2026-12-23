@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../../components/text_action.dart';
+import '../../components/app_button.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 
@@ -37,9 +37,10 @@ class MissingPanel extends StatelessWidget {
             Text(text, style: AppText.caption(Tokens.inkSoft).wrapped),
             if (onRetry != null) ...[
               const SizedBox(height: Tokens.space3),
-              // only as wide as the action, so its hover stays on it
-              IntrinsicWidth(
-                child: TextAction(label: 'Retry', onPressed: onRetry),
+              AppButton(
+                label: 'Retry',
+                kind: ButtonKind.secondary,
+                onPressed: onRetry,
               ),
             ],
           ],

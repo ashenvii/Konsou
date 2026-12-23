@@ -48,7 +48,13 @@ class FileBox extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: Tokens.space4),
-              CapCenteredText(fact, style: AppText.tally(Tokens.inkMuted)),
+              CapCenteredText(
+                fact,
+                // a count is a number, a reason is words
+                style: fact.startsWith(RegExp(r'\d'))
+                    ? AppText.tally(Tokens.inkMuted)
+                    : AppText.label(Tokens.inkMuted),
+              ),
             ],
           ),
       ],

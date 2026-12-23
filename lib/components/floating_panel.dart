@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
+import 'edged_plate.dart';
 
 /// The drop shadow of what stands off the page: menus and popovers.
 const dropShadow = [
@@ -30,18 +31,7 @@ class FloatingPanel extends StatelessWidget {
         borderRadius: Tokens.wellCorners,
         boxShadow: dropShadow,
       ),
-      // the edge is drawn over the fill, inside the corners
-      child: ClipRRect(
-        borderRadius: Tokens.wellCorners,
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            borderRadius: Tokens.wellCorners,
-            border: Border.all(color: Tokens.panelEdge),
-          ),
-          child: ColoredBox(color: Tokens.panelFill, child: child),
-        ),
-      ),
+      child: EdgedPlate(fill: Tokens.panelFill, child: child),
     );
   }
 }

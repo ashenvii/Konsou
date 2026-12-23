@@ -69,3 +69,68 @@ abstract class _$SyncAccount extends $Notifier<SyncAccountState?> {
     return element.handleCreate(ref, build);
   }
 }
+
+/// Whether the lamp and the house in the title bar are lit: always, but while
+/// sync has lost its connection. A try after a lost one stays dark until it
+/// works, so the lights do not blink with every try.
+
+@ProviderFor(SceneLit)
+final sceneLitProvider = SceneLitProvider._();
+
+/// Whether the lamp and the house in the title bar are lit: always, but while
+/// sync has lost its connection. A try after a lost one stays dark until it
+/// works, so the lights do not blink with every try.
+final class SceneLitProvider extends $NotifierProvider<SceneLit, bool> {
+  /// Whether the lamp and the house in the title bar are lit: always, but while
+  /// sync has lost its connection. A try after a lost one stays dark until it
+  /// works, so the lights do not blink with every try.
+  SceneLitProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'sceneLitProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$sceneLitHash();
+
+  @$internal
+  @override
+  SceneLit create() => SceneLit();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$sceneLitHash() => r'201a731fbf20fd2842fdb0027083fd1164587437';
+
+/// Whether the lamp and the house in the title bar are lit: always, but while
+/// sync has lost its connection. A try after a lost one stays dark until it
+/// works, so the lights do not blink with every try.
+
+abstract class _$SceneLit extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}

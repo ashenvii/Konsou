@@ -86,13 +86,13 @@ void main() {
     await renderPng(
       tester,
       child: onGround(
-        const Size(1100, 1500),
+        const Size(1100, 2000),
         const Padding(
           padding: EdgeInsets.all(Tokens.space5),
           child: LibraryRowsSection(),
         ),
       ),
-      size: const Size(1100, 1500),
+      size: const Size(1100, 2000),
       path: '$folder/library_rows.png',
     );
   }, skip: folder == null);

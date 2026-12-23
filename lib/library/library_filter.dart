@@ -346,7 +346,7 @@ String formatFilterSummary(LibraryFilter filter, FilterField field) {
   }
   final picked = filter.pickedIn(field).toList();
   if (picked.length <= 2) return picked.join(', ');
-  return '${picked[0]}, ${picked[1]} +${picked.length - 2}';
+  return '${picked[0]} +${picked.length - 1}';
 }
 
 /// A range value as typed: whole numbers bare, a MAL score with its places.

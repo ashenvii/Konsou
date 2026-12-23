@@ -8,7 +8,7 @@ void main() {
   final lit = ValueNotifier<int?>(null);
 
   // three rows of 40; [resting] is the row the highlight rests on
-  Widget list({bool scoped = true, int? resting}) {
+  Widget list({bool scoped = true, int? resting, double inset = 0}) {
     final rows = ValueListenableBuilder<int?>(
       valueListenable: lit,
       builder: (context, on, _) => Column(
@@ -26,7 +26,7 @@ void main() {
       textDirection: TextDirection.ltr,
       child: Align(
         alignment: Alignment.topLeft,
-        child: scoped ? RowGlideScope(child: rows) : rows,
+        child: scoped ? RowGlideScope(inset: inset, child: rows) : rows,
       ),
     );
   }
@@ -65,8 +65,25 @@ void main() {
     await light(tester, 1);
     expect(wash(), findsOneWidget);
     expect(tester.getTopLeft(wash()).dy, 40);
-    expect(tester.getTopLeft(wash()).dx, Tokens.space2);
-    expect(tester.getSize(wash()).height, 40);
+    expect(tester.getTopLeft(wash()).dx, 0);
+    expect(tester.getSize(wash()), const Size(200, 40));
+  });
+
+  testWidgets('it stands in from a floating panel\'s edge, and goes past words '
+      'at the page\'s own', (tester) async {
+    for (final inset in [RowGlideScope.panelInset, RowGlideScope.pageInset]) {
+      await tester.pumpWidget(
+        Center(
+          child: SizedBox(width: 200, child: list(inset: inset)),
+        ),
+      );
+      await light(tester, 1);
+      final row = tester.getRect(find.byType(RowGlide).at(1));
+      final lit = tester.getRect(wash());
+      expect(lit.left, row.left + inset);
+      expect(lit.right, row.right - inset);
+      await light(tester, null);
+    }
   });
 
   testWidgets('moving to the next row glides, and never goes dark', (

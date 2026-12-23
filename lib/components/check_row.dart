@@ -3,7 +3,6 @@ import 'package:flutter/widgets.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import 'app_checkbox.dart';
-import 'cap_centered.dart';
 import 'cap_centered_text.dart';
 import 'pressable.dart';
 import 'row_glide.dart';
@@ -42,24 +41,21 @@ class CheckRow extends StatelessWidget {
           child: Container(
             constraints: const BoxConstraints(minHeight: Tokens.controlHeight),
             padding: EdgeInsets.symmetric(
-              horizontal: count == null ? Tokens.space2 : Tokens.space4,
+              horizontal: count == null ? 0 : Tokens.space4,
             ),
             child: Row(
               children: [
                 // the box only shows the state
                 IgnorePointer(
-                  child: AppCheckbox(
-                    value: checked ? CheckValue.checked : CheckValue.empty,
-                    onChanged: (_) {},
+                  child: ExcludeFocus(
+                    child: AppCheckbox(
+                      value: checked ? CheckValue.checked : CheckValue.empty,
+                      onChanged: (_) {},
+                    ),
                   ),
                 ),
                 const SizedBox(width: Tokens.space3),
-                Expanded(
-                  child: CapCentered(
-                    style: _style,
-                    child: Text(label, style: _style),
-                  ),
-                ),
+                Expanded(child: Text(label, style: _style)),
                 if (count case final count?) ...[
                   const SizedBox(width: Tokens.space3),
                   CapCenteredText(

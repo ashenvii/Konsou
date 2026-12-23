@@ -100,6 +100,8 @@ class _FilterValuePageState extends State<FilterValuePage> {
                 hint: 'Find ${name.toLowerCase()}',
                 width: double.infinity,
                 closeWhenEmpty: false,
+                // seen on the panel's own shade
+                fill: Tokens.ground,
                 autofocus: false,
                 onChanged: (text) => setState(() => _query = text),
                 onClose: widget.onBack,
@@ -128,6 +130,7 @@ class _FilterValuePageState extends State<FilterValuePage> {
                       ),
                     )
                   : RowGlideScope(
+                      inset: RowGlideScope.panelInset,
                       child: SmoothScroll(
                         // a new search starts at the top
                         restart: query,

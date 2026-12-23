@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../app/settings_providers.dart';
-import '../../components/text_action.dart';
+import '../../components/app_button.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../library/count_format.dart';
@@ -52,7 +52,11 @@ class CopyLine extends StatelessWidget {
     };
     final titles = formatCountOf(copy.titles, 'title');
     final changes = formatCopyChanges(copy.since);
-    final restore = TextAction(label: 'Restore', onPressed: onRestore);
+    final restore = AppButton(
+      label: 'Restore',
+      kind: ButtonKind.secondary,
+      onPressed: onRestore,
+    );
     final crowded = SettingsRow.isCrowded(context);
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,20 +71,17 @@ class CopyLine extends StatelessWidget {
           style: AppText.caption(Tokens.inkSoft).wrapped,
         ),
         // large text leaves the key no room beside the words
-        if (crowded) restore,
+        if (crowded) ...[const SizedBox(height: Tokens.space2), restore],
       ],
     );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Tokens.space2),
-      child: crowded
-          ? words
-          : Row(
-              children: [
-                Expanded(child: words),
-                const SizedBox(width: Tokens.space4),
-                restore,
-              ],
-            ),
-    );
+    return crowded
+        ? words
+        : Row(
+            children: [
+              Expanded(child: words),
+              const SizedBox(width: Tokens.space4),
+              restore,
+            ],
+          );
   }
 }

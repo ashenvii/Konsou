@@ -4,14 +4,13 @@ import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import 'app_menu.dart';
 import 'cap_centered_text.dart';
-import 'flat_key.dart';
 import 'floating_panel.dart';
 import 'hairline.dart';
 import 'open_layer.dart';
-import 'pressable.dart';
 import 'sheet_hold.dart';
 import 'sheet_layer.dart';
 import 'smooth_scroll.dart';
+import 'text_action.dart';
 
 /// A sheet over the dimmed page for editing one thing: [SheetPanel] centred
 /// under the top when the window has room, else up from the bottom, full
@@ -130,13 +129,18 @@ class SheetPanel extends StatelessWidget {
     final asking = this.asking;
     final top = Container(
       height: Tokens.barHeight,
-      padding: const EdgeInsets.symmetric(horizontal: Tokens.space2),
+      padding: const EdgeInsets.symmetric(horizontal: Tokens.space1),
       child: Row(
         children: [
           Expanded(
             child: Align(
               alignment: Alignment.centerLeft,
-              child: _SheetKey('Cancel', onPressed: onCancel),
+              child: TextAction(
+                label: 'Cancel',
+                quiet: true,
+                bold: false,
+                onPressed: onCancel,
+              ),
             ),
           ),
           Semantics(
@@ -151,7 +155,7 @@ class SheetPanel extends StatelessWidget {
           Expanded(
             child: Align(
               alignment: Alignment.centerRight,
-              child: _SheetKey('Done', onPressed: onDone, done: true),
+              child: TextAction(label: 'Done', onPressed: onDone),
             ),
           ),
         ],
@@ -165,7 +169,7 @@ class SheetPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               top,
-              const Hairline(color: Tokens.panelEdge),
+              const Hairline.inPanel(),
               Flexible(
                 child: SmoothScroll(
                   builder: (context, controller) => SingleChildScrollView(
@@ -182,38 +186,6 @@ class SheetPanel extends StatelessWidget {
             Positioned.fill(child: asking),
           ],
         ],
-      ),
-    );
-  }
-}
-
-/// Cancel or Done along the sheet's top: a flat key with a word, Done in
-/// pop and bold.
-class _SheetKey extends StatelessWidget {
-  const _SheetKey(this.label, {required this.onPressed, this.done = false});
-
-  final String label;
-  final VoidCallback onPressed;
-  final bool done;
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onPressed: onPressed,
-      builder: (context, state) => FlatKey(
-        lit: state.hovered || state.focused,
-        sunk: state.pressed,
-        child: Container(
-          height: Tokens.controlHeight,
-          padding: const EdgeInsets.symmetric(horizontal: Tokens.space3),
-          child: Center(
-            widthFactor: 1,
-            child: CapCenteredText(
-              label,
-              style: AppText.label(done ? Tokens.pop : Tokens.ink, bold: done),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -237,7 +209,7 @@ class _Discard extends StatelessWidget {
         alignment: Alignment.topLeft,
         child: Padding(
           padding: const EdgeInsets.only(
-            left: Tokens.space2,
+            left: Tokens.space1,
             top: Tokens.barHeight,
           ),
           child: SizedBox(

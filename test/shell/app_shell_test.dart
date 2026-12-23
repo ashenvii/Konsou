@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/components/focus_ring.dart';
 import 'package:konsou/shell/quick_search_field.dart';
 import 'package:konsou/components/flat_key.dart';
 import 'package:konsou/design/tokens.dart';
@@ -280,6 +281,35 @@ void main() {
       expect(calls, ['full', 'back', 'minimize']);
     });
   });
+
+  testWidgets(
+    'the closed search is ringed by the keyboard and opens on Enter',
+    (tester) async {
+      var opened = 0;
+      await pumpWidget(
+        tester,
+        SizedBox(
+          width: 900,
+          height: Tokens.barHeight,
+          child: Shortcuts(
+            shortcuts: WidgetsApp.defaultShortcuts,
+            child: QuickSearchField(onOpen: () => opened++),
+          ),
+        ),
+      );
+      final ring = find.descendant(
+        of: find.byType(QuickSearchField),
+        matching: find.byType(FocusRing),
+      );
+      expect(tester.widget<FocusRing>(ring).on, isFalse);
+      Focus.of(tester.element(searchMark)).requestFocus();
+      await tester.pump();
+      await tester.pump();
+      expect(tester.widget<FocusRing>(ring).on, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(opened, 1);
+    },
+  );
 
   testWidgets('hovering the search box lights it', (tester) async {
     await pumpShell(tester);

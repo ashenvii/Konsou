@@ -146,7 +146,7 @@ class QuickPanel extends StatelessWidget {
               padding: const EdgeInsets.all(Tokens.space4),
               child: details,
             ),
-            const Hairline(),
+            const Hairline.inPanel(),
             if (onOpen != null) ...[
               _rows([
                 MenuEntry(
@@ -156,7 +156,7 @@ class QuickPanel extends StatelessWidget {
                   onPressed: open,
                 ),
               ]),
-              const Hairline(),
+              const Hairline.inPanel(),
             ],
             Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -239,12 +239,13 @@ class QuickPanel extends StatelessWidget {
                           ),
                       ],
                       panel: false,
+                      tickAtEnd: true,
                     ),
                   ),
                 ],
               ),
             ),
-            const Hairline(),
+            const Hairline.inPanel(),
             CloseOnlyGuard(
               child: _rows([
                 MenuEntry(

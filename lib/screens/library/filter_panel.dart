@@ -160,7 +160,7 @@ class _FilterPanelState extends State<FilterPanel> {
                 ),
               ),
             ),
-            const Hairline(color: Tokens.panelEdge),
+            const Hairline.inPanel(),
             _foot(),
           ],
         ),
@@ -385,20 +385,17 @@ class _FilterPanelState extends State<FilterPanel> {
     final can =
         !filter.isEmpty && findLitPreset(widget.presets, filter) == null;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Tokens.space4,
-        Tokens.space1,
-        Tokens.space1,
-        Tokens.space1,
-      ),
+      padding: const EdgeInsets.all(Tokens.space1),
       // the keys go under the count when they cannot fit beside it, as at a
       // larger text size
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          SizedBox(
+          Container(
             height: Tokens.controlHeight,
+            // level with the key's words when they are under it
+            padding: const EdgeInsets.only(left: Tokens.space3),
             child: Align(
               alignment: Alignment.centerLeft,
               widthFactor: 1,

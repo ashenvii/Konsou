@@ -30,7 +30,7 @@ class FiltersOnLine extends StatelessWidget {
   /// How much room it takes under the heading.
   static const height = Tokens.controlHeight + Tokens.space2;
 
-  static const _gap = Tokens.besideGap;
+  static const _gap = Tokens.space2;
 
   static const _decoration = BoxDecoration(
     color: Tokens.popFill,

@@ -57,7 +57,6 @@ class SettingsList extends StatelessWidget {
         search,
         const SizedBox(height: Tokens.space4),
         RowGlideScope(
-          inset: 0,
           corners: Tokens.keyCorners,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -105,7 +104,8 @@ class SettingsList extends StatelessWidget {
                         style: AppText.label(ink, bold: true),
                       ),
                     ),
-                    ?item.mark,
+                    // the part in view says it in words
+                    if (!here) ?item.mark,
                   ],
                 ),
               ),
