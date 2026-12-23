@@ -61,28 +61,24 @@ abstract final class Tokens {
   // off lamp, and a faint light lip
   static const Color railFill = Color(0xFF18181B);
 
-  // the picture behind the title bar and the rail (owner, 2026-12-23): the
-  // evening's colours mixed half and half with railFill, the two lights 60
-  // to 40. Decoration only, nothing is read from them
-  static const Color sceneSky = Color(0xFF1E191F);
-  static const Color sceneSkyLow = Color(0xFF2E2027);
-  static const Color sceneRoof = Color(0xFF312C33);
-  static const Color sceneRoofLine = Color(0xFF28242A);
-  static const Color sceneWall = Color(0xFF262228);
-  static const Color sceneBeam = Color(0xFF3A333B);
+  // the picture behind the title bar and the rail (owner, 2026-12-23):
+  // greys, blossoms and one warm light, mixed half and half with railFill,
+  // the light 60 to 40. Decoration only, nothing is read from them
+  static const Color sceneRoof = Color(0xFF323135);
+  static const Color sceneRoofLine = Color(0xFF28272B);
+  static const Color sceneWall = Color(0xFF27262A);
+  static const Color sceneBeam = Color(0xFF3A393D);
   static const Color sceneDark = Color(0xFF171619);
-  static const Color sceneWire = Color(0xFF3A343B);
-  static const Color scenePole = Color(0xFF322D34);
-  static const Color sceneWood = Color(0xFF372E34);
+  static const Color sceneWire = Color(0xFF3A393D);
+  static const Color scenePole = Color(0xFF323135);
+  static const Color sceneWood = Color(0xFF363337);
   static const Color scenePetalLight = Color(0xFF81636C);
   static const Color scenePetal = Color(0xFF6C4C56);
-  static const Color scenePetalDeep = Color(0xFF4B333D);
   static const Color sceneCore = Color(0xFF592738);
-  static const Color sceneLit = Color(0xFFA36859);
-  static const Color sceneLamp = Color(0xFFA38E74);
+  static const Color sceneLit = Color(0xFFA38167);
   // where its cherry branch starts: past the wordmark and the place kept for
   // the sync cloud
-  static const double sceneBranchLeft = 170;
+  static const double sceneBranchLeft = 176;
 
   static const Color wellFill = Color(0xFF0A0A0C);
   static const Color popSelect = Color(0xFF8A2537);

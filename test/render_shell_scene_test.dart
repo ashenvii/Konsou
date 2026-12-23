@@ -91,7 +91,7 @@ void main() {
       shotFrame(
         key,
         const ColoredBox(
-          color: Tokens.sceneSky,
+          color: Tokens.railFill,
           child: FittedBox(child: SupportKey()),
         ),
       ),

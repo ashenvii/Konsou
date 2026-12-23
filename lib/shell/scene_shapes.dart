@@ -4,10 +4,10 @@ import 'dart:ui';
 import '../design/tokens.dart';
 
 /// How a cherry blossom is drawn.
-enum BlossomKind { open, side, bud, petal }
+enum BlossomKind { open, side, bud }
 
 /// One cherry blossom: where it is, how large, its turn in degrees and its
-/// tone. A blossom with a [stem] hangs from that point.
+/// tone. It hangs from [stem].
 class Blossom {
   const Blossom(
     this.kind,
@@ -15,9 +15,9 @@ class Blossom {
     this.y,
     this.size,
     this.turn,
-    this.tone, [
+    this.tone,
     this.stem,
-  ]);
+  );
 
   final BlossomKind kind;
   final double x;
@@ -25,15 +25,15 @@ class Blossom {
   final double size;
   final double turn;
   final Color tone;
-  final (double, double)? stem;
+  final (double, double) stem;
 }
 
-/// A path from the commands M, L, H, V, C, Q and Z, all with absolute points.
+/// A path from the commands M, L, H, V, C and Z, all with absolute points.
 Path buildPath(String commands) {
   final path = Path();
   var x = 0.0;
   var y = 0.0;
-  for (final match in RegExp('([MLHVCQZ])([^MLHVCQZ]*)').allMatches(commands)) {
+  for (final match in RegExp('([MLHVCZ])([^MLHVCZ]*)').allMatches(commands)) {
     final p = [
       for (final number in RegExp(r'-?\d*\.?\d+').allMatches(match[2]!))
         double.parse(number[0]!),
@@ -53,8 +53,6 @@ Path buildPath(String commands) {
         for (var i = 0; i < p.length; i += 6) {
           path.cubicTo(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5]);
         }
-      case 'Q':
-        path.quadraticBezierTo(p[0], p[1], p[2], p[3]);
       case _:
         path.close();
         continue;
@@ -131,51 +129,31 @@ void drawAt(
   VoidCallback draw, {
   double turn = 0,
   double scale = 1,
-  double narrow = 1,
 }) {
   canvas
     ..save()
     ..translate(x, y)
     ..rotate(turn * pi / 180)
-    ..scale(scale * narrow, scale);
+    ..scale(scale);
   draw();
   canvas.restore();
-}
-
-/// A blossom seen from the front as flat petals with a dark middle, for the
-/// tree, where they are too small for more.
-void drawSmallBlossom(
-  Canvas canvas,
-  double x,
-  double y,
-  double size,
-  double turn,
-) {
-  final paint = Paint()..color = Tokens.scenePetalLight;
-  drawAt(canvas, x, y, turn: turn, scale: size, () {
-    for (final fifth in _fifths) {
-      drawAt(canvas, 0, 0, turn: fifth, () => canvas.drawPath(_petal, paint));
-    }
-    canvas.drawCircle(Offset.zero, 0.22, _core);
-  });
 }
 
 /// Draws [blossoms], every stem under every flower.
 void drawBlossoms(Canvas canvas, Iterable<Blossom> blossoms) {
   for (final blossom in blossoms) {
-    if (blossom.stem case (final x, final y)) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(x, y)
-          ..quadraticBezierTo(
-            (x + blossom.x) / 2 + 1.5,
-            (y + blossom.y) / 2 - 1,
-            blossom.x,
-            blossom.y,
-          ),
-        _stem,
-      );
-    }
+    final (x, y) = blossom.stem;
+    canvas.drawPath(
+      Path()
+        ..moveTo(x, y)
+        ..quadraticBezierTo(
+          (x + blossom.x) / 2 + 1.5,
+          (y + blossom.y) / 2 - 1,
+          blossom.x,
+          blossom.y,
+        ),
+      _stem,
+    );
   }
   for (final blossom in blossoms) {
     final tone = Paint()..color = blossom.tone;
@@ -194,7 +172,6 @@ void drawBlossoms(Canvas canvas, Iterable<Blossom> blossoms) {
       blossom.y,
       turn: blossom.turn,
       scale: blossom.size,
-      narrow: blossom.kind == BlossomKind.petal ? 0.8 : 1,
       () {
         switch (blossom.kind) {
           case BlossomKind.open:
@@ -217,8 +194,6 @@ void drawBlossoms(Canvas canvas, Iterable<Blossom> blossoms) {
           case BlossomKind.bud:
             shape(_bud);
             canvas.drawPath(_budCup, _core);
-          case BlossomKind.petal:
-            shape(_petal);
         }
       },
     );
