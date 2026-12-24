@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../components/measure_text.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../icons/app_icon.dart';
@@ -11,7 +12,7 @@ import 'support_key.dart';
 import 'window_buttons.dart';
 import 'window_config.dart';
 
-/// The window's title bar: the mascot and wordmark, Quick search in the
+/// The window's title bar: the mascot, wordmark and sync cloud, Quick search in the
 /// middle, then Support and the window buttons.
 class TitleBar extends StatelessWidget {
   const TitleBar({
@@ -24,9 +25,13 @@ class TitleBar extends StatelessWidget {
     this.onSupport,
     this.search,
     this.wordmark,
+    this.cloud,
   });
 
   final Widget? wordmark;
+
+  /// The sync cloud beside the wordmark.
+  final Widget? cloud;
   final bool maximized;
   final MaximizeButtonState maximizeButton;
   final VoidCallback onMinimize;
@@ -39,6 +44,12 @@ class TitleBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // the wordmark's own place whatever it says, so the cloud never moves
+    final wordWidth = measureText(
+      WindowConfig.title,
+      AppText.heading,
+      textScaler: MediaQuery.textScalerOf(context),
+    ).width;
     return SizedBox(
       height: Tokens.barHeight,
       child: Stack(
@@ -102,6 +113,12 @@ class TitleBar extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (cloud case final cloud?)
+                      Positioned(
+                        left: Tokens.railWidth + wordWidth + Tokens.space1,
+                        top: 0,
+                        child: cloud,
+                      ),
                   ],
                 ),
               ),

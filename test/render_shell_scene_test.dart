@@ -5,11 +5,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/load_progress.dart';
 import 'package:konsou/app/load_wordmark.dart';
+import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/design/tokens.dart';
+import 'package:konsou/screens/settings/sync_words.dart';
 import 'package:konsou/shell/app_rail.dart';
 import 'package:konsou/shell/app_shell.dart';
 import 'package:konsou/shell/shell_scene.dart';
 import 'package:konsou/shell/support_key.dart';
+import 'package:konsou/shell/sync_cloud.dart';
 
 import 'support/pump_widget.dart';
 import 'support/render_png.dart';
@@ -25,6 +28,7 @@ void main() {
     Size size, {
     required bool lit,
     LoadProgress progress = const LoadProgress(),
+    SyncCue cue = SyncCue.synced,
   }) async {
     await loadAppFonts();
     setWindow(tester, size);
@@ -42,6 +46,18 @@ void main() {
                   wordmark: LoadWordmark(
                     progress: progress,
                     updates: const Stream.empty(),
+                  ),
+                  cloud: SyncCloud(
+                    cue: cue,
+                    label: formatSyncCue(
+                      cue,
+                      SyncStatus(
+                        SyncPhase.synced,
+                        lastSyncedAt: DateTime(2026),
+                      ),
+                      DateTime(2026, 1, 1, 0, 2),
+                    ),
+                    onPressed: () {},
                   ),
                   rail: AppRail(location: libraryPath, onSelect: (_) {}),
                   child: const SizedBox.expand(),
@@ -80,6 +96,61 @@ void main() {
       ),
     );
     await capturePng(tester, key, '$folder/shell_loading.png');
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, skip: folder == null);
+
+  for (final cue in SyncCue.values) {
+    for (final width in [960.0, 1600.0]) {
+      testWidgets('render the cloud, ${cue.name} at $width', (tester) async {
+        final key = await pumpShell(
+          tester,
+          Size(width, 300),
+          lit: cue != SyncCue.lost && cue != SyncCue.stopped,
+          cue: cue,
+        );
+        final mouse = await hoverMouse(tester);
+        await mouse.moveTo(tester.getCenter(find.byType(SyncCloud)));
+        // past the three breaths, with the tip open
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+        await capturePng(
+          tester,
+          key,
+          '$folder/cloud_${cue.name}_${width.round()}.png',
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+      }, skip: folder == null);
+    }
+  }
+
+  testWidgets('render the cloud in every state, small and large', (
+    tester,
+  ) async {
+    await loadAppFonts();
+    setWindow(tester, const Size(1100, 264));
+    final key = GlobalKey();
+    Widget row(double scale) => Row(
+      children: [
+        for (final cue in SyncCue.values)
+          SizedBox.square(
+            dimension: Tokens.barHeight * scale,
+            child: FittedBox(
+              child: SyncCloud(cue: cue, label: cue.name, onPressed: () {}),
+            ),
+          ),
+      ],
+    );
+    await tester.pumpWidget(
+      shotFrame(
+        key,
+        ColoredBox(
+          color: Tokens.railFill,
+          child: Column(children: [row(1), row(5)]),
+        ),
+      ),
+    );
+    await capturePng(tester, key, '$folder/cloud_all.png');
     await tester.pumpWidget(const SizedBox.shrink());
   }, skip: folder == null);
 

@@ -159,7 +159,7 @@ Flat by default. Depth comes from tone steps (ground, surface, panel), not shado
 
 ## Shapes
 
-Corners are 3 on covers and count wells, 5 on buttons, 6 on fields, wells and panels; key caps, bars and the page are square. No pills. Circles are only lamps, the stats ring and the mascot's own geometry. Icons are drawn on a 16-unit grid with only 90 and 45 degree lines; the Nekomimi is the one exception and keeps its own painting. Stars have sharp points.
+Corners are 3 on covers and count wells, 5 on buttons, 6 on fields, wells and panels; key caps, bars and the page are square. No pills. Circles are only lamps, the stats ring and the mascot's own geometry. Icons are drawn on a 16-unit grid with only 90 and 45 degree lines; two are exceptions: the Nekomimi keeps its own painting, and the sync cloud is drawn round. Stars have sharp points.
 
 ## Components
 
@@ -201,13 +201,14 @@ Corners are 3 on covers and count wells, 5 on buttons, 6 on fields, wells and pa
 ### Navigation
 - **Style:** the Windows rail is a flat strip (Rail Fill). It holds icons only; the page showing is a button that is on. Garnet count badge on Watching. The title bar above shares one picture with it. Each icon shows its name in a hover tip beside it (a Raised Slate panel, Ink text, no click taken). Android gets labels on the bottom bar.
 - **The picture:** a quiet, still scene behind the title bar and the rail. The Nekomimi sits on a pole with a street lamp under Watching; one wire runs past the search to a second pole and an old house; a short cherry branch with four blossoms hangs beside the wordmark. The ground is plain Rail Fill and everything on it is grey, except the blossoms and one warm light shared by the lamp and the house's window. Its colours are mixed half and half with Rail Fill, the light 60 to 40, so every key and word stands out before it. The lights go dark while sync has lost its connection. It is decoration: nothing is said by it alone.
+- **Sync cloud:** right beside the wordmark, the state of the Google Drive sync. A plain green cloud is in step; two arrows turn in it while it syncs; an exclamation mark is a lost connection in gold, or a sync that has stopped in red; a grey cloud struck through has no account. Lost breathes three times and then stands still. The tip says the state in one sentence, a press opens Settings at Sync, and it never moves or changes size.
 - **Support:** the heart opens into a flower of five hearts under the pointer or the focus, on a spring, and closes the same way. With reduced motion it changes at once.
 
 ### Toast
 - **Style:** at the foot, 480 wide whatever it says, so every message sits in one place. What happened in bold; under it, small and muted, the title it is about or what follows from it. A failure is red and says so in words. Undo and Redo are grey keys; garnet is for the one thing still to do (Review, Open Settings). Earlier titles are a line of their own under a divider. The time left is a 2px grey line on the bottom edge. It holds under the pointer, while the keyboard is in it and while the review is open.
 
 ### Wordmark while loading
-- **Style:** while details or covers load in the background, the Konsou wordmark takes turns with the count (4 s each), turning over as a split flap in 360 ms with a small bounce and a shade on the turning half; the count's digits are garnet and each flaps on its own as it ticks (240 ms). Waiting on MAL turns the count Ink with a pause mark. When all is in it reads "All loaded" for 2 s, then rests on Konsou. A click while it loads lists each job with a lamp. Reduce motion swaps the faces in place.
+- **Style:** while details or covers load in the background, the Konsou wordmark takes turns with the percent that is in (4 s each), turning over as a split flap in 360 ms with a small bounce and a shade on the turning half; its digits are garnet and each flaps on its own as it ticks (240 ms). Waiting on MAL turns it Ink with a pause mark. When all is in it reads "Loaded" for 2 s, then rests on Konsou. Nothing it says is wider than Konsou, so the cloud stays put. A click while it loads lists each job with a lamp and its full count. Reduce motion swaps the faces in place.
 
 ## Do's and Don'ts
 

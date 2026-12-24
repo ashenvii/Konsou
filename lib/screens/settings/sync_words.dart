@@ -29,6 +29,24 @@ bool isSignedIn(SyncAccountState? account) => switch (account?.status.phase) {
   _ => true,
 };
 
+/// What the cloud in the title bar says, in one sentence.
+String formatSyncCue(SyncCue cue, SyncStatus? status, DateTime now) =>
+    switch (cue) {
+      SyncCue.off =>
+        'No Google Drive connected, your library is only on this device',
+      SyncCue.syncing => 'Syncing with Google Drive',
+      SyncCue.synced => switch (status?.lastSyncedAt) {
+        final at? => 'Synced with Google Drive, ${formatWhen(at, now)}',
+        null => 'Synced with Google Drive',
+      },
+      SyncCue.lost => 'Google Drive cannot be reached, trying again',
+      SyncCue.stopped => switch (status?.stopReason) {
+        StopReason.updateKonsou =>
+          'Sync has stopped, update Konsou to sync again',
+        _ => 'Sync has stopped, Google needs you to sign in again',
+      },
+    };
+
 const _syncWords = 'sync google drive cloud account log in devices';
 
 /// Where sync stands and what happens next. Null is a build with no Google

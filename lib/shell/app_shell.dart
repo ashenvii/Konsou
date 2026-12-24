@@ -25,6 +25,7 @@ class AppShell extends StatefulWidget {
     this.openSupport,
     this.search,
     this.wordmark,
+    this.cloud,
     this.scene,
   });
 
@@ -47,6 +48,9 @@ class AppShell extends StatefulWidget {
 
   /// The wordmark in the title bar; plain Konsou when null.
   final Widget? wordmark;
+
+  /// The sync cloud beside the wordmark.
+  final Widget? cloud;
 
   /// The picture behind the title bar and the rail; the lit one when null.
   final Widget? scene;
@@ -272,6 +276,7 @@ class _AppShellState extends State<AppShell> with WindowListener {
                   onSupport: widget.openSupport,
                   search: widget.search,
                   wordmark: widget.wordmark,
+                  cloud: widget.cloud,
                 ),
                 Expanded(
                   child: Stack(

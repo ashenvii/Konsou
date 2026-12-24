@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../net/log.dart';
+import '../shell/sync_cloud.dart';
 import '../sync/drive_sync.dart';
 import '../sync/google_sign_in.dart';
 import '../sync/sync_errors.dart';
@@ -11,6 +12,7 @@ import 'providers.dart';
 import 'toast_host.dart';
 import 'toast_words.dart';
 
+export '../shell/sync_cloud.dart' show SyncCue;
 export '../sync/drive_sync.dart' show StopReason, SyncPhase, SyncStatus;
 
 part 'sync_account.g.dart';
@@ -130,21 +132,38 @@ class SyncAccount extends _$SyncAccount {
   }
 }
 
-/// Whether the lamp and the house in the title bar are lit: always, but while
-/// sync has lost its connection. A try after a lost one stays dark until it
-/// works, so the lights do not blink with every try.
+/// What the cloud in the title bar shows. Null until the first run has looked
+/// for a sign-in. A try after a lost connection still counts as lost until it
+/// works, so nothing blinks with every try.
 @Riverpod(keepAlive: true)
-class SceneLit extends _$SceneLit {
+class SyncCloudState extends _$SyncCloudState {
   @override
-  bool build() {
-    ref.listen(syncAccountProvider, (_, now) {
-      state = switch (now?.status.phase) {
-        SyncPhase.waiting || SyncPhase.stopped => false,
-        SyncPhase.syncing => state,
-        _ => true,
-      };
-    });
-    final phase = ref.read(syncAccountProvider)?.status.phase;
-    return phase != SyncPhase.waiting && phase != SyncPhase.stopped;
+  SyncCue? build() {
+    ref.listen(syncAccountProvider, (_, now) => state = _read(now, state));
+    return _read(ref.read(syncAccountProvider), null);
+  }
+
+  SyncCue? _read(SyncAccountState? account, SyncCue? before) {
+    if (account == null) return SyncCue.off;
+    final status = account.status;
+    if (!status.isKnown) return null;
+    return switch (status.phase) {
+      SyncPhase.off => SyncCue.off,
+      SyncPhase.synced => SyncCue.synced,
+      SyncPhase.waiting => SyncCue.lost,
+      SyncPhase.stopped => SyncCue.stopped,
+      SyncPhase.syncing => switch (before) {
+        SyncCue.lost || SyncCue.stopped => before,
+        _ => SyncCue.syncing,
+      },
+    };
   }
 }
+
+/// Whether the lamp and the house in the title bar are lit: always, but while
+/// sync has lost its connection.
+@Riverpod(keepAlive: true)
+bool sceneLit(Ref ref) => switch (ref.watch(syncCloudStateProvider)) {
+  SyncCue.lost || SyncCue.stopped => false,
+  _ => true,
+};

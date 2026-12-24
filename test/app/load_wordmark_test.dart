@@ -9,6 +9,7 @@ import 'package:konsou/shell/maximize_button_link.dart';
 import 'package:konsou/shell/title_bar.dart';
 
 import '../support/pump_widget.dart';
+import '../support/render_png.dart' show loadAppFonts;
 
 const _details = LoadProgress(
   job: LoadJob.details,
@@ -42,7 +43,7 @@ void main() {
     await tester.pump();
   }
 
-  bool countShown() => find.text(' / 6,499').evaluate().isNotEmpty;
+  bool countShown() => find.text('%').evaluate().isNotEmpty;
   bool wordShown() => find.text('Konsou').evaluate().isNotEmpty;
 
   testWidgets('at rest it is the wordmark', (tester) async {
@@ -77,7 +78,7 @@ void main() {
     await show(tester);
     await send(tester, _details);
     await send(tester, const LoadProgress(finished: true));
-    expect(find.text('All loaded'), findsOneWidget);
+    expect(find.text('Loaded'), findsOneWidget);
 
     await tester.pump(Tokens.allLoadedHold);
     await tester.pump();
@@ -101,6 +102,47 @@ void main() {
       ),
     );
     expect(find.text('‖ '), findsOneWidget);
+  });
+
+  testWidgets('the count is a percent, and 100 waits for the last title', (
+    tester,
+  ) async {
+    await show(tester);
+    await send(tester, _details);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('9'), findsOneWidget);
+    await send(
+      tester,
+      const LoadProgress(
+        job: LoadJob.details,
+        details: (done: 6498, total: 6499),
+      ),
+    );
+    expect(find.text('9'), findsNWidgets(2));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('nothing it says is wider than Konsou, so the cloud stays put', (
+    tester,
+  ) async {
+    await loadAppFonts();
+    await show(tester);
+    double width() => tester.getSize(find.byType(LoadWordmark)).width;
+    // and the gap before the cloud
+    final konsou = width() + Tokens.space1;
+    await send(
+      tester,
+      const LoadProgress(
+        job: LoadJob.details,
+        waiting: true,
+        details: (done: 1, total: 1),
+      ),
+    );
+    expect(width(), lessThanOrEqualTo(konsou));
+    await send(tester, const LoadProgress(finished: true));
+    expect(find.text('Loaded'), findsOneWidget);
+    expect(width(), lessThanOrEqualTo(konsou));
+    await tester.pump(Tokens.allLoadedHold);
   });
 
   testWidgets('a click while it loads lists each job', (tester) async {
@@ -158,7 +200,7 @@ void main() {
       ),
     );
     await tester.pump(Tokens.motionFlap * 2);
-    await tester.tap(find.text(' / 6,499').first);
+    await tester.tap(find.text('%').first);
     await tester.pump(const Duration(milliseconds: 20));
     expect(find.text('Loading your library'), findsOneWidget);
   });

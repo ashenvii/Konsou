@@ -19,7 +19,7 @@ enum _Side { word, count, allLoaded }
 const _plate = Tokens.railFill;
 
 /// The Konsou wordmark. While the background work loads, it flaps over to the
-/// count and back, taking turns until everything is in; then "All loaded" for
+/// count and back, taking turns until everything is in; then "Loaded" for
 /// a moment, and Konsou again. A click while it loads lists each job.
 class LoadWordmark extends StatefulWidget {
   const LoadWordmark({
@@ -98,15 +98,8 @@ class _LoadWordmarkState extends State<LoadWordmark> {
     final progress = _progress.value;
     final face = switch (_side) {
       _Side.word => Text(WindowConfig.title, style: AppText.heading),
-      _Side.allLoaded => Text('All loaded', style: AppText.heading),
-      // a long count reaches the blossoms, so it covers what is behind it
-      _Side.count => DecoratedBox(
-        decoration: const BoxDecoration(
-          color: _plate,
-          borderRadius: Tokens.keyCorners,
-        ),
-        child: _LoadCount(progress),
-      ),
+      _Side.allLoaded => Text('Loaded', style: AppText.heading),
+      _Side.count => _LoadCount(progress),
     };
     final faceKey = _side == _Side.count
         ? (progress.job, progress.waiting)
@@ -132,7 +125,8 @@ class _LoadWordmarkState extends State<LoadWordmark> {
   }
 }
 
-/// The count on the wordmark: each digit flaps on its own as it changes. While
+/// How far the job is, in percent so it is never wider than the wordmark and
+/// the cloud beside it stays put: each digit flaps on its own as it changes. While
 /// the gate waits it goes plain ink with a pause mark, so the wait does not
 /// read by color alone.
 class _LoadCount extends StatelessWidget {
@@ -143,7 +137,10 @@ class _LoadCount extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final count = progress.current ?? (done: 0, total: 0);
-    final digits = formatCount(count.done);
+    // rounded down, so 100 is only said when all is in
+    final digits = count.total == 0
+        ? '0'
+        : '${count.done * 100 ~/ count.total}';
     // the heading's size, so the count sits on the word's line
     final style = progress.waiting
         ? AppText.tally(Tokens.ink, size: Tokens.text3)
@@ -163,10 +160,7 @@ class _LoadCount extends StatelessWidget {
             duration: Tokens.motionFlapTick,
             child: Text(digits[i], style: style),
           ),
-        Text(
-          ' / ${formatCount(count.total)}',
-          style: AppText.tally(Tokens.inkMuted, size: Tokens.text3),
-        ),
+        Text('%', style: AppText.tally(Tokens.inkMuted, size: Tokens.text3)),
       ],
     );
   }

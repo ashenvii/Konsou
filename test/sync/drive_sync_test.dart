@@ -351,8 +351,10 @@ void main() {
 
   test('not signed in is off and asks Drive nothing', () async {
     final pc = await buildDevice(signedIn: false);
+    expect(pc.sync.status.isKnown, isFalse);
     await pc.sync.run();
     expect(pc.sync.status.phase, SyncPhase.off);
+    expect(pc.sync.status.isKnown, isTrue);
     expect(google.asked, isEmpty);
   });
 

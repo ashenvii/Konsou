@@ -71,6 +71,7 @@ GoRouter buildRouter({
   Future<void> Function()? beforeClose,
   VoidCallback? onFocus,
   Widget? wordmark,
+  Widget? cloud,
   Widget? scene,
   Future<void> Function()? openSupport,
 }) {
@@ -100,6 +101,7 @@ GoRouter buildRouter({
             onFocus: onFocus,
             openSupport: openSupport,
             wordmark: wordmark,
+            cloud: cloud,
             scene: scene,
             search: const QuickSearchBar(),
             rail: AppRail(

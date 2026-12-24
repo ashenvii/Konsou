@@ -15,7 +15,9 @@ import 'package:konsou/library/library_row.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/settings_providers.dart';
 import 'package:konsou/app/sync_account.dart';
+import 'package:konsou/app/sync_cloud_key.dart';
 import 'package:konsou/screens/settings/settings_heading.dart';
+import 'package:konsou/screens/settings/sync_row.dart';
 import 'package:konsou/main.dart';
 import 'package:konsou/shell/app_rail.dart';
 import 'package:go_router/go_router.dart';
@@ -52,7 +54,7 @@ void main() {
       buildRow(entryId, name: 'Saved name', addedAt: 1, malId: malId);
 
   Future<GoRouter> pumpApp(WidgetTester tester) async {
-    final router = buildRouter();
+    final router = buildRouter(cloud: const SyncCloudKey());
     addTearDown(router.dispose);
     await tester.pumpWidget(
       ProviderScope(
@@ -129,6 +131,29 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
     expect(find.byType(SettingsHeading), findsOneWidget);
+  });
+
+  testWidgets('the cloud opens Settings at Sync, also from further down it', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.byType(SyncCloudKey));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsHeading), findsOneWidget);
+
+    final sync = find.byType(SyncRow);
+    final top = tester.getTopLeft(sync);
+    await tester.sendEventToBinding(
+      PointerScrollEvent(
+        position: tester.getCenter(sync),
+        scrollDelta: const Offset(0, 500),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(sync).dy, lessThan(top.dy));
+    await tester.tap(find.byType(SyncCloudKey));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(sync), top);
   });
 
   testWidgets('the rail stays while the page changes', (tester) async {

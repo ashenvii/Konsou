@@ -544,3 +544,66 @@ abstract class _$SettingsFindRequest extends $Notifier<int> {
     return element.handleCreate(ref, build);
   }
 }
+
+/// A request for the Sync part of Settings, as the cloud in the title bar
+/// makes; the count makes a repeat fire.
+
+@ProviderFor(SettingsSyncRequest)
+final settingsSyncRequestProvider = SettingsSyncRequestProvider._();
+
+/// A request for the Sync part of Settings, as the cloud in the title bar
+/// makes; the count makes a repeat fire.
+final class SettingsSyncRequestProvider
+    extends $NotifierProvider<SettingsSyncRequest, int> {
+  /// A request for the Sync part of Settings, as the cloud in the title bar
+  /// makes; the count makes a repeat fire.
+  SettingsSyncRequestProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'settingsSyncRequestProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$settingsSyncRequestHash();
+
+  @$internal
+  @override
+  SettingsSyncRequest create() => SettingsSyncRequest();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+}
+
+String _$settingsSyncRequestHash() =>
+    r'0e5a01763c8311cc7b5c079353b780d5484689f9';
+
+/// A request for the Sync part of Settings, as the cloud in the title bar
+/// makes; the count makes a repeat fire.
+
+abstract class _$SettingsSyncRequest extends $Notifier<int> {
+  int build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int, int>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int, int>,
+              int,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}

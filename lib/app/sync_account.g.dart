@@ -70,20 +70,85 @@ abstract class _$SyncAccount extends $Notifier<SyncAccountState?> {
   }
 }
 
-/// Whether the lamp and the house in the title bar are lit: always, but while
-/// sync has lost its connection. A try after a lost one stays dark until it
-/// works, so the lights do not blink with every try.
+/// What the cloud in the title bar shows. Null until the first run has looked
+/// for a sign-in. A try after a lost connection still counts as lost until it
+/// works, so nothing blinks with every try.
 
-@ProviderFor(SceneLit)
+@ProviderFor(SyncCloudState)
+final syncCloudStateProvider = SyncCloudStateProvider._();
+
+/// What the cloud in the title bar shows. Null until the first run has looked
+/// for a sign-in. A try after a lost connection still counts as lost until it
+/// works, so nothing blinks with every try.
+final class SyncCloudStateProvider
+    extends $NotifierProvider<SyncCloudState, SyncCue?> {
+  /// What the cloud in the title bar shows. Null until the first run has looked
+  /// for a sign-in. A try after a lost connection still counts as lost until it
+  /// works, so nothing blinks with every try.
+  SyncCloudStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncCloudStateProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncCloudStateHash();
+
+  @$internal
+  @override
+  SyncCloudState create() => SyncCloudState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SyncCue? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SyncCue?>(value),
+    );
+  }
+}
+
+String _$syncCloudStateHash() => r'5d442337b0a0bbfe3fcbfd4497c45489e82324ee';
+
+/// What the cloud in the title bar shows. Null until the first run has looked
+/// for a sign-in. A try after a lost connection still counts as lost until it
+/// works, so nothing blinks with every try.
+
+abstract class _$SyncCloudState extends $Notifier<SyncCue?> {
+  SyncCue? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<SyncCue?, SyncCue?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<SyncCue?, SyncCue?>,
+              SyncCue?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// Whether the lamp and the house in the title bar are lit: always, but while
+/// sync has lost its connection.
+
+@ProviderFor(sceneLit)
 final sceneLitProvider = SceneLitProvider._();
 
 /// Whether the lamp and the house in the title bar are lit: always, but while
-/// sync has lost its connection. A try after a lost one stays dark until it
-/// works, so the lights do not blink with every try.
-final class SceneLitProvider extends $NotifierProvider<SceneLit, bool> {
+/// sync has lost its connection.
+
+final class SceneLitProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
   /// Whether the lamp and the house in the title bar are lit: always, but while
-  /// sync has lost its connection. A try after a lost one stays dark until it
-  /// works, so the lights do not blink with every try.
+  /// sync has lost its connection.
   SceneLitProvider._()
     : super(
         from: null,
@@ -100,7 +165,13 @@ final class SceneLitProvider extends $NotifierProvider<SceneLit, bool> {
 
   @$internal
   @override
-  SceneLit create() => SceneLit();
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return sceneLit(ref);
+  }
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(bool value) {
@@ -111,26 +182,4 @@ final class SceneLitProvider extends $NotifierProvider<SceneLit, bool> {
   }
 }
 
-String _$sceneLitHash() => r'201a731fbf20fd2842fdb0027083fd1164587437';
-
-/// Whether the lamp and the house in the title bar are lit: always, but while
-/// sync has lost its connection. A try after a lost one stays dark until it
-/// works, so the lights do not blink with every try.
-
-abstract class _$SceneLit extends $Notifier<bool> {
-  bool build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<bool, bool>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
+String _$sceneLitHash() => r'd90dae3f5549ec217c668704e3ebb00f9b389fa0';

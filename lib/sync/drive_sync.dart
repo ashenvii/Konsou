@@ -36,11 +36,19 @@ enum StopReason { updateKonsou, signInAgain }
 
 /// Sync's phase, last sync time and stop reason.
 class SyncStatus {
-  const SyncStatus(this.phase, {this.lastSyncedAt, this.stopReason});
+  const SyncStatus(
+    this.phase, {
+    this.lastSyncedAt,
+    this.stopReason,
+    this.isKnown = true,
+  });
 
   final SyncPhase phase;
   final DateTime? lastSyncedAt;
   final StopReason? stopReason;
+
+  /// False until the first run has looked for a sign-in.
+  final bool isKnown;
 }
 
 /// What one sync moved, for the toast after the first sign-in.
@@ -71,7 +79,7 @@ class DriveSync {
   final Timer Function(Duration delay, void Function() callback) _startTimer;
   final _backoff = Backoff();
   final _statuses = StreamController<SyncStatus>.broadcast();
-  var _status = const SyncStatus(SyncPhase.off);
+  var _status = const SyncStatus(SyncPhase.off, isKnown: false);
   Future<SyncReport?>? _running;
   var _runAgain = false;
   Timer? _changeTimer;

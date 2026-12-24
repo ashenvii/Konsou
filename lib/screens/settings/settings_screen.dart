@@ -212,6 +212,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _takesKeys = true;
       });
     });
+    // Sync is the first part
+    ref.listen(settingsSyncRequestProvider, (_, _) => _pick(0));
     final account = ref.watch(syncAccountProvider);
     final canSave = ref.watch(canSaveFilesProvider);
     final keepsCovers = ref.watch(

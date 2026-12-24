@@ -76,8 +76,7 @@ abstract final class Tokens {
   static const Color scenePetal = Color(0xFF6C4C56);
   static const Color sceneCore = Color(0xFF592738);
   static const Color sceneLit = Color(0xFFA38167);
-  // where its cherry branch starts: past the wordmark and the place kept for
-  // the sync cloud
+  // where its cherry branch starts: past the wordmark and the sync cloud
   static const double sceneBranchLeft = 176;
 
   static const Color wellFill = Color(0xFF0A0A0C);
@@ -422,13 +421,16 @@ abstract final class Tokens {
 
   // the wordmark takes turns with the load count while the background work
   // loads (owner, 2026-11-22): a split flap with a small bounce and a shade on
-  // the turning half; each digit flaps on its own as it changes; "All loaded"
+  // the turning half; each digit flaps on its own as it changes; "Loaded"
   // holds a moment before Konsou comes back
   static const Duration motionFlap = Duration(milliseconds: 360);
   static const Duration motionFlapTick = Duration(milliseconds: 240);
   static const Duration countTurn = Duration(seconds: 4);
   static const Duration wordmarkTurn = Duration(seconds: 4);
   static const Duration allLoadedHold = Duration(seconds: 2);
+
+  // one full turn of the sync cloud's arrows (owner, 2026-12-24)
+  static const Duration cloudTurn = Duration(milliseconds: 1600);
 
   // timings of things that run on their own, not of a slide or a fade
   // (owner, 2026-11-30, moved here from the files that held them): a sweep

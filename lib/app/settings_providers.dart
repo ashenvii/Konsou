@@ -166,3 +166,13 @@ class SettingsFindRequest extends _$SettingsFindRequest {
 
   void open() => state++;
 }
+
+/// A request for the Sync part of Settings, as the cloud in the title bar
+/// makes; the count makes a repeat fire.
+@Riverpod(keepAlive: true)
+class SettingsSyncRequest extends _$SettingsSyncRequest {
+  @override
+  int build() => 0;
+
+  void open() => state++;
+}

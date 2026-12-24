@@ -147,6 +147,36 @@ void main() {
     expect(toast(container), isNull);
   });
 
+  test('the cloud shows every state of sync', () {
+    final container = ProviderContainer(
+      overrides: [
+        syncAccountProvider.overrideWith(() => _SetAccount(known: false)),
+      ],
+    );
+    addTearDown(container.dispose);
+    final account = container.read(syncAccountProvider.notifier) as _SetAccount;
+    SyncCue? after(SyncPhase phase) {
+      account.show(phase);
+      return container.read(syncCloudStateProvider);
+    }
+
+    // nothing is claimed before the first look for a sign-in
+    expect(container.read(syncCloudStateProvider), isNull);
+    expect(after(SyncPhase.syncing), SyncCue.syncing);
+    expect(after(SyncPhase.synced), SyncCue.synced);
+    expect(after(SyncPhase.waiting), SyncCue.lost);
+    // a new try keeps the mark until it works
+    expect(after(SyncPhase.syncing), SyncCue.lost);
+    expect(after(SyncPhase.stopped), SyncCue.stopped);
+    expect(after(SyncPhase.syncing), SyncCue.stopped);
+    expect(after(SyncPhase.synced), SyncCue.synced);
+    expect(after(SyncPhase.off), SyncCue.off);
+  });
+
+  test('a build with no Google sign-in shows the cloud as not connected', () {
+    expect(open(keys: false).read(syncCloudStateProvider), SyncCue.off);
+  });
+
   test('the lights go out only while sync has lost its connection', () {
     final container = ProviderContainer(
       overrides: [syncAccountProvider.overrideWith(_SetAccount.new)],
@@ -173,9 +203,13 @@ void main() {
 }
 
 class _SetAccount extends SyncAccount {
+  _SetAccount({this.known = true});
+
+  final bool known;
+
   @override
   SyncAccountState? build() =>
-      (status: const SyncStatus(SyncPhase.off), signingIn: false);
+      (status: SyncStatus(SyncPhase.off, isKnown: known), signingIn: false);
 
   void show(SyncPhase phase) =>
       state = (status: SyncStatus(phase), signingIn: false);

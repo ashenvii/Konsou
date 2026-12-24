@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/links.dart';
 import '../../app/providers.dart';
 import '../../app/sync_account.dart';
+import '../../components/ago_refresh.dart';
 import '../../components/app_button.dart';
-import '../../design/timings.dart';
 import 'settings_row.dart';
 import 'sync_words.dart';
 
@@ -22,22 +20,7 @@ class SyncRow extends ConsumerStatefulWidget {
   ConsumerState<SyncRow> createState() => _SyncRowState();
 }
 
-class _SyncRowState extends ConsumerState<SyncRow> {
-  // "2 minutes ago" moves on while the page stays open
-  late final Timer _tick;
-
-  @override
-  void initState() {
-    super.initState();
-    _tick = Timer.periodic(Timings.agoRefresh, (_) => setState(() {}));
-  }
-
-  @override
-  void dispose() {
-    _tick.cancel();
-    super.dispose();
-  }
-
+class _SyncRowState extends ConsumerState<SyncRow> with AgoRefresh {
   Widget? _key(SyncAccountState? account) {
     if (account == null) return null;
     final actions = ref.read(syncAccountProvider.notifier);

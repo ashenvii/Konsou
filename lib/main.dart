@@ -19,6 +19,7 @@ import 'app/routes.dart';
 import 'app/secure_token_store.dart';
 import 'app/services.dart';
 import 'app/sync_account.dart';
+import 'app/sync_cloud_key.dart';
 import 'app/system_file_windows.dart';
 import 'app/uncaught_errors.dart';
 import 'app/window_log.dart';
@@ -79,6 +80,7 @@ Future<void> main() async {
             progress: services.progress,
             updates: services.loadProgress,
           ),
+          cloud: const SyncCloudKey(),
           scene: Consumer(
             builder: (context, ref, _) =>
                 ShellScene(lit: ref.watch(sceneLitProvider)),
