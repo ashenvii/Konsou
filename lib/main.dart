@@ -10,6 +10,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'app/add_old_list.dart';
+import 'app/build_updater.dart';
 import 'app/daily_copy.dart';
 import 'app/keys.dart';
 import 'app/load_wordmark.dart';
@@ -21,7 +23,9 @@ import 'app/services.dart';
 import 'app/sync_account.dart';
 import 'app/sync_cloud_key.dart';
 import 'app/system_file_windows.dart';
+import 'app/toast_host.dart';
 import 'app/uncaught_errors.dart';
+import 'app/update_providers.dart';
 import 'app/window_log.dart';
 import 'components/app_scroll_behavior.dart';
 import 'data/databases.dart';
@@ -56,14 +60,17 @@ Future<void> main() async {
   if (databases.detailsRebuilt) {
     log('data', 'details.db failed its check and was rebuilt');
   }
+  final brought = await addOldList(databases, findOldList());
+  final client = http.Client();
   final services = Services(
     databases: databases,
     coversFolder: Directory('${folder.path}${Platform.pathSeparator}covers'),
     keys: const Keys.fromBuild(),
-    client: http.Client(),
+    client: client,
     tokenStore: SecureTokenStore(),
     openBrowser: (url) => launchUrl(url, mode: LaunchMode.externalApplication),
     fileWindows: buildFileWindows(),
+    updater: buildUpdater(client, folder, package.version),
   );
   final support = Uri.tryParse(services.keys.kofiUrl);
   final container = ProviderContainer(
@@ -95,6 +102,10 @@ Future<void> main() async {
   // started ahead of sync, and nothing waits for it
   unawaited(startDailyCopy(folder, DateTime.now()));
   services.start();
+  container.read(appUpdateProvider.notifier).start();
+  if (brought != null) {
+    container.read(toastHostProvider.notifier).show(ToastMessage.of(brought));
+  }
   Timer(
     Timings.quickWarmDelay,
     () => container.read(quickSearchProvider.notifier).warm(),

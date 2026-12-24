@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/list_files.dart';
 import 'package:konsou/app/settings_providers.dart';
 import 'package:konsou/app/sync_account.dart';
+import 'package:konsou/app/update_providers.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/screens/settings/settings_screen.dart';
 
@@ -77,6 +78,23 @@ class FakeTitleNames extends TitleNames {
   Future<void> pick(TitleLanguage language) async => state = language;
 }
 
+/// Updates standing still at [shown], noting what was asked of them.
+class FakeAppUpdate extends AppUpdate {
+  FakeAppUpdate(this.shown, this.calls);
+
+  final UpdateStatus? shown;
+  final List<String> calls;
+
+  @override
+  UpdateStatus? build() => shown;
+
+  @override
+  Future<void> check() async => calls.add('check for updates');
+
+  @override
+  Future<void> restart() async => calls.add('restart');
+}
+
 const noFiles = (job: null, chosen: null, saved: null);
 
 /// What the Settings page reads, standing still. [calls] notes what its keys
@@ -90,8 +108,10 @@ List<Override> buildSettingsOverrides({
   required int titles,
   required bool canSave,
   required bool streamer,
+  required UpdateStatus? update,
 }) {
   return [
+    appUpdateProvider.overrideWith(() => FakeAppUpdate(update, calls)),
     syncAccountProvider.overrideWith(() => FakeSyncAccount(sync, calls)),
     listFilesProvider.overrideWith(() => FakeListFiles(files, calls)),
     localCopiesProvider.overrideWith((ref) async => copies),
@@ -118,6 +138,7 @@ Future<({List<String> calls, GlobalKey shot})> pumpSettings(
   int titles = 1241,
   bool canSave = true,
   bool streamer = false,
+  UpdateStatus? update,
   double textScale = 1,
   bool lessMotion = false,
 }) async {
@@ -133,6 +154,7 @@ Future<({List<String> calls, GlobalKey shot})> pumpSettings(
     titles: titles,
     canSave: canSave,
     streamer: streamer,
+    update: update,
   );
   await tester.pumpWidget(
     RepaintBoundary(

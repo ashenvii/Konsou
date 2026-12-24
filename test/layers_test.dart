@@ -16,6 +16,7 @@ const _mayImport = <String, Set<String>>{
   'import': {'import', 'data'},
   'search': {'search', 'data'},
   'net': {'net'},
+  'update': {'update', 'net'},
   'mal': {'mal', 'data', 'search', 'net'},
   'detail': {'detail', 'library', 'mal', 'data'},
   'sync': {'sync', 'data', 'import', 'net'},
@@ -40,6 +41,7 @@ const _dataSide = {
   'sync',
   'backup',
   'net',
+  'update',
   'library',
   'detail',
 };

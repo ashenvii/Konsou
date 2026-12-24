@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../app/links.dart';
 import '../../app/settings_providers.dart';
 import '../../app/sync_account.dart';
+import '../../app/update_providers.dart';
 import '../../icons/app_icons.dart';
 import '../../icons/icon_def.dart';
 import 'backup_row.dart';
@@ -20,6 +21,7 @@ import 'shortcuts_row.dart';
 import 'sync_row.dart';
 import 'sync_words.dart';
 import 'title_names_row.dart';
+import 'update_row.dart';
 import 'version_row.dart';
 
 /// One part of the page: its name, its icon, and each row with the words the
@@ -64,6 +66,7 @@ List<SettingsPart> listSettingsParts({
   required DateTime now,
   required bool canSave,
   required bool keepsCovers,
+  required UpdateStatus? update,
 }) => [
   (
     label: 'Sync',
@@ -120,6 +123,8 @@ List<SettingsPart> listSettingsParts({
     icon: AppIcons.about,
     rows: [
       (text: VersionRow.text, row: const VersionRow()),
+      if (update != null)
+        (text: describeUpdate(update, now), row: const UpdateRow()),
       (
         text: _whatsNew,
         row: SettingsLinkRow(text: _whatsNew, page: Links.releases),

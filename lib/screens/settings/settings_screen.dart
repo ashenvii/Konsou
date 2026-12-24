@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/settings_providers.dart';
 import '../../app/sync_account.dart';
+import '../../app/update_providers.dart';
 import '../../components/find_field.dart';
 import '../../components/message.dart';
 import '../../components/motion.dart';
@@ -216,6 +217,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.listen(settingsSyncRequestProvider, (_, _) => _pick(0));
     final account = ref.watch(syncAccountProvider);
     final canSave = ref.watch(canSaveFilesProvider);
+    final update = ref.watch(appUpdateProvider);
     final keepsCovers = ref.watch(
       coversSizeProvider.select((size) => size.value != null),
     );
@@ -230,6 +232,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             now: clock.now(),
             canSave: canSave,
             keepsCovers: keepsCovers,
+            update: update,
           );
           _labels = [for (final part in parts) part.label];
           final column = _column(filterSettings(parts, _typed), phone: phone);

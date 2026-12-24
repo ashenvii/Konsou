@@ -48,6 +48,7 @@ class CopyLine extends StatelessWidget {
       ListChange.add => 'Before you added a list',
       ListChange.restore => 'Before you restored a version',
       ListChange.delete => 'Before you deleted your library',
+      ListChange.update => 'Before Konsou was updated',
       null => copy.isExtra ? 'Before a large change' : null,
     };
     final titles = formatCountOf(copy.titles, 'title');

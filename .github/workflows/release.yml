@@ -1,0 +1,129 @@
+# Builds the Windows release for a tag like v1.0.0 and leaves it as a draft.
+# Nobody gets it until the draft is published by hand: from then on every
+# installed Konsou, the old one too, finds it as an update.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: The tag is the version in pubspec.yaml
+        shell: pwsh
+        run: |
+          flutter pub get
+          $version = dart run tool/release.dart version
+          if ("v$version" -ne "${{ github.ref_name }}") {
+            throw "The tag is ${{ github.ref_name }} and pubspec.yaml says $version."
+          }
+
+      - name: Analyze and test
+        shell: pwsh
+        run: |
+          flutter analyze
+          if ($LASTEXITCODE) { exit 1 }
+          flutter test
+
+      # without them the app cannot reach MyAnimeList or Google
+      - name: Write the client ids
+        shell: pwsh
+        env:
+          MAL_CLIENT_ID: ${{ secrets.MAL_CLIENT_ID }}
+          GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.VITE_GOOGLE_CLIENT_SECRET }}
+          KOFI_URL: ${{ vars.VITE_KOFI_URL }}
+        run: |
+          $ids = [ordered]@{}
+          foreach ($name in "MAL_CLIENT_ID", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET") {
+            $value = [Environment]::GetEnvironmentVariable($name)
+            if (-not $value) { throw "The secret for $name is not set." }
+            $ids[$name] = $value
+          }
+          $ids["KOFI_URL"] = "$env:KOFI_URL"
+          $ids | ConvertTo-Json | Set-Content "$env:RUNNER_TEMP\ids.json"
+
+      - name: Build
+        shell: pwsh
+        run: flutter build windows --release "--dart-define-from-file=$env:RUNNER_TEMP\ids.json"
+
+      - name: Make the installer
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+          dart run tool/release.dart installer build/windows/x64/runner/Release out "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: installer
+          path: out/*-setup.exe
+          if-no-files-found: error
+
+  # The key old Konsou trusts can never be replaced, so it is alone here:
+  # nothing of the build runs beside it.
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: installer
+      - name: Sign
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: npx --yes "@tauri-apps/cli@2.11.2" signer sign -p "" ./*-setup.exe < /dev/null
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: signature
+          path: "*.sig"
+          if-no-files-found: error
+
+  draft:
+    needs: sign
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: 3.50.1
+          cache: true
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: out
+          merge-multiple: true
+
+      # refuses a signature that installed copies would refuse
+      - name: Write latest.json
+        shell: pwsh
+        run: |
+          flutter pub get
+          $installer = (Get-Item out/*-setup.exe).FullName
+          dart run tool/release.dart feed $installer "$installer.sig"
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Draft the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $notes = "Write what is new here before publishing.`n`nFor Windows only: there is no Linux version any more, and the Android app comes later."
+          gh release create $env:TAG (Get-Item out/*-setup.exe).FullName out/latest.json `
+            --draft --verify-tag --title "Konsou $($env:TAG.Substring(1))" --notes $notes

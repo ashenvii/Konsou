@@ -40,6 +40,7 @@ const folderPurposes = <String, String>{
   'lib/search': 'The title index behind Quick search and Find.',
   'lib/shell': 'The window frame: title bar, rail, window buttons and remembered placement.',
   'lib/sync': 'Google sign in and Drive sync of record.db.',
+  'lib/update': 'Newer versions of Konsou: finds one, downloads it, checks its signature and starts its installer.',
 };
 
 /// Classes whose subclasses are widgets.

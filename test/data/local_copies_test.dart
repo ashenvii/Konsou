@@ -98,6 +98,30 @@ void main() {
     );
   });
 
+  test('copies from updates never push out the others', () async {
+    for (var hour = 1; hour <= 3; hour++) {
+      await saveExtraCopy(
+        folder,
+        DateTime(2026, 12, 9, hour),
+        ListChange.delete,
+      );
+    }
+    for (var hour = 4; hour <= 8; hour++) {
+      await saveExtraCopy(
+        folder,
+        DateTime(2026, 12, 9, hour),
+        ListChange.update,
+      );
+    }
+    await saveExtraCopy(folder, DateTime(2026, 12, 9, 9), ListChange.add);
+    expect(names(), [
+      'konsou-2026-12-09-020000-delete.db',
+      'konsou-2026-12-09-030000-delete.db',
+      'konsou-2026-12-09-080000-update.db',
+      'konsou-2026-12-09-090000-add.db',
+    ]);
+  });
+
   test('a half-written copy from a crash is cleared', () async {
     leave('konsou-2026-12-08.db.part');
     leave('konsou-2026-12-09.db.part');

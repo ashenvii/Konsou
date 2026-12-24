@@ -62,6 +62,10 @@ Future<ListFile> readListFile(Uint8List bytes, DateTime now) async {
   }
 }
 
+/// Reads the database of the old Konsou in [file], which is only read.
+Future<ListFile> readOldDatabase(File file) =>
+    _readThroughScratch((scratch, _) => importOldDatabase(file, scratch));
+
 final _databaseStart = ascii.encode('SQLite format 3');
 
 bool _startsWith(Uint8List bytes, List<int> start) {

@@ -10,6 +10,7 @@ import 'package:konsou/app/services.dart';
 import 'package:konsou/app/shown_entries.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/mal/request_gate.dart';
+import 'package:konsou/update/app_updater.dart';
 
 import 'fake_google.dart';
 
@@ -22,6 +23,7 @@ Services buildServices(
   required http.Client client,
   String malClientId = 'mal',
   RequestGate? gate,
+  AppUpdater? updater,
 }) => Services(
   databases: databases,
   keys: Keys(
@@ -34,6 +36,7 @@ Services buildServices(
   tokenStore: MemoryTokenStore(),
   openBrowser: (_) async {},
   gate: gate ?? RequestGate(gap: Duration.zero),
+  updater: updater,
 );
 
 /// Services over [databases] with MAL and Google off: nothing is fetched, so

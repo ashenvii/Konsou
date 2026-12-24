@@ -16,6 +16,7 @@ import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/settings_providers.dart';
 import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/app/sync_cloud_key.dart';
+import 'package:konsou/app/update_providers.dart';
 import 'package:konsou/screens/settings/settings_heading.dart';
 import 'package:konsou/screens/settings/sync_row.dart';
 import 'package:konsou/main.dart';
@@ -75,6 +76,7 @@ void main() {
           pageLinkingProvider.overrideWithValue(null),
           coverStoreProvider.overrideWithValue(null),
           syncAccountProvider.overrideWith(() => FakeSyncAccount(null, [])),
+          appUpdateProvider.overrideWith(() => FakeAppUpdate(null, [])),
           titleCountProvider.overrideWith((ref) => Stream.value(1)),
           titleNamesProvider.overrideWith(FakeTitleNames.new),
           localCopiesProvider.overrideWith((ref) async => []),

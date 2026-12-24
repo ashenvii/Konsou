@@ -13,7 +13,7 @@ class VersionRow extends ConsumerWidget {
     'Version',
     description:
         'The anime, their covers and their scores come from MyAnimeList.',
-    words: 'update number',
+    words: 'number',
   );
 
   @override

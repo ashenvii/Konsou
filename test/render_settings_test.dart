@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/list_files.dart';
 import 'package:konsou/app/settings_providers.dart';
 import 'package:konsou/app/sync_account.dart';
+import 'package:konsou/app/update_providers.dart';
 import 'package:konsou/components/app_button.dart';
 import 'package:konsou/sync/sync_record.dart';
 
@@ -105,6 +106,7 @@ void main() {
     double textScale = 1,
     bool streamer = false,
     bool canSave = true,
+    UpdateStatus? update,
     Future<void> Function()? then,
   }) => withClock(Clock.fixed(now), () async {
     await loadAppFonts();
@@ -117,6 +119,7 @@ void main() {
       textScale: textScale,
       streamer: streamer,
       canSave: canSave,
+      update: update,
     );
     await then?.call();
     for (var i = 0; i < 40; i++) {
@@ -205,6 +208,35 @@ void main() {
       sync: at(SyncPhase.stopped, yesterday, StopReason.signInAgain),
       then: () => tester.tap(find.text('About').first),
     );
+    for (final (name, size, update) in [
+      (
+        'pc_update_ready',
+        pc,
+        const UpdateStatus(UpdatePhase.ready, version: '1.0.12'),
+      ),
+      (
+        'pc_update_checked',
+        pc,
+        UpdateStatus(
+          UpdatePhase.idle,
+          checkedAt: now.subtract(const Duration(minutes: 5)),
+        ),
+      ),
+      (
+        'narrow_update_failed',
+        const Size(700, 600),
+        const UpdateStatus(UpdatePhase.failed),
+      ),
+    ]) {
+      await shoot(
+        tester,
+        name,
+        size: size,
+        sync: synced,
+        update: update,
+        then: () => tester.tap(find.text('About').first),
+      );
+    }
     await shoot(
       tester,
       'phone_delete',

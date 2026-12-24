@@ -18,6 +18,7 @@ import '../net/net_timings.dart';
 import '../sync/drive_client.dart';
 import '../sync/drive_sync.dart';
 import '../sync/google_sign_in.dart';
+import '../update/app_updater.dart';
 import 'file_windows.dart';
 import 'keys.dart';
 import 'load_progress.dart';
@@ -32,6 +33,7 @@ class Services {
     required TokenStore tokenStore,
     required this.openBrowser,
     this.fileWindows,
+    this.updater,
     RequestGate? gate,
   }) {
     if (keys.hasGoogle) {
@@ -108,6 +110,10 @@ class Services {
   /// The system's windows for choosing and saving a file, null when it has
   /// none.
   final FileWindows? fileWindows;
+
+  /// Gets newer versions of Konsou, null when this one was not put in by the
+  /// installer: a phone, or a build run from its folder.
+  final AppUpdater? updater;
 
   /// Opens a page in the user's browser: sign-in, and a title's trailers.
   final Future<void> Function(Uri url) openBrowser;
@@ -331,7 +337,28 @@ class Services {
     coverTrickle?.stop();
     await sync?.runBeforeClose();
     sync?.dispose();
+    await _update();
     log('app', 'closing');
     await closeLog();
+  }
+
+  /// Saves the list as it is before a newer Konsou opens it.
+  Future<void> saveUpdateCopy() =>
+      saveExtraCopy(dataFolder, DateTime.now(), ListChange.update);
+
+  // a failure leaves this version as it is, and the next start tries again
+  Future<void> _update() async {
+    final updater = this.updater;
+    if (updater == null) return;
+    try {
+      if (!updater.installsOnClose) return;
+      await saveUpdateCopy();
+      await updater.installOnClose();
+      log('update', 'installer started');
+    } catch (error) {
+      logWarning('update', 'not installed: ${error.runtimeType}');
+    } finally {
+      updater.dispose();
+    }
   }
 }

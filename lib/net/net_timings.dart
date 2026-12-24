@@ -25,6 +25,9 @@ abstract final class NetTimings {
   static const Duration syncChangeDelay = Duration(seconds: 30);
   static const Duration syncCloseLimit = Duration(seconds: 3);
 
+  // how often a Konsou left open looks for a newer version
+  static const Duration updateCheckGap = Duration(hours: 24);
+
   // the longest going back to a copy waits for a sync first
   static const Duration syncRestoreLimit = Duration(seconds: 10);
 }

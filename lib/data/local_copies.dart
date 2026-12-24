@@ -7,18 +7,24 @@ import 'databases.dart';
 
 const _copiesKept = 7;
 const _extraCopiesKept = 3;
+const _updateCopiesKept = 1;
 
 final _copyName = RegExp(r'^konsou-\d{4}-\d{2}-\d{2}\.db$');
 final _extraName = RegExp(
   r'^konsou-(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2})(\d{2})(?:-([a-z]+))?\.db$',
 );
+// updates come often, so theirs never push out the copy of a real change
+final _updateName = RegExp(r'^konsou-\d{4}-\d{2}-\d{2}-\d{6}-update\.db$');
+final _changeName = RegExp(
+  r'^konsou-\d{4}-\d{2}-\d{2}-\d{6}(-(?!update\.)[a-z]+)?\.db$',
+);
 final _partName = RegExp(
   r'^konsou-\d{4}-\d{2}-\d{2}(-\d{6}(-[a-z]+)?)?\.db\.part$',
 );
 
-/// A change to the whole list, which has a copy saved before it. Its name is
-/// in the copy's file name.
-enum ListChange { add, restore, delete }
+/// A change to the whole list, or to Konsou itself, which has a copy saved
+/// before it. Its name is in the copy's file name.
+enum ListChange { add, restore, delete, update }
 
 /// What the library holds now that a copy does not: titles [added] and
 /// [removed] since, episodes [watched], and titles [changed] in any other way
@@ -53,7 +59,7 @@ void _saveCopy(String folder, DateTime today) {
 }
 
 /// Saves the record as it is now, next to the daily copies, before [change].
-/// The newest three are kept, and [keep] with them: the copy that change is
+/// The newest three are kept, one for updates, and [keep] with them: the copy that change is
 /// about to read.
 Future<void> saveExtraCopy(
   Directory folder,
@@ -75,7 +81,11 @@ Future<void> saveExtraCopy(
     }
     final name = '${_stampExtra(time)}-${change.name}.db';
     _writeNamed(path, copies, name);
-    _removeOldest(copies, _extraName, name, _extraCopiesKept, keep: kept);
+    if (change == ListChange.update) {
+      _removeOldest(copies, _updateName, name, _updateCopiesKept);
+    } else {
+      _removeOldest(copies, _changeName, name, _extraCopiesKept, keep: kept);
+    }
   });
 }
 

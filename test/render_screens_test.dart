@@ -42,6 +42,7 @@ final _pageOverrides = [
     titles: sampleRows.length,
     canSave: true,
     streamer: false,
+    update: null,
   ),
 ];
 

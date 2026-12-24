@@ -10,6 +10,7 @@ void main() {
     now: DateTime(2026, 12, 22),
     canSave: true,
     keepsCovers: true,
+    update: null,
   );
   List<String> found(String typed) => [
     for (final part in filterSettings(parts, typed))

@@ -12,6 +12,7 @@ const verbs = {
   'add',
   'build',
   'capitalise',
+  'check',
   'choose',
   'close',
   'compare',

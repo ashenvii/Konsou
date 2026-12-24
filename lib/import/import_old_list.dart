@@ -129,7 +129,9 @@ void _copyAndBringUp(File oldFile, File copy) {
       hasLog = db.select(
         "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '_sqlx_migrations'",
       );
-    } on SqliteException {
+    } on SqliteException catch (error) {
+      // a full disk also ends up here, and says nothing about the file
+      if (error.resultCode != SqlError.SQLITE_NOTADB) rethrow;
       throw ImportRefused('not a database file');
     }
     if (hasLog.isEmpty) throw ImportRefused('not an old Konsou list');

@@ -302,6 +302,34 @@ ToastWords formatRestored(int titles) => (
 ToastWords formatCoversCleared(String size) =>
     (text: 'Covers cleared', detail: '$size freed.', failed: false);
 
+/// A newer Konsou is downloaded and waits for this one to close.
+ToastWords formatUpdateReady(String version) => (
+  text: 'Konsou $version is ready',
+  detail: 'It goes in when you close Konsou.',
+  failed: false,
+);
+
+/// "Restart now" when the list cannot be saved first.
+const ToastWords cannotRestartToast = (
+  text: "Couldn't update Konsou",
+  detail: 'A copy of your list has to be saved first. Is the disk full?',
+  failed: true,
+);
+
+/// After the first start brought over the list of the old Konsou.
+ToastWords formatOldListAdded(int titles) => (
+  text: 'Your list is here',
+  detail: '${formatCountOf(titles, 'title')} from the old Konsou.',
+  failed: false,
+);
+
+/// The old Konsou's list was found but could not be read.
+const ToastWords oldListFailedToast = (
+  text: "Couldn't bring over your old list",
+  detail: 'It is still there. Konsou tries again at the next start.',
+  failed: true,
+);
+
 /// After copying the log.
 const ToastWords logCopiedToast = (
   text: 'Log copied',
