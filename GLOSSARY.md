@@ -217,7 +217,7 @@ The dropdown that opens from the Nekomimi and Konsou button. It holds what's new
 _Avoid_: Logo menu
 
 **Detail page**:
-The full page for one title: its top, the jump bar to its sections (Overview, Franchise, Trailers, Pictures, Music, Stats, Recommendations, Manga, each shown when it has something; the empty ones are named in one missing panel) and the entry bar. For a not-linked entry it shows the page picker instead of the sections.
+The full page for one title: its top, the jump bar to its sections (About, Watch order, Trailers, Pictures, Music, What people think, If you liked this, Manga, each shown when it has something; the empty ones are named in one missing panel) and the entry bar. For a not-linked entry it shows the page picker instead of the sections.
 _Avoid_: Anime page, details view
 
 **Your entry**:
@@ -225,7 +225,7 @@ The sheet that Edit entry in the Detail page's ⋯ menu opens, for a title on th
 _Avoid_: My entry, My list, Edit
 
 **Franchise list**:
-The Detail page section listing every title of the franchise in watch order, each with the user's status and progress.
+The Detail page section, headed Watch order, listing every title of the franchise in that order, each with the user's status and progress.
 _Avoid_: Watch order tab, related, series order, timeline
 
 **Page picker**:

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/detail_providers.dart';
 import '../../app/library_providers.dart';
 import '../../components/message.dart';
-import '../../components/page_frame.dart';
 import '../../components/held_lines.dart';
 import '../../components/skeleton_lines.dart';
 import '../../components/app_button.dart';
@@ -13,9 +12,9 @@ import '../../design/tokens.dart';
 import '../../detail/missing_info.dart';
 import '../../detail/title_details.dart';
 import '../../detail/watch_order.dart';
+import '../../library/row_labels.dart';
 import 'missing_panel.dart';
 import 'detail_section.dart';
-import 'detail_band.dart';
 import 'detail_frame.dart';
 import 'airing_tag.dart';
 import 'detail_header.dart';
@@ -34,9 +33,9 @@ import 'music_part.dart';
 import 'your_score.dart';
 
 /// The Detail page of a MAL title, on the list or not, as one scroll: the
-/// top with the user's record first and a line for anything to note, then
-/// the title's facts in a column beside every part MAL gives and the
-/// franchise, each part reachable from the jump bar. What is missing says
+/// top with what matters most and the user's record, a line for anything to
+/// note, then every part MAL gives and the franchise beside a column of the
+/// title's facts, each part reachable from the jump bar. What is missing says
 /// why, and the parts with nothing in them share one [MissingPanel]. The
 /// rest of the user's entry is edited in a sheet from ⋯.
 class LinkedDetail extends ConsumerWidget {
@@ -73,7 +72,6 @@ class LinkedDetail extends ConsumerWidget {
           children: [
             DetailTop(
               malId: malId,
-              loading: !page.hasError,
               header: page.hasError
                   ? const SizedBox.shrink()
                   : const SkeletonLines(),
@@ -143,15 +141,15 @@ class LinkedDetail extends ConsumerWidget {
           DetailTop(
             malId: malId,
             entryId: entryId,
-            bannerUrl: details?.pictures.firstOrNull,
             hidden: data.isHidden,
-            loading: details == null && fetching,
             header: name.isEmpty
                 ? (fetching ? const SkeletonLines() : const SizedBox.shrink())
                 : DetailHeader(
                     name: name,
-                    otherName: details?.otherName,
-                    japaneseName: details?.japaneseLine,
+                    otherNames: details == null
+                        ? null
+                        : _joinOtherNames(details),
+                    details: details,
                     tag: details == null
                         ? null
                         : AiringTag.of(details, DateTime.now()),
@@ -167,12 +165,6 @@ class LinkedDetail extends ConsumerWidget {
                   )
                 : null,
           ),
-          if (shown != null)
-            DetailBand(
-              details: shown,
-              load: load,
-              toneOf: data.isHidden ? null : malId,
-            ),
           // the one place under the top for a line to note; the earlier
           // seasons banner goes here too
           if (details != null && note != null)
@@ -183,8 +175,9 @@ class LinkedDetail extends ConsumerWidget {
                   : () => _retry(ref),
             ),
           if (shown == null)
-            Padding(
-              padding: PageFrame.content.copyWith(top: Tokens.space5),
+            DetailInset(
+              top: Tokens.space5,
+              bottom: Tokens.space5,
               child: _missing(load, ref),
             ),
         ],
@@ -204,7 +197,7 @@ class LinkedDetail extends ConsumerWidget {
         if (shown != null &&
             OverviewPart.hasAny(shown, fetching: loading, note: entry?.notes))
           DetailPart(
-            'Overview',
+            'About',
             OverviewPart(
               details: shown,
               hidden: data.isHidden,
@@ -215,7 +208,7 @@ class LinkedDetail extends ConsumerWidget {
           ),
         if (order != null && order.rows.isNotEmpty)
           DetailPart(
-            'Franchise',
+            'Watch order',
             FranchiseSection(
               order: order,
               onOpen: openRow,
@@ -241,18 +234,14 @@ class LinkedDetail extends ConsumerWidget {
           const DetailPart('Pictures', _WaitingSection('Pictures')),
         if (details != null && MusicPart.hasAny(details))
           DetailPart('Music', MusicPart(details: details)),
-        if (loading)
-          const DetailPart('Stats', _WaitingSection('Stats'))
-        else if (load == DetailsLoad.loaded &&
-            details != null &&
-            StatsPart.hasAny(details))
+        if (shown != null && (loading || shown.hasNumbers))
           DetailPart(
-            'Stats',
-            StatsPart(details: details, yours: entry?.status),
+            'What people think',
+            StatsPart(details: shown, load: load, yours: entry?.status),
           ),
         if (recommended != null && recommended.isNotEmpty)
           DetailPart(
-            'Recommendations',
+            'If you liked this',
             RecommendationsPart(
               titles: recommended,
               onOpen: (id) => onOpenTitle(id),
@@ -277,6 +266,11 @@ class LinkedDetail extends ConsumerWidget {
               ],
             ),
     );
+  }
+
+  static String? _joinOtherNames(TitleDetails details) {
+    final names = joinParts([details.otherName, details.japaneseLine]);
+    return names.isEmpty ? null : names;
   }
 
   void _retry(WidgetRef ref) =>
@@ -341,16 +335,20 @@ class _Notice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Message(
-      text,
-      padding: PageFrame.content.copyWith(top: Tokens.space4, bottom: 0),
-      action: onRetry == null
-          ? null
-          : AppButton(
-              label: 'Retry',
-              kind: ButtonKind.secondary,
-              onPressed: onRetry,
-            ),
+    return DetailInset(
+      top: 0,
+      bottom: Tokens.space4,
+      child: Message(
+        text,
+        padding: EdgeInsets.zero,
+        action: onRetry == null
+            ? null
+            : AppButton(
+                label: 'Retry',
+                kind: ButtonKind.secondary,
+                onPressed: onRetry,
+              ),
+      ),
     );
   }
 }

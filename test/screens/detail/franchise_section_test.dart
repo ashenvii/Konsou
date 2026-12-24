@@ -103,7 +103,7 @@ void main() {
   ) async {
     await _pump(tester);
 
-    expect(find.text('Franchise'), findsOneWidget);
+    expect(find.text('Watch order'), findsOneWidget);
     expect(find.text('11 titles · 1 airing'), findsOneWidget);
     // story order: titles 1 to 10, then the extra; eight from the one before
     // this title, so 1 to 3 are folded away

@@ -86,8 +86,14 @@ String _join(List<String> words, String last) => words.length < 2
 String? describeMissingFacts(TitleDetails details, DetailsLoad load) {
   if (load == DetailsLoad.loading) return null;
   final missing = [
-    for (final (label, value) in listFacts(details))
-      if (value == null) label == 'Aired' ? 'air dates' : label.toLowerCase(),
+    for (final (_, facts) in groupFacts(details))
+      for (final (label, value) in facts)
+        if (value == null)
+          switch (label) {
+            'Aired' => 'air dates',
+            'Slot' => 'broadcast slot',
+            _ => label.toLowerCase(),
+          },
     if (details.genres.isEmpty) 'genres',
   ];
   if (missing.isEmpty) return null;
@@ -109,7 +115,7 @@ List<String> _listEmptySections(TitleDetails details, {required bool hidden}) =>
       if (details.videos.isEmpty) 'trailers',
       if (details.pictures.isEmpty && !hidden) 'pictures',
       if (details.openings.isEmpty && details.endings.isEmpty) 'music',
-      if (details.listCounts == null) 'stats',
+      if (!details.hasNumbers) 'scores',
       if (details.recommendations.isEmpty) 'recommendations',
     ];
 

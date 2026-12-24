@@ -9,12 +9,14 @@ import '../../design/tokens.dart';
 import '../../detail/title_details.dart';
 import '../../library/count_format.dart';
 import '../../library/entry_status.dart';
+import '../../detail/missing_info.dart';
+import 'detail_band.dart';
 import 'detail_section.dart';
 import 'section_note.dart';
 
-/// MAL's numbers on who has the title: how many scored it and how many have
-/// it on a list as figures across the top, then a ring of how the lists
-/// split with a legend beside it. The ring's middle says how many share the
+/// What people on MAL make of the title: its numbers across the top
+/// ([DetailBand]), then a ring of how the lists split with a legend beside
+/// it. The ring's middle says how many share the
 /// user's own status, whose arc is drawn thicker and whose legend line is
 /// marked YOU; for a title not on the list it says the largest status. Each
 /// legend line is the status's colour as a bar, its chip, a bar of its share,
@@ -22,17 +24,18 @@ import 'section_note.dart';
 /// the ring sits centred over the legend (DECISIONS "Detail Stats, round
 /// 34").
 class StatsPart extends StatelessWidget {
-  const StatsPart({super.key, required this.details, this.yours});
+  const StatsPart({
+    super.key,
+    required this.details,
+    this.load = DetailsLoad.loaded,
+    this.yours,
+  });
 
   final TitleDetails details;
+  final DetailsLoad load;
 
   /// The user's status for the title, when it is on the list.
   final EntryStatus? yours;
-
-  static bool hasAny(TitleDetails details) =>
-      details.scoredBy != null ||
-      details.listUsers != null ||
-      details.listCounts != null;
 
   /// The statuses MAL counts, in its order, each with its count and colour.
   static List<StatsSlice> slicesOf(ListCounts counts) => [
@@ -53,16 +56,10 @@ class StatsPart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final counts = details.listCounts;
-    final scoredBy = details.scoredBy;
-    final members = details.listUsers;
     final slices = counts == null ? const <StatsSlice>[] : slicesOf(counts);
     final total = slices.fold(0, (sum, slice) => sum + slice.$2);
-    final figures = [
-      if (scoredBy != null) (formatCount(scoredBy), 'scored it'),
-      if (members != null) (formatCount(members), 'have it on a list'),
-    ];
     return DetailSection(
-      title: 'Stats',
+      title: 'What people think',
       aside: const SectionNote('On MyAnimeList'),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -70,9 +67,9 @@ class StatsPart extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (figures.isNotEmpty) _Figures(figures),
+              DetailBand(details: details, load: load),
               if (total > 0) ...[
-                if (figures.isNotEmpty) const SizedBox(height: Tokens.space5),
+                const SizedBox(height: Tokens.space5),
                 _Split(
                   slices: slices,
                   total: total,
@@ -90,53 +87,6 @@ class StatsPart extends StatelessWidget {
 
 /// A status MAL counts, how many have it, and its colour.
 typedef StatsSlice = (EntryStatus, int, Color);
-
-/// The figures side by side, each on a panel of an equal share of the
-/// width.
-class _Figures extends StatelessWidget {
-  const _Figures(this.figures);
-
-  final List<(String, String)> figures;
-
-  @override
-  Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, (value, label)) in figures.indexed) ...[
-            if (i > 0) const SizedBox(width: Tokens.space2),
-            Expanded(
-              child: ColoredBox(
-                color: Tokens.panelFill,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Tokens.space4,
-                    vertical: Tokens.space3,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        value,
-                        style: AppText.tally(Tokens.ink, size: Tokens.text3),
-                      ),
-                      const SizedBox(height: Tokens.space2),
-                      Text(
-                        label,
-                        style: AppText.caption(Tokens.inkMuted).wrapped,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
 
 /// The ring and its legend: side by side, or the ring centred over the
 /// legend when [narrow].

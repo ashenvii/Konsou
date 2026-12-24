@@ -10,7 +10,6 @@ import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/components/picture_crop.dart';
 import 'package:konsou/covers/cover_size.dart';
-import 'package:konsou/covers/cover_tone.dart';
 import 'package:konsou/gallery/detail_parts_section.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
@@ -69,10 +68,10 @@ void main() {
   ];
 
   Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 8; i++) {
+    for (var i = 0; i < 16; i++) {
       // pictures decode off the test's clock
       await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 60)),
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
       );
       await tester.pump(const Duration(milliseconds: 400));
     }
@@ -98,14 +97,8 @@ void main() {
     setWindow(tester, size);
     final key = GlobalKey();
     PictureLook? look;
-    PageTone? tone;
     await tester.runAsync(() async {
       look = await PictureLook.read(covers[cover]);
-      final read = await CoverTone.read(covers[cover]);
-      final page = read == null ? null : CoverTone.forPage(read);
-      if (page != null) {
-        tone = (color: page.color, nearPop: page.nearPop, fresh: false);
-      }
     });
     await pushInApp(
       tester,
@@ -124,7 +117,6 @@ void main() {
                             covers.length],
               },
             ),
-            coverToneProvider(frierenId).overrideWith((ref) async => tone),
             pictureLookProvider(covers[cover].path)
                 .overrideWith((ref) async => look),
             for (final (i, url) in sampleDetails.pictures.indexed)

@@ -110,6 +110,8 @@ abstract final class Tokens {
   static const double text3 = 20;
   static const double text4 = 24;
   static const double text5 = 32;
+  // a title's own name at the top of its page (owner, 2026-12-24)
+  static const double text6 = 40;
 
   // fonts (owner, 2026-11-22): three families, one job each. sans for running
   // text and Japanese names, label for headings, titles, tabs and buttons, mono
@@ -204,11 +206,6 @@ abstract final class Tokens {
   // phoneWidth (owner, 2026-12-03, Material's compact window class) a page
   // takes its phone layout
   static const double barGlassAlpha = 0.72;
-
-  // the Detail action row's groups (DECISIONS "Detail, round 8", Action row
-  // C, owner, 2026-12-04): the episode count and your score each stand on a
-  // plate of the ground at 45% over the lit top
-  static const Color actionPlate = Color(0x73111113);
   static const double barBlur = 24;
   static const double barSaturate = 1.4;
   static const double barFadeHeight = 18;
@@ -310,42 +307,17 @@ abstract final class Tokens {
   static const double quickRowHeight = 56;
 
   // the Detail page, layout A of the redo (owner, 2026-11-18)
-  // the poster at the left of the Detail top (B1, owner, 2026-11-22), and
-  // the top lit by its own cover: blurred this much, darkened to this share
-  // and saturated by this, then fading into the bar from this share of its
-  // height (Light B, owner, 2026-12-03)
-  static const double detailCoverWidth = 200;
-  static const double heroBlur = 60;
-  static const double heroBrightness = 0.5;
-  static const double heroSaturate = 1.4;
-  static const double heroFadeFrom = 0.35;
-  // over it, one of MAL's pictures as a soft banner across the top: this
-  // tall, blurred, darkened and saturated this much, solid down to this share
-  // of its height and gone at its foot; the poster and title stand this much
-  // lower to show it, less on a phone width (Detail top, round 10, owner,
-  // 2026-12-11)
-  static const double heroBannerHeight = 270;
-  static const double heroBannerBlur = 40;
-  static const double heroBannerBrightness = 0.85;
-  static const double heroBannerSaturate = 1.4;
-  static const double heroBannerFadeFrom = 0.28;
-  static const double heroBannerDrop = 56;
-  static const double heroBannerDropPhone = 28;
-  // the cover's tone on the Detail page (the council, owner, 2026-12-11):
-  // drawn at one lightness and at most this chroma (OKLCH); a tone under the
-  // least chroma is grey and gets no tint. It glows behind the poster at this
-  // alpha in its middle, reaching this share of the poster's width past its
-  // edge, and washes the facts band from this alpha at its top to nothing at
-  // this share of its height. A tone this close to garnet's hue is drawn at
-  // half, so it never competes with the keys
-  static const double toneLightness = 0.62;
-  static const double toneMaxChroma = 0.09;
-  static const double toneMinChroma = 0.035;
-  static const double toneGlow = 0.16;
-  static const double toneGlowReach = 0.8;
-  static const double toneWash = 0.06;
-  static const double toneWashTo = 0.5;
-  static const double toneNearPopDegrees = 25;
+  // its top (DECISIONS "Title page, round 3", C, Soft, owner, 2026-12-24): at
+  // least heroHeight tall, the title's picture heroArtWidth wide at the right
+  // edge, about as large as MAL has it, the names and keys at the left at
+  // most heroTextWidth wide. The picture lights what is beside it in its own
+  // colours, never lighter than artLightness nor stronger than artChroma
+  // (OKLab), so white text reads on every one
+  static const double heroHeight = 500;
+  static const double heroArtWidth = 474;
+  static const double heroTextWidth = 880;
+  static const double artLightness = 0.35;
+  static const double artChroma = 0.075;
   // the widest a column of running text gets, about 90 characters
   // Settings: the list of parts at the left, the column of groups beside it,
   // and the least height of a row in a group (owner, 2026-12-22, round 2, A)
@@ -355,8 +327,8 @@ abstract final class Tokens {
   static const double settingsRowHeight = 60;
   static const double detailTextWidth = 720;
   // Detail body (DECISIONS "Detail body, layout A"): the title's facts in a
-  // column detailFactsWidth wide at the left, beside the sections
-  static const double detailFactsWidth = 260;
+  // column detailFactsWidth wide at the right, beside the sections
+  static const double detailFactsWidth = 300;
   // Detail Stats (DECISIONS "Detail Stats, round 34"): it fills the column;
   // under statsWidth the ring stacks over its legend; the ring is
   // statsRingSize across, its band statsRingStroke thick with statsRingGap
@@ -380,6 +352,10 @@ abstract final class Tokens {
   // line height for text that can wrap onto a second line (owner, 2026-11-13);
   // single-line labels stay at 1 inside their fixed controls.
   static const double lineHeightWrapped = 1.4;
+  // a title's big name over up to three lines, and running prose, 26 px a
+  // line (owner, 2026-12-24)
+  static const double lineHeightTitle = 1.1;
+  static const double lineHeightProse = 1.625;
 
   // motion: things that slide or glide (owner, 2026-11-12)
   static const Duration motionQuick = Duration(milliseconds: 160);

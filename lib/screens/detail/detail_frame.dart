@@ -28,7 +28,7 @@ class DetailPart {
 
 /// The Detail page as one scroll: the [top], then the jump bar, which sticks
 /// to the top once it gets there and takes over the back button, then the
-/// [parts]. On a wide window the [facts] stand in a column at the left of
+/// [parts]. On a wide window the [facts] stand in a column at the right of
 /// the parts and stay in view under the bar as the parts scroll by, until
 /// the parts end; on a phone width they come after what the title is about
 /// ([DetailPart.beforeFacts]). Until the bar is at the
@@ -87,6 +87,11 @@ class DetailFrame extends StatefulWidget {
   /// it that take a phone layout. False outside a Detail page.
   static bool isPhone(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_PhoneScope>()?.phone ?? false;
+
+  /// The space at the page's sides: a wide window has a step more, so the text
+  /// starts under the first name in the jump bar.
+  static double sideOf(BuildContext context) =>
+      isPhone(context) ? PageFrame.edge : PageFrame.edge + Tokens.space4;
 
   @override
   State<DetailFrame> createState() => _DetailFrameState();
@@ -250,7 +255,7 @@ class _DetailFrameState extends State<DetailFrame> {
   }
 
   // between the facts and the parts, beside or above them
-  static const _factsGap = Tokens.space5 + Tokens.space2;
+  static const _factsGap = 2 * Tokens.space5;
 
   Widget _page(List<DetailPart> parts, List<GlobalKey> keys) {
     return Stack(
@@ -292,8 +297,9 @@ class _DetailFrameState extends State<DetailFrame> {
                 // built whole, not as it scrolls in, so every part has a place
                 // the bar can jump to; a page has only a handful of them
                 SliverToBoxAdapter(
-                  child: Padding(
-                    padding: PageFrame.content.copyWith(top: Tokens.space5),
+                  child: DetailInset(
+                    top: Tokens.space5 + Tokens.space2,
+                    bottom: Tokens.space5,
                     child: _body(parts, keys),
                   ),
                 ),
@@ -345,6 +351,29 @@ class _Floating extends StatelessWidget {
   );
 }
 
+/// What stands on the Detail page inside its side space ([DetailFrame.sideOf]).
+class DetailInset extends StatelessWidget {
+  const DetailInset({
+    super.key,
+    required this.top,
+    this.bottom = 0,
+    required this.child,
+  });
+
+  final double top;
+  final double bottom;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final side = DetailFrame.sideOf(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(side, top, side, bottom),
+      child: child,
+    );
+  }
+}
+
 class _PhoneScope extends InheritedWidget {
   const _PhoneScope({required this.phone, required super.child});
 
@@ -377,7 +406,7 @@ class _BarDelegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(_BarDelegate old) => true;
 }
 
-/// The facts column at the left and the parts beside it, [_SideColumns.gap]
+/// The parts and the facts column at their right, [_SideColumns.gap]
 /// apart, as tall as the taller. The facts are drawn held at [pinTop] under
 /// the viewport's top while the parts scroll past, never above their own
 /// place nor past the parts' foot.
@@ -475,7 +504,7 @@ class _RenderSideColumns extends RenderBox
         : window - Tokens.space5 - height;
     final room = math.max(0.0, size.height - height);
     (_side.parentData! as _SideParentData).offset = Offset(
-      0,
+      size.width - _side.size.width,
       (held - top).clamp(0.0, room),
     );
   }
@@ -484,12 +513,11 @@ class _RenderSideColumns extends RenderBox
   void performLayout() {
     final width = constraints.maxWidth;
     _side.layout(BoxConstraints(maxWidth: width), parentUsesSize: true);
-    final left = _side.size.width + _SideColumns.gap;
+    final taken = _side.size.width + _SideColumns.gap;
     _main.layout(
-      BoxConstraints.tightFor(width: math.max(0.0, width - left)),
+      BoxConstraints.tightFor(width: math.max(0.0, width - taken)),
       parentUsesSize: true,
     );
-    (_main.parentData! as _SideParentData).offset = Offset(left, 0);
     size = constraints.constrain(
       Size(width, math.max(_side.size.height, _main.size.height)),
     );

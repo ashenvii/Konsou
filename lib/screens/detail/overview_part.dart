@@ -1,8 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import '../../components/held_lines.dart';
-import '../../components/measure_text.dart';
-import '../../components/pressable.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../detail/title_details.dart';
@@ -10,12 +8,10 @@ import 'detail_heading.dart';
 import 'detail_section.dart';
 import 'readable_width.dart';
 
-/// What MAL says about the title: the synopsis cut to three lines in a
-/// column of readable width, then the user's note when there is one. More
-/// opens the rest of the synopsis and the background; Less folds them
-/// again. With no synopsis to fold it into, the background shows as it is.
-/// The title's facts are in the facts column beside it.
-class OverviewPart extends StatefulWidget {
+/// What the title is about: MAL's synopsis, whole, in a column of readable
+/// width, then the background quieter under it, then the user's note when
+/// there is one. The title's facts are in the facts column beside it.
+class OverviewPart extends StatelessWidget {
   const OverviewPart({
     super.key,
     required this.details,
@@ -47,125 +43,66 @@ class OverviewPart extends StatefulWidget {
       details.background != null ||
       (note != null && note.isNotEmpty);
 
+  /// How many lines wait as skeletons while the text is on its way.
   static const lines = 3;
 
   @override
-  State<OverviewPart> createState() => _OverviewPartState();
-}
-
-class _OverviewPartState extends State<OverviewPart> {
-  var _open = false;
-
-  @override
   Widget build(BuildContext context) {
-    final details = widget.details;
-    final synopsis = widget.hidden ? null : details.synopsis;
+    final synopsis = details.synopsis;
     final background = details.background;
-    final note = widget.note;
-    final style = AppText.paragraph(Tokens.inkSoft);
-    final backgroundText = background == null
-        ? null
-        : Text(background, style: AppText.paragraph(Tokens.inkMuted));
-
-    // right under the section bar, whose Overview names it: no heading
+    final note = this.note;
+    final blocks = [
+      if (hidden)
+        const _Prose('Synopsis hidden in Streamer mode', Tokens.inkMuted)
+      else if (synopsis != null)
+        _Prose(synopsis, Tokens.inkSoft)
+      else if (fetching)
+        HeldLines(
+          '',
+          style: AppText.prose(Tokens.inkSoft),
+          lines: lines,
+          loading: true,
+        ),
+      if (background != null) _Prose(background, Tokens.inkMuted),
+      if (note != null && note.isNotEmpty) _YourNote(note),
+    ];
     return DetailSection(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final folds = synopsis != null;
-          final cut =
-              folds &&
-              measureText(
-                synopsis,
-                style,
-                textScaler: MediaQuery.textScalerOf(context),
-                maxLines: OverviewPart.lines,
-                maxWidth: constraints.maxWidth.clamp(0, Tokens.detailTextWidth),
-              ).cut;
-          final hides = folds && (cut || backgroundText != null);
-          final shown = !folds || _open;
-          final shut = hides && !_open;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ReadableWidth(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (widget.hidden)
-                      Text(
-                        'Synopsis hidden in Streamer mode',
-                        style: AppText.paragraph(Tokens.inkMuted),
-                      )
-                    else if (synopsis != null)
-                      Text(
-                        synopsis,
-                        style: style,
-                        maxLines: shut ? OverviewPart.lines : null,
-                        overflow: shut ? TextOverflow.ellipsis : null,
-                      )
-                    else if (widget.fetching)
-                      HeldLines(
-                        '',
-                        style: style,
-                        lines: OverviewPart.lines,
-                        loading: true,
-                      ),
-                    if (backgroundText != null && shown) ...[
-                      if (synopsis != null || widget.hidden)
-                        const SizedBox(height: Tokens.space3),
-                      backgroundText,
-                    ],
-                  ],
-                ),
-              ),
-              if (hides) ...[
-                const SizedBox(height: Tokens.space1),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: _MoreKey(
-                    open: _open,
-                    onPressed: () => setState(() => _open = !_open),
-                  ),
-                ),
-              ],
-              if (note != null && note.isNotEmpty) ...[
-                SizedBox(height: hides ? Tokens.space3 : Tokens.space4),
-                ReadableWidth(child: _YourNote(note)),
-              ],
+      title: 'About',
+      child: ReadableWidth(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, block) in blocks.indexed) ...[
+              if (i > 0) const SizedBox(height: Tokens.space4),
+              block,
             ],
-          );
-        },
+          ],
+        ),
       ),
     );
   }
 }
 
-/// More or Less: bold ink over a faint underline, the line inked under the
-/// pointer.
-class _MoreKey extends StatelessWidget {
-  const _MoreKey({required this.open, required this.onPressed});
+/// Running text, its paragraphs a step apart rather than a whole empty line.
+class _Prose extends StatelessWidget {
+  const _Prose(this.text, this.color);
 
-  final bool open;
-  final VoidCallback onPressed;
+  final String text;
+  final Color color;
+
+  static final _paragraphs = RegExp(r'\s*\n\s*\n\s*');
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      label: open ? 'Show less' : 'Show the whole synopsis',
-      onPressed: onPressed,
-      builder: (context, state) => Padding(
-        // tall enough to hit
-        padding: const EdgeInsets.symmetric(vertical: Tokens.space1),
-        child: Text(
-          open ? 'Less' : 'More',
-          style: AppText.label(Tokens.ink, bold: true).copyWith(
-            decoration: TextDecoration.underline,
-            decorationColor: state.hovered || state.focused
-                ? Tokens.ink
-                : Tokens.line,
-          ),
-        ),
-      ),
+    final style = AppText.prose(color);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, part) in text.trim().split(_paragraphs).indexed) ...[
+          if (i > 0) const SizedBox(height: Tokens.space3),
+          Text(part, style: style),
+        ],
+      ],
     );
   }
 }

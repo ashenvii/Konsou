@@ -1,11 +1,13 @@
 import 'dart:io';
+import 'dart:ui' as ui show Image;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../covers/cover_size.dart';
+import '../components/art_light.dart';
 import '../components/picture_crop.dart';
+import '../covers/cover_size.dart';
 import '../covers/cover_store.dart';
-import '../covers/cover_tone.dart';
+import '../design/tokens.dart';
 import '../mal/detail_request.dart';
 import '../mal/request_gate.dart';
 import 'services.dart';
@@ -130,17 +132,21 @@ Future<File?> largeCover(Ref ref, int malId) async {
 Future<PictureLook?> pictureLook(Ref ref, String path) =>
     PictureLook.read(File(path));
 
-/// The tone a title's cover gives its Detail page, worked out once and
-/// saved. Null with no cover, or one too grey to tint the page; loading while
-/// it is read.
+/// The light the picture at [path] throws on the Detail page beside it, as it
+/// is cropped there. Null when it is not a picture.
 @riverpod
-Future<PageTone?> coverTone(Ref ref, int malId) async {
-  final store = ref.watch(coverStoreProvider);
-  // waits for the large cover, so a fresh one is read once it is saved
-  final cover = await ref.watch(largeCoverProvider(malId).future);
-  if (store == null || cover == null) return null;
-  final (:tone, :fresh) = await store.readCoverTone(malId);
-  final page = tone == null ? null : CoverTone.forPage(tone);
-  if (page == null) return null;
-  return (color: page.color, nearPop: page.nearPop, fresh: fresh);
+Future<ui.Image?> artLight(Ref ref, String path) async {
+  final look = await ref.watch(pictureLookProvider(path).future);
+  if (look == null) return null;
+  final light = await ArtLight.read(
+    look,
+    Tokens.heroArtWidth / Tokens.heroHeight,
+  );
+  // the page was left while it was worked out
+  if (ref.mounted) {
+    ref.onDispose(() => light?.dispose());
+    return light;
+  }
+  light?.dispose();
+  return null;
 }

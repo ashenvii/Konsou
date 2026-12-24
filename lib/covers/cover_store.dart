@@ -7,10 +7,9 @@ import 'package:http/http.dart' as http;
 
 import '../data/databases.dart';
 // the table class shares the name; the store reaches it through the database
-import '../data/details_database.dart' hide CoverTone;
+import '../data/details_database.dart';
 import '../mal/request_gate.dart';
 import 'cover_size.dart';
-import 'cover_tone.dart';
 
 /// Bytes of pictures kept on disk before the oldest go.
 const defaultPoolLimit = 150 * 1024 * 1024;
@@ -28,7 +27,6 @@ class CoverStore {
     required this.gate,
     this.poolLimit = defaultPoolLimit,
     this.onSaved,
-    this.readTone = CoverTone.read,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
@@ -41,8 +39,6 @@ class CoverStore {
 
   final void Function(int malId)? onSaved;
 
-  /// Works out a cover file's tone; tests swap it.
-  final Future<int?> Function(File cover) readTone;
   final DateTime Function() _now;
 
   DetailsDatabase get _details => databases.details;
@@ -180,38 +176,6 @@ class CoverStore {
         continue;
       }
     }
-  }
-
-  /// The tone of [malId]'s large cover, as 0xRRGGBB: read from the saved
-  /// one, or worked out from the file once and saved, which [fresh] tells.
-  /// The tone is null with no large cover kept, or a cover with too little
-  /// colour.
-  Future<({int? tone, bool fresh})> readCoverTone(int malId) async {
-    const none = (tone: null, fresh: false);
-    final cover = await _readRow(malId, CoverSize.large);
-    if (cover == null) return none;
-    final filter = _details.select(_details.coverTone)
-      ..where(
-        (row) => row.provider.equals('mal') & row.providerId.equals(malId),
-      );
-    final saved = await filter.getSingleOrNull();
-    if (saved != null && saved.url == cover.url) {
-      return (tone: saved.tone, fresh: false);
-    }
-    final file = _fileOf(cover.fileName);
-    if (!await file.exists()) return none;
-    final tone = await readTone(file);
-    await _details
-        .into(_details.coverTone)
-        .insertOnConflictUpdate(
-          CoverToneCompanion.insert(
-            provider: 'mal',
-            providerId: malId,
-            url: cover.url,
-            tone: Value(tone),
-          ),
-        );
-    return (tone: tone, fresh: true);
   }
 
   Future<Map<(int, CoverSize), File>> readKept() async {

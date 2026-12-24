@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/detail_providers.dart';
-import '../../components/page_frame.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import 'detail_frame.dart';
@@ -59,8 +58,8 @@ class DetailScreen extends ConsumerWidget {
         onBack: onBack,
         top: page.isLoading
             ? const SizedBox.shrink()
-            : Padding(
-                padding: PageFrame.content.copyWith(top: DetailTop.titleTop),
+            : DetailInset(
+                top: DetailTop.titleTop,
                 child: Text(
                   page.hasError
                       ? 'This entry could not be read.'

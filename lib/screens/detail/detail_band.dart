@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import '../../components/down_fade.dart';
 import '../../components/one_line_text.dart';
 import '../../components/score_tip.dart';
 import '../../components/skeleton_line.dart';
@@ -9,38 +8,37 @@ import '../../design/tokens.dart';
 import '../../detail/missing_info.dart';
 import '../../detail/title_details.dart';
 import '../../icons/score_star.dart';
+import '../../library/count_format.dart';
 import '../../library/row_labels.dart';
 import 'detail_frame.dart';
-import 'tone_light.dart';
 
-/// MyAnimeList's numbers as one band under the top, full width: the score,
-/// rank, popularity and the share who finish it, side by side with a line
-/// between. All four always stand: one that is missing says so in words with
-/// the reason under its label, and one on its way is a skeleton.
-/// On a phone width they go two by two. The cover's tone washes its top,
-/// carrying the top's light into it.
+/// MyAnimeList's numbers as one band: the score, rank, popularity and the
+/// share who finish it, side by side with a line between, each with a few
+/// words on what it counts. All four always stand: one that is missing says
+/// so in words with the reason under its label, and one on its way is a
+/// skeleton. On a phone width they go two by two.
 class DetailBand extends StatelessWidget {
   const DetailBand({
     super.key,
     required this.details,
     this.load = DetailsLoad.loaded,
-    this.toneOf,
   });
 
   final TitleDetails details;
   final DetailsLoad load;
 
-  /// The title whose cover tone washes the band; null for none, as in
-  /// Streamer mode on an adult title.
-  final int? toneOf;
-
   @override
   Widget build(BuildContext context) {
     final share = details.completedShare;
+    final scoredBy = details.scoredBy;
+    final members = details.listUsers;
     final cells = [
       _Cell(
         details.score == null ? null : formatMalScore(details.score),
         'MAL score',
+        note: scoredBy == null
+            ? 'from its viewers'
+            : 'from ${formatCount(scoredBy)} people',
         missing: explainNoScore(details, load),
         load: load,
         star: true,
@@ -48,18 +46,23 @@ class DetailBand extends StatelessWidget {
       _Cell(
         details.rank == null ? null : '#${details.rank}',
         'Rank',
+        note: 'by score',
         missing: explainNoRank(details, load),
         load: load,
       ),
       _Cell(
         details.popularity == null ? null : '#${details.popularity}',
         'Popularity',
+        note: members == null
+            ? 'by lists it is on'
+            : 'on ${formatCount(members)} lists',
         missing: explainNoPopularity(load),
         load: load,
       ),
       _Cell(
         share == null || share <= 0 ? null : '${(share * 100).round()}%',
         'Finish it',
+        note: 'of those who list it',
         missing: explainNoFinish(details, load),
         load: load,
       ),
@@ -96,26 +99,7 @@ class DetailBand extends StatelessWidget {
           ),
       ],
     );
-    final toneOf = this.toneOf;
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Tokens.railFill,
-        border: Border(bottom: line),
-      ),
-      child: toneOf == null
-          ? band
-          : ToneLight(
-              malId: toneOf,
-              child: band,
-              builder: (context, tone, strength, band) => DownFade(
-                colors: ToneLight.fade(tone, Tokens.toneWash * strength),
-                stops: [
-                  for (final at in ToneLight.stops) at * Tokens.toneWashTo,
-                ],
-                child: band,
-              ),
-            ),
-    );
+    return ColoredBox(color: Tokens.panelFill, child: band);
   }
 }
 
@@ -123,6 +107,7 @@ class _Cell extends StatelessWidget {
   const _Cell(
     this.value,
     this.label, {
+    required this.note,
     required this.missing,
     required this.load,
     this.star = false,
@@ -130,6 +115,9 @@ class _Cell extends StatelessWidget {
 
   final String? value;
   final String label;
+
+  /// What the number counts, under its label.
+  final String note;
 
   /// What it says with no [value].
   final MissingNumber missing;
@@ -193,13 +181,13 @@ class _Cell extends StatelessWidget {
               ],
             ),
           const SizedBox(height: Tokens.space2),
-          OneLineText(label, style: AppText.caption(Tokens.inkMuted)),
-          if (value == null && !waiting) ...[
+          OneLineText(label, style: AppText.caption(Tokens.inkSoft)),
+          if (!waiting) ...[
             const SizedBox(height: Tokens.space1),
             Text(
-              missing.reason,
+              value == null ? missing.reason : note,
               textAlign: TextAlign.center,
-              style: AppText.caption(Tokens.inkSoft).wrapped,
+              style: AppText.caption(Tokens.inkMuted).wrapped,
             ),
           ],
         ],

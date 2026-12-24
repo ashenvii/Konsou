@@ -508,6 +508,7 @@ class _Type extends StatelessWidget {
     ('text3', Tokens.text3),
     ('text4', Tokens.text4),
     ('text5', Tokens.text5),
+    ('text6', Tokens.text6),
   ];
 
   @override

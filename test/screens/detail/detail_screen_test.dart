@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -32,8 +33,8 @@ import 'package:konsou/components/page_frame.dart';
 import 'package:konsou/screens/detail/airing_tag.dart';
 import 'package:konsou/screens/detail/detail_band.dart';
 import 'package:konsou/screens/detail/hero_ground.dart';
-import 'package:konsou/screens/detail/tone_light.dart';
-import 'package:konsou/covers/cover_tone.dart';
+import 'package:konsou/screens/detail/detail_header.dart';
+import 'package:konsou/components/picture_crop.dart';
 import 'package:konsou/screens/detail/detail_top.dart';
 import 'package:konsou/screens/detail/entry_controls.dart';
 import 'package:konsou/screens/detail/jump_bar.dart';
@@ -87,7 +88,7 @@ void main() {
     Size size = const Size(1200, 800),
     double textScale = 1,
     EntryActions? actions,
-    Future<PageTone?>? tone,
+    File? cover,
   }) async {
     tester.view
       ..physicalSize = size
@@ -108,7 +109,10 @@ void main() {
         page: page,
         order: order,
         actions: actions,
-        tone: tone,
+        cover: cover,
+        coverLook: cover == null
+            ? null
+            : PictureLook(file: cover, width: 425, height: 600, rows: const []),
       ),
     );
     await tester.pumpAndSettle();
@@ -160,7 +164,7 @@ void main() {
   ) async {
     await openOnList(tester);
 
-    expect(bar(tester).labels, containsAllInOrder(['Overview', 'Franchise']));
+    expect(bar(tester).labels, containsAllInOrder(['About', 'Watch order']));
     expect(bar(tester).labels, isNot(contains('Your entry')));
     expect(find.bySemanticsLabel(RegExp(r' of 28 episodes$')), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^Your score')), findsOneWidget);
@@ -186,12 +190,7 @@ void main() {
   ScrollPosition pageScroll(WidgetTester tester) =>
       tester.state<ScrollableState>(page).position;
 
-  // where the top's cover and name sit
-  Rect coverRect(WidgetTester tester) => tester.getRect(
-    find.byWidgetPredicate(
-      (w) => w is Pressable && w.label == 'Open the cover full size',
-    ),
-  );
+  // where the top's name sits
   Rect nameRect(WidgetTester tester) => tester.getRect(
     find.descendant(
       of: find.byType(DetailTop),
@@ -355,19 +354,18 @@ void main() {
     final order = Completer<WatchOrder>();
     await open(tester, page: onList, order: order.future);
 
-    expect(find.byType(DetailBand), findsOneWidget);
     expect(find.byType(DetailFacts), findsNothing);
     expect(find.byType(OverviewPart), findsNothing);
     expect(find.byType(JumpBar), findsNothing);
-    final band = tester.getRect(find.byType(DetailBand));
+    final top = tester.getRect(find.byType(DetailTop));
 
     order.complete(sampleWatchOrder);
     await tester.pump();
     await tester.pump();
     expect(find.byType(DetailFacts), findsOneWidget);
     expect(find.byType(FranchiseSection), findsOneWidget);
-    expect(bar(tester).labels.take(2), ['Overview', 'Franchise']);
-    expect(tester.getRect(find.byType(DetailBand)), band);
+    expect(bar(tester).labels.take(2), ['About', 'Watch order']);
+    expect(tester.getRect(find.byType(DetailTop)), top);
   });
 
   testWidgets('a title fetched for the first time is a skeleton with nothing '
@@ -390,7 +388,7 @@ void main() {
       ),
       findsWidgets,
     );
-    expect(bar(tester).labels, ['Overview', 'Pictures', 'Stats']);
+    expect(bar(tester).labels, ['About', 'Pictures', 'What people think']);
     expect(find.byType(MissingPanel), findsNothing);
     expect(find.text('Retry'), findsNothing);
     expect(find.text('Data from MyAnimeList'), findsNothing);
@@ -434,11 +432,11 @@ void main() {
         'by the Sea but Was Asked to Save the Kingdom One Last Time, and Then '
         'Once More After That, With the Whole Village Coming Along';
     for (final (size, fontSize) in [
-      (const Size(1200, 600), Tokens.text5),
+      (const Size(1200, 600), Tokens.text6),
       // a 390 phone's page, beside the desktop rail the test shell keeps
       (const Size(390 + Tokens.railWidth, 800), Tokens.text4),
     ]) {
-      testWidgets('is cut to two lines, ${size.width.round()} wide', (
+      testWidgets('is cut to a few lines, ${size.width.round()} wide', (
         tester,
       ) async {
         await open(
@@ -454,8 +452,8 @@ void main() {
         );
         final top = tester.getRect(find.byType(DetailTop));
         final name = inTop(find.text(longName));
-        final other = inTop(lineOf(find.text(longName * 2)));
-        expect(name.height, inInclusiveRange(2 * fontSize, 3 * fontSize));
+        final other = inTop(lineOf(find.textContaining(longName * 2)));
+        expect(name.height, inInclusiveRange(2 * fontSize, 3.5 * fontSize));
         expect(name.left, greaterThanOrEqualTo(top.left + PageFrame.edge));
         expect(name.right, lessThanOrEqualTo(top.right - PageFrame.edge));
         expect(other.top, greaterThan(name.bottom));
@@ -517,15 +515,12 @@ void main() {
       findsNWidgets(3),
     );
     expect(find.text('The rest has not loaded'), findsOneWidget);
-    expect(find.text('Stats'), findsNothing);
     expect(find.text('Offline, showing saved details'), findsNothing);
     expect(find.text('Retry'), findsOneWidget);
     expect(find.text('Nothing here yet'), findsNothing);
   });
 
-  testWidgets('a short name stands centred with its cover on a phone', (
-    tester,
-  ) async {
+  testWidgets('a short name stands centred on a phone', (tester) async {
     await open(
       tester,
       page: const DetailPageData(
@@ -539,10 +534,6 @@ void main() {
       size: const Size(390, 1600),
     );
     final top = tester.getRect(find.byType(DetailTop));
-    final cover = find.byWidgetPredicate(
-      (w) => w is Pressable && w.label == 'Open the cover full size',
-    );
-    expect(tester.getRect(cover).center.dx, closeTo(top.center.dx, 1));
     final name = find.descendant(
       of: find.byType(DetailTop),
       matching: find.text('Mushi'),
@@ -576,41 +567,18 @@ void main() {
           );
           expect(nameRect(tester).isEmpty, isFalse);
           expect(find.text('Add to list'), findsWidgets);
-          // the cover stands in for the banner
-          expect(
-            tester.widget<HeroGround>(find.byType(HeroGround)).bannerUrl,
-            isNull,
-          );
           for (final part in [
             OverviewPart,
             FranchiseSection,
             AiringTag,
             SkeletonLines,
+            DetailBand,
           ]) {
             expect(find.byType(part), findsNothing, reason: '$part');
           }
           expect(
             tester.widget<DetailFrame>(find.byType(DetailFrame)).parts,
             isEmpty,
-          );
-          final band = find.byType(DetailBand);
-          for (final label in [
-            'MAL score',
-            'Rank',
-            'Popularity',
-            'Finish it',
-          ]) {
-            expect(
-              find.descendant(of: band, matching: find.text(label)),
-              findsOneWidget,
-            );
-          }
-          expect(
-            find.descendant(
-              of: band,
-              matching: find.text('MyAnimeList has none yet'),
-            ),
-            findsNWidgets(4),
           );
           expect(find.textContaining('Not on MyAnimeList yet'), findsOneWidget);
           expect(find.text('Nothing here yet'), findsOneWidget);
@@ -627,16 +595,15 @@ void main() {
           size: size,
         );
         final facts = tester.getRect(find.byType(DetailFacts));
-        for (final text in ['Madhouse', 'Fantasy']) {
-          expect(find.text(text), findsOneWidget);
-        }
+        expect(find.text('Madhouse'), findsNWidgets(2));
+        expect(find.text('Fantasy'), findsOneWidget);
         final credit = tester.getRect(find.text('Data from MyAnimeList'));
         final panel = tester.getRect(find.byType(MissingPanel));
         expect(credit.top, greaterThan(panel.bottom));
         expect(credit.left, panel.left);
         if (size.width >= Tokens.phoneWidth) {
           expect(facts.width, Tokens.detailFactsWidth);
-          expect(panel.left, greaterThan(facts.right));
+          expect(panel.right, lessThan(facts.left));
           expect(panel.top, facts.top);
         } else {
           expect(panel.top, greaterThan(facts.bottom));
@@ -774,12 +741,11 @@ void main() {
     expect(tester.getSize(find.byType(JumpBar)).height, JumpBar.height);
   });
 
-  testWidgets('on a phone width the top is centred under the cover', (
+  testWidgets('on a phone width the top is centred under the picture', (
     tester,
   ) async {
     await openOnList(tester, size: const Size(390, 800));
     final page = tester.getRect(find.byType(DetailTop));
-    final poster = coverRect(tester);
     final name = nameRect(tester);
     final status = tester.getRect(
       find.descendant(
@@ -787,13 +753,20 @@ void main() {
         matching: find.text('Watching'),
       ),
     );
-    expect(poster.center.dx, closeTo(page.center.dx, 1));
-    expect(name.top, greaterThan(poster.bottom));
+    // over the picture's faded foot, clear of the picture itself
+    expect(name.top - page.top, greaterThan(page.width * 0.7));
     expect(name.center.dx, closeTo(page.center.dx, 1));
-    // the status key alone in its row, centred, ⋯ in the bar at the top
-    expect(status.center.dx, closeTo(page.center.dx, 12));
+    // the keys centred, ⋯ in the bar at the top
+    final keys = tester.getRect(
+      find.descendant(
+        of: find.byType(DetailTop),
+        matching: find.byType(EntryControls),
+      ),
+    );
+    expect(keys.center.dx, closeTo(page.center.dx, 1));
     final more = tester.getRect(find.bySemanticsLabel('More').first);
-    expect(more.top, lessThan(poster.top));
+    expect(more.bottom, lessThan(name.top));
+    expect(status.top, greaterThan(name.bottom));
     expect(more.right, closeTo(page.right - PageFrame.edge, 1));
     // the band two by two
     final band = find.byType(DetailBand);
@@ -834,28 +807,9 @@ void main() {
     expect(offset(), lessThan(bottom));
   });
 
-  testWidgets('drawn as round 4: flat back, plain cover, no Overview heading, '
-      'a small status key in the stuck bar', (tester) async {
+  testWidgets('the back buttons are flat, and the stuck bar has a small '
+      'status key', (tester) async {
     await openOnList(tester, size: const Size(1200, 600));
-    // Overview is named only in the section bar
-    expect(
-      find.descendant(
-        of: find.byType(OverviewPart),
-        matching: find.text('Overview'),
-      ),
-      findsNothing,
-    );
-    final top = tester.getRect(find.byType(DetailTop));
-    final poster = tester.getRect(
-      find.byWidgetPredicate(
-        (w) => w is Pressable && w.label == 'Open the cover full size',
-      ),
-    );
-    // a step lower than the floating back button, and the banner's drop
-    expect(
-      poster.top - top.top,
-      DetailTop.titleTop + DetailTop.bannerDrop(phone: false),
-    );
     expect(
       find.descendant(
         of: find.byType(DetailBackButton),
@@ -888,56 +842,57 @@ void main() {
         tester.widget<Text>(find.descendant(of: top, matching: finder).first);
 
     final name = text(find.text('Sousou no Frieren'));
-    expect(name.style?.fontSize, Tokens.text5);
+    expect(name.style?.fontSize, Tokens.text6);
     expect(name.style?.color, Tokens.ink);
-    // the facts are in their column, not the top
-    expect(find.descendant(of: top, matching: find.byType(Tag)), findsNothing);
-    // the order down the top: names, then the controls
+    // the order down the top: names, what it is, its genres, the controls
     Rect at(Finder finder) =>
         tester.getRect(find.descendant(of: top, matching: finder).first);
-    expect(
-      at(find.byType(EntryControls)).top,
-      greaterThan(at(find.text('Sousou no Frieren')).bottom),
-    );
+    final down = [
+      find.text('Sousou no Frieren'),
+      find.textContaining("Frieren: Beyond Journey's End"),
+      find.text('Fall 2023'),
+      find.byType(Tag),
+      find.byType(EntryControls),
+    ].map(at).toList();
+    for (var i = 1; i < down.length; i++) {
+      expect(down[i].top, greaterThan(down[i - 1].bottom - 8), reason: '$i');
+    }
+    for (final said in ['9.30', '#1', 'TV', '28 episodes', 'Madhouse']) {
+      expect(find.descendant(of: top, matching: find.text(said)), findsOne);
+    }
   });
 
-  testWidgets('the Japanese name is a soft line of its own under the other', (
-    tester,
-  ) async {
+  testWidgets('the other names share one soft line', (tester) async {
     await open(tester, page: onList, size: const Size(1800, 900));
-    final top = find.byType(DetailTop);
-    Finder inTop(String text) =>
-        find.descendant(of: top, matching: find.text(text));
-    final japanese = inTop('葬送のフリーレン');
-    final other = inTop("Frieren: Beyond Journey's End");
-    expect(japanese, findsOneWidget);
-    expect(tester.widget<Text>(japanese).style?.color, Tokens.inkSoft);
-    expect(
-      tester.widget<Text>(japanese).style?.fontSize,
-      tester.widget<Text>(other).style?.fontSize,
+    final names = find.descendant(
+      of: find.byType(DetailTop),
+      matching: find.text("Frieren: Beyond Journey's End · 葬送のフリーレン"),
     );
-    expect(
-      tester.getRect(lineOf(japanese)).top,
-      greaterThan(tester.getRect(lineOf(other)).bottom),
-    );
-    expect(
-      tester
-          .getRect(
-            find.descendant(of: top, matching: find.byType(EntryControls)),
-          )
-          .top,
-      greaterThan(tester.getRect(japanese).bottom),
-    );
+    expect(names, findsOneWidget);
+    expect(tester.widget<Text>(names).style?.color, Tokens.inkSoft);
   });
 
-  testWidgets('the banner is the first of MAL\'s pictures, or the cover', (
+  testWidgets('a rank past the first thousand waits further down', (
     tester,
   ) async {
-    await open(tester, page: onList, size: const Size(1800, 900));
-    expect(
-      tester.widget<HeroGround>(find.byType(HeroGround)).bannerUrl,
-      frierenDetails().pictures.first,
-    );
+    Finder rank(String text) =>
+        find.descendant(of: find.byType(DetailTop), matching: find.text(text));
+    for (final (place, shown) in [(1000, true), (1001, false)]) {
+      await open(
+        tester,
+        page: DetailPageData(
+          details: TitleDetails(
+            malId: frierenId,
+            name: 'Mushi',
+            isFull: true,
+            fetchedAt: 0,
+            rank: place,
+          ),
+        ),
+      );
+      expect(rank('#$place'), shown ? findsOneWidget : findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
   });
 
   testWidgets('pulled down past the top, the ground moves with the page and '
@@ -947,11 +902,9 @@ void main() {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures();
     final ground = find.byType(HeroGround);
-    final poster = find.byWidgetPredicate(
-      (w) => w is Pressable && w.label == 'Open the cover full size',
-    );
+    final name = find.byType(DetailHeader);
     final before = tester.getRect(ground);
-    final posterBefore = tester.getTopLeft(poster);
+    final nameBefore = tester.getTopLeft(name);
     final pull = await tester.startGesture(
       tester.getCenter(find.byType(DetailTop)),
     );
@@ -959,139 +912,15 @@ void main() {
     await tester.pump();
     final during = tester.getRect(ground);
     expect(during.size, before.size);
-    // it drops with the page, as the poster does, and is not held still
+    // it drops with the page, as the name does, and is not held still
     expect(during.top, greaterThan(before.top));
     expect(
       during.top - before.top,
-      closeTo(tester.getTopLeft(poster).dy - posterBefore.dy, 0.5),
+      closeTo(tester.getTopLeft(name).dy - nameBefore.dy, 0.5),
     );
     await pull.up();
     await tester.pumpAndSettle();
     expect(tester.getRect(ground), before);
-  });
-
-  group('the cover\'s tone', () {
-    const blue = Color(0xFF4E8EB6);
-    PageTone saved(Color color, {bool nearPop = false}) =>
-        (color: color, nearPop: nearPop, fresh: false);
-    final poster = find.byWidgetPredicate(
-      (w) => w is Pressable && w.label == 'Open the cover full size',
-    );
-    double glow(WidgetTester tester) =>
-        tester.widget<ToneGlow>(find.byType(ToneGlow)).strength;
-    // the wash on the facts band, as its first colour
-    Color? wash(WidgetTester tester) {
-      final boxes = tester.widgetList<DecoratedBox>(
-        find.descendant(
-          of: find.byType(DetailBand),
-          matching: find.byType(DecoratedBox),
-        ),
-      );
-      for (final box in boxes) {
-        final gradient = (box.decoration as BoxDecoration).gradient;
-        if (gradient is LinearGradient) return gradient.colors.first;
-      }
-      return null;
-    }
-
-    testWidgets('glows behind the poster and washes the top of the band', (
-      tester,
-    ) async {
-      await open(tester, page: onList, tone: Future.value(saved(blue)));
-      expect(glow(tester), 1);
-      final light = tester.getRect(find.byType(ToneGlow));
-      expect(light.center, tester.getRect(poster).center);
-      expect(
-        light.width - tester.getRect(poster).width,
-        2 * Tokens.toneGlowReach * Tokens.detailCoverWidth,
-      );
-      expect(wash(tester), blue.withValues(alpha: Tokens.toneWash));
-    });
-
-    testWidgets('the glow ends at the foot of the top', (tester) async {
-      await open(tester, page: onList, tone: Future.value(saved(blue)));
-      final clip = find.ancestor(
-        of: find.byType(ToneGlow),
-        matching: find.byType(ClipRect),
-      );
-      expect(
-        tester.getRect(clip.first).bottom,
-        tester.getRect(find.byType(DetailTop)).bottom,
-      );
-    });
-
-    testWidgets('a tone near garnet is drawn at half', (tester) async {
-      await open(
-        tester,
-        page: onList,
-        tone: Future.value(saved(const Color(0xFFB6706B), nearPop: true)),
-      );
-      expect(glow(tester), 0.5);
-      expect(
-        wash(tester),
-        const Color(0xFFB6706B).withValues(alpha: Tokens.toneWash / 2),
-      );
-    });
-
-    testWidgets('a grey cover tints nothing', (tester) async {
-      await open(tester, page: onList, tone: Future.value(null));
-      expect(find.byType(ToneGlow), findsNothing);
-      expect(wash(tester), isNull);
-    });
-
-    testWidgets('an adult title in Streamer mode has no tone', (tester) async {
-      await open(
-        tester,
-        page: DetailPageData(
-          details: frierenDetails(nsfw: 'black'),
-          isHidden: true,
-        ),
-        tone: Future.value(saved(blue)),
-      );
-      expect(find.byType(ToneGlow), findsNothing);
-      expect(wash(tester), isNull);
-    });
-
-    testWidgets('a saved tone is there at once; one worked out just now '
-        'fades in, unless motion is reduced', (tester) async {
-      for (final (fresh, still, rises) in [
-        (false, false, false),
-        (true, false, true),
-        (true, true, false),
-      ]) {
-        final tone = Completer<PageTone?>();
-        await open(tester, page: onList, tone: tone.future);
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            FakeAccessibilityFeatures(disableAnimations: still);
-        await tester.pump();
-        tone.complete((color: blue, nearPop: false, fresh: fresh));
-        // the tone lands, the spring starts, and runs a short way
-        await tester.pump();
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
-        final early = glow(tester);
-        expect(early < 1, rises, reason: 'fresh $fresh, still $still');
-        if (rises) expect(early, greaterThan(0));
-        await tester.pumpAndSettle();
-        expect(glow(tester), 1);
-        await tester.pumpWidget(const SizedBox.shrink());
-      }
-    });
-
-    testWidgets('on a phone width the glow sits behind the centred poster', (
-      tester,
-    ) async {
-      await open(
-        tester,
-        page: onList,
-        size: const Size(390, 844),
-        tone: Future.value(saved(blue)),
-      );
-      expect(
-        tester.getRect(find.byType(ToneGlow)).center,
-        tester.getRect(poster).center,
-      );
-    });
   });
 
   testWidgets('a finished title has no airing tag', (tester) async {
@@ -1137,7 +966,7 @@ void main() {
     );
   });
 
-  testWidgets('on a phone width the Japanese name is centred too', (
+  testWidgets('on a phone width the other names are centred too', (
     tester,
   ) async {
     await open(tester, page: onList, size: const Size(390, 800));
@@ -1145,16 +974,14 @@ void main() {
     final japanese = tester.getRect(
       find.descendant(
         of: find.byType(DetailTop),
-        matching: find.text('葬送のフリーレン'),
+        matching: find.textContaining('葬送のフリーレン'),
       ),
     );
     expect(japanese.center.dx, closeTo(page.center.dx, 1));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the band is four numbers in a row under the top', (
-    tester,
-  ) async {
+  testWidgets('the band is four numbers in a row', (tester) async {
     await open(tester, page: onList, size: const Size(1800, 900));
     final band = find.byType(DetailBand);
     Rect at(String text) => tester.getRect(
@@ -1164,15 +991,6 @@ void main() {
     expect(at('Popularity').top, closeTo(at('Finish it').top, 1));
     expect(at('MAL score').top, closeTo(at('Rank').top, 1));
     expect(at('Rank').left, greaterThan(at('MAL score').right));
-    // under the top and its controls, full width
-    expect(
-      tester.getRect(band).top,
-      greaterThanOrEqualTo(tester.getRect(find.byType(DetailTop)).bottom - 1),
-    );
-    expect(
-      tester.getRect(band).width,
-      tester.getRect(find.byType(DetailTop)).width,
-    );
     expect(
       find.descendant(
         of: find.byType(DetailTop),
@@ -1184,31 +1002,34 @@ void main() {
       find.descendant(of: find.byType(DetailFacts), matching: find.text('28')),
       findsOneWidget,
     );
+    // each says what it counts
+    expect(find.text('from 950,000 people'), findsOneWidget);
+    expect(find.text('on 1,100,000 lists'), findsOneWidget);
   });
 
   group('the facts column', () {
-    testWidgets('on a wide window it stands at the left of the parts', (
+    testWidgets('on a wide window it stands at the right of the parts', (
       tester,
     ) async {
       await openOnList(tester, size: const Size(1600, 900));
       final facts = tester.getRect(find.byType(DetailFacts));
       final overview = tester.getRect(find.byType(OverviewPart));
       expect(facts.width, Tokens.detailFactsWidth);
-      expect(overview.left, greaterThan(facts.right));
+      expect(overview.right, lessThan(facts.left));
       expect(facts.top, closeTo(overview.top, 1));
-      // the first fact's line starts where the column does
+      // the first group's name starts where the column does
       expect(
         tester
             .getRect(
               find.descendant(
                 of: find.byType(DetailFacts),
-                matching: find.text('Type'),
+                matching: find.text('Broadcast'),
               ),
             )
             .top,
         facts.top,
       );
-      for (final said in ['Type', 'Episodes', 'Studios', 'Madhouse']) {
+      for (final said in ['Type', 'Episodes', 'Studio', 'Madhouse']) {
         expect(
           find.descendant(
             of: find.byType(DetailFacts),
@@ -1217,19 +1038,20 @@ void main() {
           findsOneWidget,
         );
       }
+      // the genres are at the top
       expect(
         find.descendant(
           of: find.byType(DetailFacts),
           matching: find.text('Adventure'),
         ),
-        findsOneWidget,
+        findsNothing,
       );
     });
 
     testWidgets('it stays in view under the bar as the parts scroll by', (
       tester,
     ) async {
-      await openOnList(tester, size: const Size(1600, 1000));
+      await openOnList(tester, size: const Size(1600, 1200));
       final start = tester.getRect(find.byType(DetailFacts)).top;
       final position = pageScroll(tester);
       position.jumpTo(start + 300);
@@ -1295,19 +1117,24 @@ void main() {
     );
   });
 
-  testWidgets('the cover is a poster at the left, the title beside it', (
-    tester,
-  ) async {
-    await open(tester, page: onList, size: const Size(1800, 900));
-    final top = tester.getRect(find.byType(DetailTop));
-    final poster = coverRect(tester);
-    final name = nameRect(tester);
-    expect(poster.left, lessThan(top.left + Tokens.space5));
-    expect(poster.width, closeTo(Tokens.detailCoverWidth, 1));
-    expect(name.left, greaterThan(poster.right));
-    // the text stands on the poster's foot
-    final controls = tester.getRect(find.byType(EntryControls).first);
-    expect(controls.bottom, closeTo(poster.bottom, 1));
+  testWidgets('the picture is at the right edge, the names at the foot of the '
+      'left', (tester) async {
+    for (final width in [1800.0, 960.0]) {
+      await open(tester, page: onList, size: Size(width, 900));
+      final top = tester.getRect(find.byType(DetailTop));
+      final ground = tester.getRect(find.byType(HeroGround));
+      expect(ground, top);
+      expect(top.height, Tokens.heroHeight);
+      final name = nameRect(tester);
+      final art = HeroGround.artWidthFor(top.width);
+      // MAL's own size where there is room, never over the names
+      expect(art, width == 1800 ? Tokens.heroArtWidth : lessThan(400));
+      expect(name.right, lessThan(top.right - art * 0.7));
+      final keys = tester.getRect(find.byType(EntryControls).first);
+      expect(keys.bottom, closeTo(top.bottom - 32, 1));
+      expect(keys.left, closeTo(name.left, 1));
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
   });
 
   testWidgets('nothing at the top is said twice below', (tester) async {
@@ -1325,10 +1152,13 @@ void main() {
     // wide enough that every name fits in the bar, in the wider test font
     await openOnList(tester, size: const Size(1800, 900));
     await tester.tap(
-      find.descendant(of: find.byType(JumpBar), matching: find.text('Stats')),
+      find.descendant(
+        of: find.byType(JumpBar),
+        matching: find.text('What people think'),
+      ),
     );
     await tester.pumpAndSettle();
-    expect(bar(tester).active, bar(tester).labels.indexOf('Stats'));
+    expect(bar(tester).active, bar(tester).labels.indexOf('What people think'));
   });
 
   testWidgets('the toast sits at the foot of the page', (tester) async {
@@ -1351,10 +1181,15 @@ void main() {
   testWidgets('a click on the cover opens it full size, Escape closes it', (
     tester,
   ) async {
-    await open(tester, page: onList);
     final opener = find.byWidgetPredicate(
       (w) => w is Pressable && w.label == 'Open the cover full size',
     );
+    // nothing to open until there is a picture
+    await open(tester, page: onList);
+    expect(opener, findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+
+    await open(tester, page: onList, cover: File('cover.webp'));
     await tester.tap(opener);
     await tester.pumpAndSettle();
     expect(find.byType(CoverViewer), findsOneWidget);
@@ -1455,7 +1290,7 @@ void main() {
         if (size.width < Tokens.phoneWidth) ignoreShellSpill();
         await open(tester, size: size, textScale: 1.5);
         expect(tester.takeException(), isNull);
-        // the name, the key under it and the band, one clear of the other
+        // the name and the key under it, one clear of the other
         final name = nameRect(tester);
         final add = tester.getRect(
           find.descendant(
@@ -1467,10 +1302,7 @@ void main() {
         expect(add.top, greaterThan(name.bottom));
         expect(add.left, greaterThanOrEqualTo(top.left + PageFrame.edge));
         expect(add.right, lessThanOrEqualTo(top.right - PageFrame.edge));
-        expect(
-          tester.getRect(find.byType(DetailBand)).top,
-          greaterThan(add.bottom),
-        );
+        expect(add.bottom, lessThanOrEqualTo(top.bottom));
         // and in the stuck bar, Add to list stays on the page
         pageScroll(tester).jumpTo(pageScroll(tester).maxScrollExtent);
         await tester.pumpAndSettle();

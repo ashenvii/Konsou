@@ -143,7 +143,7 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
     }
 
     return DetailSection(
-      title: 'Franchise',
+      title: 'Watch order',
       count: joinParts([
         formatCountOf(order.rows.length, 'title'),
         if (airing > 0) '$airing airing',

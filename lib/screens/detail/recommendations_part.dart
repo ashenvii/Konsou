@@ -29,7 +29,7 @@ class RecommendationsPart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DetailSection(
-      title: 'Recommendations',
+      title: 'If you liked this',
       count: formatCountOf(titles.length, 'title'),
       aside: const SectionNote('By MyAnimeList users'),
       child: PeekRow(

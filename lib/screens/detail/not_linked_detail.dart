@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/detail_providers.dart';
 import '../../components/message.dart';
-import '../../components/page_frame.dart';
 import '../../design/tokens.dart';
 import '../../detail/title_entry.dart';
 import 'detail_frame.dart';
@@ -44,12 +43,13 @@ class NotLinkedDetail extends ConsumerWidget {
             malId: null,
             header: DetailHeader(
               name: name.isEmpty ? 'Untitled entry' : name,
-              otherName: 'Not linked to a MyAnimeList page yet',
+              otherNames: 'Not linked to a MyAnimeList page yet',
             ),
             controls: LiveEntryControls(entry: entry),
           ),
-          Padding(
-            padding: PageFrame.content.copyWith(top: Tokens.space5),
+          DetailInset(
+            top: Tokens.space5,
+            bottom: Tokens.space5,
             child: ReadableWidth(
               child: looking && suggestions.isEmpty
                   ? const _Looking()

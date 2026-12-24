@@ -71,29 +71,61 @@ String? _formatAiring(String? status) => switch (status) {
   _ => null,
 };
 
-/// The title's facts for the Detail page's facts column, in the order MAL's
-/// own page lists them, then the other names. A fact MAL did not give is
-/// null; a broadcast slot is left out unless the title is a series on the
-/// air, and a name it does not have is no fact. The genres are tags under
-/// them, so they are not a row.
-List<(String, String?)> listFacts(TitleDetails details) {
+/// What the top of the Detail page says of a title in a few words: what it
+/// is, when it came, how long it is and who made it. A film says its length
+/// rather than "1 episode". What MAL did not give is left out.
+List<String> listTopFacts(TitleDetails details) {
+  final type = details.mediaType;
+  final episodes = details.episodes;
+  final length = episodes == 1 ? _formatDuration(details) : null;
+  return [
+    if (type != null && type.isNotEmpty) formatType(type),
+    ?_formatSeason(details) ?? formatYear(details.startDate),
+    if (length != null)
+      length
+    else if (episodes != null && episodes > 0)
+      formatEpisodes(episodes),
+    if (details.studios.isNotEmpty) details.studios.join(', '),
+  ];
+}
+
+/// The title's facts for the Detail page's facts column, in small groups under
+/// a name each. A fact MAL did not give is null; a broadcast slot is left out
+/// unless the title is a series on the air, and a name it does not have is no
+/// fact. The genres are tags at the top of the page, so they are not here.
+List<(String, List<(String, String?)>)> groupFacts(TitleDetails details) {
   final type = details.mediaType;
   final episodes = details.episodes;
   final broadcast = _formatBroadcast(details);
   final airsWeekly = type == 'tv' && details.airingStatus == 'currently_airing';
   return [
-    ('Type', type == null || type.isEmpty ? null : formatType(type)),
-    ('Episodes', episodes == null || episodes <= 0 ? null : '$episodes'),
-    ('Status', _formatAiring(details.airingStatus)),
-    ('Aired', _formatAired(details)),
-    ('Season', _formatSeason(details)),
-    if (broadcast != null || airsWeekly) ('Broadcast', broadcast),
-    ('Duration', _formatDuration(details)),
-    ('Studios', details.studios.isEmpty ? null : details.studios.join(', ')),
-    ('Source', _formatSource(details.source)),
-    ('Rating', _formatRating(details.rating)),
-    if (details.englishName case final name?) ('English', name),
-    if (details.japaneseName case final name?) ('Japanese', name),
-    if (details.synonyms.isNotEmpty) ('Others', details.synonyms.join(', ')),
+    (
+      'Broadcast',
+      [
+        ('Type', type == null || type.isEmpty ? null : formatType(type)),
+        ('Episodes', episodes == null || episodes <= 0 ? null : '$episodes'),
+        ('Status', _formatAiring(details.airingStatus)),
+        ('Aired', _formatAired(details)),
+        ('Season', _formatSeason(details)),
+        if (broadcast != null || airsWeekly) ('Slot', broadcast),
+        ('Length', _formatDuration(details)),
+      ],
+    ),
+    (
+      'Made by',
+      [
+        ('Studio', details.studios.isEmpty ? null : details.studios.join(', ')),
+        ('Source', _formatSource(details.source)),
+      ],
+    ),
+    (
+      'Names',
+      [
+        if (details.englishName case final name?) ('English', name),
+        if (details.japaneseName case final name?) ('Japanese', name),
+        if (details.synonyms.isNotEmpty) ('Also', details.synonyms.join(', ')),
+      ],
+    ),
+    ('Good to know', [('Rating', _formatRating(details.rating))]),
   ];
 }

@@ -9,6 +9,15 @@ class DownFade extends StatelessWidget {
   final List<double>? stops;
   final Widget? child;
 
+  /// From nothing to [color] over a few even steps, starting and ending
+  /// slowly, so neither end shows as a line.
+  static List<Color> easeIn(Color color) => [
+    for (var i = 0; i <= _steps; i++)
+      color.withValues(alpha: Curves.easeInOutSine.transform(i / _steps)),
+  ];
+
+  static const _steps = 12;
+
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(

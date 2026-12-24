@@ -112,8 +112,8 @@ A neutral near-black ground with warm-white inks and one garnet pop. Black and g
 - **Remove Red** (#FF453A): remove, exclude, sync lost. Never the only cue. A true red, the same one other apps use, whatever the app color. The orange-red tried on 2026-11-22 read as orange and was dropped.
 
 ### The cover's own colour (Detail page only)
-- The Detail top is lit by the title's cover: the cover blurred 60 at 0.5 brightness, and one of MyAnimeList's pictures over it as a band 270 tall, blurred 40 at 0.85, fading out down its height. Both are saturated by 1.4 so the cover's colours come through.
-- **Cover tone:** the cover's most common hue, drawn at OKLCH lightness 0.62 and chroma at most 0.09, as a glow behind the cover (0.16 at its middle) and a wash at the top of the facts band (0.06, gone by half its height). Nowhere else: never on keys, text, tags or rules. A grey cover gets none; a tone near garnet's hue is drawn at half. It is light from the art, not a second accent.
+- The top of the page stays Konsou's own ground. The title's cover stands at the right edge, about as large as MyAnimeList has it and never blurred, fading out at its left and its foot.
+- **Art light:** beside the cover its own strong colours, height by height, fall off into the ground: never lighter than 0.35 nor stronger than 0.075 (OKLab), so white text reads on every cover. Nowhere else: never on keys, text, tags or rules. It is light from the art, not a second accent.
 
 ### Neutral
 - **Night Ground** (#111113): every page.
@@ -141,7 +141,7 @@ A neutral near-black ground with warm-white inks and one garnet pop. Black and g
 - **Figure** and **Count** (Mono 400, 12px or 16px): progress, counts, key caps.
 
 ### Named Rules
-**The Five Sizes Rule.** 12, 16, 20, 24 and 32 are the only sizes. Weights: Plex Sans JP regular and bold, Chakra Petch 600, Share Tech Mono regular.
+**The Five Sizes Rule.** 12, 16, 20, 24 and 32 are the only sizes, and 40 for one thing: a title's name at the top of its own page. Weights: Plex Sans JP regular and bold, Chakra Petch 600, Share Tech Mono regular.
 **The Wrapping Text Rule.** Text that can wrap onto a second line (toast messages, long titles, notes) uses a line height of 1.4 (`lineHeightWrapped`, `AppText.paragraph`). Single-line labels stay at 1.0 inside their fixed control. No extra word or letter spacing anywhere; the text stays compact.
 
 ## Layout

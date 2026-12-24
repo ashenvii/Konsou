@@ -55,6 +55,11 @@ abstract final class AppText {
     color: color,
   ).wrapped;
 
+  /// Running text of more than a line or two, such as a synopsis, on a roomier
+  /// line than [paragraph].
+  static TextStyle prose(Color color) =>
+      paragraph(color).copyWith(height: Tokens.lineHeightProse);
+
   /// A page or section title: a bold [label] one size up.
   static final heading = label(Tokens.ink, bold: true, size: Tokens.text3);
 

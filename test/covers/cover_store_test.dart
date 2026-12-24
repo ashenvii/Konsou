@@ -42,7 +42,6 @@ void main() {
     int poolLimit = 1000,
     bool throws = false,
     void Function(int malId)? onSaved,
-    Future<int?> Function(File cover)? readTone,
   }) {
     final client = MockClient((request) async {
       asked.add(request.url.toString());
@@ -61,7 +60,6 @@ void main() {
       gate: RequestGate(wait: (_) async {}),
       poolLimit: poolLimit,
       onSaved: onSaved,
-      readTone: readTone ?? (_) async => null,
       now: () => now,
     );
   }
@@ -283,63 +281,6 @@ void main() {
           .select(databases.details.cover)
           .getSingle();
       expect(row.shownAt, now.millisecondsSinceEpoch);
-    });
-  });
-
-  group('tone', () {
-    late List<String> read;
-    late int? tone;
-
-    CoverStore toneStore() => buildStore(
-      readTone: (cover) async {
-        read.add(cover.uri.pathSegments.last);
-        return tone;
-      },
-    );
-
-    setUp(() {
-      read = [];
-      tone = 0xC03030;
-    });
-
-    test('is worked out from the large cover once, then read back', () async {
-      await addDetail(databases, 10, _json());
-      final store = toneStore();
-      await store.fetchCover(10, CoverSize.large, lane: Lane.page);
-      expect(await store.readCoverTone(10), (tone: 0xC03030, fresh: true));
-      tone = 0x3030C0;
-      expect(await store.readCoverTone(10), (tone: 0xC03030, fresh: false));
-      expect(read, ['10-large.webp']);
-    });
-
-    test('a grey cover is saved as having none, and not read again', () async {
-      tone = null;
-      await addDetail(databases, 10, _json());
-      final store = toneStore();
-      await store.fetchCover(10, CoverSize.large, lane: Lane.page);
-      expect(await store.readCoverTone(10), (tone: null, fresh: true));
-      expect(await store.readCoverTone(10), (tone: null, fresh: false));
-      expect(read, hasLength(1));
-    });
-
-    test('a new cover from MAL is read again', () async {
-      await addDetail(databases, 10, _json());
-      final store = toneStore();
-      await store.fetchCover(10, CoverSize.large, lane: Lane.page);
-      await store.readCoverTone(10);
-      await addDetail(databases, 10, _json(large: '$_largeUrl?2'));
-      await store.fetchCover(10, CoverSize.large, lane: Lane.page);
-      tone = 0x3030C0;
-      expect(await store.readCoverTone(10), (tone: 0x3030C0, fresh: true));
-      expect(read, hasLength(2));
-    });
-
-    test('none without a large cover kept', () async {
-      await addDetail(databases, 10, _json());
-      final store = toneStore();
-      await store.fetchCover(10, CoverSize.medium, lane: Lane.screen);
-      expect(await store.readCoverTone(10), (tone: null, fresh: false));
-      expect(read, isEmpty);
     });
   });
 

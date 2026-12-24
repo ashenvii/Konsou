@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/status_chip.dart';
 import 'package:konsou/detail/title_details.dart';
 import 'package:konsou/library/entry_status.dart';
+import 'package:konsou/screens/detail/detail_band.dart';
 import 'package:konsou/screens/detail/stats_part.dart';
 
 import '../../support/pump_widget.dart';
@@ -68,12 +69,10 @@ void main() {
     expect(StatsPart.countedAs(null), isNull);
   });
 
-  testWidgets('both figures sit over the ring', (tester) async {
+  testWidgets('the numbers sit over the ring', (tester) async {
     await _pump(tester, 1600);
-    expect(find.text('scored it'), findsOneWidget);
-    expect(find.text('have it on a list'), findsOneWidget);
     expect(
-      tester.getRect(find.text('have it on a list')).bottom,
+      tester.getRect(find.byType(DetailBand)).bottom,
       lessThan(tester.getRect(_ring).top),
     );
   });
@@ -156,7 +155,10 @@ void main() {
       find.descendant(of: legend, matching: find.byType(StatusChip)),
       findsNWidgets(5),
     );
-    expect(find.text('73%'), findsOneWidget);
+    expect(
+      find.descendant(of: legend, matching: find.text('73%')),
+      findsOneWidget,
+    );
     expect(
       find.descendant(of: legend, matching: find.text('800,000')),
       findsOneWidget,

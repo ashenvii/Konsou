@@ -1,93 +1,85 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 
-import '../../components/hairline.dart';
 import '../../components/skeleton_line.dart';
-import '../../components/tag.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../detail/info_labels.dart';
 import '../../detail/missing_info.dart';
 import '../../detail/title_details.dart';
+import 'detail_heading.dart';
 
-/// The title's facts as MAL's own page lists them: one line each, the label
-/// at the left and its value at the right, a hairline between them, then
-/// the genres as tags. A fact on its way is a skeleton in its row; the ones
-/// that are missing share one quiet line at the foot. On a wide window it is the column at the left of the
-/// Detail body; on a phone width it comes after the synopsis.
+/// The title's facts in small groups, each fact a line with its label at the
+/// left and its value beside it. A fact on its way is a skeleton in its row;
+/// a group with nothing to say is left out, and what is missing shares one
+/// quiet line at the foot. On a wide window it is the column at the right of
+/// the Detail body; on a phone width it comes after the synopsis.
 class DetailFacts extends StatelessWidget {
   const DetailFacts(this.details, {super.key, this.load = DetailsLoad.loaded});
 
   final TitleDetails details;
   final DetailsLoad load;
 
-  // the most of the column a label takes
-  static const _labelWidest = Tokens.detailFactsWidth * 0.4;
+  // every value starts on one line down the column; larger text widens the
+  // labels, up to half of it, so none breaks inside a word
+  static double _labelWidthFor(BuildContext context) => min(
+    MediaQuery.textScalerOf(context).scale(Tokens.detailFactsWidth * 0.36),
+    Tokens.detailFactsWidth / 2,
+  );
 
   @override
   Widget build(BuildContext context) {
     final loading = load == DetailsLoad.loading;
-    final rows = [
-      for (final fact in listFacts(details))
-        if (fact.$2 != null || loading) fact,
-    ];
+    final groups = [
+      for (final (title, facts) in groupFacts(details))
+        (
+          title,
+          [
+            for (final fact in facts)
+              if (fact.$2 != null || loading) fact,
+          ],
+        ),
+    ].where((group) => group.$2.isNotEmpty).toList();
     final missing = describeMissingFacts(details, load);
-    final label = AppText.caption(Tokens.inkMuted).wrapped;
-    final value = AppText.caption(Tokens.inkSoft).wrapped;
+    final labelWidth = _labelWidthFor(context);
     return Semantics(
       container: true,
       label: 'Facts',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (i, (name, text)) in rows.indexed) ...[
-            if (i > 0) const Hairline(),
-            Padding(
-              // the first line starts at the column's top, level with the
-              // first line of the part beside it
-              padding: EdgeInsets.only(
-                top: i > 0 ? Tokens.space2 : 0,
-                bottom: Tokens.space2,
+          for (final (i, (title, facts)) in groups.indexed) ...[
+            if (i > 0) const SizedBox(height: Tokens.space5),
+            DetailHeading(title),
+            for (final (name, text) in facts)
+              Padding(
+                padding: const EdgeInsets.only(top: Tokens.space3),
+                child: _row(name, text, labelWidth),
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // under very large text the label wraps rather than
-                  // squeezing its value out
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: _labelWidest),
-                    child: Text(name, style: label),
-                  ),
-                  const SizedBox(width: Tokens.space3),
-                  Expanded(
-                    child: text == null
-                        ? const Align(
-                            alignment: Alignment.centerRight,
-                            child: SizedBox(
-                              width: _labelWidest,
-                              child: SkeletonLine.full(size: Tokens.text1),
-                            ),
-                          )
-                        : Text(text, textAlign: TextAlign.right, style: value),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          if (details.genres.isNotEmpty) ...[
-            if (rows.isNotEmpty) const SizedBox(height: Tokens.space3),
-            Wrap(
-              spacing: Tokens.space2,
-              runSpacing: Tokens.space2,
-              children: [for (final genre in details.genres) Tag(genre)],
-            ),
           ],
           if (missing != null) ...[
-            if (rows.isNotEmpty || details.genres.isNotEmpty)
-              const SizedBox(height: Tokens.space3),
-            Text(missing, style: label),
+            if (groups.isNotEmpty) const SizedBox(height: Tokens.space5),
+            Text(missing, style: AppText.caption(Tokens.inkMuted).wrapped),
           ],
         ],
       ),
     );
   }
+
+  Widget _row(String name, String? text, double labelWidth) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SizedBox(
+        width: labelWidth,
+        child: Text(name, style: AppText.paragraph(Tokens.inkMuted)),
+      ),
+      const SizedBox(width: Tokens.space3),
+      Expanded(
+        child: text == null
+            ? const SkeletonLine.full()
+            : Text(text, style: AppText.paragraph(Tokens.ink)),
+      ),
+    ],
+  );
 }

@@ -16,6 +16,7 @@ import '../detail/missing_info.dart';
 import '../detail/title_details.dart';
 import '../detail/watch_order.dart';
 import '../library/entry_status.dart';
+import '../library/row_labels.dart';
 import '../screens/detail/airing_tag.dart';
 import '../screens/detail/detail_header.dart';
 import '../screens/detail/missing_panel.dart';
@@ -281,13 +282,13 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
             JumpBar(
               title: sampleDetails.name,
               labels: const [
-                'Overview',
-                'Franchise',
-                'Stats',
-                'Music',
+                'About',
+                'Watch order',
                 'Trailers',
                 'Pictures',
-                'Recommendations',
+                'Music',
+                'What people think',
+                'If you liked this',
                 'Your entry',
               ],
               active: stuck ? 2 : 0,
@@ -304,13 +305,16 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
             ),
             const SizedBox(height: Tokens.space3),
           ],
-          _label('Top: poster, title and controls'),
+          _label('Top: picture, title, facts and controls'),
           DetailTop(
             malId: sampleDetails.malId,
             header: DetailHeader(
               name: sampleDetails.name,
-              otherName: sampleDetails.otherName,
-              japaneseName: sampleDetails.japaneseLine,
+              otherNames: joinParts([
+                sampleDetails.otherName,
+                sampleDetails.japaneseLine,
+              ]),
+              details: sampleDetails,
               tag: const AiringTag(rest: 'EP 8 · NEXT IN 3 DAYS'),
             ),
             controls: _controls(_watched, 28),
@@ -357,9 +361,9 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
           _controls(4, null),
           const SizedBox(height: Tokens.space3),
           EntryControls(statusEntries: _statusEntries()),
-          _label('Franchise'),
+          _label('Watch order'),
           FranchiseSection(order: sampleWatchOrder, onOpen: (_) {}),
-          _label('Recommendations'),
+          _label('If you liked this'),
           RecommendationsPart(titles: sampleRecommended, onOpen: (_) {}),
           _label('Page picker'),
           PagePicker(
@@ -368,7 +372,7 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
             onNone: () {},
             onSearch: (_) {},
           ),
-          _label('Overview'),
+          _label('About'),
           const OverviewPart(
             details: sampleDetails,
             hidden: false,
@@ -387,7 +391,7 @@ class _DetailPartsSectionState extends State<DetailPartsSection> {
               ),
             ),
           ),
-          _label('Stats'),
+          _label('What people think'),
           const StatsPart(details: sampleDetails, yours: EntryStatus.watching),
           _label('Music'),
           const MusicPart(details: sampleDetails),

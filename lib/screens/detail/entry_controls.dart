@@ -3,10 +3,8 @@ import 'package:flutter/widgets.dart';
 import '../../components/app_button.dart';
 import '../../components/app_menu.dart';
 import '../../components/app_popover.dart';
-import '../../components/cap_centered_text.dart';
 import '../../components/episode_control.dart';
 import '../../components/status_mark.dart';
-import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../icons/icon_def.dart';
 import '../../library/entry_status.dart';
@@ -14,13 +12,11 @@ import '../../library/row_labels.dart';
 import 'detail_frame.dart';
 
 /// The user's own controls for a title, under its name on the Detail page,
-/// as one widget: a single plate holding every key at the control height,
-/// the status as the one main key (it opens the status menu) with [more]
-/// beside it, then the episode count with minus and plus, then [score], the
-/// groups spaced apart. Off the list: Add to list alone, opening the same
-/// menu. [statusOnly] keeps just the status key, for the jump bar. On a
-/// phone width the plate is centred and wraps, and ⋯ is in the page's top
-/// bar instead.
+/// as one row of keys: the status as the one main key (it opens the status
+/// menu), the episode count with minus and plus, [score], then [more]. Off
+/// the list: Add to list alone, opening the same menu. [statusOnly] keeps
+/// just the status key, for the jump bar. On a phone width the row is centred
+/// and wraps, and ⋯ is in the page's top bar instead.
 class EntryControls extends StatelessWidget {
   const EntryControls({
     super.key,
@@ -76,67 +72,27 @@ class EntryControls extends StatelessWidget {
         child: key,
       );
     }
-    final score = this.score;
-    final word = CapCenteredText('Episode', style: AppText.label(Tokens.ink));
-    // one plate behind every key, so the bar reads as one widget
-    final bar = DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Tokens.actionPlate,
-        borderRadius: Tokens.keyCorners,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(Tokens.space1),
-        child: Wrap(
-          alignment: phone ? WrapAlignment.center : WrapAlignment.start,
-          spacing: Tokens.space4,
-          runSpacing: Tokens.space2,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                key,
-                if (more != null) ...[
-                  const SizedBox(width: Tokens.space1),
-                  more,
-                ],
-              ],
-            ),
-            // the word goes over the count when the row has no room for
-            // both, on a phone or with large text
-            Wrap(
-              alignment: phone ? WrapAlignment.center : WrapAlignment.start,
-              spacing: Tokens.space2,
-              runSpacing: Tokens.space2,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                word,
-                EpisodeControl(
-                  count: countCard(
-                    onList: true,
-                    watched: watched,
-                    total: total,
-                  ),
-                  progress: shareWatched(watched, total),
-                  onSet: onSetEpisodes,
-                  onMinus: onMinus,
-                  onPlus: onPlus,
-                ),
-              ],
-            ),
-            ?score,
-          ],
+    final keys = Wrap(
+      alignment: phone ? WrapAlignment.center : WrapAlignment.start,
+      spacing: Tokens.space2,
+      runSpacing: Tokens.space2,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        key,
+        EpisodeControl(
+          count: countCard(onList: true, watched: watched, total: total),
+          progress: shareWatched(watched, total),
+          onSet: onSetEpisodes,
+          onMinus: onMinus,
+          onPlus: onPlus,
         ),
-      ),
+        ?score,
+        ?more,
+      ],
     );
     return phone
-        ? Align(alignment: Alignment.center, widthFactor: 1, child: bar)
-        // the plate's edge goes past the name's, so the keys start level with
-        // it, as Add to list does
-        : Transform.translate(
-            offset: const Offset(-Tokens.space1, 0),
-            child: bar,
-          );
+        ? Align(alignment: Alignment.center, widthFactor: 1, child: keys)
+        : keys;
   }
 
   // the main key: the status with its mark, or Add to list, opening the menu

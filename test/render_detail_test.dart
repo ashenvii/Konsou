@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/components/picture_crop.dart';
-import 'package:konsou/covers/cover_tone.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/watch_order.dart';
 import 'package:konsou/gallery/detail_parts_section.dart';
@@ -25,7 +24,7 @@ void main() {
     await loadAppFonts();
     await renderPng(
       tester,
-      size: const Size(1000, 4000),
+      size: const Size(1000, 4800),
       path: '$folder/detail_widgets.png',
       child: Directionality(
         textDirection: TextDirection.ltr,
@@ -62,18 +61,6 @@ void main() {
     final coverLook = cover == null
         ? null
         : await tester.runAsync(() => PictureLook.read(cover));
-    // and its tone, saved, as a title opened before
-    final raw = cover == null
-        ? null
-        : await tester.runAsync(() => CoverTone.read(cover));
-    final page = raw == null ? null : CoverTone.forPage(raw);
-    final tone = page == null
-        ? null
-        : Future<PageTone?>.value((
-            color: page.color,
-            nearPop: page.nearPop,
-            fresh: false,
-          ));
 
     Future<void> shot(
       String name,
@@ -95,7 +82,6 @@ void main() {
             order: order,
             cover: cover,
             coverLook: coverLook,
-            tone: tone,
           ),
         ),
       );

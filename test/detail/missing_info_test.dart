@@ -86,7 +86,7 @@ void main() {
   test('one line names the missing facts, none while they load', () {
     final title = _title();
     const names =
-        'episodes, air dates, season, duration, studios, source, rating and '
+        'episodes, air dates, season, length, studio, source, rating and '
         'genres.';
     expect(
       describeMissingFacts(title, loaded),

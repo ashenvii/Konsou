@@ -17,29 +17,48 @@ import '../../support/pump_widget.dart';
 import '../../support/semantics_tree.dart';
 
 void main() {
-  test("the facts run in MAL's order, null where it gave none", () {
-    final rows = listFacts(sampleDetails);
-    final labels = rows.map((r) => r.$1).toList();
-    expect(labels.first, 'Type');
-    expect(labels.indexOf('Episodes'), lessThan(labels.indexOf('Aired')));
-    expect(labels.indexOf('Aired'), lessThan(labels.indexOf('Studios')));
-    expect(labels, contains('Status'));
-    // the genres are tags, not a row
-    expect(labels, isNot(contains('Genres')));
+  test('the facts come in groups, null where MAL gave none', () {
+    Map<String, String?> flat(TitleDetails details) => {
+      for (final (_, facts) in groupFacts(details))
+        for (final (label, value) in facts) label: value,
+    };
+    expect(groupFacts(sampleDetails).map((group) => group.$1), [
+      'Broadcast',
+      'Made by',
+      'Names',
+      'Good to know',
+    ]);
+    // the genres are tags at the top, not a row
+    expect(flat(sampleDetails).keys, isNot(contains('Genres')));
+    expect(flat(sampleDetails)['Slot'], 'Fridays at 23:00 JST');
     expect(
-      listFacts(
-        const TitleDetails(malId: 1, name: 'A', isFull: true, fetchedAt: 0),
-      ).map((r) => r.$2),
+      flat(const TitleDetails(malId: 1, name: 'A', isFull: true, fetchedAt: 0))
+          .values,
       everyElement(isNull),
-    );
-    expect(labels, contains('Broadcast'));
-    expect(
-      rows.firstWhere((r) => r.$1 == 'Broadcast').$2,
-      'Fridays at 23:00 JST',
     );
     expect(formatMalDate('2023'), '2023');
     expect(formatMalDate('2023-09'), 'Sep 2023');
     expect(formatMalDate(null), isNull);
+  });
+
+  test('the top says what a title is in a few words, a film its length', () {
+    expect(listTopFacts(sampleDetails), [
+      'TV',
+      'Fall 2023',
+      '28 episodes',
+      'Madhouse',
+    ]);
+    const film = TitleDetails(
+      malId: 1,
+      name: 'A',
+      isFull: true,
+      fetchedAt: 0,
+      mediaType: 'movie',
+      episodes: 1,
+      secondsPerEpisode: 6360,
+      startDate: '2016-08-26',
+    );
+    expect(listTopFacts(film), ['Movie', '2016', '1 hr 46 min']);
   });
 
   // a watching entry at 4 of 12, in a 900 wide row
@@ -65,7 +84,7 @@ void main() {
   );
 
   testWidgets(
-    'the action row runs status, more, the count with minus and plus, score',
+    'the action row runs status, the count with minus and plus, score, more',
     (tester) async {
       await pumpControls(
         tester,
@@ -74,50 +93,32 @@ void main() {
       );
       final status = tester.getRect(find.text('Watching'));
       final more = tester.getRect(find.byKey(const Key('more')));
-      final count = tester.getRect(find.text('Episode'));
       final minus = tester.getRect(find.bySemanticsLabel('One episode less'));
       final plus = tester.getRect(find.bySemanticsLabel('One episode more'));
       final score = tester.getRect(find.byKey(const Key('score')));
-      expect(more.left, greaterThan(status.right));
-      expect(count.left, greaterThan(more.right));
-      expect(minus.left, greaterThan(count.right));
+      expect(minus.left, greaterThan(status.right));
       expect(plus.left, greaterThan(minus.right));
       expect(score.left, greaterThan(plus.right));
+      expect(more.left, greaterThan(score.right));
       // one row, centred on one line
       expect(score.center.dy, closeTo(minus.center.dy, 1));
     },
   );
 
-  testWidgets(
-    'the bar is one plate and every key in it is the control height',
-    (tester) async {
-      await pumpControls(
-        tester,
-        score: const SizedBox(
-          key: Key('score'),
-          width: 60,
-          height: Tokens.controlHeight,
-        ),
-      );
-      final plates = find.byWidgetPredicate(
-        (w) =>
-            w is DecoratedBox &&
-            w.decoration is BoxDecoration &&
-            (w.decoration as BoxDecoration).color == Tokens.actionPlate,
-      );
-      expect(plates, findsOneWidget);
-      final plate = tester.getRect(plates);
-      expect(plate.height, Tokens.controlHeight + 2 * Tokens.space1);
-      for (final key in [
-        tester.getRect(find.byType(AppButton)),
-        tester.getRect(find.bySemanticsLabel('One episode less')),
-        tester.getRect(find.bySemanticsLabel('One episode more')),
-      ]) {
-        expect(key.height, Tokens.controlHeight);
-        expect(key.top, closeTo(plate.top + Tokens.space1, 0.5));
-      }
-    },
-  );
+  testWidgets('every key in the action row is the control height', (
+    tester,
+  ) async {
+    await pumpControls(tester, score: const SizedBox(width: 60, height: 36));
+    final keys = [
+      tester.getRect(find.byType(AppButton)),
+      tester.getRect(find.bySemanticsLabel('One episode less')),
+      tester.getRect(find.bySemanticsLabel('One episode more')),
+    ];
+    for (final key in keys) {
+      expect(key.height, Tokens.controlHeight);
+      expect(key.top, keys.first.top);
+    }
+  });
 
   testWidgets('the entry controls show 4 / ? with no total', (tester) async {
     await pumpWidget(
@@ -232,46 +233,30 @@ void main() {
 
     String words(int count) => List.filled(count, 'word').join(' ');
 
-    testWidgets('a synopsis that fits shows whole, with no More', (
+    testWidgets('a long synopsis shows whole, the background under it', (
       tester,
     ) async {
-      await pumpOverview(tester, words(5));
+      await pumpOverview(tester, words(220), background: 'Made in 2023.');
+      final text = tester.getRect(find.text(words(220)));
+      final style = AppText.prose(Tokens.inkSoft);
+      expect(text.height, greaterThan(style.fontSize! * style.height! * 8));
+      expect(text.width, lessThanOrEqualTo(Tokens.detailTextWidth));
+      expect(
+        tester.getRect(find.text('Made in 2023.')).top,
+        greaterThan(text.bottom),
+      );
       expect(find.text('More'), findsNothing);
     });
 
-    testWidgets('a long synopsis is cut to three lines with More', (
+    testWidgets('paragraphs stand a step apart, with no empty line', (
       tester,
     ) async {
-      await pumpOverview(tester, words(120));
-      expect(find.text('More'), findsOneWidget);
-      final style = AppText.paragraph(Tokens.inkSoft);
+      await pumpOverview(tester, 'One.\n\nTwo.');
       expect(
-        tester.getSize(find.text(words(120))).height,
-        lessThan(style.fontSize! * style.height! * 3.5),
+        tester.getRect(find.text('Two.')).top -
+            tester.getRect(find.text('One.')).bottom,
+        Tokens.space3,
       );
-      await tester.tap(find.text('More'));
-      await tester.pump();
-      expect(find.text('Less'), findsOneWidget);
-      expect(
-        tester.getSize(find.text(words(120))).height,
-        greaterThan(style.fontSize! * style.height! * 4),
-      );
-    });
-
-    testWidgets('the background waits behind More', (tester) async {
-      await pumpOverview(tester, words(5), background: 'Made in 2023.');
-      expect(find.text('Made in 2023.'), findsNothing);
-      await tester.tap(find.text('More'));
-      await tester.pump();
-      expect(find.text('Made in 2023.'), findsOneWidget);
-    });
-
-    testWidgets('the facts are not in it, so a short synopsis has no More', (
-      tester,
-    ) async {
-      await pumpOverview(tester, words(5), source: 'manga');
-      expect(find.text('More'), findsNothing);
-      expect(find.text('Manga'), findsNothing);
     });
 
     testWidgets("the user's note shows under the synopsis", (tester) async {

@@ -109,7 +109,6 @@ void main() {
       Size size = const Size(1280, 2600),
       double textScale = 1,
       WatchOrder order = const WatchOrder([]),
-      bool openMore = false,
     }) async {
       tester.view.physicalSize = size;
       tester.platformDispatcher.textScaleFactorTestValue = textScale;
@@ -124,10 +123,6 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
-      if (openMore) {
-        await tester.tap(find.text('More'));
-        await tester.pump(const Duration(seconds: 1));
-      }
       await capturePng(tester, key, '$folder/v_$name.png');
       await tester.pumpWidget(const SizedBox.shrink());
       tester.platformDispatcher.clearTextScaleFactorTestValue();
@@ -138,18 +133,6 @@ void main() {
       entry: frierenEntry,
     );
     await shot('frieren', page: onList, order: sampleWatchOrder);
-    await shot(
-      'frieren_open',
-      page: onList,
-      order: sampleWatchOrder,
-      openMore: true,
-    );
-    await shot(
-      'phone_open',
-      page: onList,
-      openMore: true,
-      size: const Size(390 + Tokens.railWidth, 2200),
-    );
     await shot(
       'long',
       page: DetailPageData(details: longOne(), entry: frierenEntry),

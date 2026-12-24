@@ -706,63 +706,60 @@ final class PictureLookFamily extends $Family
   String toString() => r'pictureLookProvider';
 }
 
-/// The tone a title's cover gives its Detail page, worked out once and
-/// saved. Null with no cover, or one too grey to tint the page; loading while
-/// it is read.
+/// The light the picture at [path] throws on the Detail page beside it, as it
+/// is cropped there. Null when it is not a picture.
 
-@ProviderFor(coverTone)
-final coverToneProvider = CoverToneFamily._();
+@ProviderFor(artLight)
+final artLightProvider = ArtLightFamily._();
 
-/// The tone a title's cover gives its Detail page, worked out once and
-/// saved. Null with no cover, or one too grey to tint the page; loading while
-/// it is read.
+/// The light the picture at [path] throws on the Detail page beside it, as it
+/// is cropped there. Null when it is not a picture.
 
-final class CoverToneProvider
+final class ArtLightProvider
     extends
         $FunctionalProvider<
-          AsyncValue<PageTone?>,
-          PageTone?,
-          FutureOr<PageTone?>
+          AsyncValue<ui.Image?>,
+          ui.Image?,
+          FutureOr<ui.Image?>
         >
-    with $FutureModifier<PageTone?>, $FutureProvider<PageTone?> {
-  /// The tone a title's cover gives its Detail page, worked out once and
-  /// saved. Null with no cover, or one too grey to tint the page; loading while
-  /// it is read.
-  CoverToneProvider._({
-    required CoverToneFamily super.from,
-    required int super.argument,
+    with $FutureModifier<ui.Image?>, $FutureProvider<ui.Image?> {
+  /// The light the picture at [path] throws on the Detail page beside it, as it
+  /// is cropped there. Null when it is not a picture.
+  ArtLightProvider._({
+    required ArtLightFamily super.from,
+    required String super.argument,
   }) : super(
          retry: null,
-         name: r'coverToneProvider',
+         name: r'artLightProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$coverToneHash();
+  String debugGetCreateSourceHash() => _$artLightHash();
 
   @override
   String toString() {
-    return r'coverToneProvider'
+    return r'artLightProvider'
         ''
         '($argument)';
   }
 
   @$internal
   @override
-  $FutureProviderElement<PageTone?> $createElement($ProviderPointer pointer) =>
+  $FutureProviderElement<ui.Image?> $createElement($ProviderPointer pointer) =>
       $FutureProviderElement(pointer);
 
   @override
-  FutureOr<PageTone?> create(Ref ref) {
-    final argument = this.argument as int;
-    return coverTone(ref, argument);
+  FutureOr<ui.Image?> create(Ref ref) {
+    final argument = this.argument as String;
+    return artLight(ref, argument);
   }
 
   @override
   bool operator ==(Object other) {
-    return other is CoverToneProvider && other.argument == argument;
+    return other is ArtLightProvider && other.argument == argument;
   }
 
   @override
@@ -771,30 +768,28 @@ final class CoverToneProvider
   }
 }
 
-String _$coverToneHash() => r'6d9f8d26b3e54976f98dc19af4a0955c68ea5798';
+String _$artLightHash() => r'de47511646a8ddaee34195a736d91d04a9aa265d';
 
-/// The tone a title's cover gives its Detail page, worked out once and
-/// saved. Null with no cover, or one too grey to tint the page; loading while
-/// it is read.
+/// The light the picture at [path] throws on the Detail page beside it, as it
+/// is cropped there. Null when it is not a picture.
 
-final class CoverToneFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<PageTone?>, int> {
-  CoverToneFamily._()
+final class ArtLightFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<ui.Image?>, String> {
+  ArtLightFamily._()
     : super(
         retry: null,
-        name: r'coverToneProvider',
+        name: r'artLightProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  /// The tone a title's cover gives its Detail page, worked out once and
-  /// saved. Null with no cover, or one too grey to tint the page; loading while
-  /// it is read.
+  /// The light the picture at [path] throws on the Detail page beside it, as it
+  /// is cropped there. Null when it is not a picture.
 
-  CoverToneProvider call(int malId) =>
-      CoverToneProvider._(argument: malId, from: this);
+  ArtLightProvider call(String path) =>
+      ArtLightProvider._(argument: path, from: this);
 
   @override
-  String toString() => r'coverToneProvider';
+  String toString() => r'artLightProvider';
 }

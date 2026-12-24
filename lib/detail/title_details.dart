@@ -164,6 +164,15 @@ class TitleDetails {
   final List<LinkedTitle> recommendations;
   final List<LinkedTitle> manga;
 
+  /// Whether MAL has any number on it: a score, a place or who lists it.
+  bool get hasNumbers =>
+      score != null ||
+      rank != null ||
+      popularity != null ||
+      scoredBy != null ||
+      listUsers != null ||
+      listCounts != null;
+
   double? get completedShare {
     final users = listUsers;
     final counts = listCounts;

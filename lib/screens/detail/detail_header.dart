@@ -1,33 +1,50 @@
 import 'package:flutter/widgets.dart';
 
-import '../../components/one_line_text.dart';
+import '../../components/cap_centered.dart';
+import '../../components/cap_centered_text.dart';
+import '../../components/score_tip.dart';
+import '../../components/tag.dart';
+import '../../components/tipped_text.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
+import '../../detail/info_labels.dart';
+import '../../detail/title_details.dart';
+import '../../icons/score_star.dart';
+import '../../library/row_labels.dart';
 import 'detail_frame.dart';
 
-/// The title, the one big bright line of the page, in the Library's
-/// language, the other main title under it in soft ink, then the Japanese
-/// name on a line of its own the same way, with a [tag] over it all when
-/// there is one (the airing tag). The rest of its names are in the info
-/// column. On a phone width all are centred and the title a size smaller.
+/// The title, the one big line of the page, its [otherNames] on one soft line
+/// under it, then what most people look for first, from [details]: MAL's
+/// score, the rank of a title in the first thousand, what it is, when, how
+/// long and who made it, and its genres as tags. A [tag] stands over it all
+/// when there is one (the airing tag). On a phone width all are centred and
+/// the title is smaller.
 class DetailHeader extends StatelessWidget {
   const DetailHeader({
     super.key,
     required this.name,
-    this.otherName,
-    this.japaneseName,
+    this.otherNames,
+    this.details,
     this.tag,
   });
 
   final String name;
-  final String? otherName;
-  final String? japaneseName;
+  final String? otherNames;
+  final TitleDetails? details;
   final Widget? tag;
+
+  // the see-through fill of the keys under them
+  static final _tagFill = Tokens.ink.withValues(alpha: Tokens.faceAlpha);
+
+  // a rank past this says little, so it waits in the numbers further down
+  static const _lastRank = 1000;
 
   @override
   Widget build(BuildContext context) {
     final phone = DetailFrame.isPhone(context);
-    final align = phone ? TextAlign.center : null;
+    final details = this.details;
+    final genres = details?.genres ?? const [];
+    final facts = details == null ? const <Widget>[] : _facts(details);
     return Column(
       crossAxisAlignment: phone
           ? CrossAxisAlignment.center
@@ -37,32 +54,65 @@ class DetailHeader extends StatelessWidget {
         if (tag != null) ...[tag!, const SizedBox(height: Tokens.space3)],
         Text(
           name,
-          maxLines: 2,
+          maxLines: phone ? 2 : 3,
           overflow: TextOverflow.ellipsis,
-          textAlign: align,
+          textAlign: phone ? TextAlign.center : null,
           style: AppText.label(
             Tokens.ink,
             bold: true,
-            size: phone ? Tokens.text4 : Tokens.text5,
-          ).wrapped,
+            size: phone ? Tokens.text4 : Tokens.text6,
+          ).copyWith(height: Tokens.lineHeightTitle),
         ),
-        if (otherName != null) ...[
-          const SizedBox(height: Tokens.space2),
-          OneLineText(
-            otherName!,
-            style: AppText.label(Tokens.inkSoft),
-            align: align,
+        if (otherNames != null) ...[
+          SizedBox(height: phone ? Tokens.space2 : Tokens.space3),
+          TippedText(otherNames!, style: AppText.label(Tokens.inkSoft)),
+        ],
+        if (facts.isNotEmpty) ...[
+          const SizedBox(height: Tokens.space4),
+          Wrap(
+            alignment: phone ? WrapAlignment.center : WrapAlignment.start,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Tokens.space4 + Tokens.space1,
+            runSpacing: Tokens.space2,
+            children: facts,
           ),
         ],
-        if (japaneseName != null) ...[
-          const SizedBox(height: Tokens.space1),
-          OneLineText(
-            japaneseName!,
-            style: AppText.label(Tokens.inkSoft),
-            align: align,
+        if (genres.isNotEmpty) ...[
+          const SizedBox(height: Tokens.space4),
+          Wrap(
+            alignment: phone ? WrapAlignment.center : WrapAlignment.start,
+            spacing: Tokens.space2,
+            runSpacing: Tokens.space2,
+            children: [for (final genre in genres) Tag(genre, fill: _tagFill)],
           ),
         ],
       ],
     );
+  }
+
+  static List<Widget> _facts(TitleDetails details) {
+    final number = AppText.tally(Tokens.ink);
+    final words = AppText.label(Tokens.inkSoft);
+    final rank = details.rank;
+    return [
+      if (details.score != null)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ScoreTip(
+              child: ScoreStar(size: Tokens.iconSize, color: Tokens.star),
+            ),
+            const SizedBox(width: Tokens.space2),
+            CapCenteredText(formatMalScore(details.score), style: number),
+          ],
+        ),
+      if (rank != null && rank <= _lastRank)
+        CapCenteredText('#$rank', style: number),
+      for (final fact in listTopFacts(details))
+        CapCentered(
+          style: words,
+          child: TippedText(fact, style: words),
+        ),
+    ];
   }
 }

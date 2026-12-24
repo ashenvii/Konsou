@@ -77,9 +77,8 @@ class JumpBar extends StatelessWidget {
   static double extentFor({required bool stuck, required bool twoRows}) =>
       stuck && twoRows ? 2 * height : height;
 
-  // the bar's fill runs this far up under the band above it, so a pixel of
-  // rounding between the two while scrolling shows the band, not the page
-  // behind
+  // the bar's fill runs this far up under the top's foot, so a pixel of
+  // rounding between the two while scrolling never shows as a line
   static const _underlap = Tokens.space2;
 
   static const _miniCover = Tokens.space5;
@@ -218,11 +217,11 @@ class JumpBar extends StatelessWidget {
           child: AnimatedContainer(
             duration: duration,
             padding: const EdgeInsets.symmetric(horizontal: PageFrame.edge),
-            // on the band's fill under the top; at the top, see-through over
+            // on the page's ground under the top; at the top, see-through over
             // the page scrolling under it, with no line
             color: stuck
                 ? Tokens.railFill.withValues(alpha: Tokens.barGlassAlpha)
-                : Tokens.railFill,
+                : Tokens.ground,
             // the line is drawn over the bar, so it takes none of its height
             foregroundDecoration: BoxDecoration(
               border: Border(
@@ -244,7 +243,7 @@ class JumpBar extends StatelessWidget {
           right: 0,
           top: -_underlap,
           height: _underlap,
-          child: ColoredBox(color: Tokens.railFill),
+          child: ColoredBox(color: Tokens.ground),
         ),
         bar,
         // a soft edge between the bar and the page under it
