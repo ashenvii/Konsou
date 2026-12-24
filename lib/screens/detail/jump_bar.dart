@@ -19,6 +19,7 @@ import '../../components/motion.dart';
 import '../../components/one_line_text.dart';
 import '../../components/page_frame.dart';
 import '../../components/pressable.dart';
+import '../../components/touch_target.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import 'detail_back_button.dart';
@@ -45,6 +46,7 @@ class JumpBar extends StatelessWidget {
     this.hideCover = false,
     this.status,
     this.twoRows = false,
+    this.keepsTitle = true,
     this.more,
   });
 
@@ -67,7 +69,11 @@ class JumpBar extends StatelessWidget {
   /// row over the names.
   final bool twoRows;
 
-  /// ⋯, after [status] in the top row of the two.
+  /// Off on a phone's side, where one row has no room for the title beside the
+  /// names.
+  final bool keepsTitle;
+
+  /// ⋯ after [status], for a page that keeps it at the top.
   final Widget? more;
 
   /// One row of the bar.
@@ -94,16 +100,18 @@ class JumpBar extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         DetailBackButton(onBack: onBack),
-        const SizedBox(width: Tokens.space2),
-        Flexible(
-          child: _TitleKey(
-            title: title,
-            malId: cover && !hideCover ? malId : null,
-            showCover: cover,
-            coverWidth: _miniCover,
-            onPressed: onTop,
+        if (keepsTitle) ...[
+          const SizedBox(width: Tokens.space2),
+          Flexible(
+            child: _TitleKey(
+              title: title,
+              malId: cover && !hideCover ? malId : null,
+              showCover: cover,
+              coverWidth: _miniCover,
+              onPressed: onTop,
+            ),
           ),
-        ),
+        ],
       ],
     );
 
@@ -116,7 +124,11 @@ class JumpBar extends StatelessWidget {
               height: height,
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  const backWidth = Tokens.controlHeight + Tokens.space2;
+                  final backWidth =
+                      Tokens.space2 +
+                      (TouchTarget.active
+                          ? Tokens.touchTarget
+                          : Tokens.controlHeight);
                   return Row(
                     children: [
                       Expanded(
@@ -169,19 +181,24 @@ class JumpBar extends StatelessWidget {
             builder: (context, share, child) => ClipRect(
               child: Align(
                 alignment: Alignment.centerLeft,
-                widthFactor: share,
+                // with no title the back button's room is kept from the start,
+                // so the names never move
+                widthFactor: keepsTitle ? share : 1,
                 child: Opacity(opacity: share, child: child),
               ),
             ),
-            child: ExcludeFocus(
-              excluding: !stuck,
-              child: Padding(
-                padding: const EdgeInsets.only(right: Tokens.space4),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: _titleWidth + Tokens.controlHeight,
+            child: IgnorePointer(
+              ignoring: !stuck,
+              child: ExcludeFocus(
+                excluding: !stuck,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: Tokens.space4),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: _titleWidth + Tokens.controlHeight,
+                    ),
+                    child: lead(cover: true),
                   ),
-                  child: lead(cover: true),
                 ),
               ),
             ),
@@ -198,7 +215,19 @@ class JumpBar extends StatelessWidget {
                   excluding: !stuck,
                   child: Padding(
                     padding: const EdgeInsets.only(left: Tokens.space4),
-                    child: status,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        status!,
+                        if (more != null) ...[
+                          const SizedBox(width: Tokens.space2),
+                          // its room is kept while it floats over the page
+                          stuck
+                              ? more!
+                              : const SizedBox(width: Tokens.touchTarget),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ),

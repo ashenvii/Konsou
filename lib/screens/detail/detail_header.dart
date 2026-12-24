@@ -17,8 +17,8 @@ import 'detail_frame.dart';
 /// under it, then what most people look for first, from [details]: MAL's
 /// score, the rank of a title in the first thousand, what it is, when, how
 /// long and who made it, and its genres as tags. A [tag] stands over it all
-/// when there is one (the airing tag). On a phone width all are centred and
-/// the title is smaller.
+/// when there is one (the airing tag). On a phone the title is smaller, and
+/// upright all are centred.
 class DetailHeader extends StatelessWidget {
   const DetailHeader({
     super.key,
@@ -42,6 +42,9 @@ class DetailHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final phone = DetailFrame.isPhone(context);
+    final onSide = DetailFrame.lowHeightOf(context) != null;
+    final small = phone || onSide;
+    final gap = SizedBox(height: onSide ? Tokens.space3 : Tokens.space4);
     final details = this.details;
     final genres = details?.genres ?? const [];
     final facts = details == null ? const <Widget>[] : _facts(details);
@@ -54,21 +57,21 @@ class DetailHeader extends StatelessWidget {
         if (tag != null) ...[tag!, const SizedBox(height: Tokens.space3)],
         Text(
           name,
-          maxLines: phone ? 2 : 3,
+          maxLines: small ? 2 : 3,
           overflow: TextOverflow.ellipsis,
           textAlign: phone ? TextAlign.center : null,
           style: AppText.label(
             Tokens.ink,
             bold: true,
-            size: phone ? Tokens.text4 : Tokens.text6,
+            size: small ? Tokens.text4 : Tokens.text6,
           ).copyWith(height: Tokens.lineHeightTitle),
         ),
         if (otherNames != null) ...[
-          SizedBox(height: phone ? Tokens.space2 : Tokens.space3),
+          SizedBox(height: small ? Tokens.space2 : Tokens.space3),
           TippedText(otherNames!, style: AppText.label(Tokens.inkSoft)),
         ],
         if (facts.isNotEmpty) ...[
-          const SizedBox(height: Tokens.space4),
+          gap,
           Wrap(
             alignment: phone ? WrapAlignment.center : WrapAlignment.start,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -78,7 +81,7 @@ class DetailHeader extends StatelessWidget {
           ),
         ],
         if (genres.isNotEmpty) ...[
-          const SizedBox(height: Tokens.space4),
+          gap,
           Wrap(
             alignment: phone ? WrapAlignment.center : WrapAlignment.start,
             spacing: Tokens.space2,

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/picture_crop.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/app/entry_actions.dart';
@@ -132,30 +133,48 @@ Widget detailApp(
   List<EarlierTitle> reminders = const [],
 }) => ProviderScope(
   overrides: [
-    if (cover != null) ...[
-      largeCoverProvider(frierenId).overrideWith((ref) async => cover),
-      pictureLookProvider(cover.path).overrideWith((ref) async => coverLook),
-    ],
-    if (actions != null) entryActionsProvider.overrideWithValue(actions),
+    ...buildDetailOverrides(
+      page: page,
+      order: order,
+      actions: actions,
+      cover: cover,
+      coverLook: coverLook,
+      reminders: reminders,
+    ),
     libraryRowsProvider.overrideWith((ref) async => rows),
-    // never read here, so the page's own entry shows
-    shownEntryProvider.overrideWithBuild(
-      (ref, notifier) => Completer<ShownEntries>().future,
-    ),
     coverStoreProvider.overrideWithValue(null),
-    pageLinkingProvider.overrideWithValue(null),
-    detailPageProvider(frierenId).overrideWithBuild(
-      (ref, notifier) => page ?? DetailPageData(details: frierenDetails()),
-    ),
-    watchOrderProvider(frierenId).overrideWith((ref) async => order),
-    recommendedTitlesProvider(frierenId)
-        .overrideWith((ref) async => const <RecommendedTitle>[]),
-    earlierRemindersProvider(frierenEntry.entryId)
-        .overrideWith((ref) async => reminders),
-    notLinkedPageProvider('n').overrideWith(
-      (ref) async =>
-          const NotLinkedPage(entry: notLinkedEntry, suggestions: []),
-    ),
   ],
   child: KonsouApp(router: router),
 );
+
+/// The Detail page's providers as [detailApp] answers them.
+List<Override> buildDetailOverrides({
+  FutureOr<DetailPageData>? page,
+  FutureOr<WatchOrder> order = const WatchOrder([]),
+  EntryActions? actions,
+  File? cover,
+  PictureLook? coverLook,
+  List<EarlierTitle> reminders = const [],
+}) => [
+  if (cover != null) ...[
+    largeCoverProvider(frierenId).overrideWith((ref) async => cover),
+    pictureLookProvider(cover.path).overrideWith((ref) async => coverLook),
+  ],
+  if (actions != null) entryActionsProvider.overrideWithValue(actions),
+  // never read here, so the page's own entry shows
+  shownEntryProvider.overrideWithBuild(
+    (ref, notifier) => Completer<ShownEntries>().future,
+  ),
+  pageLinkingProvider.overrideWithValue(null),
+  detailPageProvider(frierenId).overrideWithBuild(
+    (ref, notifier) => page ?? DetailPageData(details: frierenDetails()),
+  ),
+  watchOrderProvider(frierenId).overrideWith((ref) async => order),
+  recommendedTitlesProvider(frierenId)
+      .overrideWith((ref) async => const <RecommendedTitle>[]),
+  earlierRemindersProvider(frierenEntry.entryId)
+      .overrideWith((ref) async => reminders),
+  notLinkedPageProvider('n').overrideWith(
+    (ref) async => const NotLinkedPage(entry: notLinkedEntry, suggestions: []),
+  ),
+];

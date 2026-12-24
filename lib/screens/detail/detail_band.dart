@@ -16,7 +16,7 @@ import 'detail_frame.dart';
 /// share who finish it, side by side with a line between, each with a few
 /// words on what it counts. All four always stand: one that is missing says
 /// so in words with the reason under its label, and one on its way is a
-/// skeleton. On a phone width they go two by two.
+/// skeleton. On a phone they go two by two.
 class DetailBand extends StatelessWidget {
   const DetailBand({
     super.key,
@@ -67,7 +67,10 @@ class DetailBand extends StatelessWidget {
         load: load,
       ),
     ];
-    final across = DetailFrame.isPhone(context) ? 2 : cells.length;
+    final pairs =
+        DetailFrame.isPhone(context) ||
+        DetailFrame.lowHeightOf(context) != null;
+    final across = pairs ? 2 : cells.length;
     final rows = [
       for (var i = 0; i < cells.length; i += across)
         cells.sublist(i, i + across),

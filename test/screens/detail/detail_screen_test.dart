@@ -1160,7 +1160,7 @@ void main() {
       expect(ground, top);
       expect(top.height, Tokens.heroHeight);
       final name = nameRect(tester);
-      final art = HeroGround.artWidthFor(top.width);
+      final art = HeroGround.artWidthFor(top.width, height: Tokens.heroHeight);
       // MAL's own size where there is room, never over the names
       expect(art, width == 1800 ? Tokens.heroArtWidth : lessThan(400));
       expect(name.right, lessThan(top.right - art * 0.7));

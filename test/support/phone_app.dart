@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:konsou/app/library_providers.dart';
@@ -46,8 +47,8 @@ typedef PhoneApp = ({
 });
 
 /// The whole app on a phone's screen of [size] with system [bars] at its
-/// edges, over [rows]. [onSupport] stands in for the support page, and title 7
-/// has a page.
+/// edges, over [rows]. [onSupport] stands in for the support page. Title 7 has
+/// a page, unless [titlePages] answers for others.
 Future<PhoneApp> pumpPhoneApp(
   WidgetTester tester, {
   required Size size,
@@ -59,6 +60,7 @@ Future<PhoneApp> pumpPhoneApp(
   Map<String, Object> saved = const {},
   double textScale = 1,
   VoidCallback? onSupport,
+  List<Override>? titlePages,
 }) async {
   await loadAppFonts();
   TouchTarget.debugForce = true;
@@ -102,7 +104,7 @@ Future<PhoneApp> pumpPhoneApp(
           coverSavedProvider.overrideWith((ref) => const Stream.empty()),
           syncCloudStateProvider.overrideWithValue(SyncCue.synced),
           quickSearchProvider.overrideWith(() => FakeQuickSearch(recent)),
-          ...buildTitlePageOverrides(),
+          ...titlePages ?? buildTitlePageOverrides(),
         ],
         child: KonsouApp(router: router),
       ),

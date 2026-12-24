@@ -20,6 +20,7 @@ class HeroGround extends ConsumerWidget {
   const HeroGround({
     super.key,
     required this.malId,
+    required this.artWidth,
     this.entryId,
     this.phone = false,
   });
@@ -30,9 +31,15 @@ class HeroGround extends ConsumerWidget {
   final String? entryId;
   final bool phone;
 
-  /// How wide the picture is on a page [width] wide.
-  static double artWidthFor(double width) =>
-      min(Tokens.heroArtWidth, width * _artMostShare);
+  /// How wide the picture is.
+  final double artWidth;
+
+  /// How wide the picture is on a page [width] wide whose top is [height]
+  /// tall: the same shape however low the top is.
+  static double artWidthFor(double width, {required double height}) => min(
+    Tokens.heroArtWidth * height / Tokens.heroHeight,
+    width * _artMostShare,
+  );
 
   // on a narrow window the picture leaves the names their room
   static const _artMostShare = 0.4;
@@ -47,7 +54,6 @@ class HeroGround extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth;
-        final artWidth = phone ? width : artWidthFor(width);
         final height = phone ? phoneHeightFor(width) : box.maxHeight;
         return Stack(
           clipBehavior: Clip.none,

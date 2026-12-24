@@ -9,6 +9,7 @@ import '../../components/bar_glass.dart';
 import '../../components/foot_room.dart';
 import '../../components/motion.dart';
 import '../../components/page_frame.dart';
+import '../../components/phone_window.dart';
 import '../../components/scroll_through_popovers.dart';
 import '../../components/smooth_scroll.dart';
 import '../../design/tokens.dart';
@@ -35,7 +36,8 @@ class DetailPart {
 /// ([DetailPart.beforeFacts]). Until the bar is at the
 /// top, the back button floats over the top on its own. With one part or
 /// none there is no bar, only the floating back button: a bar of one name
-/// jumps nowhere.
+/// jumps nowhere. A phone on its side has the wide page, with its top fitted
+/// to the low screen ([lowHeightOf]) and one column when two have no room.
 class DetailFrame extends StatefulWidget {
   const DetailFrame({
     super.key,
@@ -71,9 +73,8 @@ class DetailFrame extends StatefulWidget {
   /// The user's status button, in the bar once it is at the top.
   final Widget? status;
 
-  /// ⋯ for a title on the list. On a phone width it sits in the bar at the
-  /// top, opposite Back, so the status key stands alone and centred under
-  /// the title.
+  /// ⋯ for a title on the list. On a phone it sits at the page's top,
+  /// opposite Back, and in the bar once that is there.
   final Widget? more;
 
   /// A last line after the parts, such as where the data came from.
@@ -84,10 +85,15 @@ class DetailFrame extends StatefulWidget {
   /// late and pushes down the ones under it.
   final bool bodyRead;
 
-  /// Whether the page is narrower than [Tokens.phoneWidth], for the parts of
-  /// it that take a phone layout. False outside a Detail page.
+  /// Whether the page stands up and is narrower than [Tokens.phoneWidth], for
+  /// the parts of it that take a phone layout. False outside a Detail page.
   static bool isPhone(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_PhoneScope>()?.phone ?? false;
+
+  /// How tall the page is on a phone held on its side, where the top has to fit
+  /// the little height there is; null on any other page.
+  static double? lowHeightOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_PhoneScope>()?.lowHeight;
 
   /// The space at the page's sides: a wide window has a step more, so the text
   /// starts under the first name in the jump bar.
@@ -102,11 +108,18 @@ class _DetailFrameState extends State<DetailFrame> {
   final _controller = SmoothScrollController();
   final _topKey = GlobalKey();
   final _viewportKey = GlobalKey();
+
+  // ⋯ floats or sits in the bar, one and the same: the sheet it opened, with
+  // what is typed in it, stays as it moves
+  final _moreKey = GlobalKey();
   var _keys = <String, GlobalKey>{};
   var _stuck = false;
   var _covered = false;
   var _active = 0;
   var _phone = false;
+  var _onSide = false;
+  var _oneColumn = false;
+  Size? _size;
   var _hasBar = false;
 
   // the bar's height at the top, which is where it is when a part is in
@@ -163,7 +176,8 @@ class _DetailFrameState extends State<DetailFrame> {
         _hasBar && offset >= topHeight - PageFrame.edge - Tokens.controlHeight;
     var active = 0;
     final position = _controller.position;
-    if (position.pixels >= position.maxScrollExtent - 1) {
+    if (position.maxScrollExtent > 0 &&
+        position.pixels >= position.maxScrollExtent - 1) {
       // at the very end the last part is the one in view, short or not
       active = _keys.length - 1;
     } else {
@@ -205,9 +219,17 @@ class _DetailFrameState extends State<DetailFrame> {
     _hasBar = parts.length > 1;
     return LayoutBuilder(
       builder: (context, constraints) {
-        _phone = constraints.maxWidth < Tokens.phoneWidth;
+        final width = constraints.maxWidth;
+        // another shape, such as a phone turned, moves the bar with no scroll
+        if (_size != null && _size != constraints.biggest) _onScroll();
+        _size = constraints.biggest;
+        _onSide = isPhoneOnSide(context);
+        _phone = !_onSide && width < Tokens.phoneWidth;
+        // on its side a phone may have no room for two columns
+        _oneColumn = _phone || (_onSide && width < _twoColumnsWidth);
         return _PhoneScope(
           phone: _phone,
+          lowHeight: _onSide ? constraints.maxHeight : null,
           // a menu open on the page leaves it scrolling under the wheel, as
           // the Library's do, and closes as the page moves; a click outside
           // one closes it
@@ -227,7 +249,7 @@ class _DetailFrameState extends State<DetailFrame> {
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (facts == null || !_phone) ...[
+        if (facts == null || !_oneColumn) ...[
           ?widget.lead,
           for (final (i, _) in parts.indexed) shown(i),
         ] else ...[
@@ -242,12 +264,13 @@ class _DetailFrameState extends State<DetailFrame> {
         ?widget.footer,
       ],
     );
-    if (facts == null || _phone) return column;
+    if (facts == null || _oneColumn) return column;
     return _SideColumns(
       scroll: _controller,
       // under the stuck bar, a step down, where the parts start; with no
       // bar, a step under the page's top
       pinTop: (_hasBar ? _stuckHeight : PageFrame.edge) + Tokens.space5,
+      foot: _footRoom,
       children: [
         SizedBox(width: Tokens.detailFactsWidth, child: facts),
         column,
@@ -258,7 +281,17 @@ class _DetailFrameState extends State<DetailFrame> {
   // between the facts and the parts, beside or above them
   static const _factsGap = 2 * Tokens.space5;
 
+  // on a phone's side the parts are no narrower than the facts beside them
+  static const _twoColumnsWidth =
+      2 * (Tokens.detailFactsWidth + PageFrame.edge + Tokens.space4) +
+      _factsGap;
+
+  double get _footRoom => math.max(Tokens.space5, FootRoom.of(context));
+
   Widget _page(List<DetailPart> parts, List<GlobalKey> keys) {
+    final more = (_phone || _onSide) && widget.more != null
+        ? KeyedSubtree(key: _moreKey, child: widget.more!)
+        : null;
     return Stack(
       children: [
         // the ground, fixed behind the page as it scrolls
@@ -291,7 +324,8 @@ class _DetailFrameState extends State<DetailFrame> {
                         hideCover: widget.hideCover,
                         status: widget.status,
                         twoRows: _phone,
-                        more: widget.more,
+                        keepsTitle: !_onSide,
+                        more: more,
                       ),
                     ),
                   ),
@@ -300,7 +334,7 @@ class _DetailFrameState extends State<DetailFrame> {
                 SliverToBoxAdapter(
                   child: DetailInset(
                     top: Tokens.space5 + Tokens.space2,
-                    bottom: math.max(Tokens.space5, FootRoom.of(context)),
+                    bottom: _footRoom,
                     child: _body(parts, keys),
                   ),
                 ),
@@ -318,11 +352,11 @@ class _DetailFrameState extends State<DetailFrame> {
               child: DetailBackButton(onBack: widget.onBack),
             ),
           ),
-        if (!_stuck && _phone && widget.more != null)
+        if (!_stuck && more != null)
           Positioned(
             right: PageFrame.edge,
             top: PageFrame.edge,
-            child: _Floating(shown: !_covered, child: widget.more!),
+            child: _Floating(shown: !_covered, child: more),
           ),
       ],
     );
@@ -376,12 +410,18 @@ class DetailInset extends StatelessWidget {
 }
 
 class _PhoneScope extends InheritedWidget {
-  const _PhoneScope({required this.phone, required super.child});
+  const _PhoneScope({
+    required this.phone,
+    required this.lowHeight,
+    required super.child,
+  });
 
   final bool phone;
+  final double? lowHeight;
 
   @override
-  bool updateShouldNotify(_PhoneScope old) => phone != old.phone;
+  bool updateShouldNotify(_PhoneScope old) =>
+      phone != old.phone || lowHeight != old.lowHeight;
 }
 
 class _BarDelegate extends SliverPersistentHeaderDelegate {
@@ -410,11 +450,13 @@ class _BarDelegate extends SliverPersistentHeaderDelegate {
 /// The parts and the facts column at their right, [_SideColumns.gap]
 /// apart, as tall as the taller. The facts are drawn held at [pinTop] under
 /// the viewport's top while the parts scroll past, never above their own
-/// place nor past the parts' foot.
+/// place nor past the parts' foot. Facts too tall for the window are held by
+/// their foot, [foot] above the window's.
 class _SideColumns extends MultiChildRenderObjectWidget {
   const _SideColumns({
     required this.scroll,
     required this.pinTop,
+    required this.foot,
     required super.children,
   });
 
@@ -422,10 +464,11 @@ class _SideColumns extends MultiChildRenderObjectWidget {
 
   final ScrollController scroll;
   final double pinTop;
+  final double foot;
 
   @override
   _RenderSideColumns createRenderObject(BuildContext context) =>
-      _RenderSideColumns(scroll: scroll, pinTop: pinTop);
+      _RenderSideColumns(scroll: scroll, pinTop: pinTop, foot: foot);
 
   @override
   void updateRenderObject(
@@ -434,7 +477,8 @@ class _SideColumns extends MultiChildRenderObjectWidget {
   ) {
     renderObject
       ..scroll = scroll
-      ..pinTop = pinTop;
+      ..pinTop = pinTop
+      ..foot = foot;
   }
 }
 
@@ -445,7 +489,11 @@ class _RenderSideColumns extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _SideParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _SideParentData> {
-  _RenderSideColumns({required this._scroll, required this._pinTop});
+  _RenderSideColumns({
+    required this._scroll,
+    required this._pinTop,
+    required this._foot,
+  });
 
   ScrollController _scroll;
   set scroll(ScrollController value) {
@@ -459,6 +507,13 @@ class _RenderSideColumns extends RenderBox
   set pinTop(double value) {
     if (value == _pinTop) return;
     _pinTop = value;
+    markNeedsPaint();
+  }
+
+  double _foot;
+  set foot(double value) {
+    if (value == _foot) return;
+    _foot = value;
     markNeedsPaint();
   }
 
@@ -500,9 +555,7 @@ class _RenderSideColumns extends RenderBox
     final top = localToGlobal(Offset.zero, ancestor: viewport).dy;
     final height = _side.size.height;
     final window = (viewport as RenderBox).size.height;
-    final held = height <= window - _pinTop
-        ? _pinTop
-        : window - Tokens.space5 - height;
+    final held = height <= window - _pinTop ? _pinTop : window - _foot - height;
     final room = math.max(0.0, size.height - height);
     (_side.parentData! as _SideParentData).offset = Offset(
       size.width - _side.size.width,

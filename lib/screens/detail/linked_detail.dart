@@ -5,6 +5,7 @@ import '../../app/detail_providers.dart';
 import '../../app/library_providers.dart';
 import '../../components/message.dart';
 import '../../components/held_lines.dart';
+import '../../components/phone_window.dart';
 import '../../components/skeleton_lines.dart';
 import '../../components/app_button.dart';
 import '../../design/text_styles.dart';
@@ -120,6 +121,10 @@ class LinkedDetail extends ConsumerWidget {
     final empty = shown == null
         ? null
         : describeEmptySections(shown, load, hidden: data.isHidden);
+    // with no name either, a phone on its side has it in the top itself: that
+    // fills the screen, and the word would be under it
+    final missingOnTop =
+        shown == null && name.isEmpty && isPhoneOnSide(context);
     final closing = load == DetailsLoad.loaded ? empty : null;
 
     return DetailFrame(
@@ -147,8 +152,13 @@ class LinkedDetail extends ConsumerWidget {
             malId: malId,
             entryId: entryId,
             hidden: data.isHidden,
+            fills: shown != null || missingOnTop,
             header: name.isEmpty
-                ? (fetching ? const SkeletonLines() : const SizedBox.shrink())
+                ? (fetching
+                      ? const SkeletonLines()
+                      : missingOnTop
+                      ? _missing(load, ref)
+                      : const SizedBox.shrink())
                 : DetailHeader(
                     name: name,
                     otherNames: details == null
@@ -184,7 +194,7 @@ class LinkedDetail extends ConsumerWidget {
               bottom: Tokens.space4,
               child: EarlierReminder(entryId: entry!.entryId, titles: titles),
             ),
-          if (shown == null)
+          if (shown == null && !missingOnTop)
             DetailInset(
               top: Tokens.space5,
               bottom: Tokens.space5,

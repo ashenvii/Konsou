@@ -15,8 +15,8 @@ import 'detail_frame.dart';
 /// as one row of keys: the status as the one main key (it opens the status
 /// menu), the episode count with minus and plus, [score], then [more]. Off
 /// the list: Add to list alone, opening the same menu. [statusOnly] keeps
-/// just the status key, for the jump bar. On a phone width the row is centred
-/// and wraps, and ⋯ is in the page's top bar instead.
+/// just the status key, for the jump bar. On a phone ⋯ is at the page's top
+/// instead, and upright the status key stands alone and centred over the rest.
 class EntryControls extends StatelessWidget {
   const EntryControls({
     super.key,
@@ -60,7 +60,8 @@ class EntryControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final status = this.status;
     final phone = !statusOnly && DetailFrame.isPhone(context);
-    final more = phone || statusOnly ? null : this.more;
+    final moreOnTop = phone || DetailFrame.lowHeightOf(context) != null;
+    final more = moreOnTop || statusOnly ? null : this.more;
     final key = _menuKey(
       label: status?.label ?? 'Add to list',
       icon: status == null ? null : StatusMark.iconFor(status),
@@ -78,7 +79,7 @@ class EntryControls extends StatelessWidget {
       runSpacing: Tokens.space2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        key,
+        if (!phone) key,
         EpisodeControl(
           count: countCard(onList: true, watched: watched, total: total),
           progress: shareWatched(watched, total),
@@ -91,7 +92,18 @@ class EntryControls extends StatelessWidget {
       ],
     );
     return phone
-        ? Align(alignment: Alignment.center, widthFactor: 1, child: keys)
+        ? Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                key,
+                const SizedBox(height: Tokens.space2),
+                keys,
+              ],
+            ),
+          )
         : keys;
   }
 
