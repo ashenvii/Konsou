@@ -614,6 +614,7 @@ class EntryActions {
     _settleMarked(mark);
     onEdited?.call();
     final step = await _record(mark.before, whole: true);
+    if (offer.isReminder) return _sayReminderMarked(offer, mark, step, status);
     answerReview(
       ToastMessage(
         formatReviewMarked(mark.applied, status),
@@ -628,12 +629,71 @@ class EntryActions {
     );
   });
 
+  // the reminder is answered whole, so what was left unticked goes with it
+  Future<void> _sayReminderMarked(
+    ReviewOffer offer,
+    EarlierMark mark,
+    HistoryStep? step,
+    EntryStatus status,
+  ) async {
+    if (mark.applied > 0) {
+      try {
+        var dropped = await edits.dropEarlierReminders(offer.entryId);
+        step?.along = ({required back}) async => back
+            ? await dropped.run()
+            : dropped = await edits.dropEarlierReminders(offer.entryId);
+      } catch (error, stack) {
+        logError('entries', 'reminder not dropped', error, stack);
+      }
+    }
+    show(
+      ToastMessage(
+        formatReviewMarked(mark.applied, status),
+        undo: step == null || mark.applied == 0 ? null : _undoOf(step),
+        step: step,
+        subject: await _subject(offer.entryId),
+      ),
+    );
+  }
+
+  /// Drops the reminder of earlier titles on the page of [entryId].
+  Future<void> dropReminder(String entryId) => _inTurn(() async {
+    final subject = await _subject(entryId).catchError((Object _) => null);
+    try {
+      final dropped = await edits.dropEarlierReminders(entryId);
+      show(
+        ToastMessage(
+          reminderRemovedText,
+          undo: () => _inTurn(dropped.run),
+          newest: history.lastDone,
+          subject: subject,
+        ),
+      );
+    } catch (error, stack) {
+      logError('entries', 'reminder not dropped', error, stack);
+      show(ToastMessage(saveFailedText, failed: true, subject: subject));
+    }
+  });
+
+  // only a title off the list is kept for later: one on it has its answer
+  Future<UndoEdit?> _saveReminder(ReviewOffer offer) async {
+    final titles = [
+      for (final title in offer.titles)
+        if (title.status == null) title,
+    ];
+    return titles.isEmpty
+        ? null
+        : await edits.saveEarlierUnmarked(offer.entryId, titles);
+  }
+
   Future<void> notNow(ReviewOffer offer) => _answer(offer, () async {
-    final saved = await edits.saveEarlierUnmarked(offer.entryId, offer.titles);
+    final saved = await _saveReminder(offer);
     answerReview(
       ToastMessage(
-        reviewSavedForLater,
-        undo: _backToReview(offer, () => _inTurn(saved.run)),
+        saved == null ? reviewLeftText : reviewSavedForLater,
+        undo: _backToReview(offer, () async {
+          if (saved != null) await _inTurn(saved.run);
+        }),
         newest: history.lastDone,
         rateEntryId: offer.entryId,
         subject: await _subject(offer.entryId),
@@ -649,13 +709,20 @@ class EntryActions {
           await save();
         } catch (error, stack) {
           logError('entries', 'review answer failed', error, stack);
+          final subject = await _subject(offer.entryId)
+              .catchError((Object _) => null);
+          if (offer.isReminder) {
+            // it is still on the page to open again
+            return show(
+              ToastMessage(saveFailedText, failed: true, subject: subject),
+            );
+          }
           answerReview(
             _reviewToast(
               offer,
               text: saveFailedText,
               failed: true,
-              subject: await _subject(offer.entryId)
-                  .catchError((Object _) => null),
+              subject: subject,
             ),
           );
         }
@@ -691,8 +758,7 @@ class EntryActions {
       review: offer,
       rateEntryId: offer.entryId,
       rating: rating,
-      onMissed: () =>
-          _inTurn(() => edits.saveEarlierUnmarked(offer.entryId, offer.titles)),
+      onMissed: () => _inTurn(() => _saveReminder(offer)),
     );
   }
 
@@ -1017,6 +1083,11 @@ class EntryActions {
       return;
     }
     history.rename(done.renamed);
+    try {
+      await step.along?.call(back: back);
+    } catch (error, stack) {
+      logError('entries', 'reminder not followed', error, stack);
+    }
     onEdited?.call();
     if (done.removed.isNotEmpty) pending?.settleRemoved(done.removed);
     for (final (:entry, :malId) in done.saved) {

@@ -18,6 +18,7 @@ import 'package:konsou/detail/title_entry.dart';
 import 'package:konsou/detail/recommended_titles.dart';
 import 'package:konsou/detail/watch_order.dart';
 import 'package:konsou/gallery/detail_parts_section.dart';
+import 'package:konsou/library/earlier_titles.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:konsou/main.dart';
@@ -128,6 +129,7 @@ Widget detailApp(
   File? cover,
   PictureLook? coverLook,
   List<LibraryRow> rows = const [],
+  List<EarlierTitle> reminders = const [],
 }) => ProviderScope(
   overrides: [
     if (cover != null) ...[
@@ -148,6 +150,8 @@ Widget detailApp(
     watchOrderProvider(frierenId).overrideWith((ref) async => order),
     recommendedTitlesProvider(frierenId)
         .overrideWith((ref) async => const <RecommendedTitle>[]),
+    earlierRemindersProvider(frierenEntry.entryId)
+        .overrideWith((ref) async => reminders),
     notLinkedPageProvider('n').overrideWith(
       (ref) async =>
           const NotLinkedPage(entry: notLinkedEntry, suggestions: []),

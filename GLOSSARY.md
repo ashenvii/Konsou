@@ -252,6 +252,10 @@ _Avoid_: Notifications, inbox
 The small window from a toast that lists the earlier titles of a franchise to give a status, Completed by default, after a later one is finished.
 _Avoid_: Catch-up, backfill
 
+**Reminder**:
+The line on a finished title's page for the earlier titles whose review was put off and which are still not on the list. Review opens them again.
+_Avoid_: Banner, alert
+
 **Message**:
 A line where content would be, such as "Nothing here." or "Can't reach MyAnimeList.", with its action, such as Retry, under it.
 _Avoid_: Empty state, notice, note

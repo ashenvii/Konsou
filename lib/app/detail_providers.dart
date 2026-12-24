@@ -14,10 +14,12 @@ import '../detail/title_details.dart';
 import '../detail/title_entry.dart';
 import '../detail/recommended_titles.dart';
 import '../detail/watch_order.dart';
+import '../library/earlier_titles.dart';
 import '../library/load_library.dart';
 import '../mal/detail_request.dart';
 import '../mal/matching.dart';
 import '../mal/search_request.dart';
+import 'find_earlier_titles.dart';
 import 'library_providers.dart';
 import 'providers.dart';
 import 'services.dart';
@@ -60,6 +62,7 @@ void _reloadOnEdit(Ref ref, Databases databases, void Function() reload) {
           record.entry,
           record.entryReference,
           record.completion,
+          record.alert,
         ]),
       )
       .listen((_) => reload());
@@ -245,6 +248,19 @@ Future<WatchOrder> watchOrder(Ref ref, int malId) async {
   return loadWatchOrder(
     databases,
     malId,
+    await readTitleLanguage(databases.record),
+  );
+}
+
+/// The earlier titles the page of [entryId] still reminds of.
+@riverpod
+Future<List<EarlierTitle>> earlierReminders(Ref ref, String entryId) async {
+  final services = ref.watch(servicesProvider);
+  _reloadOnNewData(ref, services);
+  final databases = services.databases;
+  return readEarlierReminders(
+    databases,
+    entryId,
     await readTitleLanguage(databases.record),
   );
 }

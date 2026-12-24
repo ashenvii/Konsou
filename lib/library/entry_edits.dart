@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:drift/drift.dart';
 
 import '../data/databases.dart';
@@ -688,13 +690,9 @@ class EntryEdits {
   ) async {
     // reminders already kept stay if this is undone; only new ones go
     final before = {
-      for (final alert
-          in await (_record.select(_record.alert)..where(
-                (alert) =>
-                    alert.entryId.equals(entryId) &
-                    alert.type.equals('earlier_unmarked'),
-              ))
-              .get())
+      for (final alert in await (_record.select(
+        _record.alert,
+      )..where((_) => _remindersOf(entryId))).get())
         alert.relatedProviderId,
     };
     final added = [
@@ -719,32 +717,62 @@ class EntryEdits {
     });
     onChanged?.call();
     return UndoEdit(
-      () => _edit((time) async {
-        final newOnes =
-            _record.alert.entryId.equals(entryId) &
-            _record.alert.type.equals('earlier_unmarked') &
-            _record.alert.relatedProviderId.isIn(added);
-        // a mark for each, so sync does not bring them back
-        for (final alert in await (_record.select(
-          _record.alert,
-        )..where((_) => newOnes)).get()) {
+      () => _edit(
+        (time) => _dropAlerts(
+          _remindersOf(entryId) & _record.alert.relatedProviderId.isIn(added),
+          time,
+        ),
+      ),
+    );
+  }
+
+  Expression<bool> _remindersOf(String entryId) =>
+      _record.alert.entryId.equals(entryId) &
+      _record.alert.type.equals('earlier_unmarked');
+
+  /// Drops every reminder of earlier titles kept for [entryId]; the undo
+  /// brings them back.
+  Future<UndoEdit> dropEarlierReminders(String entryId) async {
+    final dropped = await (_record.select(
+      _record.alert,
+    )..where((_) => _remindersOf(entryId))).get();
+    await _edit((time) => _dropAlerts(_remindersOf(entryId), time));
+    return UndoEdit(
+      () => _edit((_) async {
+        for (final alert in dropped) {
+          // later than the one dropped, whose mark would take it away again
+          final createdAt = max(
+            _now().millisecondsSinceEpoch,
+            alert.createdAt + 1,
+          );
           await _record
-              .into(_record.alertRemoval)
-              .insert(
-                AlertRemovalCompanion.insert(
-                  entryId: alert.entryId,
-                  relatedProvider: alert.relatedProvider,
-                  relatedProviderId: alert.relatedProviderId,
-                  type: alert.type,
-                  createdAt: alert.createdAt,
-                  removedAt: time,
-                ),
-                mode: InsertMode.insertOrIgnore,
-              );
+              .into(_record.alert)
+              .insertOnConflictUpdate(alert.copyWith(createdAt: createdAt));
         }
-        await (_record.delete(_record.alert)..where((_) => newOnes)).go();
       }),
     );
+  }
+
+  // leaves a mark for each, so sync does not bring them back
+  Future<void> _dropAlerts(Expression<bool> which, int time) async {
+    for (final alert in await (_record.select(
+      _record.alert,
+    )..where((_) => which)).get()) {
+      await _record
+          .into(_record.alertRemoval)
+          .insert(
+            AlertRemovalCompanion.insert(
+              entryId: alert.entryId,
+              relatedProvider: alert.relatedProvider,
+              relatedProviderId: alert.relatedProviderId,
+              type: alert.type,
+              createdAt: alert.createdAt,
+              removedAt: time,
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+    }
+    await (_record.delete(_record.alert)..where((_) => which)).go();
   }
 
   Future<bool> readAutoMarkEarlier() async =>

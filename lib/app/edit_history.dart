@@ -20,6 +20,9 @@ class HistoryStep {
   /// What taking it back says when there are no copies to tell it from.
   String? backText;
 
+  /// Follows its entries, once they are put back or changed again.
+  Future<void> Function({required bool back})? along;
+
   /// Runs once it is taken back.
   Future<void> Function()? onUndone;
 }

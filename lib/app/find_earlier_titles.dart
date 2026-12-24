@@ -74,3 +74,28 @@ Future<List<EarlierTitle>> findEarlierTitles(
     ...earlier.where((title) => title.isExtra),
   ];
 }
+
+/// The earlier titles kept for later from [entryId]'s review that are still
+/// not on the list; any status there answers for one.
+Future<List<EarlierTitle>> readEarlierReminders(
+  Databases databases,
+  String entryId,
+  TitleLanguage language,
+) async {
+  final record = databases.record;
+  final kept = {
+    for (final alert
+        in await (record.select(record.alert)..where(
+              (alert) =>
+                  alert.entryId.equals(entryId) &
+                  alert.type.equals('earlier_unmarked'),
+            ))
+            .get())
+      alert.relatedProviderId,
+  };
+  if (kept.isEmpty) return const [];
+  return [
+    for (final title in await findEarlierTitles(databases, entryId, language))
+      if (title.status == null && kept.contains(title.malId)) title,
+  ];
+}

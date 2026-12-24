@@ -43,6 +43,20 @@ String formatAutoMarked(int count) => 'Also marked $count earlier';
 /// Toast text when the review is put off.
 const reviewSavedForLater = 'Saved for later';
 
+/// Toast text when the review is put off with every title on the list already.
+const reviewLeftText = 'Left as they are';
+
+/// Toast text after a title's reminder of earlier titles is closed.
+const reminderRemovedText = 'Reminder removed';
+
+/// The line on a title's page for the [count] earlier titles kept for later.
+String formatReminder(int count) => count == 1
+    ? '1 earlier title is not on your list'
+    : '$count earlier titles are not on your list';
+
+/// The close key of that line.
+const removeReminderLabel = 'Remove reminder';
+
 /// Toast text when an edit could not be saved and was taken back.
 const saveFailedText = "Couldn't save";
 

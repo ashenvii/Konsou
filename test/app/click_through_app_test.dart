@@ -138,6 +138,8 @@ void main() {
           ),
           watchOrderProvider(frierenId).overrideWith((ref) async => order),
           recommendedTitlesProvider(frierenId).overrideWith((ref) async => []),
+          earlierRemindersProvider(frierenEntry.entryId)
+              .overrideWith((ref) async => []),
         ],
         child: KonsouApp(router: router),
       ),

@@ -8,6 +8,7 @@ import 'package:konsou/components/picture_crop.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/watch_order.dart';
 import 'package:konsou/gallery/detail_parts_section.dart';
+import 'package:konsou/library/earlier_titles.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -68,6 +69,7 @@ void main() {
       DetailPageData? page,
       WatchOrder order = const WatchOrder([]),
       double scroll = 0,
+      List<EarlierTitle> reminders = const [],
       Future<void> Function()? then,
     }) async {
       final key = GlobalKey();
@@ -80,6 +82,7 @@ void main() {
             router,
             page: page,
             order: order,
+            reminders: reminders,
             cover: cover,
             coverLook: coverLook,
           ),
@@ -115,6 +118,36 @@ void main() {
     );
     final title = buildTitlePath(frierenId);
     await shot('on_list', title, page: onList, order: sampleWatchOrder);
+    const reminders = [
+      EarlierTitle(malId: 1, name: 'Bakemonogatari', isExtra: false),
+      EarlierTitle(malId: 2, name: 'Nisemonogatari', isExtra: false),
+      EarlierTitle(
+        malId: 3,
+        name:
+            'Kizumonogatari I: Tekketsu-hen and a name that runs on for a '
+            'good while past the end of the line it stands on',
+        isExtra: true,
+      ),
+    ];
+    await shot(
+      'reminder',
+      title,
+      page: onList,
+      order: sampleWatchOrder,
+      reminders: reminders,
+    );
+    await shot(
+      'reminder_open',
+      title,
+      page: onList,
+      order: sampleWatchOrder,
+      reminders: reminders,
+      then: () async {
+        await tester.tap(find.text('Review'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+      },
+    );
     await shot(
       'scrolled',
       title,
@@ -167,7 +200,13 @@ void main() {
     await shot('sheet_discard', title, page: onList, then: discard);
     // a 390 phone's page, beside the desktop rail the test shell keeps
     tester.view.physicalSize = const Size(390 + Tokens.railWidth, 844);
-    await shot('phone', title, page: onList, order: sampleWatchOrder);
+    await shot(
+      'phone',
+      title,
+      page: onList,
+      order: sampleWatchOrder,
+      reminders: reminders,
+    );
     await shot(
       'phone_band',
       title,

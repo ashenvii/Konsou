@@ -20,6 +20,7 @@ import 'airing_tag.dart';
 import 'detail_header.dart';
 import 'detail_facts.dart';
 import 'detail_top.dart';
+import 'earlier_reminder.dart';
 import 'entry_more_key.dart';
 import 'franchise_section.dart';
 import 'live_entry_controls.dart';
@@ -97,6 +98,9 @@ class LinkedDetail extends ConsumerWidget {
     final linking = ref.watch(pageLinkingProvider);
     final recommendations = ref.watch(recommendedTitlesProvider(malId));
     final recommended = recommendations.value;
+    final reminders = entry == null
+        ? null
+        : ref.watch(earlierRemindersProvider(entry.entryId));
     final name = switch (details?.name) {
       final name? when name.isNotEmpty => name,
       _ => entry?.name ?? '',
@@ -124,7 +128,8 @@ class LinkedDetail extends ConsumerWidget {
       malId: malId,
       bodyRead:
           (watchOrder.hasValue || watchOrder.hasError) &&
-          (recommendations.hasValue || recommendations.hasError),
+          (recommendations.hasValue || recommendations.hasError) &&
+          (reminders == null || reminders.hasValue || reminders.hasError),
       hideCover: data.isHidden,
       status: hasControls
           ? LiveEntryControls(entry: entry, details: details, statusOnly: true)
@@ -165,14 +170,19 @@ class LinkedDetail extends ConsumerWidget {
                   )
                 : null,
           ),
-          // the one place under the top for a line to note; the earlier
-          // seasons banner goes here too
+          // the one place under the top for a line to note
           if (details != null && note != null)
             _Notice(
               note,
               onRetry: data.fetch == DetailFetch.gone
                   ? null
                   : () => _retry(ref),
+            ),
+          if (reminders?.value case final titles? when titles.isNotEmpty)
+            DetailInset(
+              top: 0,
+              bottom: Tokens.space4,
+              child: EarlierReminder(entryId: entry!.entryId, titles: titles),
             ),
           if (shown == null)
             DetailInset(

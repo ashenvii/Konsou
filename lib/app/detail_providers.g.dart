@@ -249,6 +249,92 @@ final class WatchOrderFamily extends $Family
   String toString() => r'watchOrderProvider';
 }
 
+/// The earlier titles the page of [entryId] still reminds of.
+
+@ProviderFor(earlierReminders)
+final earlierRemindersProvider = EarlierRemindersFamily._();
+
+/// The earlier titles the page of [entryId] still reminds of.
+
+final class EarlierRemindersProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<EarlierTitle>>,
+          List<EarlierTitle>,
+          FutureOr<List<EarlierTitle>>
+        >
+    with
+        $FutureModifier<List<EarlierTitle>>,
+        $FutureProvider<List<EarlierTitle>> {
+  /// The earlier titles the page of [entryId] still reminds of.
+  EarlierRemindersProvider._({
+    required EarlierRemindersFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'earlierRemindersProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$earlierRemindersHash();
+
+  @override
+  String toString() {
+    return r'earlierRemindersProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<EarlierTitle>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<EarlierTitle>> create(Ref ref) {
+    final argument = this.argument as String;
+    return earlierReminders(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is EarlierRemindersProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$earlierRemindersHash() => r'8318fc9f2f3ca152bab621b46aaf838de4829e41';
+
+/// The earlier titles the page of [entryId] still reminds of.
+
+final class EarlierRemindersFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<EarlierTitle>>, String> {
+  EarlierRemindersFamily._()
+    : super(
+        retry: null,
+        name: r'earlierRemindersProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The earlier titles the page of [entryId] still reminds of.
+
+  EarlierRemindersProvider call(String entryId) =>
+      EarlierRemindersProvider._(argument: entryId, from: this);
+
+  @override
+  String toString() => r'earlierRemindersProvider';
+}
+
 /// The titles MAL's users recommend after [malId], with what is saved of
 /// each; the cards fetch the rest while they show.
 

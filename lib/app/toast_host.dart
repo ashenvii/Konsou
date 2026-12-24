@@ -22,10 +22,15 @@ class ReviewOffer {
     required this.titles,
     this.undoFinish,
     this.finish,
+    this.isReminder = false,
   });
 
   final String entryId;
   final List<EarlierTitle> titles;
+
+  /// Opened from the title's page, where it was kept for later: it comes up
+  /// on its own, and closing it leaves the reminder.
+  final bool isReminder;
 
   final Undo? undoFinish;
 
@@ -167,6 +172,7 @@ class ToastHost extends _$ToastHost {
       rating: rating,
       pointerOver: state.pointerOver,
       focusInside: state.focusInside,
+      reviewOpen: message.review?.isReminder ?? false,
     );
     _restart(message);
   }
@@ -191,6 +197,7 @@ class ToastHost extends _$ToastHost {
 
   void setReviewOpen(bool open) {
     if (state.shown == null || state.reviewOpen == open) return;
+    if (!open && state.shown!.review!.isReminder) return dismiss();
     state = state.copyWith(reviewOpen: open);
     _followHold();
   }

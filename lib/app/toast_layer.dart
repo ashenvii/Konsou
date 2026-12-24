@@ -127,17 +127,24 @@ class ToastLayer extends ConsumerWidget {
                                                   chosen,
                                                   status: status,
                                                 ),
-                                            onNotNow: () => ref
-                                                .read(entryActionsProvider)
-                                                .notNow(review),
+                                            // a reminder is on its page already
+                                            onNotNow: () => review.isReminder
+                                                ? host.setReviewOpen(false)
+                                                : ref
+                                                      .read(
+                                                        entryActionsProvider,
+                                                      )
+                                                      .notNow(review),
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(height: Tokens.space2),
+                                  if (!review.isReminder)
+                                    const SizedBox(height: Tokens.space2),
                                 ],
-                                _buildToast(context, ref, state, shown, host),
+                                if (review == null || !review.isReminder)
+                                  _buildToast(context, ref, state, shown, host),
                               ],
                             ),
                           ),

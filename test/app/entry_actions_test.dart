@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/entry_actions.dart';
+import 'package:konsou/app/find_earlier_titles.dart';
 import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/app/toast_words.dart';
 import 'package:konsou/data/databases.dart';
@@ -11,6 +12,7 @@ import 'package:konsou/data/record_database.dart';
 import 'package:konsou/library/earlier_titles.dart';
 import 'package:konsou/library/entry_edits.dart';
 import 'package:konsou/library/entry_status.dart';
+import 'package:konsou/library/title_language.dart';
 
 import '../support/detail_rows.dart';
 
@@ -458,7 +460,7 @@ void main() {
     });
 
     test('Not now saves the reminder and keeps the stars', () async {
-      await addPair();
+      await addPair(s1OnList: false);
       await actions.setStatus('e2', EntryStatus.completed);
       final offer = shown.single.review!;
       shown.clear();
@@ -474,7 +476,7 @@ void main() {
     test(
       'a review left unanswered is kept for the bell when it is missed',
       () async {
-        await addPair();
+        await addPair(s1OnList: false);
         await actions.setStatus('e2', EntryStatus.completed);
         shown.single.onMissed!();
         // let the write finish
@@ -488,7 +490,7 @@ void main() {
     test(
       'Undo after Not now drops the reminder and brings the review back',
       () async {
-        await addPair();
+        await addPair(s1OnList: false);
         await actions.setStatus('e2', EntryStatus.completed);
         final offer = shown.single.review!;
         await actions.rate('e2', 7);
@@ -519,6 +521,75 @@ void main() {
         expect(shown.single.review, isNotNull);
       },
     );
+
+    test('Not now keeps no reminder of a title on the list', () async {
+      await addPair();
+      await actions.setStatus('e2', EntryStatus.completed);
+      await actions.notNow(shown.single.review!);
+      expect(answered.single.text, reviewLeftText);
+      final record = databases.record;
+      expect(await record.select(record.alert).get(), isEmpty);
+    });
+
+    group('kept for later', () {
+      Future<List<int>> reminded() async => [
+        for (final title in await readEarlierReminders(
+          databases,
+          'e2',
+          TitleLanguage.romaji,
+        ))
+          title.malId,
+      ];
+
+      // S2 is finished with S1 off the list, and its review put off
+      Future<ReviewOffer> putOff() async {
+        await addPair(s1OnList: false);
+        await actions.setStatus('e2', EntryStatus.completed);
+        final offer = shown.single.review!;
+        await actions.notNow(offer);
+        shown.clear();
+        answered.clear();
+        return ReviewOffer(
+          entryId: 'e2',
+          titles: offer.titles,
+          isReminder: true,
+        );
+      }
+
+      test('it stands until the title has any status on the list', () async {
+        await putOff();
+        expect(await reminded(), [1]);
+        await addEntry(databases, 'e1', malId: 1, status: 'dropped');
+        expect(await reminded(), isEmpty);
+      });
+
+      test('Mark answers it, Undo brings it back, and Redo takes it '
+          'again', () async {
+        final offer = await putOff();
+        await actions.acceptReview(offer, offer.titles);
+        expect(await reminded(), isEmpty);
+        final record = databases.record;
+        expect(await record.select(record.alert).get(), isEmpty);
+        await shown.single.undo!();
+        expect(await reminded(), [1]);
+        await shown.last.redo!();
+        expect(await record.select(record.alert).get(), isEmpty);
+      });
+
+      test('its close key drops it, with Undo', () async {
+        await putOff();
+        await actions.dropReminder('e2');
+        expect(await reminded(), isEmpty);
+        expect(shown.single.text, reminderRemovedText);
+        await shown.single.undo!();
+        expect(await reminded(), [1]);
+        // later than the mark sync has for the first one
+        final record = databases.record;
+        final mark = (await record.select(record.alertRemoval).get()).single;
+        final back = (await record.select(record.alert).get()).single;
+        expect(back.createdAt, greaterThan(mark.createdAt));
+      });
+    });
 
     test('a rating is saved on the finished title', () async {
       await addPair();

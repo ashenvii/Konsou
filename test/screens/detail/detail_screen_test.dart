@@ -25,6 +25,8 @@ import 'package:konsou/detail/title_details.dart';
 import 'package:konsou/detail/watch_order.dart';
 
 import 'package:konsou/gallery/detail_parts_section.dart';
+import 'package:konsou/library/earlier_titles.dart';
+import 'package:konsou/components/earlier_review.dart';
 import 'package:konsou/screens/detail/cover_viewer.dart';
 import 'package:konsou/screens/detail/detail_back_button.dart';
 import 'package:konsou/screens/detail/detail_frame.dart';
@@ -64,6 +66,10 @@ class SheetActions implements EntryActions {
       calls.add('started $entryId $date');
 
   @override
+  Future<void> dropReminder(String entryId) async =>
+      calls.add('drop reminder $entryId');
+
+  @override
   Future<void> removeWithUndo(List<String> entryIds) async =>
       calls.add('remove later ${entryIds.join(',')}');
 
@@ -89,6 +95,7 @@ void main() {
     double textScale = 1,
     EntryActions? actions,
     File? cover,
+    List<EarlierTitle> reminders = const [],
   }) async {
     tester.view
       ..physicalSize = size
@@ -109,6 +116,7 @@ void main() {
         page: page,
         order: order,
         actions: actions,
+        reminders: reminders,
         cover: cover,
         coverLook: cover == null
             ? null
@@ -177,6 +185,32 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('earlier titles kept for later have a line that opens their '
+      'review on its own, and a key that drops it', (tester) async {
+    final actions = SheetActions();
+    await open(
+      tester,
+      page: onList,
+      actions: actions,
+      reminders: const [
+        EarlierTitle(malId: 1, name: 'Season one', isExtra: false),
+      ],
+    );
+    expect(find.text('1 earlier title is not on your list'), findsOneWidget);
+    await tester.tap(find.text('Review'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EarlierReview), findsOneWidget);
+    // no message under it, and none left once it closes
+    expect(find.byType(ToastView), findsNothing);
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EarlierReview), findsNothing);
+    expect(find.byType(ToastView), findsNothing);
+    expect(actions.calls, isEmpty);
+    await tester.tap(find.bySemanticsLabel('Remove reminder'));
+    expect(actions.calls, ['drop reminder ${frierenEntry.entryId}']);
   });
 
   Future<void> typeNote(WidgetTester tester, String text) => tester.enterText(
