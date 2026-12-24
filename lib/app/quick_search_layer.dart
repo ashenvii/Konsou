@@ -11,6 +11,8 @@ import '../components/message.dart';
 import '../components/page_dim.dart';
 import '../components/app_checkbox.dart';
 import '../components/app_popover.dart';
+import '../components/back_guard.dart';
+import '../components/find_field.dart';
 import '../screens/library/library_row_menu.dart';
 import 'shown_entries.dart';
 import '../components/icon_square_button.dart';
@@ -33,6 +35,7 @@ import '../components/text_action.dart';
 import '../design/tokens.dart';
 import '../library/entry_status.dart';
 import '../library/quick_search.dart';
+import '../shell/phone_opened_page.dart';
 import '../shell/quick_search_field.dart';
 import 'cover_view.dart';
 import 'score_fill.dart';
@@ -40,7 +43,7 @@ import 'quick_search_providers.dart';
 
 /// Quick search's results: the page dimmed and the panel hung from the
 /// search field in the bar, which is where the words are typed. It opens from
-/// the field or Ctrl K.
+/// the field or Ctrl K. On a phone it is a page with a field of its own.
 class QuickSearchLayer extends ConsumerStatefulWidget {
   const QuickSearchLayer({super.key, this.onOpen});
 
@@ -54,6 +57,11 @@ class QuickSearchLayer extends ConsumerStatefulWidget {
 class _QuickSearchLayerState extends ConsumerState<QuickSearchLayer> {
   final _scroll = SmoothScrollController();
 
+  // the phone's page: what it shows, kept while it leaves, and how often it
+  // was opened, so each time starts with an empty field
+  var _shown = const QuickState();
+  var _openings = 0;
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -65,15 +73,79 @@ class _QuickSearchLayerState extends ConsumerState<QuickSearchLayer> {
     final state = ref.watch(quickSearchProvider);
     final search = ref.read(quickSearchProvider.notifier);
     search.onOpenRow = widget.onOpen;
+    if (state.open) {
+      if (!_shown.open) _openings++;
+      _shown = state;
+    }
+    final page = TouchTarget.active
+        ? _PhoneSearch(
+            key: ValueKey(_openings),
+            open: state.open,
+            state: _shown,
+            search: search,
+            scroll: _scroll,
+          )
+        : null;
+    if (!state.open) _shown = _shown.copyWith(open: false);
     return Presence(
       visible: state.open,
       spring: true,
       // no child while it leaves: the last panel stays until it is gone
-      child: state.open
-          ? _Open(state: state, search: search, scroll: _scroll)
-          : null,
+      child:
+          page ??
+          (state.open
+              ? _Open(state: state, search: search, scroll: _scroll)
+              : null),
     );
   }
+}
+
+/// The search as a page of its own on a phone: a key back and the field over
+/// the results, over everything else. It fades in on the [Presence] above.
+class _PhoneSearch extends StatelessWidget {
+  const _PhoneSearch({
+    super.key,
+    required this.open,
+    required this.state,
+    required this.search,
+    required this.scroll,
+  });
+
+  /// Off while it leaves.
+  final bool open;
+  final QuickState state;
+  final QuickSearch search;
+  final SmoothScrollController scroll;
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: Presence.heldOf(context)!,
+    alwaysIncludeSemantics: true,
+    child: BackGuard(
+      on: open,
+      onBack: search.close,
+      child: BlockSemantics(
+        child: PhoneOpenedPage(
+          onBack: search.close,
+          title: FindField(
+            initial: '',
+            hint: 'Your list and all anime',
+            width: double.infinity,
+            closeWhenEmpty: false,
+            onChanged: search.setQuery,
+            onClose: search.close,
+          ),
+          child: SingleChildScrollView(
+            controller: scroll,
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(context).bottom + Tokens.space4,
+            ),
+            child: _Results(state: state, search: search),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// The dim and the panel, arriving on the [Presence] spring above them.
@@ -273,7 +345,8 @@ class _ResultsState extends State<_Results> {
             child: _ResultRow(
               row: row,
               typed: typed,
-              focused: index == state.focus,
+              // no arrow keys on a phone, so no row is lit
+              focused: !TouchTarget.active && index == state.focus,
               onFocus: () => search.focusRow(index),
               onOpen: () => search.openRow(row),
               onTick: () => search.toggleComplete(row),
@@ -314,6 +387,12 @@ class _ResultsState extends State<_Results> {
     );
   }
 }
+
+// the room kept for a row's status well: open to its longest word where rows
+// light up, shut and as wide as a finger on a phone
+double _statusWidth(BuildContext context) => TouchTarget.active
+    ? Tokens.touchTarget
+    : StatusChip.widest(MediaQuery.textScalerOf(context));
 
 class _GroupLabel extends StatelessWidget {
   const _GroupLabel(this.text, {this.onClear});
@@ -607,7 +686,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
         // every row ends in a status well that opens to its word on the
         // highlighted row; a title not on the list has a ringed plus
         SizedBox(
-          width: StatusChip.widest(MediaQuery.textScalerOf(context)),
+          width: _statusWidth(context),
           child: Align(
             alignment: Alignment.centerRight,
             child: StatusChip(
@@ -617,7 +696,8 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
             ),
           ),
         ),
-        if (handle != null) ...[
+        // on a phone the well opens the same panel, and the name needs the room
+        if (handle != null && !TouchTarget.active) ...[
           const SizedBox(width: Tokens.space2),
           // the panel's key shows on the highlighted row (always on touch)
           // and keeps its place on the others so nothing shifts
@@ -670,7 +750,7 @@ class _SkeletonRow extends StatelessWidget {
             const Expanded(child: SkeletonLines()),
             const SizedBox(width: Tokens.space3),
             SizedBox(
-              width: StatusChip.widest(MediaQuery.textScalerOf(context)),
+              width: _statusWidth(context),
               child: const Align(
                 alignment: Alignment.centerRight,
                 child: Skeleton(
@@ -681,7 +761,8 @@ class _SkeletonRow extends StatelessWidget {
               ),
             ),
             // the room the three dots take on a result row
-            const SizedBox(width: Tokens.space2 + Tokens.controlHeight),
+            if (!TouchTarget.active)
+              const SizedBox(width: Tokens.space2 + Tokens.controlHeight),
           ],
         ),
       ),

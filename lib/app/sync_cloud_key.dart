@@ -1,12 +1,11 @@
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../components/ago_refresh.dart';
 import '../screens/settings/sync_words.dart';
-import '../shell/app_rail.dart';
 import '../shell/sync_cloud.dart';
+import 'open_settings.dart';
 import 'settings_providers.dart';
 import 'sync_account.dart';
 
@@ -21,7 +20,7 @@ class SyncCloudKey extends ConsumerStatefulWidget {
 
 class _SyncCloudKeyState extends ConsumerState<SyncCloudKey> with AgoRefresh {
   void _openSync() {
-    GoRouter.maybeOf(context)?.go(settingsPath);
+    openSettings(context);
     // for a page already open further down
     ref.read(settingsSyncRequestProvider.notifier).open();
   }

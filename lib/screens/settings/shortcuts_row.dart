@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../app/shortcuts.dart';
+import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import 'found_text.dart';
 import 'setting_text.dart';
@@ -44,7 +45,10 @@ class ShortcutsRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(Tokens.space4),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          FoundText(text.name, style: AppText.label(Tokens.ink, bold: true)),
+          const SizedBox(height: Tokens.space4),
           for (var i = 0; i < lists.length; i += 2) ...[
             if (i > 0) const SizedBox(height: Tokens.space5),
             Row(

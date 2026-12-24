@@ -218,8 +218,10 @@ class _FilterPanelState extends State<FilterPanel> {
     );
   }
 
-  Widget? get _done =>
-      widget.sheet ? TextAction(label: 'Done', onPressed: widget.onDone) : null;
+  // beside a phone's page too, where nothing shows how to close it
+  Widget? get _done => widget.sheet || TouchTarget.active
+      ? TextAction(label: 'Done', onPressed: widget.onDone)
+      : null;
 
   Widget _all() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,

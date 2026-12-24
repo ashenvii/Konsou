@@ -10,10 +10,12 @@ class OpenLayer extends StatefulWidget {
   final bool open;
   final Widget child;
 
-  static final _open = <State<OpenLayer>>{};
+  static final _open = <_OpenLayerState>{};
 
   /// Whether anything is open over the page.
-  static bool get isAnyOpen => _open.isNotEmpty;
+  /// One on a page with another page over it does not count.
+  static bool get isAnyOpen =>
+      _open.any((layer) => layer._page?.isCurrent ?? true);
 
   @override
   State<OpenLayer> createState() => _OpenLayerState();
@@ -21,6 +23,13 @@ class OpenLayer extends StatefulWidget {
 
 class _OpenLayerState extends State<OpenLayer> {
   final _scope = FocusScopeNode();
+  ModalRoute<void>? _page;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _page = ModalRoute.of(context);
+  }
 
   void _follow() {
     if (!widget.open) {

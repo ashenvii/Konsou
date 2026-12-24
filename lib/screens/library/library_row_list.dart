@@ -155,7 +155,8 @@ class LibraryRowList extends StatelessWidget {
                   child: GridView.builder(
                     controller: controller,
                     scrollCacheExtent: ahead,
-                    padding: PageFrame.content.copyWith(top: topInset),
+                    padding: PageFrame.getScrolled(context)
+                        .copyWith(top: topInset),
                     gridDelegate: cards.delegate,
                     itemCount: rows.length,
                     itemBuilder: (context, index) =>
@@ -176,7 +177,10 @@ class LibraryRowList extends StatelessWidget {
                 controller: controller,
                 scrollCacheExtent: ahead,
                 // only Name's letter strip takes room on the right
-                padding: columns.pagePadding.copyWith(top: topInset),
+                padding: columns.pagePadding.copyWith(
+                  top: topInset,
+                  bottom: PageFrame.getScrolled(context).bottom,
+                ),
                 itemExtent: columns.rowExtent,
                 itemCount: rows.length,
                 itemBuilder: (context, index) => _item(context, rows[index]),

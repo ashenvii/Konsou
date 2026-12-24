@@ -82,10 +82,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               loaded &&
               ref.watch(libraryFilterOpenProvider) &&
               !hasFilterSheet(context);
+          final rest = constraints.maxWidth - Tokens.filterPanelWidth;
           return _page(
             context,
-            width:
-                constraints.maxWidth - (beside ? Tokens.filterPanelWidth : 0),
+            // on the smallest phones the filters lie over the page: beside
+            // them nothing on it could be read
+            width: beside && rest >= Tokens.filterPageMinWidth
+                ? rest
+                : constraints.maxWidth,
             line: line,
             beside: beside,
           );

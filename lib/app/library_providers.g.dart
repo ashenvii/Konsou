@@ -1374,7 +1374,7 @@ final class LibraryLayoutChoiceProvider
 }
 
 String _$libraryLayoutChoiceHash() =>
-    r'091ca932d2592b1d6ba01f37f58e59977ff1a083';
+    r'272f5e5ccc2317c04e384284c1ceec60ccdb5ba7';
 
 /// The view the Library is in, saved between runs.
 

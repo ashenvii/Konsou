@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
@@ -67,8 +69,10 @@ class _AppSheetState extends State<AppSheet> {
     return SheetLayer(
       onClose: _close,
       builder: (context, constraints) {
+        final centres = AppSheet.centres(constraints.maxWidth, width);
         final held = SheetHold(
           child: SheetPanel(
+            foot: centres ? 0 : MediaQuery.paddingOf(context).bottom,
             title: widget.title,
             onCancel: _close,
             onDone: widget.onDone,
@@ -83,14 +87,21 @@ class _AppSheetState extends State<AppSheet> {
             child: widget.child,
           ),
         );
-        if (!AppSheet.centres(constraints.maxWidth, width)) {
-          return Align(
-            alignment: Alignment.bottomCenter,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: constraints.maxHeight - Tokens.barHeight,
+        if (!centres) {
+          final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+          return Padding(
+            padding: EdgeInsets.only(bottom: keyboard),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: max(
+                    0,
+                    constraints.maxHeight - keyboard - Tokens.barHeight,
+                  ),
+                ),
+                child: held,
               ),
-              child: held,
             ),
           );
         }
@@ -116,7 +127,11 @@ class SheetPanel extends StatelessWidget {
     required this.onDone,
     required this.child,
     this.asking,
+    this.foot = 0,
   });
+
+  /// Room under it for a phone's gesture bar.
+  final double foot;
 
   final String title;
   final VoidCallback onCancel;
@@ -174,7 +189,8 @@ class SheetPanel extends StatelessWidget {
                 child: SmoothScroll(
                   builder: (context, controller) => SingleChildScrollView(
                     controller: controller,
-                    padding: const EdgeInsets.all(Tokens.space4),
+                    padding: const EdgeInsets.all(Tokens.space4)
+                        .copyWith(bottom: Tokens.space4 + foot),
                     child: child,
                   ),
                 ),

@@ -3,12 +3,14 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'anchored_grow.dart';
+import 'back_guard.dart';
 import 'close_on_escape.dart';
 import 'close_only_guard.dart';
 import 'popover_placement.dart';
 import 'fading_portal.dart';
 import 'open_layer.dart';
 import 'presence.dart';
+import 'safe_room.dart';
 import 'scroll_through_popovers.dart';
 
 /// Opens and closes a popover from its anchor or its panel.
@@ -365,6 +367,7 @@ class _PopoverLayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scope = this.scope;
+    final bars = SafeRoom.readBars(context);
     final layer = Stack(
       children: [
         if (scope == null)
@@ -395,7 +398,10 @@ class _PopoverLayer extends StatelessWidget {
           child: AnchoredGrow(
             anchor: anchor,
             gap: gap,
-            place: place,
+            // a sheet reaches the window's foot and keeps clear by itself
+            place: bars == EdgeInsets.zero || place == placeAtFoot
+                ? place
+                : placeWithin(bars, place),
             shown: Presence.shownOf(context)!,
             // scaled and faded each frame of the grow, never redrawn
             child: RepaintBoundary(child: child),
@@ -420,7 +426,11 @@ class _PopoverLayer extends StatelessWidget {
           );
     return CloseOnEscape(
       onClose: onClose,
-      child: OpenLayer(open: open, child: watched),
+      child: BackGuard(
+        on: open,
+        onBack: onClose,
+        child: OpenLayer(open: open, child: watched),
+      ),
     );
   }
 }

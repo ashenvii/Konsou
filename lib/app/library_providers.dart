@@ -20,6 +20,7 @@ import '../search/entry_search.dart';
 import 'shown_entries.dart';
 import 'entry_actions.dart';
 import 'providers.dart';
+import 'saved_choice.dart';
 import 'toast_host.dart';
 
 part 'library_providers.g.dart';
@@ -669,31 +670,10 @@ const _layoutKey = 'library.layout';
 class LibraryLayoutChoice extends _$LibraryLayoutChoice {
   @override
   Future<LibraryLayout> build() =>
-      _readChoice(_layoutKey, LibraryLayout.values, LibraryLayout.grid);
+      readChoice(_layoutKey, LibraryLayout.values, LibraryLayout.grid);
 
   Future<void> select(LibraryLayout layout) async {
     state = AsyncData(layout);
-    await _saveChoice(_layoutKey, layout);
-  }
-}
-
-Future<T> _readChoice<T extends Enum>(
-  String key,
-  List<T> values,
-  T fallback,
-) async {
-  try {
-    final saved = (await SharedPreferences.getInstance()).getString(key);
-    return values.asNameMap()[saved] ?? fallback;
-  } on Exception {
-    return fallback;
-  }
-}
-
-Future<void> _saveChoice(String key, Enum choice) async {
-  try {
-    await (await SharedPreferences.getInstance()).setString(key, choice.name);
-  } on Exception {
-    // not remembered, but it still applies
+    await saveChoice(_layoutKey, layout);
   }
 }

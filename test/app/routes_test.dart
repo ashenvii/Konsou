@@ -7,9 +7,7 @@ import 'package:konsou/design/tokens.dart';
 import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
-import 'package:konsou/detail/title_details.dart';
 import 'package:konsou/detail/title_entry.dart';
-import 'package:konsou/detail/watch_order.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:konsou/app/routes.dart';
@@ -29,6 +27,7 @@ import 'package:konsou/design/timings.dart';
 import '../support/library_rows.dart';
 import '../support/render_png.dart' show loadAppFonts;
 import '../support/settings_app.dart';
+import '../support/title_page_overrides.dart';
 
 void main() {
   setUpAll(loadAppFonts);
@@ -61,19 +60,7 @@ void main() {
       ProviderScope(
         overrides: [
           libraryRowsProvider.overrideWith((ref) async => <LibraryRow>[]),
-          detailPageProvider(7).overrideWithBuild(
-            (ref, notifier) => const DetailPageData(
-              details: TitleDetails(
-                malId: 7,
-                name: 'Sousou no Frieren',
-                isFull: true,
-                fetchedAt: 1,
-              ),
-            ),
-          ),
-          watchOrderProvider(7)
-              .overrideWith((ref) async => const WatchOrder([])),
-          pageLinkingProvider.overrideWithValue(null),
+          ...buildTitlePageOverrides(),
           coverStoreProvider.overrideWithValue(null),
           syncAccountProvider.overrideWith(() => FakeSyncAccount(null, [])),
           appUpdateProvider.overrideWith(() => FakeAppUpdate(null, [])),

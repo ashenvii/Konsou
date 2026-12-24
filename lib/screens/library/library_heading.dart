@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
+import '../../components/heading_ground.dart';
+import '../../components/heading_row.dart';
 import '../../components/page_frame.dart';
 import '../../components/phone_window.dart';
 import '../../components/room_between.dart';
@@ -52,6 +54,10 @@ class LibraryHeading extends ConsumerStatefulWidget {
 }
 
 class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
+  // the same row whichever way a phone is held, so turning it is noticed by
+  // the filters, which are a sheet one way and beside the page the other
+  final _rowKey = GlobalKey();
+
   // how far a finger's key is hit past its drawn edge
   static const double _over = (Tokens.touchTarget - Tokens.controlHeight) / 2;
 
@@ -132,60 +138,81 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
     final sortChoice = ref.read(librarySortChoiceProvider.notifier);
     // a phone's row is too short to share: Find takes all of it while open
     final alone =
-        MediaQuery.sizeOf(context).width < Tokens.phoneWidth &&
+        (isUpright(context) || isPhone(context)) &&
         ref.watch(libraryFindChoiceProvider.select((find) => find != null));
-    final gap = SizedBox(width: TouchTarget.active ? 0 : Tokens.space2);
+    final row = KeyedSubtree(
+      key: _rowKey,
+      child: _row(
+        alone: alone,
+        gap: SizedBox(width: TouchTarget.active ? 0 : Tokens.space2),
+        choice: sortChoice,
+      ),
+    );
+    if (HeadingGround.maybeOf(context) case final shared?) {
+      return HeadingRow(
+        shared: shared,
+        alone: alone,
+        end: PageFrame.edge - _over,
+        child: row,
+      );
+    }
     return Padding(
       // a finger's keys are larger than drawn: they take it from the room
       // round them, so nothing moves and nothing is shrunk
       padding: TouchTarget.active
           ? PageFrame.top - const EdgeInsets.fromLTRB(0, _over, _over, _over)
           : PageFrame.top,
-      // the keys keep their size; the status title gives way only when
-      // they leave it too little; Find opens into what is left between
-      // them. On a narrow screen the keys take at most half
-      child: RoomBetween(
-        gap: Tokens.space2,
-        endShare: 0.5,
-        middleRoom: alone ? double.infinity : Tokens.controlHeight,
-        start: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: LibraryStatusSwitcher(
-            selected: widget.tab,
-            counts: widget.counts,
-            onSelect: ref.read(libraryTabChoiceProvider.notifier).select,
-          ),
-        ),
-        middle: LayoutBuilder(
-          builder: (context, room) => LibraryFind(
-            room: room.maxWidth,
-            width: alone ? room.maxWidth : Tokens.findFieldWidth,
-          ),
-        ),
-        end: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerRight,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              LibrarySortKey(
-                sort: widget.sort,
-                onPick: sortChoice.pickSort,
-                onOrder: sortChoice.pickOrder,
-              ),
-              gap,
-              LibraryFilterKey(rows: widget.rows),
-              gap,
-              LibraryDisplayKey(
-                layout: widget.layout,
-                display: (context) =>
-                    widget.layout.isGrid ? _gridPanel() : _listPanel(),
-              ),
-            ],
-          ),
-        ),
-      ),
+      child: row,
     );
   }
+
+  // the keys keep their size; the status title gives way only when they leave
+  // it too little; Find opens into what is left between them. On a narrow
+  // screen the keys take at most half
+  Widget _row({
+    required bool alone,
+    required Widget gap,
+    required LibrarySortChoice choice,
+  }) => RoomBetween(
+    gap: Tokens.space2,
+    endShare: 0.5,
+    middleRoom: alone ? double.infinity : Tokens.controlHeight,
+    start: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: LibraryStatusSwitcher(
+        selected: widget.tab,
+        counts: widget.counts,
+        onSelect: ref.read(libraryTabChoiceProvider.notifier).select,
+      ),
+    ),
+    middle: LayoutBuilder(
+      builder: (context, room) => LibraryFind(
+        room: room.maxWidth,
+        width: alone ? room.maxWidth : Tokens.findFieldWidth,
+      ),
+    ),
+    end: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          LibrarySortKey(
+            sort: widget.sort,
+            onPick: choice.pickSort,
+            onOrder: choice.pickOrder,
+          ),
+          gap,
+          LibraryFilterKey(rows: widget.rows),
+          gap,
+          LibraryDisplayKey(
+            layout: widget.layout,
+            display: (context) =>
+                widget.layout.isGrid ? _gridPanel() : _listPanel(),
+          ),
+        ],
+      ),
+    ),
+  );
 }

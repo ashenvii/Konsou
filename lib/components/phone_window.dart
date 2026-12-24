@@ -15,6 +15,13 @@ bool isPhoneOnSide(BuildContext context) {
   return isPhone(context) && screen.width > screen.height;
 }
 
+/// Whether the page is a narrow one standing up: an upright phone, or a window
+/// narrower than [Tokens.phoneWidth]. A phone on its side has no height for
+/// what goes over and under such a page, however narrow it is.
+bool isUpright(BuildContext context) =>
+    MediaQuery.sizeOf(context).width < Tokens.phoneWidth &&
+    !isPhoneOnSide(context);
+
 // the screen with its bars: less them, a small tablet would pass for a phone
 Size _screen(BuildContext context) {
   // a view does not tell when it changes

@@ -4,6 +4,7 @@ import '../../components/cap_centered_text.dart';
 import '../../components/flat_key.dart';
 import '../../components/pressable.dart';
 import '../../components/row_glide.dart';
+import '../../components/touch_target.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icon.dart';
@@ -49,11 +50,14 @@ class SettingsList extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: Tokens.space3),
-          child: SettingsHeading(),
-        ),
-        const SizedBox(height: Tokens.space4),
+        // the phone's own heading names the page
+        if (!TouchTarget.active) ...[
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: Tokens.space3),
+            child: SettingsHeading(),
+          ),
+          const SizedBox(height: Tokens.space4),
+        ],
         search,
         const SizedBox(height: Tokens.space4),
         RowGlideScope(

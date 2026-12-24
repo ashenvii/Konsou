@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../components/app_button.dart';
 import '../components/back_guard.dart';
@@ -14,11 +13,12 @@ import '../components/presence.dart';
 import '../components/star_rating.dart';
 import '../components/toast_timer.dart';
 import '../components/toast_view.dart';
+import '../components/touch_target.dart';
 import '../design/tokens.dart';
 import '../library/row_labels.dart';
 import '../net/log.dart';
-import '../shell/app_rail.dart' show settingsPath;
 import 'library_providers.dart';
+import 'open_settings.dart';
 import 'toast_host.dart';
 import 'toast_words.dart';
 
@@ -43,11 +43,13 @@ var _starTaps = 0;
 ToastMessage? _starsToast;
 int? _starsSaved;
 
-/// Draws the toast host's toast over the page, clear of the rail.
+/// Draws the toast host's toast over the page, clear of the frame.
 class ToastLayer extends ConsumerWidget {
-  const ToastLayer({super.key, this.leftInset = 0});
+  const ToastLayer({super.key, this.room = EdgeInsets.zero});
 
-  final double leftInset;
+  /// What it keeps clear of besides its own margin: the rail, or a phone's
+  /// bars and search key.
+  final EdgeInsets room;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -69,12 +71,12 @@ class ToastLayer extends ConsumerWidget {
           ),
         Positioned.fill(
           child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              leftInset + Tokens.space4,
-              Tokens.space4,
-              Tokens.space4,
-              Tokens.space4,
-            ),
+            padding:
+                // the open review lies over a phone's frame, not beside it
+                (reviewOpen && TouchTarget.active
+                    ? MediaQuery.paddingOf(context)
+                    : room) +
+                const EdgeInsets.all(Tokens.space4),
             // a toast fades out too, so it stays built while it leaves
             child: Presence(
               visible: shown != null,
@@ -195,7 +197,9 @@ class ToastLayer extends ConsumerWidget {
             label: openSettingsLabel,
             onPressed: () {
               host.dismiss();
-              GoRouter.maybeOf(context)?.go(settingsPath);
+              // a phone's search or sheet lies over every page, Settings too
+              if (TouchTarget.active) BackGuard.takeBack();
+              openSettings(context);
             },
           ),
       ],

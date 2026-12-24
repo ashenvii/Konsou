@@ -6,7 +6,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../components/countdown.dart';
 import '../design/timings.dart';
-import '../components/safe_room.dart';
+import '../components/touch_target.dart';
 import '../design/tokens.dart';
 import 'maximize_button_link.dart';
 import 'shell_scene.dart';
@@ -14,7 +14,8 @@ import 'window_config.dart';
 import 'title_bar.dart';
 import 'window_memory.dart';
 
-/// The window frame around every page: title bar, rail, page and overlays.
+/// The window frame around every page: title bar, rail, page and overlays. On
+/// a phone only the page and the overlays.
 class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
@@ -34,6 +35,7 @@ class AppShell extends StatefulWidget {
 
   final Widget? rail;
 
+  /// Drawn over the page, told how wide the rail beside it is.
   final Widget Function(double leftInset)? overlay;
 
   final Future<void> Function()? beforeClose;
@@ -236,19 +238,17 @@ class _AppShellState extends State<AppShell> with WindowListener {
 
   @override
   Widget build(BuildContext context) {
-    // the own title bar and window controls exist on Windows only.
-    if (!Platform.isWindows) {
-      // keep clear of a phone's status bar, notch and gesture bar.
+    // the own title bar and window controls are a PC's. A phone's frame belongs
+    // to each page (PhoneFrame), so a panel up from the foot covers it
+    if (TouchTarget.active) {
       return ColoredBox(
         color: Tokens.ground,
-        child: SafeRoom(
-          child: Stack(
-            children: [
-              Positioned.fill(child: TapRegionSurface(child: widget.child)),
-              if (widget.overlay != null)
-                Positioned.fill(child: widget.overlay!(0)),
-            ],
-          ),
+        child: Stack(
+          children: [
+            Positioned.fill(child: widget.child),
+            if (widget.overlay != null)
+              Positioned.fill(child: widget.overlay!(0)),
+          ],
         ),
       );
     }

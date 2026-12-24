@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
+import '../../components/foot_room.dart';
 import '../../components/page_frame.dart';
 import '../../components/phone_window.dart';
 import '../../components/smooth_scroll.dart';
@@ -193,24 +194,38 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
                           ],
                         ),
                       ),
+                    // the last group ends with a gap of its own
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: max(0.0, FootRoom.of(context) - Tokens.space5),
+                      ),
+                    ),
                   ],
                 ),
               ),
               Positioned(
                 top: widget.topInset,
-                bottom: Tokens.space2,
+                // over the search key; on its side the key stands clear of it
+                bottom: isPhoneOnSide(context)
+                    ? Tokens.space2
+                    : max(Tokens.space2, FootRoom.of(context)),
                 // left of the scrollbar, which sits against the window edge
                 right: Tokens.scrollbarWidth + Tokens.space1,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  // a short window shrinks the strip instead of overflowing
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: _Strip(
-                      letters: widget.letters,
-                      tight: isPhoneOnSide(context),
-                      present: {for (final group in groups) group.letter},
-                      onLetter: _jump,
+                child: LayoutBuilder(
+                  builder: (context, room) => Align(
+                    alignment: Alignment.centerRight,
+                    // a short window shrinks the strip instead of overflowing
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: _Strip(
+                        letters: widget.letters,
+                        // a phone's strip gives up its gaps before its size
+                        tight:
+                            isPhone(context) &&
+                            room.maxHeight < Tokens.letterStripHeight,
+                        present: {for (final group in groups) group.letter},
+                        onLetter: _jump,
+                      ),
                     ),
                   ),
                 ),
@@ -254,7 +269,7 @@ class _Strip extends StatefulWidget {
 
   final List<String> letters;
 
-  /// No room between the letters, so a phone on its side shrinks them less.
+  /// No room between the letters, so a short phone shrinks them less.
   final bool tight;
   final Set<String> present;
   final ValueChanged<String> onLetter;

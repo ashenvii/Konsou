@@ -125,6 +125,8 @@ class _PressableState extends State<Pressable> {
   }
 
   void _setPressed(bool pressed) {
+    // a finger can lift off a row that has scrolled out of the list
+    if (!mounted) return;
     if (_pressed != pressed) setState(() => _pressed = pressed);
   }
 

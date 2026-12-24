@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,12 +23,14 @@ import 'app/secure_token_store.dart';
 import 'app/services.dart';
 import 'app/sync_account.dart';
 import 'app/sync_cloud_key.dart';
+import 'app/system_back.dart';
 import 'app/system_file_windows.dart';
 import 'app/toast_host.dart';
 import 'app/uncaught_errors.dart';
 import 'app/update_providers.dart';
 import 'app/window_log.dart';
 import 'components/app_scroll_behavior.dart';
+import 'components/touch_target.dart';
 import 'data/databases.dart';
 import 'design/timings.dart';
 import 'design/tokens.dart';
@@ -43,6 +46,7 @@ import 'shell/window_memory.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (Platform.isWindows) await _setUpWindow();
+  if (Platform.isAndroid) _setUpSystemBars();
   final folder = await getApplicationSupportDirectory();
   final package = await PackageInfo.fromPlatform();
   await openLog(
@@ -83,9 +87,12 @@ Future<void> main() async {
         router: buildRouter(
           beforeClose: services.stop,
           onFocus: services.retryLeftBehind,
-          wordmark: LoadWordmark(
-            progress: services.progress,
-            updates: services.loadProgress,
+          // built anew with a phone's page, so it starts at what loads now
+          wordmark: Builder(
+            builder: (_) => LoadWordmark(
+              progress: services.progress,
+              updates: services.loadProgress,
+            ),
           ),
           cloud: const SyncCloudKey(),
           scene: Consumer(
@@ -109,6 +116,21 @@ Future<void> main() async {
   Timer(
     Timings.quickWarmDelay,
     () => container.read(quickSearchProvider.notifier).warm(),
+  );
+}
+
+// the app draws under the system bars, with light marks on them
+void _setUpSystemBars() {
+  final clear = Tokens.ground.withValues(alpha: 0);
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(
+    SystemUiOverlayStyle(
+      statusBarColor: clear,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: clear,
+      systemNavigationBarIconBrightness: Brightness.light,
+      systemNavigationBarContrastEnforced: false,
+    ),
   );
 }
 
@@ -156,6 +178,7 @@ class KonsouApp extends StatelessWidget {
       title: WindowConfig.title,
       routerConfig: router,
       debugShowCheckedModeBanner: false,
+      onNavigationNotification: TouchTarget.active ? holdSystemBack : null,
       // one scroll behavior for every page, so there is one scrollbar
       builder: (context, child) => ScrollConfiguration(
         behavior: const AppScrollBehavior(),

@@ -1,0 +1,139 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/app/library_providers.dart';
+import 'package:konsou/app/quick_search_providers.dart';
+import 'package:konsou/app/sync_account.dart';
+import 'package:konsou/app/toast_host.dart';
+import 'package:konsou/gallery/library_rows_section.dart';
+import 'package:konsou/library/entry_status.dart';
+import 'package:konsou/library/library_view.dart';
+import 'package:konsou/library/quick_search.dart';
+
+import 'support/phone_app.dart';
+import 'support/render_png.dart';
+
+/// Renders the phone's frame round the app: heading, bar or rail, search key,
+/// side menu, search page, Settings and a title. Does nothing in `check`. Set
+/// KONSOU_SHOTS to an output folder and run this file.
+void main() {
+  final folder = Platform.environment['KONSOU_SHOTS'];
+
+  // with the clock's line and the strip for swipes; on its side the camera
+  // is at the left
+  const sizes = {
+    'up': (Size(360, 780), EdgeInsets.only(top: 24, bottom: 16)),
+    'up412': (Size(412, 915), EdgeInsets.only(top: 40, bottom: 24)),
+    'side': (Size(780, 360), EdgeInsets.only(left: 24, top: 24, bottom: 16)),
+    'small': (Size(568, 320), EdgeInsets.only(top: 24)),
+    'side640': (Size(640, 360), EdgeInsets.only(left: 24, bottom: 16)),
+    'keys': (Size(915, 412), EdgeInsets.only(left: 40, top: 28, right: 48)),
+  };
+
+  const recent = [
+    QuickRow(
+      entryId: 'a',
+      malId: 1,
+      name:
+          'Kusuriya no Hitorigoto: The Apothecary Diaries, the second season '
+          'with a very long name',
+      line: 'TV, 2025',
+      status: EntryStatus.completed,
+    ),
+    QuickRow(malId: 2, name: 'Sousou no Frieren', line: 'TV, 2023'),
+    QuickRow(
+      entryId: 'c',
+      malId: 3,
+      name: 'Dungeon Meshi',
+      line: 'TV, 2024',
+      status: EntryStatus.onHold,
+    ),
+  ];
+
+  for (final MapEntry(key: way, value: (size, bars)) in sizes.entries) {
+    void shot(
+      String name,
+      Future<void> Function(WidgetTester tester, PhoneApp app) act, {
+      Map<String, Object> saved = const {'library.layout': 'grid'},
+      double textScale = 1,
+    }) => testWidgets('render $name $way', (tester) async {
+      final app = await pumpPhoneApp(
+        tester,
+        size: size,
+        bars: bars,
+        rows: sampleRows,
+        recent: recent,
+        saved: saved,
+        textScale: textScale,
+        sync: (status: const SyncStatus(SyncPhase.synced), signingIn: false),
+      );
+      await act(tester, app);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+      await capturePng(tester, app.shot, '$folder/frame_${name}_$way.png');
+      await tester.pumpWidget(const SizedBox.shrink());
+    }, skip: folder == null);
+
+    shot('library', (tester, app) async {});
+    shot(
+      'left',
+      (tester, app) async {},
+      saved: const {'library.layout': 'list', 'phone.searchSide': 'left'},
+    );
+    shot('discover', (tester, app) async {
+      app.router.go('/discover');
+    });
+    shot('menu', (tester, app) => tester.tap(find.bySemanticsLabel('Menu')));
+    shot('search', (tester, app) async {
+      await app.container.read(quickSearchProvider.notifier).open();
+    });
+    shot('settings', (tester, app) async {
+      // done only once the page is left, so not waited for
+      unawaited(app.router.push('/settings'));
+    });
+    shot('controls', (tester, app) async {
+      // done only once the page is left, so not waited for
+      unawaited(app.router.push('/settings?part=Controls'));
+    });
+    shot('title', (tester, app) async {
+      // done only once the page is left, so not waited for
+      unawaited(app.router.push('/title/7'));
+    });
+    shot(
+      'sort',
+      (tester, app) => tester.tap(find.bySemanticsLabel(RegExp('^Sort'))),
+    );
+    shot('filters', (tester, app) async {
+      app.container.read(libraryFilterOpenProvider.notifier).toggle();
+    });
+    shot('find', (tester, app) async {
+      app.container.read(libraryFindChoiceProvider.notifier).open();
+    });
+    shot('letters', (tester, app) async {
+      app.container
+          .read(librarySortChoiceProvider.notifier)
+          .pickSort(SortBy.name);
+    });
+    shot('large', (tester, app) async {}, textScale: 2);
+    shot(
+      'largemenu',
+      (tester, app) => tester.tap(find.bySemanticsLabel('Menu')),
+      textScale: 2,
+    );
+    shot('toast', (tester, app) async {
+      app.container
+          .read(toastHostProvider.notifier)
+          .show(
+            ToastMessage(
+              'Marked as Completed',
+              subject: (name: 'Sousou no Frieren', malId: 1),
+              rateEntryId: 'a',
+              undo: () async {},
+            ),
+          );
+    });
+  }
+}

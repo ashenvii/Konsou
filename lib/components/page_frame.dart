@@ -1,6 +1,9 @@
+import 'dart:math' show max;
+
 import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
+import 'foot_room.dart';
 
 /// The space around a page's top row. The top matches the rail's, so the row
 /// starts level with the rail's first icon. Content below the row keeps the
@@ -17,6 +20,11 @@ abstract final class PageFrame {
     edge,
     Tokens.space4,
   );
+
+  /// [content] with the room something floating at the foot needs, such as a
+  /// phone's search key.
+  static EdgeInsets getScrolled(BuildContext context) =>
+      content.copyWith(bottom: max(content.bottom, FootRoom.of(context)));
 
   static const content = EdgeInsets.fromLTRB(edge, 0, edge, Tokens.space5);
 }

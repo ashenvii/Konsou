@@ -1,0 +1,343 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:konsou/app/entry_actions.dart';
+import 'package:konsou/app/system_back.dart';
+import 'package:konsou/components/back_guard.dart';
+import 'package:konsou/components/picture_overlay.dart';
+import 'package:konsou/app/library_providers.dart';
+import 'package:konsou/app/quick_search_providers.dart';
+import 'package:konsou/components/toast_view.dart';
+import 'package:konsou/app/toast_host.dart';
+import 'package:konsou/screens/library/library_filter_key.dart';
+import 'package:konsou/screens/library/library_list_row.dart';
+import 'package:konsou/screens/library/library_screen.dart';
+import 'package:konsou/components/panel_frame.dart';
+import 'package:konsou/screens/settings/settings_screen.dart';
+import 'package:konsou/shell/phone_nav.dart';
+import 'package:konsou/shell/search_key.dart';
+import 'package:konsou/shell/side_menu.dart';
+
+import '../support/library_screen_app.dart';
+import '../support/phone_app.dart';
+import '../support/pump_widget.dart' show pumpWidget;
+
+class _FakeActions implements EntryActions {
+  final calls = <String>[];
+
+  @override
+  Future<void> finishEdits() async => calls.add('edits');
+
+  @override
+  Future<void> finishRemovals() async => calls.add('removals');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  const upright = Size(360, 780);
+  const onSide = Size(780, 360);
+  const bars = EdgeInsets.only(top: 24, bottom: 16);
+
+  late bool left;
+  setUp(() => left = false);
+
+  Future<PhoneApp> pump(
+    WidgetTester tester, {
+    Size size = upright,
+    int count = 0,
+    double textScale = 1,
+    Map<String, Object> saved = const {'library.layout': 'list'},
+  }) async {
+    final app = await pumpPhoneApp(
+      tester,
+      size: size,
+      bars: bars,
+      rows: [
+        for (var i = 0; i < count; i++) listedRow('$i', 'watching', addedAt: i),
+      ],
+      saved: saved,
+      textScale: textScale,
+    );
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemNavigator.pop') left = true;
+        return null;
+      },
+    );
+    return app;
+  }
+
+  // Android's Back key
+  Future<void> back(WidgetTester tester) async {
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Back closes the menu, then leaves the app', (tester) async {
+    await pump(tester);
+    await tester.tap(find.bySemanticsLabel('Menu'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SideMenu), findsOneWidget);
+    await back(tester);
+    expect(find.byType(SideMenu), findsNothing);
+    expect(left, isFalse);
+    await back(tester);
+    expect(left, isTrue);
+  });
+
+  testWidgets('Back from what the menu opened returns to the menu', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.bySemanticsLabel('Menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byType(PhoneNav), findsNothing);
+    await back(tester);
+    expect(find.byType(SettingsScreen), findsNothing);
+    expect(find.byType(SideMenu), findsOneWidget);
+    await back(tester);
+    expect(find.byType(SideMenu), findsNothing);
+    expect(left, isFalse);
+  });
+
+  testWidgets('Back closes a sheet, the search and Find before the page', (
+    tester,
+  ) async {
+    final app = await pump(tester);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Sort')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PanelFrame), findsOneWidget);
+    // it reaches the foot of the screen, over the bar
+    expect(
+      tester.getRect(find.byType(PanelFrame)).bottom,
+      greaterThan(tester.getRect(find.byType(PhoneNav)).top),
+    );
+    await back(tester);
+    expect(find.byType(PanelFrame), findsNothing);
+
+    await tester.tap(find.byType(SearchKey));
+    await tester.pumpAndSettle();
+    expect(app.container.read(quickSearchProvider).open, isTrue);
+    expect(find.text('Your list and all anime'), findsOneWidget);
+    await back(tester);
+    expect(app.container.read(quickSearchProvider).open, isFalse);
+
+    app.container.read(libraryFindChoiceProvider.notifier).open();
+    await tester.pumpAndSettle();
+    await back(tester);
+    expect(app.container.read(libraryFindChoiceProvider), isNull);
+    expect(left, isFalse);
+  });
+
+  testWidgets('a Back while the search leaves goes to the page', (
+    tester,
+  ) async {
+    final app = await pump(tester);
+    unawaited(app.router.push('/title/7'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(SearchKey));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(find.text('Your list and all anime'), findsOneWidget);
+    await back(tester);
+    expect(find.byType(LibraryScreen), findsOneWidget);
+    expect(find.byType(PhoneNav), findsOneWidget);
+  });
+
+  testWidgets('the search starts empty each time', (tester) async {
+    await pump(tester);
+    await tester.tap(find.byType(SearchKey));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'frieren');
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.tap(find.byType(SearchKey), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.text('frieren'), findsNothing);
+  });
+
+  testWidgets('filters beside the page hide the search key, and turning the '
+      'phone closes them', (tester) async {
+    final app = await pump(tester, size: onSide, count: 3);
+    await tester.tap(find.bySemanticsLabel('Filter'));
+    await tester.pumpAndSettle();
+    expect(app.container.read(libraryFilterOpenProvider), isTrue);
+    expect(find.byType(SearchKey), findsNothing);
+    expect(find.text('Done'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    tester.view.physicalSize = upright;
+    await tester.pumpAndSettle();
+    expect(app.container.read(libraryFilterOpenProvider), isFalse);
+    expect(find.byType(SearchKey), findsOneWidget);
+  });
+
+  testWidgets('a small phone on its side has the rail, with keys of a full '
+      'size', (tester) async {
+    for (final size in const [Size(568, 320), Size(640, 360)]) {
+      await pump(tester, size: size, count: 3);
+      expect(tester.getRect(find.byType(PhoneNav)).right, lessThan(100));
+      final key = tester.getRect(find.byType(LibraryFilterKey));
+      expect(key.height, greaterThanOrEqualTo(47.9), reason: '$size');
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('large text fits the frame and the menu', (tester) async {
+    for (final size in [upright, onSide, const Size(320, 568)]) {
+      await pump(tester, size: size, textScale: 2);
+      await tester.tap(find.bySemanticsLabel('Menu'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$size');
+      await back(tester);
+    }
+  });
+
+  testWidgets('Back closes a large picture first', (tester) async {
+    var closed = 0;
+    await pumpWidget(
+      tester,
+      PictureOverlay(
+        onClose: () => closed++,
+        builder: (_, _) => const SizedBox.shrink(),
+      ),
+    );
+    expect(BackGuard.takeBack(), isTrue);
+    expect(closed, 1);
+  });
+
+  testWidgets('what still waits is saved as the app leaves the screen', (
+    tester,
+  ) async {
+    final actions = _FakeActions();
+    await pumpWidget(
+      tester,
+      ProviderScope(
+        overrides: [entryActionsProvider.overrideWithValue(actions)],
+        child: Router.withConfig(
+          config: GoRouter(
+            routes: [
+              GoRoute(
+                path: '/',
+                builder: (_, _) => const SystemBack(child: SizedBox.shrink()),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final state in [
+      AppLifecycleState.resumed,
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump();
+    expect(actions.calls, ['edits', 'removals']);
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  });
+
+  testWidgets('Back from Discover goes to the Library', (tester) async {
+    await pump(tester);
+    await tester.tap(find.bySemanticsLabel('Discover'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryScreen), findsNothing);
+    await back(tester);
+    expect(find.byType(LibraryScreen), findsOneWidget);
+    expect(left, isFalse);
+  });
+
+  testWidgets('a title has the search key and no bar', (tester) async {
+    final app = await pump(tester);
+    unawaited(app.router.push('/title/7'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PhoneNav), findsNothing);
+    expect(find.byType(SearchKey), findsOneWidget);
+    await back(tester);
+    expect(find.byType(PhoneNav), findsOneWidget);
+  });
+
+  testWidgets('turning the phone keeps the page', (tester) async {
+    await pump(tester, count: 3);
+    final page = tester.state(find.byType(LibraryScreen));
+    tester.view.physicalSize = onSide;
+    await tester.pumpAndSettle();
+    expect(tester.state(find.byType(LibraryScreen)), same(page));
+    // the rail is beside it now
+    expect(tester.getRect(find.byType(PhoneNav)).right, lessThan(100));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the last row scrolls clear of the search key', (tester) async {
+    await pump(tester, count: 30);
+    await tester.fling(
+      find.byType(LibraryListRow).first,
+      const Offset(0, -4000),
+      9000,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.byType(LibraryListRow).last).bottom,
+      lessThanOrEqualTo(tester.getRect(find.byType(SearchKey)).top),
+    );
+  });
+
+  testWidgets('the search key sits on the side picked in Settings', (
+    tester,
+  ) async {
+    final app = await pump(tester);
+    expect(tester.getCenter(find.byType(SearchKey)).dx, greaterThan(180));
+    unawaited(app.router.push('/settings?part=Controls'));
+    await tester.pumpAndSettle();
+    // greyed: a phone has no such keys
+    expect(find.text('Desktop only'), findsOneWidget);
+    await tester.tap(find.text('Left'));
+    await tester.pumpAndSettle();
+    await back(tester);
+    expect(tester.getCenter(find.byType(SearchKey)).dx, lessThan(180));
+  });
+
+  for (final size in [upright, onSide]) {
+    testWidgets('a toast covers neither the key nor the bar at $size', (
+      tester,
+    ) async {
+      final app = await pump(tester, size: size);
+      app.container
+          .read(toastHostProvider.notifier)
+          .show(ToastMessage('Marked as Completed'));
+      await tester.pump(const Duration(milliseconds: 400));
+      final toast = tester.getRect(find.byType(ToastView));
+      for (final type in [SearchKey, PhoneNav]) {
+        expect(toast.overlaps(tester.getRect(find.byType(type))), isFalse);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  testWidgets('the open menu hides the page from a screen reader', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester);
+    expect(find.semantics.byLabel('Discover'), findsOne);
+    await tester.tap(find.bySemanticsLabel('Menu'));
+    await tester.pumpAndSettle();
+    expect(find.semantics.byLabel('Discover'), findsNothing);
+    expect(find.semantics.byLabel('Google Drive'), findsOne);
+    handle.dispose();
+  });
+}

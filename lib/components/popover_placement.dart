@@ -40,6 +40,22 @@ Offset placeAtFoot({
   double gap = 0,
 }) => Offset(0, max(0.0, area.height - child.height));
 
+/// [place] kept clear of the system [bars] at the area's edges.
+Placer placeWithin(EdgeInsets bars, Placer place) =>
+    ({
+      required Rect anchor,
+      required Size child,
+      required Size area,
+      double gap = 0,
+    }) =>
+        bars.topLeft +
+        place(
+          anchor: anchor.shift(-bars.topLeft),
+          child: child,
+          area: bars.deflateSize(area),
+          gap: gap,
+        );
+
 /// Under the anchor with the right edges lined up, else above it, else as low
 /// as fits; kept inside the area from side to side. A panel that opens from
 /// a control at a row's end, such as its status well.

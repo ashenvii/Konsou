@@ -6,8 +6,8 @@ import '../icons/app_icons.dart';
 
 /// The Nekomimi behind [child], looking over its top edge while [up] and
 /// ducking when not. It keeps its own colours whatever the accent is. It
-/// shows over the status a title was given and over a slider's handle while
-/// it is held, and nowhere else, so it stays special.
+/// shows over the status a title was given, over a slider's handle while it is
+/// held and over a phone's search key, and nowhere else, so it stays special.
 class NekomimiPeek extends StatefulWidget {
   const NekomimiPeek({super.key, required this.up, required this.child});
 

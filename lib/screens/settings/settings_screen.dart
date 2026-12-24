@@ -9,7 +9,9 @@ import '../../app/update_providers.dart';
 import '../../components/find_field.dart';
 import '../../components/message.dart';
 import '../../components/motion.dart';
+import '../../components/phone_window.dart';
 import '../../components/smooth_scroll.dart';
+import '../../components/touch_target.dart';
 import '../../design/tokens.dart';
 import 'found_text.dart';
 import 'settings_heading.dart';
@@ -21,9 +23,12 @@ import 'sync_words.dart';
 /// The Settings page: every part in a frame of its own in one scroll, with the
 /// search and the list of parts beside it, which goes to a part and follows
 /// the page. While something is typed only the settings it finds are left. A
-/// phone has the search over the parts, and no list and no Shortcuts.
+/// narrow page has the search over the parts and no list.
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key, this.foot});
+  const SettingsScreen({super.key, this.foot, this.startAt});
+
+  /// The name of the part it opens at, the first when null.
+  final String? startAt;
 
   /// Under the last part: the gallery's key in a debug build.
   final Widget? foot;
@@ -60,6 +65,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    final startAt = widget.startAt;
+    if (startAt == null) return;
+    // there from the first frame seen, not slid to
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      final index = _labels.indexOf(startAt);
+      if (mounted && index > 0) _goTo(index, slides: false);
+    });
   }
 
   @override
@@ -143,7 +155,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     onClose: () => FocusManager.instance.primaryFocus?.unfocus(),
   );
 
-  Future<void> _goTo(int index) async {
+  Future<void> _goTo(int index, {bool slides = true}) async {
     final top = _topOf(_places[_labels[index]]);
     if (top == null) return;
     setState(() => _active = index);
@@ -153,7 +165,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       0.0,
       _scroll.position.maxScrollExtent,
     );
-    final duration = chooseMotionDuration(context, Tokens.motionSlide);
+    final duration = slides
+        ? chooseMotionDuration(context, Tokens.motionSlide)
+        : Duration.zero;
     if (duration == Duration.zero) {
       _scroll.jumpTo(to);
     } else {
@@ -167,8 +181,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (phone) ...[
-        const SettingsHeading(),
-        const SizedBox(height: Tokens.space4),
+        // the phone's own heading names the page
+        if (!TouchTarget.active) ...[
+          const SettingsHeading(),
+          const SizedBox(height: Tokens.space4),
+        ],
         _search(),
         const SizedBox(height: Tokens.space5),
       ],
@@ -225,7 +242,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       typed: _typed,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final phone = constraints.maxWidth < Tokens.phoneWidth;
+          final phone =
+              constraints.maxWidth < Tokens.phoneWidth ||
+              // no height for the list of parts
+              isPhoneOnSide(context);
           final parts = listSettingsParts(
             phone: phone,
             account: account,
@@ -239,10 +259,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           return SingleChildScrollView(
             key: _page,
             controller: _scroll,
-            padding: EdgeInsets.symmetric(
-              horizontal: phone ? Tokens.space4 : Tokens.space5,
-              vertical: phone ? Tokens.space5 : _top,
-            ),
+            padding:
+                EdgeInsets.symmetric(
+                  horizontal: phone ? Tokens.space4 : Tokens.space5,
+                  vertical: phone
+                      ? (TouchTarget.active ? Tokens.space4 : Tokens.space5)
+                      : _top,
+                ) +
+                // the last setting found scrolls clear of the keyboard
+                EdgeInsets.only(
+                  bottom: MediaQuery.viewInsetsOf(context).bottom,
+                ),
             child: phone
                 ? column
                 : Row(

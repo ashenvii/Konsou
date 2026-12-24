@@ -43,6 +43,15 @@ class SupportKey extends StatelessWidget {
   );
 }
 
+/// The Support heart at rest, for a key that says it in words too.
+class SupportHeart extends StatelessWidget {
+  const SupportHeart({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      const CustomPaint(painter: _HeartPainter(0), child: SizedBox.expand());
+}
+
 class _HeartPainter extends CustomPainter {
   const _HeartPainter(this.open);
 

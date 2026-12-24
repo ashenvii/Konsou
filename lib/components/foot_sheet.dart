@@ -2,16 +2,18 @@ import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
 import 'app_popover.dart';
+import 'phone_window.dart';
 import 'popover_placement.dart';
 
 /// Whether what opens over the page is a sheet up from the window's foot, as
-/// on an upright phone: a window narrower than [Tokens.phoneWidth].
-bool hasFootSheets(BuildContext context) =>
-    MediaQuery.sizeOf(context).width < Tokens.phoneWidth;
+/// on a narrow page standing up.
+bool hasFootSheets(BuildContext context) => isUpright(context);
 
 /// The tallest a sheet stands, the page's top still showing over it.
 double getFootSheetHeight(BuildContext context) =>
-    MediaQuery.sizeOf(context).height - Tokens.barHeight;
+    MediaQuery.sizeOf(context).height -
+    MediaQuery.paddingOf(context).top -
+    Tokens.barHeight;
 
 /// Opens [handle]'s popover as a sheet up from the window's foot. [lift] goes
 /// to its backdrop.

@@ -19,7 +19,11 @@ class SettingsRow extends StatelessWidget {
     this.keys = const [],
     this.below,
     this.stacks,
+    this.off = false,
   });
+
+  /// Greyed: it cannot be used here.
+  final bool off;
 
   final SettingText text;
 
@@ -94,7 +98,10 @@ class SettingsRow extends StatelessWidget {
           Flexible(
             child: FoundText(
               text.name,
-              style: AppText.label(Tokens.ink, bold: true).wrapped,
+              style: AppText.label(
+                off ? Tokens.inkMuted : Tokens.ink,
+                bold: true,
+              ).wrapped,
             ),
           ),
           if (mark case final mark?) ...[

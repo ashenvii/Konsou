@@ -78,6 +78,8 @@ abstract final class Tokens {
   static const Color sceneLit = Color(0xFFA38167);
   // where its cherry branch starts: past the wordmark and the sync cloud
   static const double sceneBranchLeft = 176;
+  static const double scenePhoneBranchLeft = 96;
+  static const double sceneSideBranchLeft = 320;
 
   static const Color wellFill = Color(0xFF0A0A0C);
   static const Color popSelect = Color(0xFF8A2537);
@@ -216,10 +218,35 @@ abstract final class Tokens {
   static const double barFadeAlpha = 0.55;
   static const double phoneWidth = 600;
 
+  // the phone's frame (owner, 2026-12-24, round 6 of the phone page): the
+  // heading, the bar with its garnet pills, the rail it becomes on its side,
+  // the white search key that floats over both, and the side menu
+  static const double phoneHeadingHeight = 56;
+  static const double phoneSideHeading = 52;
+  static const double phoneBrandMinRow = 480;
+  static const double letterStripHeight = 540;
+  static const double phoneBarHeight = 68;
+  static const double phoneRailWidth = 80;
+  static const double phoneNavHeight = 56;
+  static const double phoneNavFaceWidth = 56;
+  static const double phoneNavFaceHeight = 30;
+  static const double phoneMarkSize = 26;
+  static const double searchKeySize = 60;
+  static const double searchKeyRadius = 9;
+  static const double sideMenuWidth = 340;
+  static const double sideMenuShare = 0.82;
+  static const double sideMenuMark = 36;
+  static const double sideMenuRow = 52;
+  static const double sceneMenuHeight = 96;
+  static const BorderRadius searchKeyCorners = BorderRadius.all(
+    Radius.circular(searchKeyRadius),
+  );
+
   static const Color popWash = Color(0x2EE0526A);
   // the filters stand beside the page this wide; in a window narrower than
   // filterSideMinWidth they are a sheet up from the foot
   static const double filterPanelWidth = 360;
+  static const double filterPageMinWidth = 280;
   static const double filterSideMinWidth = 800;
   // Auto's narrowest card in a window narrower than narrowWindowWidth
   static const double gridCardNarrowMinWidth = 150;

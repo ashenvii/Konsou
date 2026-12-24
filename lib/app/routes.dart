@@ -4,18 +4,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../components/app_button.dart';
+import '../components/search_side.dart';
+import '../components/touch_target.dart';
 import '../gallery/gallery_screen.dart';
 import '../library/library_row.dart';
 import '../screens/detail/detail_screen.dart';
 import '../screens/library/library_screen.dart';
+import '../screens/settings/settings_parts.dart' show dataPartLabel;
 import '../screens/settings/settings_screen.dart';
 import '../shell/app_rail.dart';
 import '../shell/app_shell.dart';
 import 'library_providers.dart';
+import 'open_settings.dart';
+import 'phone_frame.dart';
 import 'quick_search_bar.dart';
 import 'quick_search_layer.dart';
 import 'quiet_page.dart';
 import 'shortcuts.dart';
+import 'system_back.dart';
 import 'title_page.dart';
 import 'toast_layer.dart';
 
@@ -75,6 +81,13 @@ GoRouter buildRouter({
   Widget? scene,
   Future<void> Function()? openSupport,
 }) {
+  Widget framed(String location, Widget page) => PhoneFrame(
+    location: location,
+    wordmark: wordmark,
+    cloud: cloud,
+    openSupport: openSupport,
+    child: page,
+  );
   return GoRouter(
     initialLocation: libraryPath,
     routes: [
@@ -82,43 +95,45 @@ GoRouter buildRouter({
         builder: (context, state, child) => AppShortcuts(
           libraryOpen: state.matchedLocation == libraryPath,
           settingsOpen: state.matchedLocation == settingsPath,
-          child: AppShell(
-            // a removal still waiting on its toast is finished before the
-            // last sync
-            beforeClose: () async {
-              try {
-                final actions = ProviderScope.containerOf(
-                  context,
-                  listen: false,
-                ).read(entryActionsProvider);
-                await actions.finishEdits();
-                await actions.finishRemovals();
-              } finally {
-                // the last sync runs whatever happened above
-                await beforeClose?.call();
-              }
-            },
-            onFocus: onFocus,
-            openSupport: openSupport,
-            wordmark: wordmark,
-            cloud: cloud,
-            scene: scene,
-            search: const QuickSearchBar(),
-            rail: AppRail(
-              location: state.matchedLocation,
-              onSelect: (path) => context.go(path),
-            ),
-            overlay: (inset) => Stack(
-              children: [
-                QuickSearchLayer(
-                  onOpen: (row) => context.push(
-                    _detailPath(malId: row.malId, entryId: row.entryId),
+          child: _backed(
+            AppShell(
+              // a removal still waiting on its toast is finished before the
+              // last sync
+              beforeClose: () async {
+                try {
+                  final actions = ProviderScope.containerOf(
+                    context,
+                    listen: false,
+                  ).read(entryActionsProvider);
+                  await actions.finishEdits();
+                  await actions.finishRemovals();
+                } finally {
+                  // the last sync runs whatever happened above
+                  await beforeClose?.call();
+                }
+              },
+              onFocus: onFocus,
+              openSupport: openSupport,
+              wordmark: wordmark,
+              cloud: cloud,
+              scene: scene,
+              search: const QuickSearchBar(),
+              rail: AppRail(
+                location: state.matchedLocation,
+                onSelect: (path) => context.go(path),
+              ),
+              overlay: (inset) => Stack(
+                children: [
+                  QuickSearchLayer(
+                    onOpen: (row) => context.push(
+                      _detailPath(malId: row.malId, entryId: row.entryId),
+                    ),
                   ),
-                ),
-                ToastLayer(leftInset: inset),
-              ],
+                  _ToastPlace(leftInset: inset),
+                ],
+              ),
+              child: child,
             ),
-            child: child,
           ),
         ),
         routes: [
@@ -130,16 +145,20 @@ GoRouter buildRouter({
             GoRoute(
               path: destination.path,
               pageBuilder: (context, state) => QuietPage(
-                child: switch (destination.path) {
+                child: framed(destination.path, switch (destination.path) {
                   libraryPath => LibraryScreen(
                     onOpen: (row) => context.push(buildDetailPath(row)),
-                    onImport: () => context.go(settingsPath),
+                    onImport: () => openSettings(
+                      context,
+                      TouchTarget.active ? dataPartLabel : null,
+                    ),
                   ),
-                  settingsPath => const SettingsScreen(
-                    foot: kDebugMode ? _OpenGallery() : null,
+                  settingsPath => SettingsScreen(
+                    startAt: state.uri.queryParameters['part'],
+                    foot: kDebugMode ? const _OpenGallery() : null,
                   ),
                   _ => TitlePage(destination.label),
-                },
+                }),
               ),
             ),
           for (final path in ['/title/:malId', '/entry/:entryId'])
@@ -149,18 +168,43 @@ GoRouter buildRouter({
                 // a page pushed over another of its kind is a new page
                 key: state.pageKey,
                 fades: true,
-                child: _detailScreen(context, state),
+                child: framed(
+                  state.matchedLocation,
+                  _detailScreen(context, state),
+                ),
               ),
             ),
           if (kDebugMode)
             GoRoute(
               path: _galleryPath,
               pageBuilder: (context, state) =>
-                  const QuietPage(child: GalleryScreen()),
+                  QuietPage(child: framed(_galleryPath, const GalleryScreen())),
             ),
         ],
       ),
     ],
+  );
+}
+
+// a phone has its Back key; on the PC Back is one of the shortcuts
+Widget _backed(Widget shell) =>
+    TouchTarget.active ? SystemBack(child: shell) : shell;
+
+// the toasts clear of the rail, or of a phone's frame round the page on top
+class _ToastPlace extends ConsumerWidget {
+  const _ToastPlace({required this.leftInset});
+
+  final double leftInset;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ToastLayer(
+    room: TouchTarget.active
+        ? PhoneFrame.getToastRoom(
+            context,
+            GoRouter.of(context).state.uri.path,
+            ref.watch(searchSideChoiceProvider).value ?? SearchSide.right,
+          )
+        : EdgeInsets.only(left: leftInset),
   );
 }
 

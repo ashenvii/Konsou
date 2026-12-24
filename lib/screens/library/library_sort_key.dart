@@ -7,6 +7,7 @@ import '../../components/foot_sheet.dart';
 import '../../components/hairline.dart';
 import '../../components/labelled_key.dart';
 import '../../components/panel_frame.dart';
+import '../../components/phone_window.dart';
 import '../../components/pressable.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
@@ -36,6 +37,7 @@ class LibrarySortKey extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = formatSortBy(sort.by);
     final phone = hasFootSheets(context);
+    final iconOnly = phone || isPhone(context);
     return AppPopover(
       // the sheet is drawn in a layer of its own, which it cannot change to
       // while open
@@ -56,8 +58,8 @@ class LibrarySortKey extends StatelessWidget {
           sunk: state.pressed,
           on: handle.isOpen,
           // a phone's heading has no room for the word
-          iconOnly: phone,
-          trailing: phone
+          iconOnly: iconOnly,
+          trailing: iconOnly
               ? null
               : SortArrow(
                   sort: sort,

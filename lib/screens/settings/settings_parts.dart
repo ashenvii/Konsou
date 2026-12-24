@@ -4,6 +4,7 @@ import '../../app/links.dart';
 import '../../app/settings_providers.dart';
 import '../../app/sync_account.dart';
 import '../../app/update_providers.dart';
+import '../../components/touch_target.dart';
 import '../../icons/app_icons.dart';
 import '../../icons/icon_def.dart';
 import 'backup_row.dart';
@@ -14,9 +15,11 @@ import 'export_row.dart';
 import 'google_drive_row.dart';
 import 'import_row.dart';
 import 'log_row.dart';
+import 'other_device_row.dart';
 import 'setting_text.dart';
 import 'settings_link_row.dart';
 import 'settings_switch_row.dart';
+import 'search_side_row.dart';
 import 'shortcuts_row.dart';
 import 'sync_row.dart';
 import 'sync_words.dart';
@@ -58,8 +61,18 @@ const _privacy = SettingText(
   words: 'terms data legal',
 );
 
-/// Every setting there is to show, in the page's order. A phone has no
-/// keyboard shortcuts.
+/// The name of the part about sync.
+const syncPartLabel = 'Sync';
+
+/// The name of the part with import, export and copies.
+const dataPartLabel = 'Your data';
+
+/// The name of the part about the app itself.
+const aboutPartLabel = 'About';
+
+/// Every setting there is to show, in the page's order. [phone] is the narrow
+/// page; a setting that does nothing on this device is greyed and says which
+/// one it is for.
 List<SettingsPart> listSettingsParts({
   required bool phone,
   required SyncAccountState? account,
@@ -69,7 +82,7 @@ List<SettingsPart> listSettingsParts({
   required UpdateStatus? update,
 }) => [
   (
-    label: 'Sync',
+    label: syncPartLabel,
     icon: AppIcons.sync,
     rows: [
       (text: describeSync(account, now), row: SyncRow(phone: phone)),
@@ -99,7 +112,7 @@ List<SettingsPart> listSettingsParts({
     ],
   ),
   (
-    label: 'Your data',
+    label: dataPartLabel,
     icon: AppIcons.data,
     rows: [
       (text: ImportRow.text, row: ImportRow(phone: phone)),
@@ -112,14 +125,28 @@ List<SettingsPart> listSettingsParts({
       (text: DeleteRow.text, row: const DeleteRow()),
     ],
   ),
-  if (!phone)
+  // a narrow window has no keyboard list and no search key to place
+  if (TouchTarget.active || !phone)
     (
-      label: 'Shortcuts',
-      icon: AppIcons.keyboard,
-      rows: [(text: ShortcutsRow.text, row: const ShortcutsRow())],
+      label: 'Controls',
+      icon: AppIcons.sliders,
+      rows: [
+        (
+          text: SearchSideRow.text,
+          row: TouchTarget.active
+              ? const SearchSideRow()
+              : const OtherDeviceRow.mobile(SearchSideRow.text),
+        ),
+        (
+          text: ShortcutsRow.text,
+          row: TouchTarget.active
+              ? OtherDeviceRow.desktop(ShortcutsRow.text)
+              : const ShortcutsRow(),
+        ),
+      ],
     ),
   (
-    label: 'About',
+    label: aboutPartLabel,
     icon: AppIcons.about,
     rows: [
       (text: VersionRow.text, row: const VersionRow()),

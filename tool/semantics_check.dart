@@ -25,6 +25,8 @@ const _mayBlockPage = {
   _sheetDimFile,
   'lib/app/quick_search_layer.dart',
   'lib/app/toast_layer.dart',
+  // over its page in a Stack, see phone_frame_test
+  'lib/shell/side_menu.dart',
   // drawn only through a FadingPortal with ownLayer, see _needOwnLayer
   'lib/components/sheet_layer.dart',
   'lib/components/picture_overlay.dart',

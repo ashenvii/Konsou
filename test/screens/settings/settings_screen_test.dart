@@ -81,7 +81,7 @@ void main() {
     tester,
   ) async {
     await pumpSettings(tester, size: _pc, lessMotion: true);
-    await tester.tap(inList('Shortcuts'));
+    await tester.tap(inList('Controls'));
     await tester.pump();
     await tester.pump();
     expect(active(tester), 3);
@@ -105,10 +105,10 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('a phone has no list and no shortcuts', (tester) async {
+  testWidgets('a narrow window has no list and no shortcuts', (tester) async {
     await pumpSettings(tester, size: _phone);
     expect(find.byType(SettingsList), findsNothing);
-    expect(find.text('Shortcuts'), findsNothing);
+    expect(find.text('Keyboard shortcuts'), findsNothing);
     expect(find.text('Settings'), findsOneWidget);
     await close(tester);
   });

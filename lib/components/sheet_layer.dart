@@ -4,6 +4,7 @@ import 'back_guard.dart';
 import 'close_on_escape.dart';
 import 'open_layer.dart';
 import 'page_dim.dart';
+import 'safe_room.dart';
 
 /// What every sheet stands on: the dimmed page, with the keyboard kept inside
 /// and Escape, Back and a click on the dim calling [onClose]. It must be shown
@@ -14,7 +15,8 @@ class SheetLayer extends StatelessWidget {
 
   final VoidCallback onClose;
 
-  /// Places the sheet in the window's room, inside a [SheetHold].
+  /// Places the sheet in the window's room, inside a [SheetHold]. A phone's
+  /// gesture bar is still in it, as the bottom padding.
   final LayoutWidgetBuilder builder;
 
   @override
@@ -28,7 +30,7 @@ class SheetLayer extends StatelessWidget {
           blocksSemantics: true,
           // Cancel does it, with a name
           offersClose: false,
-          child: LayoutBuilder(builder: builder),
+          child: SafeRoom(foot: false, child: LayoutBuilder(builder: builder)),
         ),
       ),
     ),

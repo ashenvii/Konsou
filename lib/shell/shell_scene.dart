@@ -24,6 +24,31 @@ class ShellScene extends StatelessWidget {
   );
 }
 
+/// The same picture behind a phone's heading, from the screen's top edge down:
+/// the pole, one wire, the cherry branch at [branch], and with [house] the
+/// old house at the right.
+class PhoneScene extends StatelessWidget {
+  const PhoneScene({
+    super.key,
+    this.lit = true,
+    this.house = true,
+    this.branch = Tokens.scenePhoneBranchLeft,
+  });
+
+  final bool lit;
+  final bool house;
+  final double branch;
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(
+      isComplex: true,
+      painter: _PhoneScenePainter(lit: lit, house: house, branch: branch),
+      child: const SizedBox.expand(),
+    ),
+  );
+}
+
 const _bar = Tokens.barHeight;
 // what everything in the bar stands on
 const _floor = _bar - 3;
@@ -55,46 +80,11 @@ const _blossoms = [
   Blossom(BlossomKind.bud, 91, 19, 3.9, 155, Tokens.scenePetalLight, (84, 9)),
 ];
 
-class _ScenePainter extends CustomPainter {
-  const _ScenePainter({required this.lit});
+/// What both pictures are made of.
+abstract class _SceneParts extends CustomPainter {
+  const _SceneParts({required this.lit});
 
   final bool lit;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final width = size.width;
-    final bar = Rect.fromLTWH(0, 0, width, _bar);
-    final rail = Rect.fromLTWH(0, _bar, Tokens.railWidth, size.height - _bar);
-    final ground = _fill(Tokens.railFill);
-    canvas
-      ..drawRect(bar, ground)
-      ..drawRect(rail, ground)
-      ..save()
-      // the bar and the rail, nothing on the page
-      ..clipPath(
-        Path()
-          ..addRect(bar)
-          ..addRect(rail),
-      );
-
-    // clear of the heart's key
-    final house = width - Tokens.windowButtonWidth * 3.5 - 118;
-    final pole = house - 20;
-    _paintWire(canvas, const Offset(8, 4), Offset(pole, 7), 9);
-    _paintWire(canvas, Offset(pole, 7), Offset(house + 19, _floor - 33), 3);
-    canvas
-      ..drawRect(Rect.fromLTWH(pole - 1.2, 4, 2.4, _floor - 3), _pole)
-      ..drawRect(Rect.fromLTWH(pole - 7, 6.6, 14, 1.7), _pole);
-    drawAt(canvas, house, _floor, () => _paintHouse(canvas));
-    drawAt(canvas, Tokens.sceneBranchLeft, 0, () {
-      for (final branch in _branch) {
-        canvas.drawPath(branch, _wood);
-      }
-      drawBlossoms(canvas, _blossoms);
-    });
-    _paintRail(canvas, size.height);
-    canvas.restore();
-  }
 
   void _paintWire(Canvas canvas, Offset from, Offset to, double sag) {
     final middle = (from + to) / 2;
@@ -133,6 +123,13 @@ class _ScenePainter extends CustomPainter {
     'M16,-33.4H56V-30.6H16Z'
     'M16,-33.4L13.5,-36L19,-33.4ZM56,-33.4L58.5,-36L53,-33.4Z',
   );
+
+  void _paintBranch(Canvas canvas) {
+    for (final branch in _branch) {
+      canvas.drawPath(branch, _wood);
+    }
+    drawBlossoms(canvas, _blossoms);
+  }
 
   void _paintHouse(Canvas canvas) {
     void box(double x, double y, double width, double height, Paint paint) =>
@@ -174,6 +171,41 @@ class _ScenePainter extends CustomPainter {
     }
     box(-1, -1, 3, 1.5, _beam);
   }
+}
+
+class _ScenePainter extends _SceneParts {
+  const _ScenePainter({required super.lit});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width;
+    final bar = Rect.fromLTWH(0, 0, width, _bar);
+    final rail = Rect.fromLTWH(0, _bar, Tokens.railWidth, size.height - _bar);
+    final ground = _fill(Tokens.railFill);
+    canvas
+      ..drawRect(bar, ground)
+      ..drawRect(rail, ground)
+      ..save()
+      // the bar and the rail, nothing on the page
+      ..clipPath(
+        Path()
+          ..addRect(bar)
+          ..addRect(rail),
+      );
+
+    // clear of the heart's key
+    final house = width - Tokens.windowButtonWidth * 3.5 - 118;
+    final pole = house - 20;
+    _paintWire(canvas, const Offset(8, 4), Offset(pole, 7), 9);
+    _paintWire(canvas, Offset(pole, 7), Offset(house + 19, _floor - 33), 3);
+    canvas
+      ..drawRect(Rect.fromLTWH(pole - 1.2, 4, 2.4, _floor - 3), _pole)
+      ..drawRect(Rect.fromLTWH(pole - 7, 6.6, 14, 1.7), _pole);
+    drawAt(canvas, house, _floor, () => _paintHouse(canvas));
+    drawAt(canvas, Tokens.sceneBranchLeft, 0, () => _paintBranch(canvas));
+    _paintRail(canvas, size.height);
+    canvas.restore();
+  }
 
   static const _seat = _bar / 2 + 11.5;
   static final _lampArm = buildPath(
@@ -203,4 +235,43 @@ class _ScenePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ScenePainter old) => old.lit != lit;
+}
+
+class _PhoneScenePainter extends _SceneParts {
+  const _PhoneScenePainter({
+    required super.lit,
+    required this.house,
+    required this.branch,
+  });
+
+  final bool house;
+  final double branch;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final floor = size.height - 3;
+    final left = size.width - 134;
+    canvas
+      ..save()
+      ..clipRect(Offset.zero & size)
+      ..drawRect(Offset.zero & size, _fill(Tokens.railFill));
+    _paintWire(
+      canvas,
+      const Offset(14, 3),
+      house ? Offset(left + 19, floor - 33) : Offset(size.width + 6, 14),
+      house ? 10 : 12,
+    );
+    if (house) drawAt(canvas, left, floor, () => _paintHouse(canvas));
+    // in a short row the keys stand where it would hang
+    if (house || size.width >= 2 * branch) {
+      drawAt(canvas, branch, -3, () => _paintBranch(canvas));
+    }
+    canvas
+      ..drawRect(Rect.fromLTWH(3, 2, 5, size.height), _pole)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_PhoneScenePainter old) =>
+      old.lit != lit || old.house != house || old.branch != branch;
 }

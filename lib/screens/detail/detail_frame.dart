@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../components/bar_glass.dart';
 
+import '../../components/foot_room.dart';
 import '../../components/motion.dart';
 import '../../components/page_frame.dart';
 import '../../components/scroll_through_popovers.dart';
@@ -299,7 +300,7 @@ class _DetailFrameState extends State<DetailFrame> {
                 SliverToBoxAdapter(
                   child: DetailInset(
                     top: Tokens.space5 + Tokens.space2,
-                    bottom: Tokens.space5,
+                    bottom: math.max(Tokens.space5, FootRoom.of(context)),
                     child: _body(parts, keys),
                   ),
                 ),
