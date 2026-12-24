@@ -16,6 +16,15 @@ namespace {
 #define DWMWA_USE_IMMERSIVE_DARK_MODE 20
 #endif
 
+/// Window attribute for the colour of the line round the window, Windows 11
+/// and later. Redefined for the same reason.
+#ifndef DWMWA_BORDER_COLOR
+#define DWMWA_BORDER_COLOR 34
+#endif
+
+/// The line round the window, the same grey as Tokens.line.
+constexpr const COLORREF kEdgeColor = RGB(0x3A, 0x38, 0x3B);
+
 constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
 
 // The number of Win32Window objects that currently exist.
@@ -278,4 +287,8 @@ void Win32Window::UpdateTheme(HWND const window) {
   BOOL enable_dark_mode = TRUE;
   DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE,
                         &enable_dark_mode, sizeof(enable_dark_mode));
+  // Windows can paint this line in the user's accent colour, and a black one
+  // runs into the shadow. Windows 10 has no such line and ignores this.
+  DwmSetWindowAttribute(window, DWMWA_BORDER_COLOR, &kEdgeColor,
+                        sizeof(kEdgeColor));
 }
