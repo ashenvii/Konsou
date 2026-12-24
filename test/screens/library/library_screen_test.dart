@@ -30,6 +30,7 @@ import 'package:konsou/components/page_dim.dart';
 import 'package:konsou/components/popover_placement.dart';
 import 'package:konsou/components/page_frame.dart';
 import 'package:konsou/components/pressable.dart';
+import 'package:konsou/components/icon_square_button.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:konsou/library/library_view.dart';
@@ -2437,7 +2438,7 @@ void main() {
     expect(edits.calls, ['status a completed', 'uncheck b']);
   });
 
-  testWidgets('the three dots open the same panel, under the row', (
+  testWidgets('the three dots open the same panel, under themselves', (
     tester,
   ) async {
     await pumpScreen(tester, [listedRow('a', 'watching', name: 'Alpha')]);
@@ -2447,13 +2448,20 @@ void main() {
     await hoverMouse(tester, location: tester.getCenter(find.text('Alpha')));
     await tester.pump();
     final rowRect = tester.getRect(find.byType(LibraryListRow));
+    final dots = tester.getRect(
+      find.descendant(
+        of: find.byType(LibraryListRow),
+        matching: find.byType(IconSquareButton),
+      ),
+    );
     await tester.tap(find.bySemanticsLabel('More'));
     await tester.pump();
     // the panel grows out of the dots on a spring
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Open details'), findsOneWidget);
     final panel = tester.getRect(find.byType(QuickPanel));
-    expect(panel.left, rowRect.left + const ListColumns().lead);
+    // under the dots, not across the row at the name
+    expect(panel.right, dots.right);
     expect(panel.top, rowRect.bottom + Tokens.space1);
     await tester.tap(statusKey('Completed'));
     await tester.pump();

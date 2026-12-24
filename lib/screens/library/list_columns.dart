@@ -59,6 +59,15 @@ class ListColumns {
   /// The menu key at the row's end and the gaps around it.
   static const trail = Tokens.space2 + Tokens.controlHeight + Tokens.space3;
 
+  /// Where the menu key stands in a [row], from its top to its foot, so what
+  /// it opens hangs under the row.
+  static Rect menuKeyOf(Rect row) => Rect.fromLTRB(
+    row.right - Tokens.space3 - Tokens.controlHeight,
+    row.top,
+    row.right - Tokens.space3,
+    row.bottom,
+  );
+
   /// The most room the name takes. What a wide row has over goes between the
   /// columns, so the eye never crosses an empty half window to a number.
   static const nameWidest = Tokens.space5 * 20;

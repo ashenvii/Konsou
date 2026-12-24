@@ -247,7 +247,7 @@ class LibraryRowList extends StatelessWidget {
                       context,
                       handle,
                       grid: false,
-                      columns: columns,
+                      endOf: ListColumns.menuKeyOf,
                     ),
                   ),
                 ),

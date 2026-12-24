@@ -405,7 +405,6 @@ class _FranchiseRow extends ConsumerWidget {
       // the same panel once a status picked in it adds the title
       menuKey: ValueKey(row.malId),
       grid: false,
-      endOf: _wellOf,
       onAdd: row.entryId == null
           ? (status) => ref
                 .read(entryActionsProvider)

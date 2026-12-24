@@ -1,6 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:konsou/screens/library/quick_panel.dart';
+import 'package:konsou/components/icon_square_button.dart';
+import 'package:konsou/components/cover_image.dart';
+import 'package:flutter/gestures.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull, Column;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -393,6 +397,27 @@ void main() {
     // as in the Library, the panel stays so the change shows in it
     expect(find.text('Open details'), findsOneWidget);
     expect(container.read(quickSearchProvider).open, isTrue);
+  });
+
+  testWidgets('the three dots open the panel under themselves, a right click '
+      'beside the cover', (tester) async {
+    await searchFrieren(tester);
+    final dots = tester.getRect(find.byType(IconSquareButton).first);
+    await tester.tap(find.bySemanticsLabel('More').first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final under = tester.getRect(find.byType(QuickPanel));
+    expect(under.right, dots.right);
+    expect(under.top, greaterThan(dots.bottom));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final cover = tester.getRect(find.byType(CoverImage).first);
+    await tester.tapAt(cover.center, buttons: kSecondaryButton);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final beside = tester.getRect(find.byType(QuickPanel));
+    expect(beside.left, cover.right + Tokens.besideGap);
   });
 
   testWidgets('Escape closes the panel first, then the search', (tester) async {

@@ -511,10 +511,26 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
     if (widget.focused) _openPanel();
   }
 
-  void _openPanel() {
+  // where the status and the three dots end in the row, from its top to its
+  // foot
+  static Rect _endOf(Rect item) => Rect.fromLTRB(
+    item.right - Tokens.space4 - Tokens.controlHeight,
+    item.top,
+    item.right - Tokens.space4,
+    item.bottom,
+  );
+
+  // beside the cover, or [atEnd] under the row's own controls
+  void _openPanel({bool atEnd = false}) {
     final handle = _handle;
     if (handle == null) return;
-    openQuickPanel(context, handle, grid: false, coverOf: _coverOf);
+    openQuickPanel(
+      context,
+      handle,
+      grid: false,
+      coverOf: _coverOf,
+      endOf: atEnd ? _endOf : null,
+    );
   }
 
   @override
@@ -597,7 +613,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
             child: StatusChip(
               status: status,
               open: widget.focused,
-              onPressed: _openPanel,
+              onPressed: () => _openPanel(atEnd: true),
             ),
           ),
         ),
@@ -614,7 +630,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
               icon: AppIcons.more,
               label: 'More',
               selected: handle.isOpen,
-              onPressed: _openPanel,
+              onPressed: () => _openPanel(atEnd: true),
             ),
           ),
         ],

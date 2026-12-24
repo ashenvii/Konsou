@@ -58,7 +58,7 @@ void openQuickPanel(
       lift: item,
     );
   } else if (endOf != null) {
-    handle.openOver(endOf(item), lift: item);
+    handle.openOver(endOf(item), lift: item, place: placeUnderEnd);
   } else if (coverOf != null) {
     handle.openOver(coverOf(item), lift: item);
   } else if (grid) {
@@ -98,7 +98,6 @@ class LibraryRowMenu extends StatefulWidget {
     this.insideRegion,
     this.onOpenChanged,
     this.coverOf,
-    this.endOf,
     this.onAdd,
     this.menuKey,
     this.onWrongTitle,
@@ -107,10 +106,6 @@ class LibraryRowMenu extends StatefulWidget {
   /// Set on the page's own title: the panel's Wrong title
   /// (QuickPanel.onWrongTitle).
   final VoidCallback? onWrongTitle;
-
-  /// Where the control at a row's end lies in it (Franchise's status well),
-  /// so its panel opens under the row from that control.
-  final Rect Function(Rect item)? endOf;
 
   /// Set for a title not on the list: a status picked in the panel adds the
   /// title with it, and the rest waits for the title to be added.
@@ -169,9 +164,8 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
     final columns = widget.columns;
     final onOpen = widget.onOpen;
     final coverOf = widget.coverOf;
-    final endOf = widget.endOf;
     final sheet = _quickPanelIsSheet(context);
-    final beside = endOf == null && (grid || coverOf != null);
+    final beside = grid || coverOf != null;
     final region = widget.insideRegion;
     Widget inside(Widget child) =>
         region == null ? child : TapRegion(groupId: region, child: child);
@@ -191,8 +185,6 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
           : Tokens.space1,
       place: sheet
           ? placeAtFoot
-          : endOf != null
-          ? placeUnderEnd
           : beside
           ? placeBesideCover
           : placePopover,
@@ -272,7 +264,6 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
                 grid: grid,
                 columns: columns,
                 coverOf: coverOf,
-                endOf: endOf,
               ),
               child: builder(context, handle, handle.isOpen || shown != null),
             ),

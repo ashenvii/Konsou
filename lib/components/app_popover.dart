@@ -21,7 +21,8 @@ abstract interface class PopoverHandle {
 
   /// Opens against [anchor], a rect in window coordinates. [lift] is a rect
   /// the backdrop is told about, such as the card the popover belongs to.
-  void openOver(Rect anchor, {Rect? lift});
+  /// [place] stands in for the popover's own this time, for a second way in.
+  void openOver(Rect anchor, {Rect? lift, Placer? place});
   void close();
 }
 
@@ -100,6 +101,7 @@ class _AppPopoverState extends State<AppPopover>
     implements PopoverHandle {
   Rect _anchor = Rect.zero;
   Rect _lift = Rect.zero;
+  Placer? _place;
 
   // the scope it opened under, until it closes
   ScrollThroughPopovers? _scope;
@@ -131,13 +133,16 @@ class _AppPopoverState extends State<AppPopover>
       _show(overlayBox.globalToLocal(globalPosition) & Size.zero);
 
   @override
-  void openOver(Rect anchor, {Rect? lift}) =>
-      _show(_toLayer(anchor), lift: lift == null ? null : _toLayer(lift));
+  void openOver(Rect anchor, {Rect? lift, Placer? place}) => _show(
+    _toLayer(anchor),
+    lift: lift == null ? null : _toLayer(lift),
+    placer: place,
+  );
 
   Rect _toLayer(Rect global) =>
       overlayBox.globalToLocal(global.topLeft) & global.size;
 
-  void _show(Rect anchor, {Rect? lift}) {
+  void _show(Rect anchor, {Rect? lift, Placer? placer}) {
     if (!portalOpen) _opening++;
     _count(widget.backdrop == null);
     _window = View.of(context).physicalSize;
@@ -151,6 +156,7 @@ class _AppPopoverState extends State<AppPopover>
     void place() {
       _anchor = anchor;
       _lift = lift ?? anchor;
+      _place = placer;
     }
 
     if (widget.ownLayer) {
@@ -217,7 +223,7 @@ class _AppPopoverState extends State<AppPopover>
     return _PopoverLayer(
       anchor: _anchor,
       gap: widget.gap,
-      place: widget.place,
+      place: _place ?? widget.place,
       scope: scope,
       open: portalOpen,
       tapGroup: widget.tapGroup ?? this,

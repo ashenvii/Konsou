@@ -92,7 +92,7 @@ void main() {
     int cover = 0,
     String layout = 'grid',
     Offset? pointAt,
-    bool menu = false,
+    int? press,
   }) async {
     SharedPreferences.setMockInitialValues({'library.layout': layout});
     await loadAppFonts();
@@ -153,8 +153,8 @@ void main() {
       await mouse.moveTo(pointAt);
       await settle(tester);
     }
-    if (menu) {
-      await tester.tapAt(pointAt!, buttons: kSecondaryMouseButton);
+    if (press != null) {
+      await tester.tapAt(pointAt!, buttons: press);
       await settle(tester);
     }
     await capturePng(tester, key, '$folder/$name.png');
@@ -184,6 +184,7 @@ void main() {
     ('1', 'grid', Offset(400, 200), Size(1600, 860)),
     ('4', 'grid', Offset(1000, 200), Size(1600, 860)),
     ('list', 'list', Offset(400, 264), Size(1600, 860)),
+    ('more', 'list', Offset(1554, 264), Size(1600, 860)),
     ('phone', 'grid', Offset(100, 200), Size(438, 860)),
   ]) {
     testWidgets('render the quick panel over covers, $name', (tester) async {
@@ -194,7 +195,7 @@ void main() {
         path: libraryPath,
         layout: layout,
         pointAt: at,
-        menu: true,
+        press: name == 'more' ? kPrimaryButton : kSecondaryButton,
       );
     }, skip: off);
   }
