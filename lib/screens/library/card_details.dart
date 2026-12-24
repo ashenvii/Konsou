@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../components/mal_score_line.dart';
 import '../../components/one_line_text.dart';
+import '../../components/phone_window.dart';
 import '../../components/skeleton_swap.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
@@ -75,10 +76,12 @@ class CardDetails extends StatelessWidget {
 
   static const notLinkedNote = 'Not linked to a MyAnimeList page yet';
 
-  /// How tall it is at [textScaler]: it grows with the text, as the panel's
-  /// width does.
-  static double heightFor(TextScaler textScaler) =>
-      textScaler.scale(Tokens.titlePanelTop);
+  /// How tall it is: it grows with the text, as the panel's width does, and
+  /// is low on a phone held on its side, so the keys under it show.
+  static double heightOf(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(
+        isPhoneOnSide(context) ? Tokens.titlePanelTopLow : Tokens.titlePanelTop,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +106,7 @@ class CardDetails extends StatelessWidget {
     final caption = AppText.caption(Tokens.inkSoft);
     final textScaler = MediaQuery.textScalerOf(context);
     return SizedBox(
-      height: heightFor(textScaler),
+      height: heightOf(context),
       child: ColoredBox(
         color: Tokens.ground,
         child: Stack(

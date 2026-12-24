@@ -5,17 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/library_providers.dart';
 import '../../components/app_popover.dart';
 import '../../components/key_count.dart';
+import '../../components/foot_sheet.dart';
 import '../../components/hover_tip.dart';
-import '../../components/page_dim.dart';
 import '../../components/panel_frame.dart';
-import '../../components/presence.dart';
 import '../../components/labelled_key.dart';
 import '../../components/popover_placement.dart';
 import '../../components/pressable.dart';
-import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
 import '../../library/library_row.dart';
 import 'library_filters.dart';
+import 'sheet_dim.dart';
 
 /// The Library's Filter key, an icon alone with how many filters are on: it
 /// opens the filters beside the page, as Shift F does, and lights while they
@@ -56,13 +55,9 @@ class _LibraryFilterKeyState extends ConsumerState<LibraryFilterKey> {
       // its own layer, as the quick panel's, so the sheet's dim can take the
       // page out of a screen reader's tree
       ownLayer: true,
-      place: placeAtFoot,
       scrollThrough: false,
       // the sheet dims the page, as the quick panel's does
-      backdrop: (context, handle, _) => FadeTransition(
-        opacity: Presence.heldOf(context)!,
-        child: PageDim(onClose: handle.close, blocksSemantics: true),
-      ),
+      backdrop: buildSheetDim,
       onOpenChanged: (open, _) => open ? shown.show() : shown.close(),
       builder: (context, handle) => Consumer(
         builder: (context, ref, _) {
@@ -74,8 +69,7 @@ class _LibraryFilterKeyState extends ConsumerState<LibraryFilterKey> {
               // nothing to filter while loading
               shown.close();
             } else if (hasFilterSheet(context) && !handle.isOpen) {
-              final window = MediaQuery.sizeOf(context);
-              handle.openOver(Rect.fromLTWH(0, window.height, window.width, 0));
+              openAtFoot(context, handle);
             }
           });
           return _Face(
@@ -87,7 +81,7 @@ class _LibraryFilterKeyState extends ConsumerState<LibraryFilterKey> {
       ),
       popoverBuilder: (context, handle) => PanelFrame(
         sheet: true,
-        maxHeight: MediaQuery.sizeOf(context).height - Tokens.barHeight,
+        maxHeight: getFootSheetHeight(context),
         liftForKeyboard: true,
         child: LibraryFilters(
           rows: rows ?? const [],

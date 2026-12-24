@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
 import '../../components/page_frame.dart';
+import '../../components/phone_window.dart';
 import '../../components/smooth_scroll.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
@@ -87,16 +88,19 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
     });
     final groups = groupByLetter(widget.rows, order: widget.letters);
     final grid = widget.layout.isGrid;
+    final edges = grid
+        ? PageFrame.content
+        : ListColumns(const ListDisplay(), isPhone(context)).pagePadding;
     return SmoothScroll(
       restart: widget.restart,
       coveredTop: widget.topInset,
       builder: (context, scroll) => LayoutBuilder(
         builder: (context, constraints) {
           _scroll = scroll;
-          final layout = GridLayout.forWidth(
-            constraints.maxWidth - PageFrame.content.horizontal - _stripGutter,
-            textScaler: MediaQuery.textScalerOf(context),
-            windowWidth: MediaQuery.sizeOf(context).width,
+          final layout = GridLayout.of(
+            context,
+            pageWidth: constraints.maxWidth,
+            beside: _stripGutter,
             display: widget.gridDisplay,
           );
           // each group is its heading, its rows, then a gap
@@ -155,12 +159,20 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
                       SliverPadding(
                         // room on the right for the letter strip
                         padding: EdgeInsets.only(
-                          left: PageFrame.content.left,
-                          right: PageFrame.content.right + _stripGutter,
+                          left: edges.left,
+                          right: edges.right + _stripGutter,
                         ),
                         sliver: SliverMainAxisGroup(
                           slivers: [
-                            SliverToBoxAdapter(child: _Heading(group.letter)),
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                // on the page's edge where the rows pass it
+                                padding: EdgeInsets.only(
+                                  left: PageFrame.content.left - edges.left,
+                                ),
+                                child: _Heading(group.letter),
+                              ),
+                            ),
                             if (grid)
                               SliverGrid.builder(
                                 gridDelegate: layout.delegate,
@@ -196,6 +208,7 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
                     fit: BoxFit.scaleDown,
                     child: _Strip(
                       letters: widget.letters,
+                      tight: isPhoneOnSide(context),
                       present: {for (final group in groups) group.letter},
                       onLetter: _jump,
                     ),
@@ -234,11 +247,15 @@ class _Heading extends StatelessWidget {
 class _Strip extends StatefulWidget {
   const _Strip({
     required this.letters,
+    required this.tight,
     required this.present,
     required this.onLetter,
   });
 
   final List<String> letters;
+
+  /// No room between the letters, so a phone on its side shrinks them less.
+  final bool tight;
   final Set<String> present;
   final ValueChanged<String> onLetter;
 
@@ -290,9 +307,9 @@ class _StripState extends State<_Strip> {
                         ? () => widget.onLetter(letter)
                         : null,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
+                      padding: EdgeInsets.symmetric(
                         horizontal: Tokens.space2,
-                        vertical: Tokens.space1,
+                        vertical: widget.tight ? 0 : Tokens.space1,
                       ),
                       child: Text(
                         letter,

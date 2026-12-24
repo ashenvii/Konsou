@@ -581,7 +581,8 @@ class LibraryListDisplayChoice extends _$LibraryListDisplayChoice {
 }
 
 /// The Cards or the Wide view's Display: what a card shows and how many go
-/// across, saved between runs, each view its own.
+/// across, saved between runs, each view its own. A phone held on its side
+/// ([onSide]) keeps a count of its own and shows the same.
 @Riverpod(keepAlive: true)
 class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
   String get _name => wide ? 'library.wide' : 'library.grid';
@@ -589,11 +590,20 @@ class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
 
   // the slider's count; saved before Auto had a key of its own, a count meant
   // Auto was off
-  String get _perRowKey => '$_name.perRow';
-  String get _autoKey => '$_name.auto';
+  String get _acrossName => onSide ? '$_name.side' : _name;
+  String get _perRowKey => '$_acrossName.perRow';
+  String get _autoKey => '$_acrossName.auto';
+
+  // held the other way it shows the same, read again from what was saved
+  void _tellOther() {
+    if (!ref.mounted) return;
+    ref.invalidate(
+      libraryGridDisplayChoiceProvider(wide: wide, onSide: !onSide),
+    );
+  }
 
   @override
-  Future<GridDisplay> build({required bool wide}) async {
+  Future<GridDisplay> build({required bool wide, bool onSide = false}) async {
     final fallback = GridDisplay.start(wide: wide);
     try {
       final saved = await SharedPreferences.getInstance();
@@ -622,7 +632,7 @@ class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
     return _save(
       (saved) =>
           saved.setStringList(_shownKey, [for (final p in shown) p.name]),
-    );
+    ).then((_) => _tellOther());
   }
 
   /// Sets the count across, Auto left as it is.
@@ -648,7 +658,7 @@ class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
     return _save((saved) async {
       await saved.remove(_shownKey);
       await saved.setBool(_autoKey, true);
-    });
+    }).then((_) => _tellOther());
   }
 }
 

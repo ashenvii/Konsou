@@ -139,10 +139,9 @@ class LibraryRowList extends StatelessWidget {
       builder: (context, controller) => layout.isGrid
           ? LayoutBuilder(
               builder: (context, constraints) {
-                final cards = GridLayout.forWidth(
-                  constraints.maxWidth - PageFrame.content.horizontal,
-                  textScaler: MediaQuery.textScalerOf(context),
-                  windowWidth: MediaQuery.sizeOf(context).width,
+                final cards = GridLayout.of(
+                  context,
+                  pageWidth: constraints.maxWidth,
                   display: gridDisplay,
                 );
                 return ScrollToLit(
@@ -177,7 +176,7 @@ class LibraryRowList extends StatelessWidget {
                 controller: controller,
                 scrollCacheExtent: ahead,
                 // only Name's letter strip takes room on the right
-                padding: PageFrame.content.copyWith(top: topInset),
+                padding: columns.pagePadding.copyWith(top: topInset),
                 itemExtent: columns.rowExtent,
                 itemCount: rows.length,
                 itemBuilder: (context, index) => _item(context, rows[index]),
@@ -199,6 +198,11 @@ class LibraryRowList extends StatelessWidget {
           ? actions.setStatus(row.entryId, EntryStatus.completed)
           : actions.uncheck(row.entryId),
     );
+    Future<void> plus() => editLibraryRow(
+      context,
+      row,
+      (actions) => actions.addEpisode(row.entryId),
+    );
     final item = LitRow(
       row: row,
       layout: layout,
@@ -214,11 +218,7 @@ class LibraryRowList extends StatelessWidget {
                 display: gridDisplay,
                 onOpen: () => onOpen(row),
                 onCheck: check,
-                onPlus: () => editLibraryRow(
-                  context,
-                  row,
-                  (actions) => actions.addEpisode(row.entryId),
-                ),
+                onPlus: plus,
                 onContextMenu: (_) =>
                     openQuickPanel(context, handle, grid: true, coverOf: cover),
                 held: held,
@@ -239,17 +239,24 @@ class LibraryRowList extends StatelessWidget {
                     columns: columns,
                   ),
                   menuShown: held,
-                  menu: IconSquareButton(
-                    icon: AppIcons.more,
-                    label: 'More',
-                    selected: handle.isOpen,
-                    onPressed: () => openQuickPanel(
-                      context,
-                      handle,
-                      grid: false,
-                      endOf: ListColumns.menuKeyOf,
-                    ),
-                  ),
+                  // on a phone the row's one key does what is done most
+                  menu: columns.phone && row.status.isWatching
+                      ? IconSquareButton(
+                          icon: AppIcons.plus,
+                          label: 'One episode more',
+                          onPressed: plus,
+                        )
+                      : IconSquareButton(
+                          icon: AppIcons.more,
+                          label: 'More',
+                          selected: handle.isOpen,
+                          onPressed: () => openQuickPanel(
+                            context,
+                            handle,
+                            grid: false,
+                            endOf: columns.menuKeyOf,
+                          ),
+                        ),
                 ),
               ),
       ),

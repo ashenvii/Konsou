@@ -19,6 +19,7 @@ import '../../components/score_tip.dart';
 import '../../components/season_tag.dart';
 import '../../components/skeleton_swap.dart';
 import '../../components/spring_to.dart';
+import '../../components/tap_reach.dart';
 import '../../components/touch_target.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
@@ -44,6 +45,9 @@ import 'row_tap_area.dart';
 /// A Wide card has the cover at its left and one height whatever shows. With
 /// the room for it the three numbers stand in a column at the right, each
 /// under its name; a narrower one has a card's lines.
+///
+/// A card too narrow for the status word goes without it, and one under
+/// [Tokens.cardCoverOnlyWidth] is its cover and bar alone.
 ///
 /// A plus for one more episode comes under the pointer on what you watch, and
 /// stays on touch; on a card's lines it takes your score's place. The pointer
@@ -87,6 +91,10 @@ class LibraryGridCard extends StatelessWidget {
   static bool _hasLargeName(double width, GridDisplay display) =>
       display.wide && width >= Tokens.wideCardMinWidth + Tokens.space5 * 4;
 
+  /// Whether a card [width] wide is its cover and bar alone.
+  static bool isCoverOnly(double width, GridDisplay display) =>
+      !display.wide && width < Tokens.cardCoverOnlyWidth;
+
   /// The room round the words of a card [width] wide.
   static EdgeInsets paddingFor(double width, GridDisplay display) =>
       _padFor(roomy: _isRoomy(width, display));
@@ -113,6 +121,13 @@ class LibraryGridCard extends StatelessWidget {
     TextScaler textScaler, [
     GridDisplay display = const GridDisplay(),
   ]) {
+    if (isCoverOnly(width, display)) {
+      return CoverImage.heightFor(width) +
+          1 +
+          (display.shows(TitleProperty.episodes)
+              ? Tokens.space2 * 2 + Tokens.progressHeight
+              : 0);
+    }
     final roomy = _isRoomy(width, display);
     final line = _lineHeight(textScaler);
     final padding = _padFor(roomy: roomy).vertical;
@@ -141,6 +156,10 @@ class LibraryGridCard extends StatelessWidget {
 
   // the bar and the gap between it and the words
   static const double _barHeight = Tokens.space2 + Tokens.progressHeight;
+
+  // the least room a line needs for a word beside its number; Auto's
+  // narrowest cards, in either view, have it
+  static const double _wordRoom = Tokens.space5 * 5;
 
   // the checkbox and the gap after it
   static const double _checkRoom = Tokens.checkboxSize + Tokens.besideGap;
@@ -196,6 +215,7 @@ class LibraryGridCard extends StatelessWidget {
   Widget _episodesLine(TextScaler textScaler) => _ValueLine(
     height: _lineHeight(textScaler),
     words: formatProperty(TitleProperty.episodes),
+    wordRoom: _wordRoom,
     season: row.seasonNumber,
     value: EpisodeCount(row),
   );
@@ -239,13 +259,18 @@ class LibraryGridCard extends StatelessWidget {
             // the keys go from card to card; 3 and plus do these two's work
             ExcludeFocus(
               child: CloseOnlyGuard(
-                child: AppCheckbox(
-                  value: completed ? CheckValue.checked : CheckValue.empty,
-                  onChanged: (value) => onCheck(value == CheckValue.checked),
-                  completes: true,
-                  // the gap beside the box takes the tap too
-                  zone: Size(min(_checkRoom, room.maxWidth), height),
-                  alignment: Alignment.centerLeft,
+                // its own room, not a touch key's: TapReach widens the tap
+                child: SizedBox(
+                  width: min(_checkRoom, room.maxWidth),
+                  height: height,
+                  child: AppCheckbox(
+                    value: completed ? CheckValue.checked : CheckValue.empty,
+                    onChanged: (value) => onCheck(value == CheckValue.checked),
+                    completes: true,
+                    // the gap beside the box takes the tap too
+                    zone: Size(min(_checkRoom, room.maxWidth), height),
+                    alignment: Alignment.centerLeft,
+                  ),
                 ),
               ),
             ),
@@ -253,7 +278,9 @@ class LibraryGridCard extends StatelessWidget {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.only(right: Tokens.space1),
-                child: _statusWord(),
+                child: !display.wide && room.maxWidth < _wordRoom
+                    ? Semantics(label: row.status.label)
+                    : _statusWord(),
               ),
             ),
             // the plus and your score share one place, so neither moves
@@ -314,32 +341,51 @@ class LibraryGridCard extends StatelessWidget {
   // column of numbers
   Widget _lines(TextScaler textScaler, {required bool pointed}) {
     final bar = display.shows(TitleProperty.episodes) ? EpisodeBar(row) : null;
-    return Padding(
-      padding: _padFor(roomy: false),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (bar != null && !display.wide) ...[
-            bar,
-            const SizedBox(height: Tokens.space2),
-          ],
-          _name(),
-          if (display.wide)
-            const Spacer()
-          else if (_hasLines(display))
+    const pad = Tokens.space2;
+    return TapReach(
+      fromFoot:
+          pad + (display.wide ? _barHeight : 0) + _statusHeight(textScaler) / 2,
+      start: pad + Tokens.checkboxSize / 2,
+      end: row.status.isWatching ? pad + Tokens.cardFootHeight / 2 : null,
+      child: Padding(
+        padding: _padFor(roomy: false),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (bar != null && !display.wide) ...[
+              bar,
+              const SizedBox(height: Tokens.space2),
+            ],
+            _name(),
+            if (display.wide)
+              const Spacer()
+            else if (_hasLines(display))
+              const SizedBox(height: Tokens.space1),
+            if (display.showsFacts) _factsLine(textScaler),
+            if (display.shows(TitleProperty.episodes))
+              _episodesLine(textScaler),
             const SizedBox(height: Tokens.space1),
-          if (display.showsFacts) _factsLine(textScaler),
-          if (display.shows(TitleProperty.episodes)) _episodesLine(textScaler),
-          const SizedBox(height: Tokens.space1),
-          _foot(textScaler, pointed: pointed, withScore: true),
-          if (display.wide) ...[
-            const SizedBox(height: Tokens.space2),
-            SizedBox(height: Tokens.progressHeight, child: bar),
+            _foot(textScaler, pointed: pointed, withScore: true),
+            if (display.wide) ...[
+              const SizedBox(height: Tokens.space2),
+              SizedBox(height: Tokens.progressHeight, child: bar),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
+
+  // the bar alone, the name and the status only said
+  Widget _coverFoot() => Semantics(
+    label: joinParts([row.name, row.status.label]),
+    child: display.shows(TitleProperty.episodes)
+        ? Padding(
+            padding: const EdgeInsets.all(Tokens.space2),
+            child: EpisodeBar(row),
+          )
+        : const SizedBox.expand(),
+  );
 
   // each number keeps its third of the height, so the one above or below it
   // turned off moves nothing
@@ -386,30 +432,35 @@ class LibraryGridCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _name(large: large),
-              SizedBox(
-                height: _lineHeight(textScaler),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: OneLineText(
-                    _facts,
-                    style: AppText.caption(Tokens.inkMuted),
+          child: TapReach(
+            fromFoot: _barHeight + _statusHeight(textScaler) / 2,
+            start: Tokens.checkboxSize / 2,
+            end: row.status.isWatching ? Tokens.cardFootHeight / 2 : null,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _name(large: large),
+                SizedBox(
+                  height: _lineHeight(textScaler),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: OneLineText(
+                      _facts,
+                      style: AppText.caption(Tokens.inkMuted),
+                    ),
                   ),
                 ),
-              ),
-              const Spacer(),
-              _foot(textScaler, pointed: pointed, withScore: false),
-              const SizedBox(height: Tokens.space2),
-              SizedBox(
-                height: Tokens.progressHeight,
-                child: display.shows(TitleProperty.episodes)
-                    ? EpisodeBar(row)
-                    : null,
-              ),
-            ],
+                const Spacer(),
+                _foot(textScaler, pointed: pointed, withScore: false),
+                const SizedBox(height: Tokens.space2),
+                SizedBox(
+                  height: Tokens.progressHeight,
+                  child: display.shows(TitleProperty.episodes)
+                      ? EpisodeBar(row)
+                      : null,
+                ),
+              ],
+            ),
           ),
         ),
         if (display.shows(TitleProperty.malScore) ||
@@ -440,7 +491,9 @@ class LibraryGridCard extends StatelessWidget {
       builder: (context, state) {
         final lit = held || state.hovered || state.focused;
         final pointed = state.hovered || state.focused;
-        Widget wordsFor(double width) => _isRoomy(width, display)
+        Widget wordsFor(double width) => isCoverOnly(width, display)
+            ? _coverFoot()
+            : _isRoomy(width, display)
             ? _roomyWords(
                 textScaler,
                 pointed: pointed,
@@ -521,10 +574,14 @@ class _ValueLine extends StatelessWidget {
     required this.words,
     required this.value,
     this.season,
+    this.wordRoom = 0,
   });
 
   final double height;
   final String words;
+
+  /// The room under which the number stands alone, without [words].
+  final double wordRoom;
   final Widget? value;
   final int? season;
 
@@ -539,7 +596,7 @@ class _ValueLine extends StatelessWidget {
             child: CapCentered(
               style: AppText.caption(Tokens.inkMuted),
               child: OneLineText(
-                words,
+                room.maxWidth < wordRoom ? '' : words,
                 style: AppText.caption(Tokens.inkMuted),
               ),
             ),

@@ -224,6 +224,15 @@ abstract final class Tokens {
   // Auto's narrowest card in a window narrower than narrowWindowWidth
   static const double gridCardNarrowMinWidth = 150;
   static const double narrowWindowWidth = 400;
+  // the Library on a phone (owner, 2026-12-24: the PC's views one to one,
+  // fitted to the size): a card narrower than cardCoverOnlyWidth is its cover
+  // and bar alone, none is narrower than cardFewestWidth, Wide's Auto on a
+  // phone held on its side goes down to wideCardNarrowMinWidth, and there the
+  // quick panel's picture is titlePanelTopLow tall
+  static const double cardCoverOnlyWidth = 96;
+  static const double cardFewestWidth = 72;
+  static const double wideCardNarrowMinWidth = 300;
+  static const double titlePanelTopLow = 112;
 
   // the quick panel's place and the page under it (DECISIONS "Library fixes
   // and quick panel, round 10", owner, 2026-11-26): the gap between a card and

@@ -21,7 +21,6 @@ import 'status_keys.dart';
 KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
   if (event is! KeyDownEvent) return KeyEventResult.ignored;
   if (isTyping()) return KeyEventResult.ignored;
-  final focusContext = FocusManager.instance.primaryFocus?.context;
   final keys = HardwareKeyboard.instance;
   final key = event.logicalKey;
 
@@ -29,14 +28,13 @@ KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
   final toggleFilter = key == LogicalKeyboardKey.keyF && keys.isShiftPressed;
   final openDisplay = key == LogicalKeyboardKey.keyV && keys.isShiftPressed;
   if (OpenLayer.isAnyOpen) {
-    final inDisplay =
-        focusContext?.findAncestorWidgetOfExactType<LibraryDisplayKey>() !=
-        null;
     // beside the page the filters are no layer: what is open is over them
     final inSheet = filterOpen && hasFilterSheet(ref.context);
     final ownKey =
         toggleFilter || openDisplay || key == LogicalKeyboardKey.escape;
-    if (!(ownKey && (inSheet || inDisplay))) return KeyEventResult.ignored;
+    if (!(ownKey && (inSheet || LibraryDisplayKey.isOpen))) {
+      return KeyEventResult.ignored;
+    }
   }
 
   final menuKey =

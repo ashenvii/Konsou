@@ -14,6 +14,7 @@ import '../../icons/app_icon.dart';
 import '../../components/hairline.dart';
 import '../../components/text_action.dart';
 import '../../design/text_styles.dart';
+import '../../components/touch_target.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
 import '../../library/filter_presets.dart';
@@ -262,7 +263,8 @@ class _FilterPanelState extends State<FilterPanel> {
     onToggle: (value) => widget.onToggle(field, value),
     onClear: () => widget.onClear(field),
     onBack: _closePage,
-    autofocus: !widget.sheet,
+    // a phone's keyboard would cover the values
+    autofocus: !widget.sheet && !TouchTarget.active,
     trailing: _done,
   );
 

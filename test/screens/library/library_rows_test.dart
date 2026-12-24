@@ -790,14 +790,26 @@ void main() {
       for (final (width, display) in [
         (41.0, GridDisplay(shown: TitleProperty.values.toSet())),
         (90.0, GridDisplay(shown: TitleProperty.values.toSet())),
+        (96.0, GridDisplay(shown: TitleProperty.values.toSet())),
         (45.0, wide),
         (110.0, wide),
         (240.0, wide),
         (240.0, wide.copyWith(shown: noStatus)),
         (90.0, const GridDisplay(shown: noStatus)),
+        (96.0, const GridDisplay(shown: noStatus)),
       ]) {
         await pumpCard(tester, card(long, display: display, width: width));
         expect(tester.takeException(), isNull, reason: '$width');
+        if (LibraryGridCard.isCoverOnly(width, display)) {
+          // its cover and bar alone, the name still said
+          expect(find.byType(EpisodeBar), findsOneWidget);
+          expect(find.byType(EpisodeCount), findsNothing);
+          expect(
+            find.bySemanticsLabel(RegExp('Frieren: Beyond')),
+            findsWidgets,
+          );
+          continue;
+        }
         // the numbers shrink where they must, and are never cut
         final count = tester.renderObject<RenderBox>(
           find.textContaining(' / ', findRichText: true).first,

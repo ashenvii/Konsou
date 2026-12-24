@@ -13,6 +13,7 @@ import '../../components/row_glide.dart';
 import '../../components/app_popover.dart';
 import '../../components/cover_image.dart';
 import '../../components/floating_panel.dart';
+import '../../components/foot_sheet.dart';
 import '../../components/layer_fade.dart';
 import '../../components/page_dim.dart';
 import '../../components/popover_placement.dart';
@@ -25,12 +26,6 @@ import 'edit_entry.dart';
 import 'list_columns.dart';
 import 'quick_panel.dart';
 import 'row_marker.dart';
-
-/// Whether the quick panel is a sheet up from the bottom, full width, as on
-/// a phone (DECISIONS "Franchise panel look, round 1", P2, for every quick
-/// panel): a window narrower than [Tokens.phoneWidth].
-bool _quickPanelIsSheet(BuildContext context) =>
-    MediaQuery.sizeOf(context).width < Tokens.phoneWidth;
 
 /// Opens a title's quick panel against the card or row [context] draws: in
 /// the grid beside the cover (`placeBesideCover`), in the list under the row
@@ -51,12 +46,8 @@ void openQuickPanel(
 }) {
   final box = context.findRenderObject()! as RenderBox;
   final item = box.localToGlobal(Offset.zero) & box.size;
-  if (_quickPanelIsSheet(context)) {
-    final window = MediaQuery.sizeOf(context);
-    handle.openOver(
-      Rect.fromLTWH(0, window.height, window.width, 0),
-      lift: item,
-    );
+  if (hasFootSheets(context)) {
+    openAtFoot(context, handle, lift: item);
   } else if (endOf != null) {
     handle.openOver(endOf(item), lift: item, place: placeUnderEnd);
   } else if (coverOf != null) {
@@ -164,7 +155,7 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
     final columns = widget.columns;
     final onOpen = widget.onOpen;
     final coverOf = widget.coverOf;
-    final sheet = _quickPanelIsSheet(context);
+    final sheet = hasFootSheets(context);
     final beside = grid || coverOf != null;
     final region = widget.insideRegion;
     Widget inside(Widget child) =>
@@ -364,7 +355,7 @@ class _Details extends ConsumerWidget {
           : LitCover(
               malId: malId,
               // a square of it, as tall as the top
-              artWidth: CardDetails.heightFor(MediaQuery.textScalerOf(context)),
+              artWidth: CardDetails.heightOf(context),
               footFade: _footFade,
             ),
     );

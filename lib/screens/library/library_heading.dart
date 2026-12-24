@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
 import '../../components/page_frame.dart';
+import '../../components/phone_window.dart';
 import '../../components/room_between.dart';
+import '../../components/touch_target.dart';
 import '../../design/tokens.dart';
 import '../../library/library_display.dart';
 import '../../library/library_row.dart';
@@ -50,28 +52,37 @@ class LibraryHeading extends ConsumerStatefulWidget {
 }
 
 class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
+  // how far a finger's key is hit past its drawn edge
+  static const double _over = (Tokens.touchTarget - Tokens.controlHeight) / 2;
+
   // the cards' Display, told how many cards go across now, as the grid lays
   // them out (Name's letter strip takes its room)
   Widget _gridPanel() {
-    final layout = GridLayout.forWidth(
-      widget.width -
-          PageFrame.content.horizontal -
-          (isLettered(widget.sort) ? LetteredRows.stripGutter : 0),
-      textScaler: MediaQuery.textScalerOf(context),
-      windowWidth: MediaQuery.sizeOf(context).width,
-      display: widget.gridDisplay,
-    );
     final display = widget.gridDisplay;
+    final beside = isLettered(widget.sort) ? LetteredRows.stripGutter : 0.0;
+    final layout = GridLayout.of(
+      context,
+      pageWidth: widget.width,
+      beside: beside,
+      display: display,
+    );
+    final most = GridLayout.mostFor(
+      widget.width - PageFrame.content.horizontal - beside,
+      display,
+      phone: isPhone(context),
+    );
     final choice = ref.read(
-      libraryGridDisplayChoiceProvider(wide: display.wide).notifier,
+      libraryGridDisplayChoiceProvider(
+        wide: display.wide,
+        onSide: isPhoneOnSide(context),
+      ).notifier,
     );
     // the slider's first count is how many fit the first time the panel
     // opens; from then on it never moves with the window
     if (display.count == null) {
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => choice.setCount(
-          layout.columns.clamp(display.fewestPerRow, display.mostPerRow),
-        ),
+        (_) =>
+            choice.setCount(layout.columns.clamp(display.fewestPerRow, most)),
       );
     }
     return _panel(
@@ -81,6 +92,7 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
       size: AcrossGroup(
         display: display,
         perRow: layout.columns,
+        most: most,
         onCount: choice.setCount,
         onAuto: choice.setAuto,
       ),
@@ -122,8 +134,13 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
     final alone =
         MediaQuery.sizeOf(context).width < Tokens.phoneWidth &&
         ref.watch(libraryFindChoiceProvider.select((find) => find != null));
+    final gap = SizedBox(width: TouchTarget.active ? 0 : Tokens.space2);
     return Padding(
-      padding: PageFrame.top,
+      // a finger's keys are larger than drawn: they take it from the room
+      // round them, so nothing moves and nothing is shrunk
+      padding: TouchTarget.active
+          ? PageFrame.top - const EdgeInsets.fromLTRB(0, _over, _over, _over)
+          : PageFrame.top,
       // the keys keep their size; the status title gives way only when
       // they leave it too little; Find opens into what is left between
       // them. On a narrow screen the keys take at most half
@@ -157,9 +174,9 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
                 onPick: sortChoice.pickSort,
                 onOrder: sortChoice.pickOrder,
               ),
-              const SizedBox(width: Tokens.space2),
+              gap,
               LibraryFilterKey(rows: widget.rows),
-              const SizedBox(width: Tokens.space2),
+              gap,
               LibraryDisplayKey(
                 layout: widget.layout,
                 display: (context) =>

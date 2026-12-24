@@ -6,6 +6,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../components/countdown.dart';
 import '../design/timings.dart';
+import '../components/safe_room.dart';
 import '../design/tokens.dart';
 import 'maximize_button_link.dart';
 import 'shell_scene.dart';
@@ -240,7 +241,7 @@ class _AppShellState extends State<AppShell> with WindowListener {
       // keep clear of a phone's status bar, notch and gesture bar.
       return ColoredBox(
         color: Tokens.ground,
-        child: SafeArea(
+        child: SafeRoom(
           child: Stack(
             children: [
               Positioned.fill(child: TapRegionSurface(child: widget.child)),

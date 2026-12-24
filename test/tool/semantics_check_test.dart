@@ -48,6 +48,18 @@ void main() {
     expect(semanticsProblems(files), isEmpty);
   });
 
+  test('the sheet dim needs its own layer by the same condition', () {
+    List<String> problems(String source) =>
+        semanticsProblems({..._good, 'lib/b.dart': source});
+    const always = 'backdrop: buildSheetDim,';
+    const phone = 'backdrop: phone ? buildSheetDim : null,';
+    expect(problems('ownLayer: true, $always'), isEmpty);
+    expect(problems('ownLayer: phone, $phone'), isEmpty);
+    expect(problems(always), hasLength(1));
+    expect(problems('ownLayer: phone, $always'), hasLength(1));
+    expect(problems('ownLayer: wide, $phone'), hasLength(1));
+  });
+
   test('fails when a file makes its own dim', () {
     final files = {..._good, 'lib/b.dart': 'alpha: Tokens.dimAlpha'};
     expect(semanticsProblems(files), hasLength(1));

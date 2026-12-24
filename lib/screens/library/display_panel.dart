@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../components/choice_key.dart';
+import '../../components/foot_sheet.dart';
 import '../../components/hairline.dart';
 import '../../components/panel_frame.dart';
 import '../../components/one_line_text.dart';
@@ -9,6 +10,7 @@ import '../../components/panel_head.dart';
 import '../../components/step_slider.dart';
 import '../../components/toggle_chip.dart';
 import '../../design/text_styles.dart';
+import '../../components/touch_target.dart';
 import '../../design/tokens.dart';
 import '../../library/library_display.dart';
 import '../../library/library_view.dart';
@@ -41,6 +43,8 @@ class DisplayPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PanelFrame(
+    sheet: hasFootSheets(context),
+    maxHeight: hasFootSheets(context) ? getFootSheetHeight(context) : null,
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -62,7 +66,8 @@ class DisplayPanel extends StatelessWidget {
                 title: 'Show',
                 child: Wrap(
                   spacing: Tokens.space2,
-                  runSpacing: Tokens.space2,
+                  // a finger's chips have room of their own over and under
+                  runSpacing: TouchTarget.active ? 0 : Tokens.space2,
                   children: [
                     for (final property in displayProperties)
                       ToggleChip(
@@ -91,6 +96,7 @@ class AcrossGroup extends StatelessWidget {
     super.key,
     required this.display,
     required this.perRow,
+    required this.most,
     required this.onCount,
     required this.onAuto,
   });
@@ -99,13 +105,15 @@ class AcrossGroup extends StatelessWidget {
 
   /// How many cards go across now, at this window.
   final int perRow;
+
+  /// The slider's last stop.
+  final int most;
   final ValueChanged<int> onCount;
   final ValueChanged<bool> onAuto;
 
   @override
   Widget build(BuildContext context) {
     final fewest = display.fewestPerRow;
-    final most = display.mostPerRow;
     // on Auto it keeps the count last set, wherever the window goes
     final now = display.count ?? perRow;
     return PanelGroup(

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
 import '../../components/motion.dart';
+import '../../components/phone_window.dart';
 import '../../components/scroll_through_popovers.dart';
 import '../../design/tokens.dart';
 import '../../library/kept_result.dart';
@@ -115,15 +116,24 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       libraryPanelOpenProvider.select((panels) => panels.up > 0),
     );
     final wide = layout == LibraryLayout.wide;
+    final phone = isPhone(context);
     final listDisplay =
         ref.watch(libraryListDisplayChoiceProvider).value ??
         const ListDisplay();
     final gridDisplay =
-        ref.watch(libraryGridDisplayChoiceProvider(wide: wide)).value ??
+        ref
+            .watch(
+              libraryGridDisplayChoiceProvider(
+                wide: wide,
+                onSide: isPhoneOnSide(context),
+              ),
+            )
+            .value ??
         GridDisplay.start(wide: wide);
-    final columns = ListColumns(listDisplay);
-    // the list always has its header bar
-    final bar = !layout.isGrid;
+    final columns = ListColumns(listDisplay, phone);
+    // the list always has its header bar, but on a phone the Sort and Filter
+    // keys do its work and the rows need its room
+    final bar = !layout.isGrid && !phone;
     final matches = ref.watch(libraryFindMatchesProvider).value;
     final filter = ref.watch(libraryFilterChoiceProvider);
     // find narrows the rows first, then the filters, so the counts follow both

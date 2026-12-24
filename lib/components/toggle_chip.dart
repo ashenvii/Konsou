@@ -6,6 +6,7 @@ import 'cap_centered_text.dart';
 import 'measure_text.dart';
 import 'flat_key.dart';
 import 'pressable.dart';
+import 'touch_target.dart';
 
 /// A small choice that is on or off, as the Display panel's Properties chips
 /// are, garnet when on.
@@ -61,9 +62,14 @@ class ToggleChip extends StatelessWidget {
           sunk: state.pressed,
           child: Container(
             height: Tokens.controlHeight,
+            // as wide as a finger's target, so a row of them starts at its edge
+            constraints: TouchTarget.active
+                ? const BoxConstraints(minWidth: Tokens.touchTarget)
+                : null,
             padding: _padding,
             child: Row(
               mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 // a long label ends in an ellipsis where the chip runs out of room
                 Flexible(

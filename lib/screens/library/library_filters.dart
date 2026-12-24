@@ -2,15 +2,18 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
+import '../../components/phone_window.dart';
 import '../../components/presence.dart';
 import '../../design/tokens.dart';
 import '../../library/filter_presets.dart';
 import '../../library/library_row.dart';
 import 'filter_panel.dart';
 
-/// Whether the filters are a sheet up from the foot, not beside the page.
+/// Whether the filters are a sheet up from the foot, not beside the page. On
+/// a phone held on its side a sheet has no height, so they stand beside it.
 bool hasFilterSheet(BuildContext context) =>
-    MediaQuery.sizeOf(context).width < Tokens.filterSideMinWidth;
+    MediaQuery.sizeOf(context).width < Tokens.filterSideMinWidth &&
+    !isPhoneOnSide(context);
 
 /// The Library's filters and presets in a [FilterPanel].
 class LibraryFilters extends ConsumerWidget {
@@ -83,7 +86,11 @@ class SideFilters extends StatelessWidget {
           ),
           // its head's keys are level with the page's
           child: Padding(
-            padding: const EdgeInsets.only(top: Tokens.space1),
+            padding: EdgeInsets.only(
+              top: Tokens.space1,
+              // a phone's keyboard would lie over a name being typed
+              bottom: MediaQuery.viewInsetsOf(context).bottom,
+            ),
             child: RepaintBoundary(
               child: LibraryFilters(rows: rows, onDone: onDone),
             ),

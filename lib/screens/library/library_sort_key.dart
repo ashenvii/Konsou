@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../components/app_menu.dart';
 import '../../components/app_popover.dart';
 import '../../components/choice_key.dart';
+import '../../components/foot_sheet.dart';
 import '../../components/hairline.dart';
 import '../../components/labelled_key.dart';
 import '../../components/panel_frame.dart';
@@ -11,6 +12,7 @@ import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
 import '../../library/library_view.dart';
 import 'sort_arrow.dart';
+import 'sheet_dim.dart';
 
 /// The Library's one Sort key, in the heading for both layouts: the sort in
 /// use and its direction, opening the sorts (a click starts one, or flips
@@ -33,13 +35,19 @@ class LibrarySortKey extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = formatSortBy(sort.by);
-    final phone = MediaQuery.sizeOf(context).width < Tokens.phoneWidth;
+    final phone = hasFootSheets(context);
     return AppPopover(
+      // the sheet is drawn in a layer of its own, which it cannot change to
+      // while open
+      key: ValueKey(phone),
+      ownLayer: phone,
+      scrollThrough: !phone,
+      backdrop: phone ? buildSheetDim : null,
       gap: Tokens.space1,
       builder: (context, handle) => Pressable(
         label: 'Sort, $name, ${formatSortOrder(sort)}',
         expanded: handle.isOpen,
-        onPressed: handle.open,
+        onPressed: phone ? () => openAtFoot(context, handle) : handle.open,
         builder: (context, state) => LabelledKey(
           bare: true,
           icon: AppIcons.sort,
@@ -57,12 +65,12 @@ class LibrarySortKey extends StatelessWidget {
                 ),
         ),
       ),
-      popoverBuilder: (context, handle) => _panel(),
+      popoverBuilder: (context, handle) => _panel(context),
     );
   }
 
   // the sorts, then the two orders of the one in use
-  Widget _panel() {
+  Widget _panel(BuildContext context) {
     final (first, flipped) = formatSortOrders(sort.by);
     final isFirst = sort == getFirstOrder(sort.by);
     Widget order(String label, {required bool first}) => Expanded(
@@ -72,7 +80,10 @@ class LibrarySortKey extends StatelessWidget {
         onPressed: () => onOrder(first: first),
       ),
     );
+    final sheet = hasFootSheets(context);
     return PanelFrame(
+      sheet: sheet,
+      maxHeight: sheet ? getFootSheetHeight(context) : null,
       child: PanelScroll(
         children: [
           Padding(

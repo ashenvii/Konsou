@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 
 import '../../components/measure_text.dart';
+import '../../components/page_frame.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../library/library_display.dart';
@@ -14,7 +15,12 @@ import 'caption_funnel.dart';
 /// columns one at a time, in [dropOrder], until the name has that room; each
 /// one dropped joins the small line under the name.
 class ListColumns {
-  const ListColumns([this.display = const ListDisplay()]);
+  const ListColumns([this.display = const ListDisplay(), this.phone = false]);
+
+  /// On a phone: the rows run to the window's edges, so the checkbox and the
+  /// key at the end stand on the page's edges and are hit out to the
+  /// window's.
+  final bool phone;
 
   final ListDisplay display;
 
@@ -27,6 +33,29 @@ class ListColumns {
     RowHeight.medium => Tokens.listRowHeight,
     RowHeight.tall => Tokens.listRowTall,
   };
+
+  /// The room round the rows; a [phone]'s rows keep the sides themselves.
+  EdgeInsets get pagePadding => phone
+      ? EdgeInsets.only(bottom: PageFrame.content.bottom)
+      : PageFrame.content;
+
+  /// Where the checkbox stands in its cell: in the middle, or on a [phone]
+  /// with its left on the page's edge.
+  Alignment get checkAlignment => phone
+      ? const Alignment(
+          2 * PageFrame.edge / (Tokens.touchTarget - Tokens.checkboxSize) - 1,
+          0,
+        )
+      : Alignment.center;
+
+  /// The room after the key at the row's end. A [phone]'s key is hit past its
+  /// own edge, which stands on the page's.
+  double get endRoom => phone
+      ? PageFrame.edge - (Tokens.touchTarget - Tokens.controlHeight) / 2
+      : Tokens.space3;
+
+  double get _trail =>
+      phone ? Tokens.space2 + Tokens.touchTarget + endRoom : trail;
 
   /// The gap under each row, so neighbouring rows, their covers and a
   /// hovered row's wash stay apart (owner, 2026-12-01).
@@ -61,12 +90,15 @@ class ListColumns {
 
   /// Where the menu key stands in a [row], from its top to its foot, so what
   /// it opens hangs under the row.
-  static Rect menuKeyOf(Rect row) => Rect.fromLTRB(
-    row.right - Tokens.space3 - Tokens.controlHeight,
-    row.top,
-    row.right - Tokens.space3,
-    row.bottom,
-  );
+  Rect menuKeyOf(Rect row) {
+    final right = row.right - (phone ? PageFrame.edge : Tokens.space3);
+    return Rect.fromLTRB(
+      right - Tokens.controlHeight,
+      row.top,
+      right,
+      row.bottom,
+    );
+  }
 
   /// The most room the name takes. What a wide row has over goes between the
   /// columns, so the eye never crosses an empty half window to a number.
@@ -126,7 +158,7 @@ class ListColumns {
   /// shown one by default: each column with the [gap] before it.
   double besideName(TextScaler textScaler, {Set<TitleProperty>? columns}) {
     final shown = columns ?? _shown;
-    var width = lead + trail;
+    var width = lead + _trail;
     if (shown.isEmpty) return width + Tokens.space3;
     for (final property in shown) {
       width += gap + widthOf(property, textScaler);

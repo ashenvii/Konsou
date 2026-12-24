@@ -21,6 +21,7 @@ class RowTitles extends StatelessWidget {
     this.withScore = false,
     this.malScore,
     this.yourScore,
+    this.last,
     this.typed,
     this.wrapName = false,
     this.nameTrailing = const [],
@@ -35,6 +36,9 @@ class RowTitles extends StatelessWidget {
   final bool withScore;
   final double? malScore;
   final int? yourScore;
+
+  /// The small line's [RowSmallLine.last].
+  final String? last;
   final String? typed;
 
   /// The name runs onto more lines rather than ending in an ellipsis, with
@@ -79,6 +83,7 @@ class RowTitles extends StatelessWidget {
         withScore: withScore,
         malScore: malScore,
         yourScore: yourScore,
+        last: last,
       ),
     ],
   );

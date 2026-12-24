@@ -8,12 +8,14 @@ import '../../components/cap_centered_text.dart';
 import '../../components/nekomimi_peek.dart';
 import '../../components/one_line_text.dart';
 import '../../components/panel_frame.dart';
+import '../../components/foot_sheet.dart';
 import '../../components/hairline.dart';
 import '../../components/hover_tip.dart';
 import '../../components/episode_control.dart';
 import '../../components/pressable.dart';
 import '../../components/flat_key.dart';
 import '../../components/status_mark.dart';
+import '../../components/touch_target.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icon.dart';
@@ -29,7 +31,7 @@ import 'status_keys.dart';
 /// ([details]); then the edits, the five statuses as keys with their words and
 /// the current one lit, the only place that says it, the episode with minus
 /// and plus, and your score; then Open details, and Remove from list last, in
-/// red. Shortcuts show at the rows' ends: Enter opens, Delete removes, 1 to 5
+/// red. Shortcuts show at the rows' ends, but not on a touch screen: Enter opens, Delete removes, 1 to 5
 /// set the statuses. An edit keeps the panel open, so the change shows in it;
 /// Open details and Remove close it, as do Escape and a click outside.
 class QuickPanel extends StatelessWidget {
@@ -135,9 +137,7 @@ class QuickPanel extends StatelessWidget {
       child: PanelFrame(
         sheet: sheet,
         width: Tokens.titlePanelWidth,
-        maxHeight: sheet
-            ? MediaQuery.sizeOf(context).height - Tokens.barHeight
-            : null,
+        maxHeight: sheet ? getFootSheetHeight(context) : null,
         child: PanelScroll(
           children: [
             details,
@@ -208,7 +208,7 @@ class QuickPanel extends StatelessWidget {
                   MenuEntry(
                     label: 'Open details',
                     shortcut: openKeys,
-                    showKeys: true,
+                    showKeys: !TouchTarget.active,
                     onPressed: open,
                   ),
                 ]),
@@ -226,7 +226,7 @@ class QuickPanel extends StatelessWidget {
                   label: 'Remove from list',
                   destructive: true,
                   shortcut: removeKeys,
-                  showKeys: true,
+                  showKeys: !TouchTarget.active,
                   onPressed: listed ? remove : null,
                 ),
               ]),

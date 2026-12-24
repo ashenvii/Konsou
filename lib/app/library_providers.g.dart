@@ -1224,20 +1224,23 @@ abstract class _$LibraryListDisplayChoice extends $AsyncNotifier<ListDisplay> {
 }
 
 /// The Cards or the Wide view's Display: what a card shows and how many go
-/// across, saved between runs, each view its own.
+/// across, saved between runs, each view its own. A phone held on its side
+/// ([onSide]) keeps a count of its own and shows the same.
 
 @ProviderFor(LibraryGridDisplayChoice)
 final libraryGridDisplayChoiceProvider = LibraryGridDisplayChoiceFamily._();
 
 /// The Cards or the Wide view's Display: what a card shows and how many go
-/// across, saved between runs, each view its own.
+/// across, saved between runs, each view its own. A phone held on its side
+/// ([onSide]) keeps a count of its own and shows the same.
 final class LibraryGridDisplayChoiceProvider
     extends $AsyncNotifierProvider<LibraryGridDisplayChoice, GridDisplay> {
   /// The Cards or the Wide view's Display: what a card shows and how many go
-  /// across, saved between runs, each view its own.
+  /// across, saved between runs, each view its own. A phone held on its side
+  /// ([onSide]) keeps a count of its own and shows the same.
   LibraryGridDisplayChoiceProvider._({
     required LibraryGridDisplayChoiceFamily super.from,
-    required bool super.argument,
+    required ({bool wide, bool onSide}) super.argument,
   }) : super(
          retry: null,
          name: r'libraryGridDisplayChoiceProvider',
@@ -1253,7 +1256,7 @@ final class LibraryGridDisplayChoiceProvider
   String toString() {
     return r'libraryGridDisplayChoiceProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
@@ -1273,10 +1276,11 @@ final class LibraryGridDisplayChoiceProvider
 }
 
 String _$libraryGridDisplayChoiceHash() =>
-    r'476fed77a2ca4502bff68ebcd3f2a0c1a229158f';
+    r'610749d52f57e4199ea3f7252938c9b08307709e';
 
 /// The Cards or the Wide view's Display: what a card shows and how many go
-/// across, saved between runs, each view its own.
+/// across, saved between runs, each view its own. A phone held on its side
+/// ([onSide]) keeps a count of its own and shows the same.
 
 final class LibraryGridDisplayChoiceFamily extends $Family
     with
@@ -1285,7 +1289,7 @@ final class LibraryGridDisplayChoiceFamily extends $Family
           AsyncValue<GridDisplay>,
           GridDisplay,
           FutureOr<GridDisplay>,
-          bool
+          ({bool wide, bool onSide})
         > {
   LibraryGridDisplayChoiceFamily._()
     : super(
@@ -1297,23 +1301,31 @@ final class LibraryGridDisplayChoiceFamily extends $Family
       );
 
   /// The Cards or the Wide view's Display: what a card shows and how many go
-  /// across, saved between runs, each view its own.
+  /// across, saved between runs, each view its own. A phone held on its side
+  /// ([onSide]) keeps a count of its own and shows the same.
 
-  LibraryGridDisplayChoiceProvider call({required bool wide}) =>
-      LibraryGridDisplayChoiceProvider._(argument: wide, from: this);
+  LibraryGridDisplayChoiceProvider call({
+    required bool wide,
+    bool onSide = false,
+  }) => LibraryGridDisplayChoiceProvider._(
+    argument: (wide: wide, onSide: onSide),
+    from: this,
+  );
 
   @override
   String toString() => r'libraryGridDisplayChoiceProvider';
 }
 
 /// The Cards or the Wide view's Display: what a card shows and how many go
-/// across, saved between runs, each view its own.
+/// across, saved between runs, each view its own. A phone held on its side
+/// ([onSide]) keeps a count of its own and shows the same.
 
 abstract class _$LibraryGridDisplayChoice extends $AsyncNotifier<GridDisplay> {
-  late final _$args = ref.$arg as bool;
-  bool get wide => _$args;
+  late final _$args = ref.$arg as ({bool wide, bool onSide});
+  bool get wide => _$args.wide;
+  bool get onSide => _$args.onSide;
 
-  FutureOr<GridDisplay> build({required bool wide});
+  FutureOr<GridDisplay> build({required bool wide, bool onSide = false});
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -1326,7 +1338,10 @@ abstract class _$LibraryGridDisplayChoice extends $AsyncNotifier<GridDisplay> {
               Object?,
               Object?
             >;
-    return element.handleCreate(ref, () => build(wide: _$args));
+    return element.handleCreate(
+      ref,
+      () => build(wide: _$args.wide, onSide: _$args.onSide),
+    );
   }
 }
 

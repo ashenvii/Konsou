@@ -83,7 +83,7 @@ class LibraryListRow extends StatelessWidget {
             child: Container(
               height: columns.rowHeight,
               // the checkbox's tap zone is the whole left cell, so no left padding
-              padding: const EdgeInsets.only(right: Tokens.space3),
+              padding: EdgeInsets.only(right: columns.endRoom),
               child: Row(
                 children: [
                   CloseOnlyGuard(
@@ -92,6 +92,7 @@ class LibraryListRow extends StatelessWidget {
                       onChanged: (value) =>
                           onCheck(value == CheckValue.checked),
                       zone: Size(Tokens.touchTarget, columns.rowHeight),
+                      alignment: columns.checkAlignment,
                       completes: true,
                     ),
                   ),
@@ -107,6 +108,7 @@ class LibraryListRow extends StatelessWidget {
                   Expanded(
                     child: _Titles(
                       row,
+                      phone: columns.phone,
                       // what has no column of its own joins the small line
                       withType: columns.shows(TitleProperty.type),
                       withYear: columns.shows(TitleProperty.year),
@@ -168,6 +170,7 @@ class LibraryListRow extends StatelessWidget {
 class _Titles extends StatelessWidget {
   const _Titles(
     this.row, {
+    required this.phone,
     required this.withType,
     required this.withYear,
     required this.withStatus,
@@ -177,6 +180,7 @@ class _Titles extends StatelessWidget {
   });
 
   final LibraryRow row;
+  final bool phone;
   final bool withType;
   final bool withYear;
   final bool withStatus;
@@ -195,6 +199,13 @@ class _Titles extends StatelessWidget {
 
   Widget _named() {
     final count = countLibraryRow(row);
+    final kind = joinParts([
+      if (row.mediaType case final type? when withType && type.isNotEmpty)
+        formatType(type),
+      if (withYear) formatYear(row.startDate),
+    ]);
+    // a phone's line has the numbers first, and leaves out what has no room
+    final kindLast = phone && !row.isNotLinked;
     return RowTitles(
       name: row.name,
       line: row.isNotLinked
@@ -202,11 +213,9 @@ class _Titles extends StatelessWidget {
           : joinParts([
               // first, so a narrow line cuts the type before the count
               if (withEpisodes) '${count.done} / ${count.total}',
-              if (row.mediaType case final type?
-                  when withType && type.isNotEmpty)
-                formatType(type),
-              if (withYear) formatYear(row.startDate),
+              if (!kindLast) kind,
             ]),
+      last: kindLast ? kind : null,
       status: withStatus ? row.status : null,
       withScore: withScore && !row.isNotLinked && !row.isScorePending,
       malScore: row.malScore,

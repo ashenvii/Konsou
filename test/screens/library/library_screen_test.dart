@@ -1691,6 +1691,42 @@ void main() {
       expect(find.byType(FilterPanel), findsOneWidget);
     });
 
+    testWidgets('in a window with sheets Shift F takes the place of an open '
+        'Display, and Quick search closes it', (tester) async {
+      await pumpScreen(
+        tester,
+        sample,
+        keys: true,
+        size: const Size(520, 800),
+        overrides: [quickSearchProvider.overrideWith(_OpensWithoutReading.new)],
+      );
+      Future<void> settle() async {
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.pump(const Duration(milliseconds: 600));
+      }
+
+      Future<void> shiftWith(LogicalKeyboardKey key) async {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(key);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await settle();
+      }
+
+      await shiftWith(LogicalKeyboardKey.keyV);
+      expect(find.byType(DisplayPanel), findsOneWidget);
+      await shiftWith(LogicalKeyboardKey.keyF);
+      expect(find.byType(DisplayPanel), findsNothing);
+      expect(find.byType(FilterPanel), findsOneWidget);
+      await shiftWith(LogicalKeyboardKey.keyF);
+      expect(find.byType(FilterPanel), findsNothing);
+
+      await shiftWith(LogicalKeyboardKey.keyV);
+      libraryContainer(tester).read(quickSearchProvider.notifier).open();
+      await settle();
+      expect(find.byType(DisplayPanel), findsNothing);
+    });
+
     testWidgets('Display opens with the filters beside the page, and shuts as '
         'they come or go', (tester) async {
       await pumpScreen(tester, sample, keys: true);

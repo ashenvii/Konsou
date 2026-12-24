@@ -56,10 +56,9 @@ class _GridSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final layout = GridLayout.forWidth(
-          constraints.maxWidth - PageFrame.content.horizontal,
-          textScaler: MediaQuery.textScalerOf(context),
-          windowWidth: MediaQuery.sizeOf(context).width,
+        final layout = GridLayout.of(
+          context,
+          pageWidth: constraints.maxWidth,
           display: display,
         );
         final cover = display.wide
@@ -80,15 +79,16 @@ class _GridSkeleton extends StatelessWidget {
               children: [
                 Skeleton(width: cover.width, height: cover.height, radius: 0),
                 if (!display.wide) const Hairline.inPanel(),
-                Flexible(
-                  child: Padding(
-                    padding: LibraryGridCard.paddingFor(
-                      layout.cardWidth,
-                      display,
+                if (!LibraryGridCard.isCoverOnly(layout.cardWidth, display))
+                  Flexible(
+                    child: Padding(
+                      padding: LibraryGridCard.paddingFor(
+                        layout.cardWidth,
+                        display,
+                      ),
+                      child: const SkeletonLines(),
                     ),
-                    child: const SkeletonLines(),
                   ),
-                ),
               ],
             ),
           ),
@@ -114,7 +114,7 @@ class _ListSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
-      padding: PageFrame.content,
+      padding: columns.pagePadding,
       physics: const NeverScrollableScrollPhysics(),
       itemExtent: columns.rowExtent,
       itemCount: 8,
@@ -123,10 +123,11 @@ class _ListSkeleton extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, room) => Row(
             children: [
-              const SizedBox(
+              SizedBox(
                 width: Tokens.touchTarget,
-                child: Center(
-                  child: Skeleton(
+                child: Align(
+                  alignment: columns.checkAlignment,
+                  child: const Skeleton(
                     width: Tokens.checkboxSize,
                     height: Tokens.checkboxSize,
                     radius: Tokens.checkboxRadius,

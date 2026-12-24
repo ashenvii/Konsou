@@ -12,9 +12,17 @@ library;
 
 const _pageDim = 'lib/components/page_dim.dart';
 
+/// The Library's sheets share one dim. A sheet is a popover in a wide window,
+/// so the file that gives a popover this dim must give it a layer of its own by
+/// the same condition.
+const _sheetDimFile = 'lib/screens/library/sheet_dim.dart';
+final _sheetDim = RegExp(r'backdrop:\s*(?:(\w+)\s*\?\s*)?buildSheetDim');
+
 /// Where a PageDim may block the page behind it without saying so: a layer
 /// that is not shown through an OverlayPortal, proved with the spy test.
 const _mayBlockPage = {
+  // whoever draws it is checked instead, see _sheetDim
+  _sheetDimFile,
   'lib/app/quick_search_layer.dart',
   'lib/app/toast_layer.dart',
   // drawn only through a FadingPortal with ownLayer, see _needOwnLayer
@@ -71,6 +79,15 @@ List<String> semanticsProblems(Map<String, String> files) {
         '$path shows a modal that blocks the page through a portal without '
         'ownLayer: true; its nodes would lose their parent (see PageDim)',
       );
+    }
+    for (final m in _sheetDim.allMatches(source)) {
+      final when = m.group(1) ?? 'true';
+      if (!source.contains('ownLayer: $when,')) {
+        problems.add(
+          '$path gives a popover the sheet dim without ownLayer: $when; its '
+          'nodes would lose their parent (see PageDim)',
+        );
+      }
     }
     // a card copy drawn over the dim is decoration, not a second row
     for (final m in RegExp(r'HeroMode\(\s*enabled: false').allMatches(source)) {
