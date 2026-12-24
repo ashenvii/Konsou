@@ -132,7 +132,7 @@ void main() {
     await files().choose();
     await files().add();
     expect(await names(), hasLength(2));
-    expect(toast(), formatTitlesAdded(1));
+    expect(toast(), formatTitlesAdded(1).text);
     expect(state().chosen, isNull);
     final copy = (await copies()).single;
     expect(copy.isExtra, isTrue);
@@ -143,7 +143,7 @@ void main() {
     pick('notes.txt', 'milk, eggs');
     await files().choose();
     expect(state(), (job: null, chosen: null, saved: null));
-    expect(toast(), 'Konsou cannot read a list in that file.');
+    expect(toast(), 'No list in that file');
   });
 
   test('an export says what it left out and opens its folder', () async {
@@ -164,7 +164,7 @@ void main() {
   test('a backup comes back in through Import', () async {
     await addEntry(databases, 'a', name: 'Alpha', malId: 1);
     await files().backUp();
-    expect(toast(), backupSavedText);
+    expect(toast(), backupSavedToast.text);
     await databases.record.customStatement('DELETE FROM entry');
     pick('backup.json', saved.single.$2);
     await files().choose();
@@ -179,7 +179,7 @@ void main() {
     expect(toast(), isNull);
     saveFails = const FileSystemException('disk full');
     await files().backUp();
-    expect(toast(), saveFailedText);
+    expect(toast(), fileFailedToast.text);
     expect(state().job, isNull);
   });
 
@@ -192,7 +192,7 @@ void main() {
 
     await files().goBackTo(before);
     expect(await names(), ['Alpha']);
-    expect(toast(), formatRestored(1));
+    expect(toast(), formatRestored(1).text);
 
     final all = await copies();
     expect(all, hasLength(2));
@@ -210,7 +210,7 @@ void main() {
     final oldest = (await copies()).last;
     expect(oldest.titles, 1);
     await files().goBackTo(oldest);
-    expect(toast(), formatRestored(1));
+    expect(toast(), formatRestored(1).text);
     expect(await names(), ['Alpha']);
   });
 
@@ -224,7 +224,7 @@ void main() {
       titles: 9,
       since: (added: 0, removed: 0, watched: 0, changed: 0),
     ));
-    expect(toast(), restoreFailedText);
+    expect(toast(), restoreFailedToast.text);
     expect(await names(), ['Alpha']);
     expect(state().job, isNull);
   });

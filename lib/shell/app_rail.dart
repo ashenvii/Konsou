@@ -11,11 +11,14 @@ import '../icons/icon_def.dart';
 
 /// A page the rail opens: route, label and icon.
 class RailDestination {
-  const RailDestination(this.path, this.label, this.icon);
+  const RailDestination(this.path, this.label, this.icon, {this.keys});
 
   final String path;
   final String label;
   final IconDef icon;
+
+  /// Its shortcut, shown in the tip.
+  final String? keys;
 }
 
 /// Route of the Library.
@@ -51,6 +54,7 @@ const settingsDestination = RailDestination(
   settingsPath,
   'Settings',
   AppIcons.settings,
+  keys: 'Ctrl+,',
 );
 
 /// The left rail of pages: an icon key each, its name in a tip on hover. The
@@ -100,6 +104,7 @@ class _RailItem extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: Tokens.space2),
       child: HoverTip(
         label: destination.label,
+        keys: destination.keys,
         child: Semantics(
           label: destination.label,
           child: Pressable(

@@ -55,8 +55,8 @@ class ListFiles extends _$ListFiles {
 
   Services get _services => ref.read(servicesProvider);
 
-  void _say(String text) =>
-      ref.read(toastHostProvider.notifier).show(ToastMessage(text));
+  void _say(ToastWords words) =>
+      ref.read(toastHostProvider.notifier).show(ToastMessage.of(words));
 
   /// Closes the box of a chosen or a saved file.
   void close() {
@@ -66,7 +66,7 @@ class ListFiles extends _$ListFiles {
   // one job at a time; a failure is logged and said in [failed]'s words
   Future<void> _run(
     ListJob job,
-    String failed,
+    ToastWords failed,
     Future<ListFilesState> Function() work,
   ) async {
     if (_choosing || state.job != null) return;
@@ -96,14 +96,14 @@ class ListFiles extends _$ListFiles {
       chosen = await _services.fileWindows?.choose();
     } catch (error, stack) {
       logError('list', 'choosing a file failed', error, stack);
-      _say(readFailedText);
+      _say(readFailedToast);
       return;
     } finally {
       _choosing = false;
     }
     if (chosen == null) return;
     final (:name, :bytes) = chosen;
-    await _run(ListJob.reading, readFailedText, () async {
+    await _run(ListJob.reading, readFailedToast, () async {
       final file = await readListFile(bytes, DateTime.now());
       final counts = await countList(_services.databases, file);
       return (
@@ -118,7 +118,7 @@ class ListFiles extends _$ListFiles {
   Future<void> add() async {
     final chosen = state.chosen;
     if (chosen == null) return;
-    await _run(ListJob.adding, addFailedText, () async {
+    await _run(ListJob.adding, addFailedToast, () async {
       final counts = await _changeList(
         ListChange.add,
         () => addList(_services.databases, chosen.file),
@@ -130,7 +130,7 @@ class ListFiles extends _$ListFiles {
 
   /// Saves the file MyAnimeList reads.
   Future<void> exportForMal() =>
-      _run(ListJob.exporting, saveFailedText, () async {
+      _run(ListJob.exporting, fileFailedToast, () async {
         await _settleEdits();
         final export = await exportMalList(_services.databases);
         final path = await _services.fileWindows?.save?.call(
@@ -146,14 +146,14 @@ class ListFiles extends _$ListFiles {
       });
 
   /// Saves everything in one file that comes back into Konsou.
-  Future<void> backUp() => _run(ListJob.backingUp, saveFailedText, () async {
+  Future<void> backUp() => _run(ListJob.backingUp, fileFailedToast, () async {
     await _settleEdits();
     final record = await readLocalRecord(_services.databases.record);
     final path = await _services.fileWindows?.save?.call(
       'Konsou backup ${_today()}.json',
       record.toJson(),
     );
-    if (path != null) _say(backupSavedText);
+    if (path != null) _say(backupSavedToast);
     return _nothing;
   });
 
@@ -167,7 +167,7 @@ class ListFiles extends _$ListFiles {
   /// Makes the library what it was in [copy], on this device and at the next
   /// sync on the others.
   Future<void> goBackTo(LocalCopy copy) =>
-      _run(ListJob.restoring, restoreFailedText, () async {
+      _run(ListJob.restoring, restoreFailedToast, () async {
         // what the other devices changed is in first, so it is taken back too
         await _services.syncBeforeChange();
         await _changeList(
@@ -182,7 +182,7 @@ class ListFiles extends _$ListFiles {
   /// Removes every title once a copy of the library is saved: [everywhere],
   /// or on this device alone, which signs it out so they stay away.
   Future<void> deleteLibrary({required bool everywhere}) =>
-      _run(ListJob.deleting, deleteFailedText, () async {
+      _run(ListJob.deleting, deleteFailedToast, () async {
         final record = _services.databases.record;
         await _settleEdits();
         // Drive gets this device's last edits, or gives up what is new there
@@ -196,7 +196,7 @@ class ListFiles extends _$ListFiles {
               ? removeEverywhere(record, DateTime.now())
               : removeHere(record),
         );
-        _say(libraryDeletedText);
+        _say(libraryDeletedToast);
         return _nothing;
       });
 

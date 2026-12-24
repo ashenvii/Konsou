@@ -154,6 +154,7 @@ void main() {
     );
     await services.start();
     expect(asked, ['mal 1']);
+    expect(services.progress, const LoadProgress());
     offline = false;
     await services.retryLeftBehind();
     expect(asked, ['mal 1', 'mal 1']);

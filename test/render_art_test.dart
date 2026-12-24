@@ -5,7 +5,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/detail_providers.dart';
+import 'package:konsou/app/toast_host.dart';
+import 'package:konsou/library/earlier_titles.dart';
 import 'package:konsou/main.dart';
+import 'package:konsou/screens/library/library_screen.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/routes.dart';
@@ -17,6 +20,7 @@ import 'package:konsou/library/library_row.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:konsou/shell/app_rail.dart';
+import 'package:konsou/shell/shell_scene.dart';
 
 import 'support/detail_app.dart';
 import 'support/library_rows.dart';
@@ -93,6 +97,7 @@ void main() {
     String layout = 'grid',
     Offset? pointAt,
     int? press,
+    ToastMessage? toast,
   }) async {
     SharedPreferences.setMockInitialValues({'library.layout': layout});
     await loadAppFonts();
@@ -108,6 +113,7 @@ void main() {
     await pushInApp(
       tester,
       path,
+      scene: const ShellScene(lit: true),
       (router) => RepaintBoundary(
         key: key,
         child: ProviderScope(
@@ -157,9 +163,43 @@ void main() {
       await tester.tapAt(pointAt!, buttons: press);
       await settle(tester);
     }
+    if (toast != null) {
+      ProviderScope.containerOf(tester.element(find.byType(LibraryScreen)))
+          .read(toastHostProvider.notifier)
+          .show(toast);
+      for (var i = 0; i < 8; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
     await capturePng(tester, key, '$folder/$name.png');
     await tester.pumpWidget(const SizedBox.shrink());
   }
+
+  testWidgets('render the whole window with a message', (tester) async {
+    await shoot(
+      tester,
+      name: 'art_shell',
+      size: const Size(1280, 800),
+      path: libraryPath,
+      pointAt: const Offset(24, 772),
+      toast: ToastMessage(
+        'Completed',
+        undo: () async {},
+        rateEntryId: 'e1',
+        subject: (name: 'Monogatari Series: Off & Monster Season', malId: 101),
+        review: const ReviewOffer(
+          entryId: 'e1',
+          titles: [
+            EarlierTitle(malId: 102, name: 'Bakemonogatari', isExtra: false),
+            EarlierTitle(malId: 103, name: 'Nisemonogatari', isExtra: false),
+          ],
+        ),
+      ),
+    );
+  }, skip: off);
 
   // what a row looks like under the pointer, and the panel a right click opens
   for (final (part, at) in const [

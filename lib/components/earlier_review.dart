@@ -12,6 +12,7 @@ import '../library/entry_status.dart';
 import 'app_button.dart';
 import 'app_checkbox.dart';
 import 'app_menu.dart';
+import 'cap_centered_text.dart';
 import 'menu_switcher.dart';
 import 'text_action.dart';
 
@@ -85,6 +86,15 @@ class _EarlierReviewState extends State<EarlierReview> {
 
   EntryStatus _status = EntryStatus.completed;
 
+  // answered once: a second press would leave the marks out of the Undo
+  var _answered = false;
+
+  void _answer(VoidCallback send) {
+    if (_answered) return;
+    _answered = true;
+    send();
+  }
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -134,6 +144,7 @@ class _EarlierReviewState extends State<EarlierReview> {
             words: words,
             cover: widget.cover,
             ticked: _ticked.contains(title.malId),
+            completes: _status == EntryStatus.completed,
             onChanged: (on) => _tick([title], on),
           ),
       ],
@@ -154,7 +165,10 @@ class _EarlierReviewState extends State<EarlierReview> {
             const SizedBox(height: Tokens.space2),
             Row(
               children: [
-                Text(words.setTo, style: AppText.caption(Tokens.inkSoft)),
+                CapCenteredText(
+                  words.setTo,
+                  style: AppText.label(Tokens.inkSoft),
+                ),
                 const SizedBox(width: Tokens.space2),
                 MenuSwitcher(
                   current: _status.label,
@@ -206,7 +220,7 @@ class _EarlierReviewState extends State<EarlierReview> {
                 const Spacer(),
                 TextAction(
                   label: words.notNow,
-                  onPressed: widget.onNotNow,
+                  onPressed: () => _answer(widget.onNotNow),
                   quiet: true,
                 ),
                 const SizedBox(width: Tokens.space2),
@@ -214,7 +228,7 @@ class _EarlierReviewState extends State<EarlierReview> {
                   label: words.mark(chosen.length),
                   onPressed: chosen.isEmpty
                       ? null
-                      : () => widget.onMark(chosen, _status),
+                      : () => _answer(() => widget.onMark(chosen, _status)),
                 ),
               ],
             ),
@@ -231,6 +245,7 @@ class _TitleRow extends StatelessWidget {
     required this.words,
     required this.cover,
     required this.ticked,
+    required this.completes,
     required this.onChanged,
   });
 
@@ -238,6 +253,7 @@ class _TitleRow extends StatelessWidget {
   final EarlierReviewWords words;
   final Widget Function(EarlierTitle title, double width)? cover;
   final bool ticked;
+  final bool completes;
   final ValueChanged<bool> onChanged;
 
   @override
@@ -262,7 +278,8 @@ class _TitleRow extends StatelessWidget {
               AppCheckbox(
                 value: ticked ? CheckValue.checked : CheckValue.empty,
                 onChanged: (value) => onChanged(value == CheckValue.checked),
-                completes: true,
+                completes: completes,
+                label: title.name,
               ),
               const SizedBox(width: Tokens.space3),
               if (cover != null) ...[

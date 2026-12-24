@@ -172,7 +172,10 @@ class Services {
     if (redoCovers && covers != null) await _load(LoadJob.covers, covers.run);
     if (_stopped || !_loadedAny) return;
     _loadedAny = false;
-    _show(const LoadProgress(finished: true));
+    // what failed is tried again later, so not all of it is in
+    final left =
+        (details?.leftBehind ?? false) || (covers?.leftBehind ?? false);
+    _show(LoadProgress(finished: !left));
   }
 
   Future<void> _load(LoadJob job, Future<void> Function() run) async {

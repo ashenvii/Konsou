@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
@@ -8,7 +9,8 @@ import 'popover_placement.dart';
 import 'fading_portal.dart';
 import 'key_cap.dart';
 
-/// Says in words what an icon does, beside it, after a short hover, with its
+/// Says in words what an icon does, beside it, after a short hover or once Tab
+/// lands on it, with its
 /// shortcut as key caps when it has one ([keys]). It never takes a click:
 /// the pointer goes straight through to what is underneath. Each time
 /// [reveal] fires it shows at once, without the wait.
@@ -78,6 +80,16 @@ class _HoverTipState extends State<HoverTip>
     super.dispose();
   }
 
+  // Tab onto it shows the tip too; a focus handed back by a menu that closed
+  // does not
+  void _focusChanged(bool focused) {
+    if (!focused) return hoverDelays.left(isOpen: portalOpen);
+    final tabbed = HardwareKeyboard.instance.isLogicalKeyPressed(
+      LogicalKeyboardKey.tab,
+    );
+    if (tabbed && widget.enabled) hoverDelays.entered(isOpen: portalOpen);
+  }
+
   void _stop() {
     hoverDelays.left(isOpen: false);
     closePortal();
@@ -128,7 +140,13 @@ class _HoverTipState extends State<HoverTip>
           if (widget.enabled) hoverDelays.entered(isOpen: portalOpen);
         },
         onExit: (_) => hoverDelays.left(isOpen: portalOpen),
-        child: Listener(onPointerDown: (_) => _stop(), child: widget.child),
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          includeSemantics: false,
+          onFocusChange: _focusChanged,
+          child: Listener(onPointerDown: (_) => _stop(), child: widget.child),
+        ),
       ),
     );
   }

@@ -1,7 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../components/app_button.dart';
+import '../components/back_guard.dart';
 import '../components/close_on_escape.dart';
 import '../components/page_dim.dart';
 import 'cover_view.dart';
@@ -9,12 +12,12 @@ import '../components/earlier_review.dart';
 import '../components/open_layer.dart';
 import '../components/presence.dart';
 import '../components/star_rating.dart';
-import '../components/text_action.dart';
 import '../components/toast_timer.dart';
 import '../components/toast_view.dart';
 import '../design/tokens.dart';
 import '../library/row_labels.dart';
 import '../net/log.dart';
+import '../shell/app_rail.dart' show settingsPath;
 import 'library_providers.dart';
 import 'toast_host.dart';
 import 'toast_words.dart';
@@ -82,46 +85,61 @@ class ToastLayer extends ConsumerWidget {
                       child: MouseRegion(
                         onEnter: (_) => host.setPointerOver(true),
                         onExit: (_) => host.setPointerOver(false),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            maxWidth: Tokens.toastMaxWidth,
+                        child: Focus(
+                          canRequestFocus: false,
+                          skipTraversal: true,
+                          includeSemantics: false,
+                          // held for the keyboard, not for a focus a click left
+                          onFocusChange: (inside) => host.setFocusInside(
+                            inside &&
+                                HardwareKeyboard
+                                    .instance
+                                    .logicalKeysPressed
+                                    .isNotEmpty,
                           ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: reviewOpen
-                                ? CrossAxisAlignment.stretch
-                                : CrossAxisAlignment.center,
-                            children: [
-                              if (reviewOpen) ...[
-                                Flexible(
-                                  child: CloseOnEscape(
-                                    onClose: () => host.setReviewOpen(false),
-                                    child: OpenLayer(
-                                      child: EarlierReview(
-                                        titles: review.titles,
-                                        words: _reviewWords,
-                                        cover: (title, width) => CoverView(
-                                          malId: title.malId,
-                                          width: width,
-                                        ),
-                                        onMark: (chosen, status) => ref
-                                            .read(entryActionsProvider)
-                                            .acceptReview(
-                                              review,
-                                              chosen,
-                                              status: status,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxWidth: Tokens.toastMaxWidth,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (reviewOpen) ...[
+                                  Flexible(
+                                    child: BackGuard(
+                                      onBack: () => host.setReviewOpen(false),
+                                      child: CloseOnEscape(
+                                        onClose: () =>
+                                            host.setReviewOpen(false),
+                                        child: OpenLayer(
+                                          child: EarlierReview(
+                                            titles: review.titles,
+                                            words: _reviewWords,
+                                            cover: (title, width) => CoverView(
+                                              malId: title.malId,
+                                              width: width,
                                             ),
-                                        onNotNow: () => ref
-                                            .read(entryActionsProvider)
-                                            .notNow(review),
+                                            onMark: (chosen, status) => ref
+                                                .read(entryActionsProvider)
+                                                .acceptReview(
+                                                  review,
+                                                  chosen,
+                                                  status: status,
+                                                ),
+                                            onNotNow: () => ref
+                                                .read(entryActionsProvider)
+                                                .notNow(review),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(height: Tokens.space2),
+                                  const SizedBox(height: Tokens.space2),
+                                ],
+                                _buildToast(context, ref, state, shown, host),
                               ],
-                              _buildToast(ref, state, shown, host),
-                            ],
+                            ),
                           ),
                         ),
                       ),
@@ -134,6 +152,7 @@ class ToastLayer extends ConsumerWidget {
   }
 
   Widget _buildToast(
+    BuildContext context,
     WidgetRef ref,
     ToastState state,
     ToastMessage shown,
@@ -141,28 +160,48 @@ class ToastLayer extends ConsumerWidget {
   ) {
     final rateEntryId = shown.rateEntryId;
     final subject = shown.subject;
+    final review = shown.review;
     return ToastView(
-      // a toast with stars keeps one width, so it never changes size
-      wide: rateEntryId != null,
       message: shown.text,
-      title: subject?.name,
+      detail: subject?.name ?? shown.detail,
+      failed: shown.failed,
       cover: subject == null
           ? null
           : CoverView(malId: subject.malId, width: ToastView.coverWidth),
       closeLabel: closeToastLabel,
       onClose: host.dismiss,
       actions: [
-        if (shown.review != null)
-          TextAction(
-            label: reviewLabel,
-            quiet: true,
-            onPressed: () => host.setReviewOpen(true),
-          ),
         if (shown.undo != null)
-          AppButton(label: undoLabel, onPressed: host.undoNewest),
+          AppButton(
+            label: undoLabel,
+            kind: ButtonKind.secondary,
+            onPressed: host.undoNewest,
+          ),
         if (shown.redo != null)
-          AppButton(label: redoLabel, onPressed: host.redoNewest),
+          AppButton(
+            label: redoLabel,
+            kind: ButtonKind.secondary,
+            onPressed: host.redoNewest,
+          ),
+        if (shown.opensSettings)
+          AppButton(
+            label: openSettingsLabel,
+            onPressed: () {
+              host.dismiss();
+              GoRouter.maybeOf(context)?.go(settingsPath);
+            },
+          ),
       ],
+      // the open review asks it over the toast
+      question: review == null || state.reviewOpen
+          ? null
+          : (
+              formatReviewOffered(review.titles.length),
+              AppButton(
+                label: reviewLabel,
+                onPressed: () => host.setReviewOpen(true),
+              ),
+            ),
       footer: rateEntryId == null
           ? null
           : StarRating(

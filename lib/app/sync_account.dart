@@ -30,11 +30,33 @@ class SyncAccount extends _$SyncAccount {
   SyncAccountState? build() {
     final sync = ref.watch(servicesProvider).sync;
     if (sync == null) return null;
-    final listener = sync.statuses.listen(
-      (status) => state = (status: status, signingIn: _signingIn),
-    );
+    final listener = sync.statuses.listen((status) {
+      state = (status: status, signingIn: _signingIn);
+      _tellStopped(status);
+    });
     ref.onDispose(listener.cancel);
     return (status: sync.status, signingIn: false);
+  }
+
+  // every edit tries a stopped sync again, so it is told once until it works
+  var _toldStopped = false;
+
+  void _tellStopped(SyncStatus status) {
+    if (status.phase == SyncPhase.synced || status.phase == SyncPhase.off) {
+      _toldStopped = false;
+    }
+    if (status.phase != SyncPhase.stopped || _toldStopped) return;
+    _toldStopped = true;
+    ref
+        .read(toastHostProvider.notifier)
+        .show(
+          ToastMessage.of(
+            formatSyncStopped(
+              needsUpdate: status.stopReason == StopReason.updateKonsou,
+            ),
+            opensSettings: true,
+          ),
+        );
   }
 
   bool get _signingIn => state?.signingIn ?? false;
@@ -45,8 +67,8 @@ class SyncAccount extends _$SyncAccount {
     }
   }
 
-  void _say(String text) =>
-      ref.read(toastHostProvider.notifier).show(ToastMessage(text));
+  void _say(ToastWords words) =>
+      ref.read(toastHostProvider.notifier).show(ToastMessage.of(words));
 
   /// Opens Google's page in the browser, then syncs.
   Future<void> signIn() async {
@@ -54,16 +76,16 @@ class SyncAccount extends _$SyncAccount {
     if (signIn == null) return;
     final attempt = ++_attempt;
     _showSigningIn(true);
-    String? trouble;
+    ToastWords? trouble;
     try {
       await signIn.signIn();
     } on SignInCancelled {
-      trouble = signInCancelledText;
+      trouble = signInCancelledToast;
     } on DriveUnavailable {
-      trouble = googleAwayText;
+      trouble = googleAwayToast;
     } catch (error, stack) {
       logError('sync', 'sign-in failed', error, stack);
-      trouble = signInFailedText;
+      trouble = signInFailedToast;
     }
     if (attempt == _attempt) _showSigningIn(false);
     // a newer sign-in is open; this one is no news
@@ -76,10 +98,10 @@ class SyncAccount extends _$SyncAccount {
   /// Syncs now and says how it went.
   Future<void> syncNow() async {
     final report = await _sync();
-    if (report != null) return _say(syncedText);
+    if (report != null) return _say(syncedToast);
     // asked of sync itself: its news reaches the state a moment later
     final phase = ref.read(servicesProvider).sync?.status.phase;
-    if (phase == SyncPhase.waiting) _say(googleAwayText);
+    if (phase == SyncPhase.waiting) _say(googleAwayToast);
   }
 
   Future<SyncReport?> _sync() async {
@@ -94,7 +116,7 @@ class SyncAccount extends _$SyncAccount {
   /// Forgets the sign-in. The library here and the file in Drive both stay.
   Future<void> signOut() async {
     await endSignIn();
-    _say(signedOutText);
+    _say(signedOutToast);
   }
 
   /// Signs out without a word, as part of something larger.

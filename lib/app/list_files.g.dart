@@ -44,7 +44,7 @@ final class ListFilesProvider
   }
 }
 
-String _$listFilesHash() => r'2bc83bad32d14b1ffdf6152d456ac9d9e7d0158d';
+String _$listFilesHash() => r'38b33c8e36b90f0f21091488321282421215f1a5';
 
 /// Brings lists in, writes them out, and goes back to a saved copy.
 

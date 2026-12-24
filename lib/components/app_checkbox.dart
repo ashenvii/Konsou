@@ -22,10 +22,14 @@ class AppCheckbox extends StatelessWidget {
     this.zone,
     this.alignment = Alignment.center,
     this.completes = false,
+    this.label,
   });
 
   final CheckValue value;
   final bool completes;
+
+  /// What it says it ticks; Completed when null for one that [completes].
+  final String? label;
   final ValueChanged<CheckValue>? onChanged;
   final bool allowExclude;
 
@@ -51,7 +55,7 @@ class AppCheckbox extends StatelessWidget {
       },
       child: Pressable(
         onPressed: onChanged == null ? null : () => onChanged!(_next),
-        label: completes ? EntryStatus.completed.label : null,
+        label: label ?? (completes ? EntryStatus.completed.label : null),
         checked: value == CheckValue.checked,
         builder: (context, state) {
           final box = _Box(

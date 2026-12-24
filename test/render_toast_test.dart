@@ -6,8 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/app/toast_layer.dart';
+import 'package:konsou/app/toast_words.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/earlier_titles.dart';
+import 'package:konsou/library/entry_status.dart';
 
 import 'app/toast_layer_test.dart' show FakeActions;
 import 'support/render_png.dart';
@@ -104,15 +106,42 @@ void main() {
     await capturePng(tester, key, '$folder/toast_redo_phone.png');
     setWindow(tester, const Size(900, 500));
 
-    host.show(ToastMessage('Not aired yet.'));
+    host.show(ToastMessage('Not aired yet'));
     await tester.pump();
     // past the fade in
     await tester.pump(const Duration(milliseconds: 300));
     await capturePng(tester, key, '$folder/toast_message.png');
 
+    for (final (name, message) in [
+      ('failed', ToastMessage.of(googleAwayToast)),
+      (
+        'sync',
+        ToastMessage.of(
+          formatSyncStopped(needsUpdate: false),
+          opensSettings: true,
+        ),
+      ),
+      (
+        'stars',
+        ToastMessage(
+          formatReviewMarked(3, EntryStatus.completed),
+          undo: () async {},
+          rateEntryId: 'e',
+          rating: 8,
+          subject: (name: 'Nisemonogatari', malId: null),
+        ),
+      ),
+    ]) {
+      host.show(message);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await capturePng(tester, key, '$folder/toast_$name.png');
+    }
+
     host.show(
       ToastMessage(
-        'Completed. 3 earlier not marked.',
+        'Completed',
+        subject: (name: 'Monogatari Series: Off & Monster Season', malId: null),
         undo: () async {},
         rateEntryId: 'e',
         review: const ReviewOffer(

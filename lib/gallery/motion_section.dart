@@ -79,10 +79,14 @@ class _MotionSectionState extends State<MotionSection> {
             visible: _toast,
             child: Align(
               alignment: Alignment.bottomLeft,
-              child: ToastView(
-                message: 'Marked as Completed',
-                closeLabel: 'Close',
-                onClose: () => setState(() => _toast = false),
+              child: SizedBox(
+                width: Tokens.toastMaxWidth,
+                child: ToastView(
+                  message: 'Completed',
+                  detail: 'Sousou no Frieren',
+                  closeLabel: 'Close',
+                  onClose: () => setState(() => _toast = false),
+                ),
               ),
             ),
           ),

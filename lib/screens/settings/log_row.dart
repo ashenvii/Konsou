@@ -24,9 +24,11 @@ class LogRow extends ConsumerWidget {
   Future<void> _copy(WidgetRef ref) async {
     final host = ref.read(toastHostProvider.notifier);
     final log = await ref.read(logReaderProvider)();
-    if (log == null || log.isEmpty) return host.show(ToastMessage(noLogText));
+    if (log == null || log.isEmpty) {
+      return host.show(ToastMessage.of(noLogToast));
+    }
     await Clipboard.setData(ClipboardData(text: log));
-    host.show(ToastMessage(logCopiedText));
+    host.show(ToastMessage.of(logCopiedToast));
   }
 
   @override

@@ -114,6 +114,16 @@ Color? fillOf(WidgetTester tester, Finder of) {
   return null;
 }
 
+/// Focuses the control [inside] is drawn in, as Tab would.
+void focusAround(WidgetTester tester, Finder inside) {
+  final near = Focus.of(tester.element(inside));
+  final node = [
+    near,
+    ...near.ancestors,
+  ].firstWhere((node) => node.canRequestFocus);
+  node.requestFocus();
+}
+
 /// A mouse pointer placed at [location], taken away after the test.
 Future<TestGesture> hoverMouse(
   WidgetTester tester, {

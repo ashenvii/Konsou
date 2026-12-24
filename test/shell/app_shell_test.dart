@@ -302,7 +302,7 @@ void main() {
         matching: find.byType(FocusRing),
       );
       expect(tester.widget<FocusRing>(ring).on, isFalse);
-      Focus.of(tester.element(searchMark)).requestFocus();
+      focusAround(tester, searchMark);
       await tester.pump();
       await tester.pump();
       expect(tester.widget<FocusRing>(ring).on, isTrue);

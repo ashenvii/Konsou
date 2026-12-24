@@ -87,7 +87,7 @@ class EntryActions {
   EntryActions({
     required this.databases,
     required this.edits,
-    required this.show,
+    required this._show,
     required this.answerReview,
     this.onEdited,
     this.hide,
@@ -117,7 +117,7 @@ class EntryActions {
 
   final Databases databases;
   final EntryEdits edits;
-  final ToastSink show;
+  final ToastSink _show;
 
   final ToastSink answerReview;
 
@@ -185,8 +185,10 @@ class EntryActions {
     if (_live[entryId] != burst) return _press(entryId, target);
     final plan = planEpisodes(burst.shown, target(burst.episodes));
     if (plan.episodes == burst.episodes && plan.status == burst.status) {
-      if (plan.result != EditResult.done) _explainRefusal(plan.result);
       if (!burst.dirty && !burst.started) _end(burst);
+      if (plan.result != EditResult.done) {
+        await _explainRefusal(entryId, plan.result);
+      }
       return plan.result;
     }
     burst
@@ -275,11 +277,11 @@ class EntryActions {
     try {
       if (burst.quiet) return;
       if (!changed) {
-        _explainRefusal(result);
+        await _explainRefusal(entryId, result);
       } else if (finished && await _offerEarlier(entryId, step)) {
         return;
       } else if (result != EditResult.done) {
-        _explainRefusal(result);
+        await _explainRefusal(entryId, result);
       }
     } finally {
       // the presses are answered once the whole save, review included, is done
@@ -470,7 +472,7 @@ class EntryActions {
   // the locks the status menu has, for a title with no entry to ask yet
   bool _refusedOnAdd(EntryStatus status, String? airing) {
     final locked = findAiringLock(airing, status);
-    if (locked != null) _explainRefusal(locked);
+    if (locked != null) unawaited(_explainRefusal(null, locked));
     return locked != null;
   }
 
@@ -573,6 +575,13 @@ class EntryActions {
       logError('entries', 'remove failed', error, stack);
       hide?.call(entryIds, hidden: false);
       history.drop(step);
+      show(
+        ToastMessage(
+          saveFailedText,
+          failed: true,
+          subject: await _subjectOf(entryIds).catchError((Object _) => null),
+        ),
+      );
     }
     onEdited?.call();
   }
@@ -599,7 +608,7 @@ class EntryActions {
     ReviewOffer offer,
     List<EarlierTitle> chosen, {
     EntryStatus status = EntryStatus.completed,
-  }) => _inTurn(() async {
+  }) => _answer(offer, () async {
     if (chosen.isEmpty) return;
     final mark = await edits.markEarlier(chosen, status: status);
     _settleMarked(mark);
@@ -612,23 +621,45 @@ class EntryActions {
           if (step != null) await _undoStep(step, quiet: true);
         }),
         step: step,
+        newest: history.lastDone,
         rateEntryId: offer.entryId,
         subject: await _subject(offer.entryId),
       ),
     );
   });
 
-  Future<void> notNow(ReviewOffer offer) => _inTurn(() async {
+  Future<void> notNow(ReviewOffer offer) => _answer(offer, () async {
     final saved = await edits.saveEarlierUnmarked(offer.entryId, offer.titles);
     answerReview(
       ToastMessage(
         reviewSavedForLater,
         undo: _backToReview(offer, () => _inTurn(saved.run)),
+        newest: history.lastDone,
         rateEntryId: offer.entryId,
         subject: await _subject(offer.entryId),
       ),
     );
   });
+
+  // an answer to a review; one that cannot be saved says so and leaves the
+  // review to be opened again
+  Future<void> _answer(ReviewOffer offer, Future<void> Function() save) =>
+      _inTurn(() async {
+        try {
+          await save();
+        } catch (error, stack) {
+          logError('entries', 'review answer failed', error, stack);
+          answerReview(
+            _reviewToast(
+              offer,
+              text: saveFailedText,
+              failed: true,
+              subject: await _subject(offer.entryId)
+                  .catchError((Object _) => null),
+            ),
+          );
+        }
+      });
 
   Undo _backToReview(ReviewOffer offer, Undo takeBack) => () async {
     await takeBack();
@@ -646,11 +677,14 @@ class EntryActions {
 
   ToastMessage _reviewToast(
     ReviewOffer offer, {
+    String? text,
+    bool failed = false,
     int? rating,
     ToastSubject? subject,
   }) {
     return ToastMessage(
-      formatReviewOffered(offer.titles.length),
+      text ?? EntryStatus.completed.label,
+      failed: failed,
       subject: subject,
       undo: offer.undoFinish,
       step: offer.finish,
@@ -752,7 +786,7 @@ class EntryActions {
     pending?.settle(saved, serial: serial);
     final changed = was.status != now.status || was.episodes != now.episodes;
     if (!changed) {
-      _explainRefusal(result);
+      await _explainRefusal(entryId, result);
       return result;
     }
     final finished =
@@ -761,7 +795,7 @@ class EntryActions {
     if (finished && await _offerEarlier(entryId, step)) return result;
     if (result != EditResult.done) {
       // the episode went in but the show could not be finished
-      _explainRefusal(result);
+      await _explainRefusal(entryId, result);
       return result;
     }
     show(
@@ -775,23 +809,32 @@ class EntryActions {
     return result;
   }
 
-  EditResult? _lastRefusal;
+  // any other toast takes a refusal's place, so the refusal can be said again
+  void show(ToastMessage message) {
+    _lastRefusal = null;
+    _show(message);
+  }
+
+  (String?, EditResult)? _lastRefusal;
   final _clock = Stopwatch()..start();
   var _lastRefusalAt = Duration.zero;
 
-  void _explainRefusal(EditResult result) {
+  Future<void> _explainRefusal(String? entryId, EditResult result) async {
     final reason = formatRefusal(result);
     if (reason == null) return;
     final now = _clock.elapsed;
-    // a held key presses again and again: a reason is said once while its
-    // toast is up
-    if (result == _lastRefusal &&
+    // a held key presses again and again: a title's reason is said once while
+    // its toast is up
+    if ((entryId, result) == _lastRefusal &&
         now - _lastRefusalAt < Tokens.toastMessageTime) {
       return;
     }
-    _lastRefusal = result;
+    _lastRefusal = (entryId, result);
     _lastRefusalAt = now;
-    show(ToastMessage(reason));
+    final subject = entryId == null
+        ? null
+        : await _subject(entryId).catchError((Object _) => null);
+    _show(ToastMessage(reason, subject: subject));
   }
 
   // titles marked or added show at once, before anything else is read
@@ -851,6 +894,7 @@ class EntryActions {
       show(
         ToastMessage(
           saveFailedText,
+          failed: true,
           undo: step == null ? null : _undoOf(step),
           step: step,
           subject: await _subject(entryId).catchError((Object _) => null),
@@ -925,7 +969,7 @@ class EntryActions {
       } catch (error, stack) {
         logError('entries', 'redo failed', error, stack);
         history.drop(step);
-        show(ToastMessage(saveFailedText));
+        show(ToastMessage(saveFailedText, failed: true));
         return;
       }
       if (!_isChange(step.before, step.after)) {
@@ -964,7 +1008,7 @@ class EntryActions {
       logError('entries', back ? 'undo failed' : 'redo failed', error, stack);
       // still there to try again
       back ? history.redo(step) : history.undo(step);
-      show(ToastMessage(saveFailedText, subject: subject));
+      show(ToastMessage(saveFailedText, failed: true, subject: subject));
       return;
     }
     if (done.isEmpty) {

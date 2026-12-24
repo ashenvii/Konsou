@@ -2,6 +2,8 @@ import 'dart:math' show pi;
 
 import 'package:flutter/widgets.dart';
 
+import '../components/hover_tip.dart';
+import '../components/popover_placement.dart';
 import '../components/pressable.dart';
 import '../components/spring_to.dart';
 import '../design/tokens.dart';
@@ -16,22 +18,26 @@ class SupportKey extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => Pressable(
-    label: 'Support',
-    onPressed: onPressed ?? () {},
-    ring: false,
-    builder: (context, state) => BarKey(
-      // the flower is the hover, so the key keeps no wash of its own
-      lit: false,
-      sunk: state.pressed,
-      focused: state.focused,
-      sunkAlpha: 0,
-      child: SpringTo(
-        value: state.hovered || state.focused ? 1 : 0,
-        response: Tokens.flowerResponse,
-        damping: Tokens.springLiftDamping,
-        builder: (context, open, _) =>
-            CustomPaint(painter: _HeartPainter(open)),
+  Widget build(BuildContext context) => HoverTip(
+    label: 'Support Konsou',
+    place: placePopover,
+    child: Pressable(
+      label: 'Support',
+      onPressed: onPressed ?? () {},
+      ring: false,
+      builder: (context, state) => BarKey(
+        // the flower is the hover, so the key keeps no wash of its own
+        lit: false,
+        sunk: state.pressed,
+        focused: state.focused,
+        sunkAlpha: 0,
+        child: SpringTo(
+          value: state.hovered || state.focused ? 1 : 0,
+          response: Tokens.flowerResponse,
+          damping: Tokens.springLiftDamping,
+          builder: (context, open, _) =>
+              CustomPaint(painter: _HeartPainter(open)),
+        ),
       ),
     ),
   );

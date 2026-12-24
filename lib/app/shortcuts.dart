@@ -100,7 +100,7 @@ const appShortcuts = [
 ];
 
 /// Handles the app-wide keys around the shell, and the Library's when open.
-class AppShortcuts extends ConsumerWidget {
+class AppShortcuts extends ConsumerStatefulWidget {
   const AppShortcuts({
     super.key,
     required this.child,
@@ -113,10 +113,40 @@ class AppShortcuts extends ConsumerWidget {
   final bool libraryOpen;
   final bool settingsOpen;
 
+  @override
+  ConsumerState<AppShortcuts> createState() => _AppShortcutsState();
+}
+
+class _AppShortcutsState extends ConsumerState<AppShortcuts> {
+  final _node = FocusNode(skipTraversal: true);
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_keepKeys);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_keepKeys);
+    _node.dispose();
+    super.dispose();
+  }
+
+  // a field that closes can leave the keyboard with nothing under here, and
+  // the app would hear no key at all until something is clicked
+  void _keepKeys() {
+    final focus = FocusManager.instance.primaryFocus;
+    if (focus is FocusScopeNode && _node.ancestors.contains(focus)) {
+      _node.requestFocus();
+    }
+  }
+
   static const _numberKeys = [...digitKeys, LogicalKeyboardKey.digit6];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final AppShortcuts(:child, :libraryOpen, :settingsOpen) = widget;
     // the Library's keys wait while the review or Quick search is open over it
     final covered =
         ref.watch(toastHostProvider.select((state) => state.reviewOpen)) ||
@@ -133,7 +163,7 @@ class AppShortcuts extends ConsumerWidget {
         const SingleActivator(LogicalKeyboardKey.arrowRight, alt: true): () =>
             _forward(context, covered: covered),
         const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
-            ref.read(quickSearchProvider.notifier).toggle(),
+            _toggleSearch(ref),
         if (!covered)
           const SingleActivator(LogicalKeyboardKey.comma, control: true):
               onPage(() => GoRouter.maybeOf(context)?.go(settingsPath)),
@@ -155,8 +185,8 @@ class AppShortcuts extends ConsumerWidget {
       },
       // something always holds focus, so the keys are heard on a bare page
       child: Focus(
+        focusNode: _node,
         autofocus: true,
-        skipTraversal: true,
         // keys no text field below has used
         onKeyEvent: (node, event) {
           final result = _handleUndoKey(ref, event, covered: covered);
@@ -176,6 +206,12 @@ class AppShortcuts extends ConsumerWidget {
       ),
     );
   }
+}
+
+// an open review is over everything, so it closes for the search
+void _toggleSearch(WidgetRef ref) {
+  ref.read(toastHostProvider.notifier).setReviewOpen(false);
+  ref.read(quickSearchProvider.notifier).toggle();
 }
 
 // Back from a key or the mouse: what is open over the page closes first
@@ -217,7 +253,7 @@ KeyEventResult _handleUndoKey(
   }
   // the toast's own Undo, unless an edit was made since that has no toast, as
   // a score has none. Over the page only the toast's works
-  final step = toast?.step;
+  final step = toast?.step ?? toast?.newest;
   if (toast?.undo != null &&
       (covered || step == null || step == actions.history.lastDone)) {
     unawaited(host.undoNewest());

@@ -39,7 +39,9 @@ class CoversRow extends ConsumerWidget {
               ? null
               : () async {
                   await ref.read(clearCoversProvider)();
-                  host.show(ToastMessage(formatCoversCleared(_format(size))));
+                  host.show(
+                    ToastMessage.of(formatCoversCleared(_format(size))),
+                  );
                 },
         ),
       ],

@@ -466,4 +466,33 @@ void main() {
     expect(edits.calls.last, 'status a onHold');
     expect(edits.calls, hasLength(2));
   });
+
+  testWidgets('the app hears its keys after Quick search closes', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(LibraryListRow).first),
+    );
+    Future<void> pressCtrlK() async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await settle(tester);
+    }
+
+    bool isOpen() => container.read(quickSearchProvider).open;
+    await pressCtrlK();
+    expect(isOpen(), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+    expect(isOpen(), isFalse);
+    await pressCtrlK();
+    expect(isOpen(), isTrue);
+    await tester.tapAt(bare);
+    await settle(tester);
+    expect(isOpen(), isFalse);
+    await pressCtrlK();
+    expect(isOpen(), isTrue);
+  });
 }

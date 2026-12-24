@@ -4,13 +4,11 @@ import '../design/tokens.dart';
 import 'countdown.dart';
 import 'countdown_builder.dart';
 
-/// The toast's bar of time left, urgent in its last quarter.
+/// The toast's bar of time left, dimmer while it is held.
 class ToastTimer extends StatelessWidget {
   const ToastTimer({super.key, required this.countdown});
 
   final Countdown countdown;
-
-  static const urgentBelow = 0.25;
 
   @override
   Widget build(BuildContext context) {
@@ -19,12 +17,9 @@ class ToastTimer extends StatelessWidget {
       child: CountdownBuilder(
         countdown: countdown,
         builder: (context, share, running) {
-          // a toast fading out has none left; a zero width factor breaks the
-          // toast's intrinsic width
+          // a toast fading out has none left
           if (share <= 0) return const SizedBox.shrink();
-          final color = !running
-              ? Tokens.inkMuted
-              : (share <= urgentBelow ? Tokens.pop : Tokens.inkSoft);
+          final color = running ? Tokens.inkMuted : Tokens.line;
           return Align(
             alignment: Alignment.centerLeft,
             child: FractionallySizedBox(

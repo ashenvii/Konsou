@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/toast_host.dart';
+import 'package:konsou/app/toast_words.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/record_database.dart';
 import 'package:konsou/library/earlier_titles.dart';
@@ -134,7 +135,7 @@ void main() {
     );
     final result = await actions.setStatus('e5', EntryStatus.completed);
     expect(result, EditResult.notAiredYet);
-    expect(shown.single.text, 'Not aired yet.');
+    expect(shown.single.text, 'Not aired yet');
     expect(shown.single.undo, isNull);
     expect((await readEntry('e5')).status, 'plan_to_watch');
   });
@@ -326,7 +327,7 @@ void main() {
       await addPlanned(5);
       await early.addEpisode('e5');
       expect(looks, isEmpty);
-      expect(shown.single.text, 'Set it to Watching first.');
+      expect(shown.single.text, 'Set it to Watching first');
     });
 
     test('an uncheck while a finish waits to be saved takes the finish '
@@ -359,7 +360,7 @@ void main() {
   test('an episode on a title that is not being watched says why', () async {
     await addPlanned(5);
     await actions.addEpisode('e5');
-    expect(shown.single.text, 'Set it to Watching first.');
+    expect(shown.single.text, 'Set it to Watching first');
     expect(shown.single.undo, isNull);
   });
 
@@ -383,7 +384,8 @@ void main() {
     expect(toast.review, isNotNull);
     expect(toast.review!.entryId, 'e2');
     expect(toast.review!.titles.map((title) => title.malId), [1]);
-    expect(toast.text, 'Completed. 1 earlier not marked.');
+    expect(toast.text, 'Completed');
+    expect(toast.review!.titles, hasLength(1));
     // the stars rate the title just finished
     expect(toast.rateEntryId, 'e2');
   });
@@ -461,7 +463,7 @@ void main() {
       final offer = shown.single.review!;
       shown.clear();
       await actions.notNow(offer);
-      expect(answered.single.text, 'Saved for later.');
+      expect(answered.single.text, 'Saved for later');
       expect(answered.single.rateEntryId, 'e2');
       final record = databases.record;
       final alerts = await record.select(record.alert).get();
@@ -748,7 +750,7 @@ void main() {
           airing: 'not_yet_aired',
         );
 
-        expect(shown.single.text, 'Not aired yet.');
+        expect(shown.single.text, 'Not aired yet');
         expect(
           await databases.record.select(databases.record.entry).get(),
           isEmpty,
@@ -930,7 +932,7 @@ void main() {
       await edits.setStatus('e5', EntryStatus.dropped);
       shown.clear();
       await actions.undoLast();
-      expect(shown.single.text, 'Changed since then. Left as it is.');
+      expect(shown.single.text, changedSinceText);
       expect(shown.single.redo, isNull);
       expect((await readEntry('e5')).status, 'dropped');
       expect(lit, isEmpty);
@@ -1014,6 +1016,63 @@ void main() {
       final entry = await readEntry('e5');
       expect((entry.status, entry.score), ('plan_to_watch', null));
     });
+  });
+
+  test('a refusal is said again for another title, or once another toast '
+      'came between', () async {
+    await addPlanned(5);
+    await addPlanned(6);
+    await actions.addEpisode('e5');
+    await actions.addEpisode('e5');
+    expect(shown, hasLength(1));
+    await actions.addEpisode('e6');
+    expect(shown, hasLength(2));
+    await actions.setStatus('e5', EntryStatus.onHold);
+    await actions.addEpisode('e6');
+    expect(shown.last.text, 'Set it to Watching first');
+    expect(shown, hasLength(4));
+  });
+
+  group('an answer or a removal that cannot be saved', () {
+    // no entry can change any more
+    Future<void> lock() => databases.record.customStatement(
+      "CREATE TRIGGER locked BEFORE UPDATE ON entry BEGIN "
+      "SELECT RAISE(ABORT, 'disk full'); END",
+    );
+
+    test('says so and keeps the review', () async {
+      await addPair();
+      await actions.setStatus('e2', EntryStatus.completed);
+      final offer = shown.single.review!;
+      await lock();
+      await actions.acceptReview(offer, offer.titles);
+      expect(answered.single.text, saveFailedText);
+      expect(answered.single.failed, isTrue);
+      expect(answered.single.review, same(offer));
+    });
+
+    test('says which title stays', () async {
+      await addPlanned(5);
+      await actions.removeWithUndo(['e5']);
+      await databases.record.customStatement(
+        "CREATE TRIGGER kept BEFORE INSERT ON deletion BEGIN "
+        "SELECT RAISE(ABORT, 'disk full'); END",
+      );
+      await actions.finishRemovals();
+      expect(shown.last.text, saveFailedText);
+      expect(shown.last.failed, isTrue);
+    });
+  });
+
+  test('an answered review knows the newest edit, so a star after it is '
+      'undone first', () async {
+    await addPair();
+    await actions.setStatus('e2', EntryStatus.completed);
+    await actions.notNow(shown.single.review!);
+    final toast = answered.single;
+    expect(toast.newest, same(actions.history.lastDone));
+    await actions.rate('e2', 8);
+    expect(toast.newest, isNot(same(actions.history.lastDone)));
   });
 }
 

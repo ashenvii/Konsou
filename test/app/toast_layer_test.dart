@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/app/toast_layer.dart';
 import 'package:konsou/components/app_checkbox.dart';
+import 'package:konsou/components/back_guard.dart';
 import 'package:konsou/components/earlier_review.dart';
 import 'package:konsou/components/star_rating.dart';
 import 'package:konsou/components/toast_timer.dart';
@@ -71,7 +73,7 @@ const _titles = [
 
 /// A finished title's toast offering its earlier titles for review.
 ToastMessage _offer({void Function()? onMissed}) => ToastMessage(
-  'Completed. 3 earlier not marked.',
+  'Completed',
   review: const ReviewOffer(entryId: 'e9', titles: _titles),
   rateEntryId: 'e9',
   onMissed: onMissed,
@@ -199,7 +201,7 @@ void main() {
 
   testToast('a toast goes after 4 seconds, 6 with an action', (tester) async {
     await pumpLayer(tester);
-    host().show(ToastMessage('Not aired yet.'));
+    host().show(ToastMessage('Not aired yet'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 3900));
     expect(find.byType(ToastView), findsOneWidget);
@@ -291,7 +293,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
       expect(nodesLabelled(tester, 'Page row'), 0);
-      expect(nodesLabelled(tester, 'Review'), greaterThan(0));
+      expect(nodesLabelled(tester, 'First Season'), greaterThan(0));
       spyStep = 'review closed';
       host().setReviewOpen(false);
       await tester.pump();
@@ -338,7 +340,7 @@ void main() {
       // an Undo of the finish is not a miss either
       host().show(
         ToastMessage(
-          'Completed. 3 earlier not marked.',
+          'Completed',
           undo: () async {},
           review: const ReviewOffer(entryId: 'e9', titles: _titles),
           onMissed: () => missed++,
@@ -547,5 +549,60 @@ void main() {
       await tester.pump();
       expect(actions.calls, ['not now']);
     });
+  });
+
+  testToast('a toast holds while one of its keys has the keyboard', (
+    tester,
+  ) async {
+    await pumpLayer(tester);
+    host().show(ToastMessage('Completed', undo: () async {}));
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.tab);
+    focusAround(tester, find.text('Undo'));
+    await tester.pump();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.tab);
+    expect(host().time.running, isFalse);
+    FocusManager.instance.primaryFocus!.unfocus();
+    await tester.pump();
+    expect(host().time.running, isTrue);
+  });
+
+  testToast('Back closes an open review', (tester) async {
+    await pumpLayer(tester);
+    host().show(_offer());
+    await tester.pump();
+    await openReview(tester);
+    expect(BackGuard.takeBack(), isTrue);
+    await tester.pump();
+    expect(find.byType(EarlierReview), findsNothing);
+    expect(find.byType(ToastView), findsOneWidget);
+  });
+
+  testToast('a second press on Mark is not sent', (tester) async {
+    await pumpLayer(tester);
+    host().show(_offer());
+    await tester.pump();
+    await openReview(tester);
+    await tester.tap(find.text('Mark 2'));
+    await tester.tap(find.text('Mark 2'));
+    await tester.pump();
+    expect(actions.calls, ['mark 1,2 completed']);
+  });
+
+  testToast('each checkbox of the review says its title, green only when it '
+      'completes', (tester) async {
+    await pumpLayer(tester);
+    host().show(_offer());
+    await tester.pump();
+    await openReview(tester);
+    AppCheckbox first() =>
+        tester.widget<AppCheckbox>(find.byType(AppCheckbox).first);
+    expect(first().label, 'First Season');
+    expect(first().completes, isTrue);
+    await tester.tap(find.text('Completed').first);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Dropped'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(first().completes, isFalse);
   });
 }

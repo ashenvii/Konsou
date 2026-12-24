@@ -100,7 +100,7 @@ void main() {
       await addEntry(device.databases, 'b', malId: 2);
 
       await delete(device, everywhere: false);
-      expect(toast(device), libraryDeletedText);
+      expect(toast(device), libraryDeletedToast.text);
       expect(await titles(device), isEmpty);
       expect(device.store.tokens, isNull);
       expect(onDrive(), ['a', 'b']);

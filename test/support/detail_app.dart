@@ -29,9 +29,10 @@ const frierenId = 52991;
 Future<GoRouter> pushInApp(
   WidgetTester tester,
   String path,
-  Widget Function(GoRouter router) app,
-) async {
-  final router = buildRouter();
+  Widget Function(GoRouter router) app, {
+  Widget? scene,
+}) async {
+  final router = buildRouter(scene: scene);
   addTearDown(router.dispose);
   await tester.pumpWidget(app(router));
   await tester.pump(Timings.windowRestoreSettle);

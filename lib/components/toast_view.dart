@@ -4,24 +4,27 @@ import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import 'floating_panel.dart';
 import '../icons/app_icons.dart';
+import 'hairline.dart';
 import 'icon_square_button.dart';
-import 'one_line_text.dart';
 
-/// One toast's look: the title's [cover] when it is about one title, what
-/// happened over the title's name, the actions, the close key, any footer,
-/// and the time left as a thin line along its foot.
+/// One toast's look, the same size and in the same place for each: the
+/// title's [cover] when it is about one title, what happened over the title's
+/// name or what follows, the actions and the close key. Under them any
+/// [footer], any [question] with its own key, and the time left along the
+/// foot.
 class ToastView extends StatelessWidget {
   const ToastView({
     super.key,
     required this.message,
     required this.onClose,
     required this.closeLabel,
-    this.title,
+    this.detail,
+    this.failed = false,
     this.cover,
     this.actions = const [],
     this.footer,
+    this.question,
     this.timer,
-    this.wide = false,
   });
 
   final String message;
@@ -29,34 +32,46 @@ class ToastView extends StatelessWidget {
 
   final String closeLabel;
 
-  /// The one title the toast is about, under [message].
-  final String? title;
+  /// Under [message]: the title it is about, or what follows.
+  final String? detail;
 
-  /// That title's cover, [coverWidth] wide, at the toast's left.
+  /// Something did not work, so [message] is red.
+  final bool failed;
+
+  /// The title's cover, [coverWidth] wide, at the toast's left.
   final Widget? cover;
   final List<Widget> actions;
   final Widget? footer;
 
-  final Widget? timer;
+  /// Something left to decide, and the key that does.
+  final (String, Widget)? question;
 
-  final bool wide;
+  final Widget? timer;
 
   /// How wide a toast's cover is.
   static const coverWidth = Tokens.space5 + Tokens.space2;
 
   @override
   Widget build(BuildContext context) {
-    final title = this.title;
     final cover = this.cover;
     final words = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(message, style: AppText.label(Tokens.ink, bold: true).wrapped),
-        if (title != null) ...[
-          const SizedBox(height: Tokens.space1),
-          OneLineText(title, style: AppText.caption(Tokens.inkMuted)),
-        ],
+        Text(
+          message,
+          style: AppText.label(
+            failed ? Tokens.red : Tokens.ink,
+            bold: true,
+          ).wrapped,
+        ),
+        if (detail case final detail?)
+          Text(
+            detail,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppText.caption(Tokens.inkMuted).wrapped,
+          ),
       ],
     );
     final body = Column(
@@ -65,10 +80,10 @@ class ToastView extends StatelessWidget {
       children: [
         Padding(
           padding: EdgeInsets.fromLTRB(
-            cover == null ? Tokens.space4 : Tokens.space2,
-            Tokens.space2,
-            Tokens.space1,
-            Tokens.space2,
+            cover == null ? Tokens.space4 : Tokens.space3,
+            Tokens.space3,
+            Tokens.space3,
+            Tokens.space3,
           ),
           child: Row(
             children: [
@@ -76,7 +91,7 @@ class ToastView extends StatelessWidget {
                 SizedBox(width: coverWidth, child: cover),
                 const SizedBox(width: Tokens.space3),
               ],
-              Flexible(
+              Expanded(
                 // announced when it appears, without taking focus
                 child: Semantics(liveRegion: true, child: words),
               ),
@@ -86,7 +101,7 @@ class ToastView extends StatelessWidget {
                 const SizedBox(width: Tokens.space1),
               ],
               IconSquareButton(
-                icon: AppIcons.dropped,
+                icon: AppIcons.close,
                 label: closeLabel,
                 onPressed: onClose,
                 flat: true,
@@ -96,26 +111,47 @@ class ToastView extends StatelessWidget {
         ),
         if (footer != null)
           Padding(
-            padding: const EdgeInsets.only(
-              left: Tokens.space4,
-              right: Tokens.space4,
-              bottom: Tokens.space2,
+            padding: const EdgeInsets.fromLTRB(
+              Tokens.space3,
+              0,
+              Tokens.space3,
+              Tokens.space3,
             ),
             child: footer,
           ),
-        if (timer case final timer?)
+        if (question case (final asked, final key)?) ...[
+          const Hairline.inPanel(),
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              Tokens.space2,
-              0,
-              Tokens.space2,
-              Tokens.space2,
+              Tokens.space4,
+              Tokens.space3,
+              Tokens.space3,
+              Tokens.space3,
             ),
-            child: timer,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    asked,
+                    style: AppText.label(Tokens.inkSoft).wrapped,
+                  ),
+                ),
+                const SizedBox(width: Tokens.space3),
+                key,
+              ],
+            ),
           ),
+        ],
       ],
     );
-    // the layer holds the width to toastMaxWidth
-    return FloatingPanel(child: wide ? body : IntrinsicWidth(child: body));
+    return FloatingPanel(
+      child: Stack(
+        children: [
+          body,
+          if (timer case final timer?)
+            Positioned(left: 0, right: 0, bottom: 0, child: timer),
+        ],
+      ),
+    );
   }
 }

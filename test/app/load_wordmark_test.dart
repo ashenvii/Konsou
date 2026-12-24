@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/load_progress.dart';
 import 'package:konsou/app/load_wordmark.dart';
 import 'package:konsou/design/tokens.dart';
+import 'package:konsou/shell/maximize_button_link.dart';
+import 'package:konsou/shell/title_bar.dart';
 
 import '../support/pump_widget.dart';
 
@@ -140,5 +142,24 @@ void main() {
     expect(countShown(), isTrue);
     expect(wordShown(), isFalse);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('in the title bar its list opens on the click, with no wait for '
+      'a second one', (tester) async {
+    await pumpInOverlay(
+      tester,
+      TitleBar(
+        maximized: false,
+        maximizeButton: MaximizeButtonState.none,
+        onMinimize: () {},
+        onToggleMaximize: () {},
+        onClose: () {},
+        wordmark: LoadWordmark(progress: _details, updates: updates.stream),
+      ),
+    );
+    await tester.pump(Tokens.motionFlap * 2);
+    await tester.tap(find.text(' / 6,499').first);
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(find.text('Loading your library'), findsOneWidget);
   });
 }

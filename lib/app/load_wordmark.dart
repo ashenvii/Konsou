@@ -114,12 +114,15 @@ class _LoadWordmarkState extends State<LoadWordmark> {
     final listable = progress.job != null || _side == _Side.allLoaded;
     return AppPopover(
       gap: Tokens.space1,
-      builder: (context, handle) => Pressable(
-        label: listable ? _sentence(progress) : null,
-        onPressed: listable ? handle.open : null,
-        cursor: listable ? SystemMouseCursors.click : MouseCursor.defer,
-        builder: (context, _) =>
-            Flap(face: faceKey, plate: _plate, child: face),
+      // at rest the window is dragged by it, as by the bar around it
+      builder: (context, handle) => IgnorePointer(
+        ignoring: !listable,
+        child: Pressable(
+          label: listable ? _sentence(progress) : null,
+          onPressed: listable ? handle.open : null,
+          builder: (context, _) =>
+              Flap(face: faceKey, plate: _plate, child: face),
+        ),
       ),
       popoverBuilder: (context, handle) => ValueListenableBuilder(
         valueListenable: _progress,

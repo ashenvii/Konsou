@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/flat_key.dart';
@@ -113,5 +114,28 @@ void main() {
       );
       expect(tester.getSize(key), const Size.square(Tokens.controlHeight));
     }
+  });
+
+  testWidgets('Tab onto a place names it, as a hover does', (tester) async {
+    await pumpRail(tester, libraryPath);
+    expect(find.text('Library'), findsNothing);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.tab);
+    focusAround(
+      tester,
+      find.descendant(
+        of: find.bySemanticsLabel('Library'),
+        matching: find.byType(AppIcon),
+      ),
+    );
+    await tester.pump();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.tab);
+    await tester.pump(Tokens.tipDelay);
+    await tester.pump();
+    expect(find.text('Library'), findsOneWidget);
+    FocusManager.instance.primaryFocus!.unfocus();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.text('Library'), findsNothing);
   });
 }

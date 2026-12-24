@@ -5,6 +5,7 @@ import '../design/tokens.dart';
 import '../components/countdown.dart';
 import '../library/earlier_titles.dart';
 import 'edit_history.dart';
+import 'toast_words.dart';
 
 part 'toast_host.g.dart';
 
@@ -47,9 +48,37 @@ class ToastMessage {
     this.rating,
     this.onMissed,
     this.subject,
+    this.detail,
+    this.failed = false,
+    this.opensSettings = false,
+    this.newest,
   });
 
+  /// A toast that only says [words], with a key to Settings when it
+  /// [opensSettings].
+  ToastMessage.of(ToastWords words, {bool opensSettings = false})
+    : this(
+        words.text,
+        detail: words.detail,
+        failed: words.failed,
+        opensSettings: opensSettings,
+      );
+
   final String text;
+
+  /// What follows from it, under [text]; a toast about a title shows its name
+  /// there.
+  final String? detail;
+
+  /// Whether it tells of something that did not work.
+  final bool failed;
+
+  /// Whether it has a key to Settings.
+  final bool opensSettings;
+
+  /// The newest edit when it was made, for one whose [undo] the history does
+  /// not hold: an edit after it goes first.
+  final HistoryStep? newest;
 
   /// The one title it is about, shown with its cover under [text]; null
   /// for a toast about several titles or none.
@@ -70,17 +99,20 @@ class ToastMessage {
   /// toast takes its place. Not on Undo, and not when its review is answered.
   final VoidCallback? onMissed;
 
-  bool get hasAction => undo != null || redo != null || review != null;
+  bool get hasAction =>
+      undo != null || redo != null || review != null || opensSettings;
   Duration get lifetime =>
       hasAction ? Tokens.toastActionTime : Tokens.toastMessageTime;
 }
 
-/// The toast shown now, and whether the pointer or the review holds it.
+/// The toast shown now, and whether the pointer, the keyboard or the review
+/// holds it.
 class ToastState {
   const ToastState({
     this.shown,
     this.rating,
     this.pointerOver = false,
+    this.focusInside = false,
     this.reviewOpen = false,
   });
 
@@ -88,19 +120,24 @@ class ToastState {
 
   final int? rating;
   final bool pointerOver;
+
+  /// One of its keys has the keyboard.
+  final bool focusInside;
   final bool reviewOpen;
 
-  bool get held => pointerOver || reviewOpen;
+  bool get held => pointerOver || focusInside || reviewOpen;
 
   ToastState copyWith({
     int? rating,
     bool clearRating = false,
     bool? pointerOver,
+    bool? focusInside,
     bool? reviewOpen,
   }) => ToastState(
     shown: shown,
     rating: clearRating ? null : (rating ?? this.rating),
     pointerOver: pointerOver ?? this.pointerOver,
+    focusInside: focusInside ?? this.focusInside,
     reviewOpen: reviewOpen ?? this.reviewOpen,
   );
 }
@@ -129,6 +166,7 @@ class ToastHost extends _$ToastHost {
       shown: message,
       rating: rating,
       pointerOver: state.pointerOver,
+      focusInside: state.focusInside,
     );
     _restart(message);
   }
@@ -142,6 +180,12 @@ class ToastHost extends _$ToastHost {
   void setPointerOver(bool over) {
     if (state.shown == null || state.pointerOver == over) return;
     state = state.copyWith(pointerOver: over);
+    _followHold();
+  }
+
+  void setFocusInside(bool inside) {
+    if (state.shown == null || state.focusInside == inside) return;
+    state = state.copyWith(focusInside: inside);
     _followHold();
   }
 

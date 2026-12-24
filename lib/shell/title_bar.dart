@@ -46,39 +46,63 @@ class TitleBar extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: DragToMoveArea(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onDoubleTap: onToggleMaximize,
-                    // the window's own menu, as on any title bar
-                    onSecondaryTapUp: (_) => windowManager.popUpWindowMenu(),
-                    child: Row(
-                      children: [
-                        // the mascot sits over the rail icons, the wordmark at the rail edge
-                        const SizedBox(
-                          width: Tokens.railWidth,
-                          child: Center(
-                            child: AppIcon(
-                              AppIcons.nekomimi,
-                              size: Tokens.iconSize,
-                              color: Tokens.live,
-                              lineColor: Tokens.ground,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: DragToMoveArea(
+                        child: GestureDetector(
+                          // the window's own title bar does this for a
+                          // screen reader
+                          excludeFromSemantics: true,
+                          behavior: HitTestBehavior.opaque,
+                          onDoubleTap: onToggleMaximize,
+                          // the window's own menu, as on any title bar
+                          onSecondaryTapUp: (_) =>
+                              windowManager.popUpWindowMenu(),
+                          // over the rail icons; the wordmark is at the rail edge
+                          child: const Align(
+                            alignment: Alignment.centerLeft,
+                            child: SizedBox(
+                              width: Tokens.railWidth,
+                              child: Center(
+                                child: AppIcon(
+                                  AppIcons.nekomimi,
+                                  size: Tokens.iconSize,
+                                  color: Tokens.live,
+                                  lineColor: Tokens.ground,
+                                ),
+                              ),
                             ),
                           ),
                         ),
+                      ),
+                    ),
+                    // over the drag area, not in it: a click there waits to
+                    // see if a second one follows
+                    Positioned(
+                      left: Tokens.railWidth,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(
+                        widthFactor: 1,
                         // the capitals sit 2.5 px above the line's middle; the
                         // padding brings their middle to the mascot's
-                        Padding(
+                        child: Padding(
                           padding: const EdgeInsets.only(
                             top: Tokens.wordmarkDrop,
                           ),
                           child:
                               wordmark ??
-                              Text(WindowConfig.title, style: AppText.heading),
+                              IgnorePointer(
+                                child: Text(
+                                  WindowConfig.title,
+                                  style: AppText.heading,
+                                ),
+                              ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
               SupportKey(

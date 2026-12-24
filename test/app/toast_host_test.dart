@@ -162,7 +162,7 @@ void main() {
     expect(missed, 3);
     // answered, closed with Undo, or dismissed quietly: not missed
     host.show(offer());
-    host.answerReview(ToastMessage('Saved for later.', rateEntryId: 'a'));
+    host.answerReview(ToastMessage('Saved for later', rateEntryId: 'a'));
     host.dismiss();
     host.show(
       ToastMessage(

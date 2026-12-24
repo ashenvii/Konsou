@@ -204,7 +204,7 @@ Corners are 3 on covers and count wells, 5 on buttons, 6 on fields, wells and pa
 - **Support:** the heart opens into a flower of five hearts under the pointer or the focus, on a spring, and closes the same way. With reduced motion it changes at once.
 
 ### Toast
-- **Style:** bottom, max 480 wide, an optional 2px timer bar, actions and a star rating. Pauses on hover.
+- **Style:** at the foot, 480 wide whatever it says, so every message sits in one place. What happened in bold; under it, small and muted, the title it is about or what follows from it. A failure is red and says so in words. Undo and Redo are grey keys; garnet is for the one thing still to do (Review, Open Settings). Earlier titles are a line of their own under a divider. The time left is a 2px grey line on the bottom edge. It holds under the pointer, while the keyboard is in it and while the review is open.
 
 ### Wordmark while loading
 - **Style:** while details or covers load in the background, the Konsou wordmark takes turns with the count (4 s each), turning over as a split flap in 360 ms with a small bounce and a shade on the turning half; the count's digits are garnet and each flaps on its own as it ticks (240 ms). Waiting on MAL turns the count Ink with a pause mark. When all is in it reads "All loaded" for 2 s, then rests on Konsou. A click while it loads lists each job with a lamp. Reduce motion swaps the faces in place.

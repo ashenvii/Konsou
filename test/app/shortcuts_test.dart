@@ -213,4 +213,27 @@ void main() {
     );
     expect(keys.toSet().length, appShortcuts.length);
   });
+
+  testWidgets('Ctrl+Z leaves a toast\'s Undo for an edit made after it', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    var undone = 0;
+    final before = HistoryStep(after: {'a': null});
+    actions.history.add(before);
+    container
+        .read(toastHostProvider.notifier)
+        .show(
+          ToastMessage(
+            'Saved for later',
+            undo: () async => undone++,
+            newest: before,
+          ),
+        );
+    actions.history.add(HistoryStep(after: {'a': null}));
+    await pressControl(tester, LogicalKeyboardKey.keyZ);
+    expect(undone, 0);
+    expect(actions.calls, ['undo']);
+    container.read(toastHostProvider.notifier).dismiss();
+  });
 }

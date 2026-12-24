@@ -354,8 +354,7 @@ void main() {
   testWidgets('opened from the keyboard, Escape gives the field its focus '
       'back, ring and all', (tester) async {
     await pumpLayer(tester);
-    Focus.of(tester.element(find.byKey(QuickSearchField.boxKey)))
-        .requestFocus();
+    focusAround(tester, find.byKey(QuickSearchField.boxKey));
     await tester.pump();
     await tester.pump();
     expect(closedRing(), findsOneWidget);

@@ -69,7 +69,7 @@ void main() {
     final container = open();
     await container.read(syncAccountProvider.notifier).syncNow();
     expect(google.file('record.json'), isNotNull);
-    expect(toast(container), syncedText);
+    expect(toast(container), syncedToast.text);
     await until(
       () =>
           container.read(syncAccountProvider)!.status.phase == SyncPhase.synced,
@@ -82,7 +82,7 @@ void main() {
     final container = open();
     container.read(syncAccountProvider);
     await container.read(syncAccountProvider.notifier).syncNow();
-    expect(toast(container), googleAwayText);
+    expect(toast(container), googleAwayToast.text);
   });
 
   test('signing out keeps the file in Drive and the library', () async {
@@ -97,7 +97,7 @@ void main() {
     expect(await databases.record.select(databases.record.entry).get(), [
       isNotNull,
     ]);
-    expect(toast(container), signedOutText);
+    expect(toast(container), signedOutToast.text);
     await until(
       () => container.read(syncAccountProvider)!.status.phase == SyncPhase.off,
     );
@@ -109,7 +109,7 @@ void main() {
     );
     await container.read(syncAccountProvider.notifier).signIn();
     expect(container.read(syncAccountProvider)!.signingIn, isFalse);
-    expect(toast(container), signInFailedText);
+    expect(toast(container), signInFailedToast.text);
   });
 
   test('an older sign-in that fails does not end the newer one', () async {
@@ -126,6 +126,24 @@ void main() {
     first.completeError(const FileSystemException('closed'));
     await older;
     expect(container.read(syncAccountProvider)!.signingIn, isTrue);
+    expect(toast(container), isNull);
+  });
+
+  test('a sync that stopped is told once, with the way to Settings', () async {
+    haveTokens();
+    google
+      ..validToken = 'another'
+      ..refreshAnswer = 400;
+    final container = open();
+    final account = container.read(syncAccountProvider.notifier);
+    await account.syncNow();
+    await until(() => toast(container) != null);
+    final shown = container.read(toastHostProvider).shown!;
+    expect(shown.text, 'Sync has stopped');
+    expect(shown.opensSettings, isTrue);
+    container.read(toastHostProvider.notifier).dismiss();
+    await account.syncNow();
+    await pumpEventQueue();
     expect(toast(container), isNull);
   });
 
