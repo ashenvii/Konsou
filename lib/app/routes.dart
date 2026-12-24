@@ -80,6 +80,7 @@ GoRouter buildRouter({
       ShellRoute(
         builder: (context, state, child) => AppShortcuts(
           libraryOpen: state.matchedLocation == libraryPath,
+          settingsOpen: state.matchedLocation == settingsPath,
           child: AppShell(
             // a removal still waiting on its toast is finished before the
             // last sync

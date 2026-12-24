@@ -11,7 +11,8 @@ class VersionRow extends ConsumerWidget {
 
   static const text = SettingText(
     'Version',
-    description: 'Everything about the anime comes from MyAnimeList.',
+    description:
+        'The anime, their covers and their scores come from MyAnimeList.',
     words: 'update number',
   );
 

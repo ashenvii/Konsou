@@ -156,3 +156,13 @@ Future<String> appVersion(Ref ref) async =>
 /// Reads what this run has logged, null when there is no log.
 @riverpod
 Future<String?> Function() logReader(Ref ref) => readLog;
+
+/// A request for the keyboard in Settings' search, as Ctrl F makes; the count
+/// makes a repeat fire.
+@Riverpod(keepAlive: true)
+class SettingsFindRequest extends _$SettingsFindRequest {
+  @override
+  int build() => 0;
+
+  void open() => state++;
+}

@@ -2,12 +2,15 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/list_files.dart';
+import 'package:konsou/app/settings_providers.dart';
 import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/components/app_button.dart';
 import 'package:konsou/components/choice_key.dart';
 import 'package:konsou/components/confirm_sheet.dart';
+import 'package:konsou/components/key_cap.dart';
 import 'package:konsou/components/pressable.dart';
 import 'package:konsou/screens/settings/settings_list.dart';
 import 'package:konsou/screens/settings/settings_screen.dart';
@@ -187,6 +190,8 @@ void main() {
       files: _chosen(added: 1180),
     );
     expect(find.text('1,180'), findsOneWidget);
+    // nothing went wrong, so nothing is said of it
+    expect(find.text('Could not be read'), findsNothing);
     expect(page.calls, isEmpty);
     await tester.tap(find.text('Add 1,180 titles'));
     expect(page.calls, ['add']);
@@ -313,6 +318,36 @@ void main() {
         await close(tester);
       });
     }
+
+    testWidgets('leaves only the shortcuts it finds', (tester) async {
+      await pumpSettings(tester, size: const Size(1232, 2400));
+      final all = tester.widgetList(find.byType(KeyCaps)).length;
+      await type(tester, 'undo');
+      expect(find.byType(KeyCaps), findsOneWidget);
+      expect(find.text('Anywhere'), findsOneWidget);
+      expect(find.text('Library tabs'), findsNothing);
+      await type(tester, 'hotkeys');
+      expect(find.byType(KeyCaps), findsNWidgets(all));
+      await close(tester);
+    });
+
+    testWidgets('takes the keyboard when asked, and keeps what is typed', (
+      tester,
+    ) async {
+      await pumpSettings(tester, size: _pc);
+      await type(tester, 'nsfw');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      ProviderScope.containerOf(tester.element(find.byType(SettingsScreen)))
+          .read(settingsFindRequestProvider.notifier)
+          .open();
+      await tester.pump();
+      await tester.pump();
+      final field = tester.widget<EditableText>(find.byType(EditableText));
+      expect(field.focusNode.hasFocus, isTrue);
+      expect(field.controller.text, 'nsfw');
+      await close(tester);
+    });
 
     testWidgets('says when nothing matches, and Clear brings all back', (
       tester,

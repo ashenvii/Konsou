@@ -14,7 +14,7 @@ class TitleNamesRow extends ConsumerWidget {
 
   static const text = SettingText(
     'Title names',
-    description: 'A title without that name shows the one it has.',
+    description: 'A title with no name in that language shows its Romaji one.',
     words: 'language romaji english japanese original',
   );
 

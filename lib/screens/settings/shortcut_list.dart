@@ -9,11 +9,13 @@ import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import 'found_text.dart';
 
-/// The shortcuts of one [place]: what each does, and its keys at the right.
+/// [shortcuts] under the name of their [place]: what each does, and its keys at
+/// the right.
 class ShortcutList extends StatelessWidget {
-  const ShortcutList({super.key, required this.place});
+  const ShortcutList({super.key, required this.place, required this.shortcuts});
 
   final ShortcutPlace place;
+  final List<AppShortcut> shortcuts;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -21,8 +23,7 @@ class ShortcutList extends StatelessWidget {
     children: [
       GroupHeading(place.label),
       const SizedBox(height: Tokens.space1),
-      for (final shortcut in appShortcuts)
-        if (shortcut.place == place) _ShortcutLine(shortcut),
+      for (final shortcut in shortcuts) _ShortcutLine(shortcut),
     ],
   );
 }

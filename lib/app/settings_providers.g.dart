@@ -481,3 +481,66 @@ final class LogReaderProvider
 }
 
 String _$logReaderHash() => r'2c329f20e8ef669c3d9be6b49a46e7b2c23616c3';
+
+/// A request for the keyboard in Settings' search, as Ctrl F makes; the count
+/// makes a repeat fire.
+
+@ProviderFor(SettingsFindRequest)
+final settingsFindRequestProvider = SettingsFindRequestProvider._();
+
+/// A request for the keyboard in Settings' search, as Ctrl F makes; the count
+/// makes a repeat fire.
+final class SettingsFindRequestProvider
+    extends $NotifierProvider<SettingsFindRequest, int> {
+  /// A request for the keyboard in Settings' search, as Ctrl F makes; the count
+  /// makes a repeat fire.
+  SettingsFindRequestProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'settingsFindRequestProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$settingsFindRequestHash();
+
+  @$internal
+  @override
+  SettingsFindRequest create() => SettingsFindRequest();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+}
+
+String _$settingsFindRequestHash() =>
+    r'3d3dd3be8a9c02d7b75de2fbd32171aae749bdc5';
+
+/// A request for the keyboard in Settings' search, as Ctrl F makes; the count
+/// makes a repeat fire.
+
+abstract class _$SettingsFindRequest extends $Notifier<int> {
+  int build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int, int>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int, int>,
+              int,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}

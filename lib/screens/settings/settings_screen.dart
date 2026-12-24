@@ -47,9 +47,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   // every part's name, in the page's order
   var _labels = const <String>[];
 
-  // what is typed in the search; a new field takes over when a pick empties it
+  // what is typed in the search; a new field takes over when a pick empties
+  // it, and when Ctrl F asks for one that takes the keyboard
   var _typed = '';
   var _fields = 0;
+  var _takesKeys = false;
 
   bool get _searching => _typed.trim().isNotEmpty;
 
@@ -122,6 +124,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     setState(() {
       _typed = '';
       _fields++;
+      _takesKeys = false;
     });
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (mounted) _goTo(index);
@@ -134,7 +137,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     hint: 'Find a setting',
     width: double.infinity,
     closeWhenEmpty: false,
-    autofocus: false,
+    autofocus: _takesKeys,
     onChanged: _find,
     onClose: () => FocusManager.instance.primaryFocus?.unfocus(),
   );
@@ -203,6 +206,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(settingsFindRequestProvider, (_, _) {
+      setState(() {
+        _fields++;
+        _takesKeys = true;
+      });
+    });
     final account = ref.watch(syncAccountProvider);
     final canSave = ref.watch(canSaveFilesProvider);
     final keepsCovers = ref.watch(

@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/app/settings_providers.dart';
+import 'package:konsou/screens/library/quick_panel.dart';
 import 'package:konsou/app/edit_history.dart';
 import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/library_providers.dart';
@@ -42,13 +44,18 @@ void main() {
   Future<void> pumpApp(
     WidgetTester tester, {
     bool libraryOpen = false,
+    bool settingsOpen = false,
     Widget child = const SizedBox.expand(),
   }) => tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
       child: Directionality(
         textDirection: TextDirection.ltr,
-        child: AppShortcuts(libraryOpen: libraryOpen, child: child),
+        child: AppShortcuts(
+          libraryOpen: libraryOpen,
+          settingsOpen: settingsOpen,
+          child: child,
+        ),
       ),
     ),
   );
@@ -60,6 +67,21 @@ void main() {
       appShortcuts.singleWhere((each) => each.name == 'Redo').otherKeys,
       'Ctrl+Shift+Z',
     );
+  });
+
+  test('every status key of the quick panel is listed', () {
+    for (final (index, status) in QuickPanel.keyed.indexed) {
+      expect(
+        appShortcuts.where(
+          (each) =>
+              each.place == ShortcutPlace.title &&
+              each.name == status.label &&
+              each.keys == '${index + 1}',
+        ),
+        hasLength(1),
+        reason: status.label,
+      );
+    }
   });
 
   testWidgets('Ctrl+Z runs the Undo of the toast showing', (tester) async {
@@ -106,6 +128,21 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pump();
   }
+
+  testWidgets('Ctrl+F asks for the search of the page that is open', (
+    tester,
+  ) async {
+    // the Library's search lasts only while something reads it
+    container.listen(libraryFindChoiceProvider, (_, _) {});
+    await pumpApp(tester, settingsOpen: true);
+    await pressControl(tester, LogicalKeyboardKey.keyF);
+    expect(container.read(settingsFindRequestProvider), 1);
+    expect(container.read(libraryFindChoiceProvider), isNull);
+    await pumpApp(tester, libraryOpen: true);
+    await pressControl(tester, LogicalKeyboardKey.keyF);
+    expect(container.read(settingsFindRequestProvider), 1);
+    expect(container.read(libraryFindChoiceProvider), isNotNull);
+  });
 
   testWidgets('Ctrl+Z with no toast takes back the last edit, Ctrl+Y and '
       'Ctrl+Shift+Z do it again', (tester) async {

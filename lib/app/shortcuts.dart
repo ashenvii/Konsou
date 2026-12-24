@@ -17,6 +17,7 @@ import '../shell/app_rail.dart' show settingsPath;
 import 'forward_pages.dart';
 import 'library_providers.dart';
 import 'quick_search_providers.dart';
+import 'settings_providers.dart';
 import 'toast_host.dart';
 
 /// Where a shortcut works, the headings of the shortcuts list.
@@ -66,18 +67,30 @@ const appShortcuts = [
     ShortcutPlace.anywhere,
     otherKeys: 'Mouse forward',
   ),
+  AppShortcut(
+    'Find in the Library or Settings',
+    'Ctrl+F',
+    ShortcutPlace.anywhere,
+  ),
   AppShortcut('Close a menu', 'Esc', ShortcutPlace.anywhere),
   AppShortcut('Full screen', 'F11', ShortcutPlace.anywhere),
   AppShortcut('Watching', '1', ShortcutPlace.title),
   AppShortcut('Planned', '2', ShortcutPlace.title),
   AppShortcut('Completed', '3', ShortcutPlace.title),
   AppShortcut('On hold', '4', ShortcutPlace.title),
+  AppShortcut('Dropped', '5', ShortcutPlace.title),
   AppShortcut('Add an episode', '+', ShortcutPlace.title),
-  AppShortcut('Find a title', 'Ctrl+F', ShortcutPlace.library),
+  AppShortcut(
+    'Quick panel',
+    'Menu',
+    ShortcutPlace.title,
+    otherKeys: 'Shift+F10',
+  ),
   AppShortcut('Clear or close Find', 'Esc', ShortcutPlace.library),
   AppShortcut('Filters', 'Shift+F', ShortcutPlace.library),
   AppShortcut('Next view', 'V', ShortcutPlace.library),
   AppShortcut('Display', 'Shift+V', ShortcutPlace.library),
+  AppShortcut('Jump to a letter', 'A to Z', ShortcutPlace.library),
   AppShortcut('All', 'Alt+1', ShortcutPlace.tabs),
   AppShortcut('Watching', 'Alt+2', ShortcutPlace.tabs),
   AppShortcut('Planned', 'Alt+3', ShortcutPlace.tabs),
@@ -92,11 +105,13 @@ class AppShortcuts extends ConsumerWidget {
     super.key,
     required this.child,
     this.libraryOpen = false,
+    this.settingsOpen = false,
   });
 
   final Widget child;
 
   final bool libraryOpen;
+  final bool settingsOpen;
 
   static const _numberKeys = [...digitKeys, LogicalKeyboardKey.digit6];
 
@@ -126,11 +141,12 @@ class AppShortcuts extends ConsumerWidget {
         if (ref.watch(quickSearchProvider.select((state) => state.open)))
           const SingleActivator(LogicalKeyboardKey.escape): () =>
               ref.read(quickSearchProvider.notifier).escape(),
-        if (libraryActive) ...{
+        if (libraryActive || (settingsOpen && !covered))
           const SingleActivator(LogicalKeyboardKey.keyF, control: true): onPage(
-            () => ref.read(libraryFindChoiceProvider.notifier).open(),
+            () => libraryOpen
+                ? ref.read(libraryFindChoiceProvider.notifier).open()
+                : ref.read(settingsFindRequestProvider.notifier).open(),
           ),
-        },
         if (libraryActive)
           for (final (index, tab) in LibraryTab.values.indexed)
             SingleActivator(_numberKeys[index], alt: true): onPage(

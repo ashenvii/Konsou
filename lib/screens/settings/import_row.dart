@@ -45,13 +45,16 @@ class ImportRow extends ConsumerWidget {
       title: chosen.fileName,
       lines: [
         ('New to your library', formatCount(counts.added)),
-        (
-          phone
-              ? 'Already there, kept as is'
-              : 'Already in your library, kept as they are',
-          formatCount(counts.kept),
-        ),
-        ('Could not be read', formatCount(counts.unread)),
+        // a zero says nothing next to what there is
+        if (counts.kept > 0)
+          (
+            phone
+                ? 'Already there, kept as is'
+                : 'Already in your library, kept as they are',
+            formatCount(counts.kept),
+          ),
+        if (counts.unread > 0)
+          ('Could not be read', formatCount(counts.unread)),
       ],
       keys: [
         if (hasNew)

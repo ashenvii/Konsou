@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:clock/clock.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/list_files.dart';
@@ -172,6 +173,30 @@ void main() {
       sync: synced,
       then: () => typeFind('wallpaper'),
     );
+    await shoot(
+      tester,
+      'pc_find_keys',
+      size: pc,
+      sync: synced,
+      then: () => typeFind('undo'),
+    );
+    Future<void> pointAt(String name) async {
+      await tester.ensureVisible(find.text(name));
+      await tester.pump();
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: tester.getCenter(find.text(name)));
+    }
+
+    // the last row, so the highlight meets the frame's corners
+    await shoot(
+      tester,
+      'pc_hover',
+      size: pc,
+      sync: synced,
+      then: () => pointAt('Privacy policy'),
+    );
+    await shoot(tester, 'tall', size: tall, sync: synced);
     await shoot(tester, 'pc_delete', size: pc, sync: synced, then: askDelete);
     await shoot(
       tester,

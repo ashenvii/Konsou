@@ -40,8 +40,9 @@ class ExportRow extends ConsumerWidget {
   Widget _box(SavedExport saved, ListFiles actions) => FileBox(
     stacks: phone,
     title:
-        '${formatCountOf(saved.written, 'title')} written, '
-        '${formatCount(saved.leftOut.length)} left out',
+        '${formatCountOf(saved.written, 'title')} written'
+        '${saved.leftOut.isEmpty ? '' : ', '
+                  '${formatCount(saved.leftOut.length)} left out'}',
     lines: [
       for (final title in saved.leftOut.take(_leftOutShown))
         (
