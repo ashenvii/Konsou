@@ -7,7 +7,7 @@ import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 
 /// A filter's handful of values as chips, in [values]' order, each with how
-/// many titles it would show.
+/// many titles it would show. One that would show none is off, unless it is on.
 class FilterValues extends StatelessWidget {
   const FilterValues({
     super.key,
@@ -23,6 +23,10 @@ class FilterValues extends StatelessWidget {
   /// The most a count can be, so a chip keeps its width as its count changes.
   final int most;
   final ValueChanged<String> onToggle;
+
+  /// Whether a value [count] titles would show for can be pressed: one that
+  /// is [on] can always be taken off.
+  static bool canToggle(int count, {required bool on}) => on || count > 0;
 
   static final _count = AppText.tally(Tokens.ink, size: Tokens.text1);
 
@@ -42,7 +46,9 @@ class FilterValues extends StatelessWidget {
             label: value,
             spokenLabel: '$value, $count',
             on: picked.contains(value),
-            onPressed: () => onToggle(value),
+            onPressed: canToggle(count, on: picked.contains(value))
+                ? () => onToggle(value)
+                : null,
             trailing: (color) => SizedBox(
               width: countWidth,
               child: OneLineText(

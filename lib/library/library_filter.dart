@@ -222,11 +222,20 @@ bool isBehind(LibraryRow row) {
   return row.status.isWatching && aired != null && row.episodesWatched < aired;
 }
 
-/// Whether [row] passes every filter but [skip]'s. Picked values pass on any
+/// The fields that are on, but [skip]. Worked out once, not for each row.
+List<FilterField> _listOn(LibraryFilter filter, {FilterField? skip}) => [
+  for (final field in FilterField.values)
+    if (field != skip && filter.isOn(field)) field,
+];
+
+/// Whether [row] passes the filters of the fields in [on]. Picked values pass on any
 /// one, except Other, where every picked value must hold.
-bool _matchesFilter(LibraryRow row, LibraryFilter filter, {FilterField? skip}) {
-  for (final field in FilterField.values) {
-    if (field == skip || !filter.isOn(field)) continue;
+bool _matchesFilter(
+  LibraryRow row,
+  LibraryFilter filter,
+  List<FilterField> on,
+) {
+  for (final field in on) {
     if (isRangeFilter(field)) {
       final range = filter.rangeOf(field);
       final value = _readFilterNumber(row, field);
@@ -250,13 +259,14 @@ bool _matchesFilter(LibraryRow row, LibraryFilter filter, {FilterField? skip}) {
 }
 
 /// The rows that pass every filter.
-List<LibraryRow> filterRows(List<LibraryRow> rows, LibraryFilter filter) =>
-    filter.isEmpty
-    ? rows
-    : [
-        for (final row in rows)
-          if (_matchesFilter(row, filter)) row,
-      ];
+List<LibraryRow> filterRows(List<LibraryRow> rows, LibraryFilter filter) {
+  final on = _listOn(filter);
+  if (on.isEmpty) return rows;
+  return [
+    for (final row in rows)
+      if (_matchesFilter(row, filter, on)) row,
+  ];
+}
 
 /// The fields whose values read in their own order (the year's seasons, a
 /// show's run), not A to Z (owner, 2026-12-01).
@@ -277,8 +287,9 @@ List<({String value, int count})> countFilterValues(
     for (final value in _fixedValues[field] ?? const <String>[]) value: 0,
     for (final value in filter.pickedIn(field)) value: 0,
   };
+  final on = _listOn(filter, skip: field);
   for (final row in rows) {
-    final passes = _matchesFilter(row, filter, skip: field);
+    final passes = _matchesFilter(row, filter, on);
     for (final value in _readFilterValues(row, field)) {
       counts[value] = (counts[value] ?? 0) + (passes ? 1 : 0);
     }

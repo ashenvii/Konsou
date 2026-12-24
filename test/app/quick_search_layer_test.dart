@@ -12,12 +12,14 @@ import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/quick_search_bar.dart';
 import 'package:konsou/app/quick_search_layer.dart';
 import 'package:konsou/design/tokens.dart';
+import 'package:konsou/shell/quick_search_field.dart';
 import 'package:konsou/library/quick_search.dart' show quickLimit;
 import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/search/entry_search.dart';
 import 'package:konsou/app/shown_entries.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/components/app_checkbox.dart';
+import 'package:konsou/components/focus_ring.dart';
 import 'package:konsou/components/skeleton_lines.dart';
 import 'package:konsou/screens/library/library_row_menu.dart';
 import 'package:konsou/data/databases.dart';
@@ -327,6 +329,39 @@ void main() {
     await tester.pump();
     expect(container.read(quickSearchProvider).open, isFalse);
     expect(find.text('Type a title'), findsNothing);
+  });
+
+  Finder closedRing() => find.byWidgetPredicate((w) => w is FocusRing && w.on);
+
+  testWidgets('a click opens it and a click away leaves no ring on it', (
+    tester,
+  ) async {
+    await pumpLayer(tester);
+    await tester.tap(find.text('Search your list and all anime'));
+    await settleSearch(tester);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tapAt(const Offset(20, 600));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(container.read(quickSearchProvider).open, isFalse);
+    expect(closedRing(), findsNothing);
+  });
+
+  testWidgets('opened from the keyboard, Escape gives the field its focus '
+      'back, ring and all', (tester) async {
+    await pumpLayer(tester);
+    Focus.of(tester.element(find.byKey(QuickSearchField.boxKey)))
+        .requestFocus();
+    await tester.pump();
+    await tester.pump();
+    expect(closedRing(), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settleSearch(tester);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(closedRing(), findsOneWidget);
   });
 
   testWidgets('the arrow keys move the highlight', (tester) async {

@@ -79,6 +79,33 @@ class FakeTitleNames extends TitleNames {
 
 const noFiles = (job: null, chosen: null, saved: null);
 
+/// What the Settings page reads, standing still. [calls] notes what its keys
+/// asked for.
+List<Override> buildSettingsOverrides({
+  required List<String> calls,
+  required SyncAccountState? sync,
+  required ListFilesState files,
+  required List<LocalCopy> copies,
+  required int? covers,
+  required int titles,
+  required bool canSave,
+  required bool streamer,
+}) {
+  return [
+    syncAccountProvider.overrideWith(() => FakeSyncAccount(sync, calls)),
+    listFilesProvider.overrideWith(() => FakeListFiles(files, calls)),
+    localCopiesProvider.overrideWith((ref) async => copies),
+    coversSizeProvider.overrideWith((ref) async => covers),
+    titleCountProvider.overrideWith((ref) => Stream.value(titles)),
+    titleNamesProvider.overrideWith(FakeTitleNames.new),
+    appVersionProvider.overrideWith((ref) async => '1.0.0'),
+    canSaveFilesProvider.overrideWithValue(canSave),
+    switchSettingProvider(autoMarkEarlierKey).overrideWith(FakeSwitch.new),
+    switchSettingProvider(streamerModeKey)
+        .overrideWith(() => FakeSwitch(on: streamer)),
+  ];
+}
+
 /// The Settings page alone in a window of [size], over what it is given.
 /// Returns what its keys asked for, and the page's key for a picture.
 Future<({List<String> calls, GlobalKey shot})> pumpSettings(
@@ -97,19 +124,16 @@ Future<({List<String> calls, GlobalKey shot})> pumpSettings(
   setWindow(tester, size);
   final calls = <String>[];
   final shot = GlobalKey();
-  final overrides = <Override>[
-    syncAccountProvider.overrideWith(() => FakeSyncAccount(sync, calls)),
-    listFilesProvider.overrideWith(() => FakeListFiles(files, calls)),
-    localCopiesProvider.overrideWith((ref) async => copies),
-    coversSizeProvider.overrideWith((ref) async => covers),
-    titleCountProvider.overrideWith((ref) => Stream.value(titles)),
-    titleNamesProvider.overrideWith(FakeTitleNames.new),
-    appVersionProvider.overrideWith((ref) async => '1.0.0'),
-    canSaveFilesProvider.overrideWithValue(canSave),
-    switchSettingProvider(autoMarkEarlierKey).overrideWith(FakeSwitch.new),
-    switchSettingProvider(streamerModeKey)
-        .overrideWith(() => FakeSwitch(on: streamer)),
-  ];
+  final overrides = buildSettingsOverrides(
+    calls: calls,
+    sync: sync,
+    files: files,
+    copies: copies,
+    covers: covers,
+    titles: titles,
+    canSave: canSave,
+    streamer: streamer,
+  );
   await tester.pumpWidget(
     RepaintBoundary(
       key: shot,

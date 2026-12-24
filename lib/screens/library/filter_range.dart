@@ -29,7 +29,7 @@ class FilterRangeControl extends StatelessWidget {
         ((value - reach.min) / step).round().clamp(0, last);
     num valueAt(int stop) => snapFilterNumber(field, reach.min + stop * step);
     final decimals = step is! int;
-    // what is typed is held to the reach and the other end as it is typed
+    // a number is held to the reach and the other end
     num? hold(num? value, {required bool from}) => value == null
         ? null
         : holdFilterNumber(
@@ -41,31 +41,40 @@ class FilterRangeControl extends StatelessWidget {
           );
     final name = formatFilterField(field);
 
-    Widget box(String end, num? value, num limit, ValueChanged<num?> onTyped) =>
-        SizedBox(
-          width: NumberField.widthFor(
-            formatFilterNumber(reach.max),
-            MediaQuery.textScalerOf(context),
-          ),
-          child: NumberField(
-            label: '$name $end',
-            value: value == null ? '' : formatFilterNumber(value),
-            hint: formatFilterNumber(limit),
-            decimals: decimals,
-            onChanged: onTyped,
-          ),
-        );
+    Widget box({required bool from}) {
+      final value = from ? range.from : range.to;
+      final limit = from ? reach.min : reach.max;
+      final low = from ? reach.min : range.from ?? reach.min;
+      final high = from ? range.to ?? reach.max : reach.max;
+      void set(num? value) => onChanged(
+        from
+            ? FilterRange(from: hold(value, from: true), to: range.to)
+            : FilterRange(from: range.from, to: hold(value, from: false)),
+      );
+      return SizedBox(
+        width: NumberField.widthFor(
+          formatFilterNumber(reach.max),
+          MediaQuery.textScalerOf(context),
+        ),
+        child: NumberField(
+          label: '$name ${from ? 'from' : 'to'}',
+          value: value == null ? '' : formatFilterNumber(value),
+          hint: formatFilterNumber(limit),
+          decimals: decimals,
+          // half a year typed is out of reach: it waits until the number is
+          // whole or the field is left, so the rows do not jump about
+          onChanged: (typed) {
+            if (typed == null || (typed >= low && typed <= high)) set(typed);
+          },
+          onDone: set,
+          onStep: (by) => set((value ?? limit) + by * step),
+        ),
+      );
+    }
 
     return Row(
       children: [
-        box(
-          'from',
-          range.from,
-          reach.min,
-          (value) => onChanged(
-            FilterRange(from: hold(value, from: true), to: range.to),
-          ),
-        ),
+        box(from: true),
         const SizedBox(width: Tokens.space3),
         Expanded(
           child: RangeStepSlider(
@@ -81,14 +90,7 @@ class FilterRangeControl extends StatelessWidget {
           ),
         ),
         const SizedBox(width: Tokens.space3),
-        box(
-          'to',
-          range.to,
-          reach.max,
-          (value) => onChanged(
-            FilterRange(from: range.from, to: hold(value, from: false)),
-          ),
-        ),
+        box(from: false),
       ],
     );
   }

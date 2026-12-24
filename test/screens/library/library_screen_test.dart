@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/screens/library/row_marker.dart';
+import 'package:konsou/components/is_typing.dart';
 import 'package:konsou/components/layer_fade.dart';
 import 'package:konsou/components/mal_score_line.dart';
 import 'package:konsou/screens/library/library_filter_key.dart';
@@ -545,10 +546,9 @@ void main() {
         tester,
       ) async {
         await pumpScreen(tester, genred, keys: true);
+        // its find box has the keyboard at once
         await openGenre(tester);
-        await tester.tap(
-          find.descendant(of: page, matching: find.byType(EditableText)),
-        );
+        expect(isTyping(), isTrue);
         await tester.pump();
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await settle(tester);
@@ -955,6 +955,86 @@ void main() {
       expect(order(tester), hasLength(3));
     });
 
+    testWidgets('a year half typed waits: the rows stay until it is whole or '
+        'left', (tester) async {
+      await pumpScreen(tester, mixed);
+      await openBar(tester);
+      final to = find.byType(EditableText).at(1);
+      for (final part in ['2', '20', '201']) {
+        await tester.enterText(to, part);
+        await tester.pump();
+        expect(order(tester), hasLength(3), reason: part);
+      }
+      await tester.enterText(to, '2015');
+      await expectOn(tester, 'Year: 2015 or less');
+    });
+
+    testWidgets('the arrow keys step a typed number', (tester) async {
+      await pumpScreen(tester, mixed);
+      await openBar(tester);
+      final from = find.byType(EditableText).first;
+      await tester.enterText(from, '2015');
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await expectOn(tester, 'Year: 2016 or more');
+      expect(tester.widget<EditableText>(from).controller.text, '2016');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await expectOn(tester, 'Year: 2014 or more');
+    });
+
+    testWidgets('a value no title would show for is off, unless it is on', (
+      tester,
+    ) async {
+      await pumpScreen(tester, mixed);
+      await openBar(tester);
+      Pressable chip(String value) => tester.widget(
+        find
+            .ancestor(of: find.text(value), matching: find.byType(Pressable))
+            .first,
+      );
+      expect(chip('Winter').onPressed, isNull);
+      expect(chip('Movie').onPressed, isNotNull);
+      libraryContainer(tester)
+          .read(libraryFilterChoiceProvider.notifier)
+          .toggle(FilterField.season, 'Winter');
+      await tester.pump();
+      expect(chip('Winter').onPressed, isNotNull);
+    });
+
+    testWidgets('a click on a filter that is on opens it where it is set', (
+      tester,
+    ) async {
+      await pumpScreen(tester, mixed);
+      final choice = libraryContainer(tester)
+          .read(libraryFilterChoiceProvider.notifier);
+      choice.setRange(FilterField.yourScore, const FilterRange(from: 1, to: 9));
+      choice.toggle(FilterField.genre, 'Drama');
+      Future<void> settle() async {
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+      }
+
+      await settle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Change Your score')));
+      await settle();
+      expect(panel, findsOneWidget);
+      expect(fieldGroup('Your score').hitTestable(), findsOneWidget);
+      // open already, it goes to the one pressed
+      await tester.tap(find.bySemanticsLabel(RegExp('^Change Genre')));
+      await settle();
+      expect(find.byType(FilterValuePage), findsOneWidget);
+      // the next opening starts at the top, not there again
+      await closePanel(tester);
+      await settle();
+      await openBar(tester);
+      await settle();
+      expect(find.byType(FilterValuePage), findsNothing);
+      expect(fieldGroup('Airing').hitTestable(), findsOneWidget);
+    });
+
     testWidgets('a typed year past the list is held to it', (tester) async {
       await pumpScreen(tester, mixed);
       await openBar(tester);
@@ -974,12 +1054,12 @@ void main() {
       await tester.enterText(find.byType(EditableText).at(1), '2015');
       await tester.pump();
       await tester.enterText(find.byType(EditableText).at(0), '2018');
-      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await expectOn(tester, 'Year: 2015');
       await tester.enterText(find.byType(EditableText).at(0), '2012');
       await tester.pump();
       await tester.enterText(find.byType(EditableText).at(1), '2011');
-      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await expectOn(tester, 'Year: 2012');
     });
 
@@ -1038,7 +1118,9 @@ void main() {
     testWidgets('nothing left says so and offers to clear', (tester) async {
       await pumpScreen(tester, mixed);
       await openBar(tester);
-      await tester.tap(find.text('Not yet aired'));
+      libraryContainer(tester)
+          .read(libraryFilterChoiceProvider.notifier)
+          .toggle(FilterField.airing, 'Not yet aired');
       await tester.pump();
       await closePanel(tester);
       expect(find.text('Nothing here matches.'), findsOneWidget);

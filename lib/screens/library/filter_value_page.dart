@@ -14,6 +14,8 @@ import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
 import '../../library/library_filter.dart';
 import '../../library/library_row.dart';
+import '../../library/library_view.dart';
+import 'filter_values.dart';
 
 /// A filter with values without end, Genre or Studio, on a page of its own
 /// over the filters: the way back, a find box, then every value as a checkbox
@@ -29,6 +31,7 @@ class FilterValuePage extends StatefulWidget {
     required this.onClear,
     required this.onBack,
     this.trailing,
+    this.autofocus = true,
   });
 
   final FilterField field;
@@ -39,6 +42,10 @@ class FilterValuePage extends StatefulWidget {
   final ValueChanged<String> onToggle;
   final VoidCallback onClear;
   final VoidCallback onBack;
+
+  /// Puts the keyboard in the find box at once. Off on a phone, where its
+  /// keyboard would cover the list.
+  final bool autofocus;
 
   /// As [PanelHead.trailing].
   final Widget? trailing;
@@ -63,10 +70,10 @@ class _FilterValuePageState extends State<FilterValuePage> {
     final field = widget.field;
     final values = countFilterValues(widget.rows, widget.filter, field);
     final picked = widget.filter.pickedIn(field);
-    final query = _query.trim().toLowerCase();
+    final query = foldTitle(_query);
     final found = [
       for (final value in values)
-        if (query.isEmpty || value.value.toLowerCase().contains(query)) value,
+        if (query.isEmpty || foldTitle(value.value).contains(query)) value,
     ];
     final name = formatFilterField(field);
     return BackGuard(
@@ -102,7 +109,7 @@ class _FilterValuePageState extends State<FilterValuePage> {
                 closeWhenEmpty: false,
                 // seen on the panel's own shade
                 fill: Tokens.ground,
-                autofocus: false,
+                autofocus: widget.autofocus,
                 onChanged: (text) => setState(() => _query = text),
                 onClose: widget.onBack,
               ),
@@ -145,7 +152,13 @@ class _FilterValuePageState extends State<FilterValuePage> {
                               label: value,
                               count: count,
                               checked: picked.contains(value),
-                              onPressed: () => widget.onToggle(value),
+                              onPressed:
+                                  FilterValues.canToggle(
+                                    count,
+                                    on: picked.contains(value),
+                                  )
+                                  ? () => widget.onToggle(value)
+                                  : null,
                             );
                           },
                         ),

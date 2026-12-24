@@ -21,6 +21,8 @@ class ToggleChip extends StatelessWidget {
 
   final String label;
   final bool on;
+
+  /// Null turns it off, muted.
   final VoidCallback? onPressed;
 
   /// What a screen reader says, when it needs more than [label].
@@ -47,7 +49,11 @@ class ToggleChip extends StatelessWidget {
       selected: on,
       onPressed: onPressed,
       builder: (context, state) {
-        final color = on ? Tokens.onPop : Tokens.ink;
+        final color = on
+            ? Tokens.onPop
+            : onPressed == null
+            ? Tokens.inkMuted
+            : Tokens.ink;
         return FlatKey(
           face: true,
           on: on,

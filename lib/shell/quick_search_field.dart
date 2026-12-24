@@ -64,6 +64,11 @@ class QuickSearchField extends StatefulWidget {
 class _QuickSearchFieldState extends State<QuickSearchField> {
   final _text = TextEditingController();
   final _focus = FocusNode();
+  final _box = FocusNode();
+
+  // opened from the keyboard, so the closed field gets its focus back; a
+  // click leaves it with no ring
+  bool _byKeyboard = false;
   bool _hovered = false;
   bool _focused = false;
 
@@ -77,6 +82,7 @@ class _QuickSearchFieldState extends State<QuickSearchField> {
             key != LogicalKeyboardKey.space)) {
       return KeyEventResult.ignored;
     }
+    _byKeyboard = true;
     widget.onOpen!();
     return KeyEventResult.handled;
   }
@@ -90,6 +96,13 @@ class _QuickSearchFieldState extends State<QuickSearchField> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && widget.open) _focus.requestFocus();
       });
+    } else if (!widget.open && old.open) {
+      // before the text field goes, or its focus falls to the box
+      _byKeyboard ? _box.requestFocus() : _box.unfocus();
+      // the text field is gone before its focus is let go, so nothing tells
+      // the box it lost it
+      _focused = _byKeyboard;
+      _byKeyboard = false;
     }
   }
 
@@ -97,6 +110,7 @@ class _QuickSearchFieldState extends State<QuickSearchField> {
   void dispose() {
     _text.dispose();
     _focus.dispose();
+    _box.dispose();
     super.dispose();
   }
 
@@ -145,8 +159,12 @@ class _QuickSearchFieldState extends State<QuickSearchField> {
                   child: TapRegion(
                     groupId: QuickSearchField,
                     enabled: open,
-                    onTapOutside: (_) => widget.onClose?.call(),
+                    onTapOutside: (_) {
+                      _byKeyboard = false;
+                      widget.onClose?.call();
+                    },
                     child: Focus(
+                      focusNode: _box,
                       onKeyEvent: open ? widget.onKeyEvent : _openOnKey,
                       onFocusChange: (on) => setState(() => _focused = on),
                       // closed, a hover says the shortcut

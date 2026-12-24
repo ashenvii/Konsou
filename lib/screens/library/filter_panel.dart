@@ -6,6 +6,7 @@ import '../../components/panel_frame.dart';
 import '../../components/close_on_escape.dart';
 import '../../components/panel_group.dart';
 import '../../components/panel_head.dart';
+import '../../components/motion.dart';
 import '../../components/presence.dart';
 import '../../components/section_frame.dart';
 import '../../components/link_row.dart';
@@ -47,6 +48,7 @@ class FilterPanel extends StatefulWidget {
     required this.onSavePreset,
     required this.onDone,
     this.sheet = false,
+    this.jump,
   });
 
   /// The tab's rows after Find, before the filters.
@@ -72,6 +74,10 @@ class FilterPanel extends StatefulWidget {
 
   /// A sheet up from the foot of a phone.
   final bool sheet;
+
+  /// The filter to show, as when one that is on was pressed; a new count
+  /// shows it again.
+  final ({FilterField field, int count})? jump;
 
   @override
   State<FilterPanel> createState() => _FilterPanelState();
@@ -107,6 +113,34 @@ class _FilterPanelState extends State<FilterPanel> {
   // the field whose page lies over the rest
   FilterField? _page;
 
+  final _places = {for (final field in FilterField.values) field: GlobalKey()};
+
+  @override
+  void initState() {
+    super.initState();
+    _follow(slide: false);
+  }
+
+  // opens the field's page, or brings its control into view
+  void _follow({required bool slide}) {
+    final field = widget.jump?.field;
+    if (field == null) return;
+    _page = hasManyValues(field) ? field : null;
+    if (_page != null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final place = _places[field]!.currentContext;
+      if (place == null) return;
+      Scrollable.ensureVisible(
+        place,
+        alignment: 0.5,
+        duration: slide
+            ? chooseMotionDuration(place, Tokens.motionSlide)
+            : Duration.zero,
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
   void _openPage(FilterField field) => setState(() => _page = field);
   void _closePage() => setState(() => _page = null);
 
@@ -117,6 +151,7 @@ class _FilterPanelState extends State<FilterPanel> {
   @override
   void didUpdateWidget(FilterPanel old) {
     super.didUpdateWidget(old);
+    if (widget.jump != old.jump) _follow(slide: true);
     final stale = switch (_mode) {
       _Saving() =>
         widget.filter.isEmpty ||
@@ -206,7 +241,10 @@ class _FilterPanelState extends State<FilterPanel> {
                 const SizedBox(height: Tokens.space3),
                 SectionFrame(
                   head: _head(name),
-                  rows: [for (final field in fields) _field(field)],
+                  rows: [
+                    for (final field in fields)
+                      KeyedSubtree(key: _places[field], child: _field(field)),
+                  ],
                 ),
               ],
             ],
@@ -224,6 +262,7 @@ class _FilterPanelState extends State<FilterPanel> {
     onToggle: (value) => widget.onToggle(field, value),
     onClear: () => widget.onClear(field),
     onBack: _closePage,
+    autofocus: !widget.sheet,
     trailing: _done,
   );
 

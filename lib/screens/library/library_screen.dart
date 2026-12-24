@@ -206,6 +206,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   ? null
                   : FiltersOnLine(
                       filter: filter,
+                      onOpen: ref
+                          .read(libraryFilterOpenProvider.notifier)
+                          .showField,
                       onClear: filterChoice.clear,
                       onClearAll: filterChoice.clearAll,
                     ),

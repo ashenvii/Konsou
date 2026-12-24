@@ -38,6 +38,7 @@ class LibraryFilters extends ConsumerWidget {
       filter: filter,
       presets: presets,
       sheet: sheet,
+      jump: ref.watch(libraryFilterJumpProvider),
       onToggle: choice.toggle,
       onRange: choice.setRange,
       onClear: choice.clear,

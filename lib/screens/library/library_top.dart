@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../components/down_fade.dart';
 import '../../components/page_frame.dart';
 import '../../design/tokens.dart';
 import 'filters_on_line.dart';
@@ -61,19 +62,13 @@ class LibraryTop extends StatelessWidget {
             height: total + Tokens.topFadeHeight,
             child: ValueListenableBuilder(
               valueListenable: lift,
-              builder: (context, lift, _) => DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Tokens.ground.withValues(alpha: lift),
-                      Tokens.ground.withValues(alpha: lift),
-                      Tokens.ground.withValues(alpha: 0),
-                    ],
-                    stops: [0, total / (total + Tokens.topFadeHeight), 1],
-                  ),
-                ),
+              builder: (context, lift, _) => DownFade(
+                colors: [
+                  Tokens.ground.withValues(alpha: lift),
+                  Tokens.ground.withValues(alpha: lift),
+                  Tokens.ground.withValues(alpha: 0),
+                ],
+                stops: [0, total / (total + Tokens.topFadeHeight), 1],
               ),
             ),
           ),

@@ -951,7 +951,7 @@ final class LibraryFilterOpenProvider
   }
 }
 
-String _$libraryFilterOpenHash() => r'08fa164cdac5fc24b8174f280f0c7878f4108b74';
+String _$libraryFilterOpenHash() => r'bf60eae43136f59984a4d7443c80cd201fdd9c26';
 
 /// Whether the Filter key's panel is open. Shift F and Escape ask through it,
 /// and Display closes it; the key tells it when the panel opens or closes.
@@ -968,6 +968,83 @@ abstract class _$LibraryFilterOpen extends $Notifier<bool> {
             as $ClassProviderElement<
               AnyNotifier<bool, bool>,
               bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// The filter the panel was last asked to show; the count makes a repeat
+/// fire. Null once the panel shuts, so it opens at its top again.
+
+@ProviderFor(LibraryFilterJump)
+final libraryFilterJumpProvider = LibraryFilterJumpProvider._();
+
+/// The filter the panel was last asked to show; the count makes a repeat
+/// fire. Null once the panel shuts, so it opens at its top again.
+final class LibraryFilterJumpProvider
+    extends
+        $NotifierProvider<
+          LibraryFilterJump,
+          ({int count, FilterField field})?
+        > {
+  /// The filter the panel was last asked to show; the count makes a repeat
+  /// fire. Null once the panel shuts, so it opens at its top again.
+  LibraryFilterJumpProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'libraryFilterJumpProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$libraryFilterJumpHash();
+
+  @$internal
+  @override
+  LibraryFilterJump create() => LibraryFilterJump();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(({int count, FilterField field})? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<({int count, FilterField field})?>(
+        value,
+      ),
+    );
+  }
+}
+
+String _$libraryFilterJumpHash() => r'26f20e2610c93d214084f6f896be3baadd7bcc8b';
+
+/// The filter the panel was last asked to show; the count makes a repeat
+/// fire. Null once the panel shuts, so it opens at its top again.
+
+abstract class _$LibraryFilterJump
+    extends $Notifier<({int count, FilterField field})?> {
+  ({int count, FilterField field})? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref
+            as $Ref<
+              ({int count, FilterField field})?,
+              ({int count, FilterField field})?
+            >;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<
+                ({int count, FilterField field})?,
+                ({int count, FilterField field})?
+              >,
+              ({int count, FilterField field})?,
               Object?,
               Object?
             >;

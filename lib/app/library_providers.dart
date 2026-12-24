@@ -408,11 +408,33 @@ class LibraryFilterOpen extends _$LibraryFilterOpen {
   @override
   bool build() => false;
 
-  void toggle() => state = !state;
+  void toggle() => state ? close() : show();
 
   void show() => state = true;
 
-  void close() => state = false;
+  /// Opens at [field], or goes to it when open already.
+  void showField(FilterField field) {
+    ref.read(libraryFilterJumpProvider.notifier).to(field);
+    show();
+  }
+
+  void close() {
+    ref.read(libraryFilterJumpProvider.notifier).clear();
+    state = false;
+  }
+}
+
+/// The filter the panel was last asked to show; the count makes a repeat
+/// fire. Null once the panel shuts, so it opens at its top again.
+@Riverpod(keepAlive: true)
+class LibraryFilterJump extends _$LibraryFilterJump {
+  @override
+  ({FilterField field, int count})? build() => null;
+
+  void to(FilterField field) =>
+      state = (field: field, count: (state?.count ?? 0) + 1);
+
+  void clear() => state = null;
 }
 
 const _sortKey = 'library.sort';

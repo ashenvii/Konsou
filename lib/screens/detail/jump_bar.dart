@@ -12,6 +12,7 @@ import '../../components/cap_centered.dart';
 import '../../components/bar_glass.dart';
 import '../../components/cap_centered_text.dart';
 import '../../components/cover_image.dart';
+import '../../components/down_fade.dart';
 import '../../components/flat_key.dart';
 import '../../components/menu_chevron.dart';
 import '../../components/motion.dart';
@@ -254,17 +255,11 @@ class JumpBar extends StatelessWidget {
             top: extent,
             height: Tokens.barFadeHeight,
             child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Tokens.railFill.withValues(alpha: Tokens.barFadeAlpha),
-                      Tokens.railFill.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
+              child: DownFade(
+                colors: [
+                  Tokens.railFill.withValues(alpha: Tokens.barFadeAlpha),
+                  Tokens.railFill.withValues(alpha: 0),
+                ],
               ),
             ),
           ),

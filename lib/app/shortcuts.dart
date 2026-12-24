@@ -12,6 +12,7 @@ import '../components/is_typing.dart';
 import '../components/open_layer.dart';
 import '../library/library_view.dart';
 import '../screens/library/library_keys.dart';
+import '../screens/library/status_keys.dart';
 import '../shell/app_rail.dart' show settingsPath;
 import 'forward_pages.dart';
 import 'library_providers.dart';
@@ -83,10 +84,7 @@ class AppShortcuts extends ConsumerWidget {
   final bool libraryOpen;
 
   static const _numberKeys = [
-    LogicalKeyboardKey.digit1,
-    LogicalKeyboardKey.digit2,
-    LogicalKeyboardKey.digit3,
-    LogicalKeyboardKey.digit4,
+    ...digitKeys,
     LogicalKeyboardKey.digit5,
     LogicalKeyboardKey.digit6,
   ];

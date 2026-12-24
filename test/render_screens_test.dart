@@ -21,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:konsou/design/timings.dart';
 
 import 'support/render_png.dart';
+import 'support/settings_app.dart';
 import 'support/pump_widget.dart';
 
 /// Renders each screen to a PNG for looking at on a phone. Does nothing in
@@ -32,6 +33,16 @@ final _pageOverrides = [
   libraryRowsProvider.overrideWith((ref) async => sampleRows),
   coverStoreProvider.overrideWithValue(null),
   coverSavedProvider.overrideWith((ref) => const Stream.empty()),
+  ...buildSettingsOverrides(
+    calls: [],
+    sync: null,
+    files: noFiles,
+    copies: const [],
+    covers: null,
+    titles: sampleRows.length,
+    canSave: true,
+    streamer: false,
+  ),
 ];
 
 /// [child] on the app's ground in its type, in a window of [size].

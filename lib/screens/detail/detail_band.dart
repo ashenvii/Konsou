@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../components/down_fade.dart';
 import '../../components/one_line_text.dart';
 import '../../components/skeleton_line.dart';
 import '../../design/text_styles.dart';
@@ -105,17 +106,11 @@ class DetailBand extends StatelessWidget {
           : ToneLight(
               malId: toneOf,
               child: band,
-              builder: (context, tone, strength, band) => DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: ToneLight.fade(tone, Tokens.toneWash * strength),
-                    stops: [
-                      for (final at in ToneLight.stops) at * Tokens.toneWashTo,
-                    ],
-                  ),
-                ),
+              builder: (context, tone, strength, band) => DownFade(
+                colors: ToneLight.fade(tone, Tokens.toneWash * strength),
+                stops: [
+                  for (final at in ToneLight.stops) at * Tokens.toneWashTo,
+                ],
                 child: band,
               ),
             ),

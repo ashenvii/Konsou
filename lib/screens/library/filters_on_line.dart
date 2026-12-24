@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../components/cap_centered_text.dart';
+import '../../components/flat_key.dart';
 import '../../components/pressable.dart';
 import '../../components/text_action.dart';
 import '../../design/text_styles.dart';
@@ -11,19 +12,23 @@ import '../../icons/app_icons.dart';
 import '../../library/library_filter.dart';
 
 /// The filters that are on, as one line under the Library's heading: each a
-/// pop chip naming it, with an X that takes it off, then Clear all. Chips past
-/// the line's width scroll sideways (touchpad, Shift and the wheel, or a
-/// drag) while Clear all
-/// stays in place, so every filter can be seen and taken off in one click.
+/// pop chip naming it, which opens the filters there, with an X that takes it
+/// off, then Clear all. Chips past the line's width scroll sideways (touchpad,
+/// Shift and the wheel, or a drag) while Clear all stays in place, so every
+/// filter can be seen and taken off in one click.
 class FiltersOnLine extends StatelessWidget {
   const FiltersOnLine({
     super.key,
     required this.filter,
+    required this.onOpen,
     required this.onClear,
     required this.onClearAll,
   });
 
   final LibraryFilter filter;
+
+  /// Opens the filters where this one is set.
+  final ValueChanged<FilterField> onOpen;
   final ValueChanged<FilterField> onClear;
   final VoidCallback onClearAll;
 
@@ -65,6 +70,7 @@ class FiltersOnLine extends StatelessWidget {
                         child: _Chip(
                           text: _text(filter, field),
                           name: formatFilterField(field),
+                          onOpen: () => onOpen(field),
                           onClear: () => onClear(field),
                         ),
                       ),
@@ -81,32 +87,67 @@ class FiltersOnLine extends StatelessWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({required this.text, required this.name, required this.onClear});
+  const _Chip({
+    required this.text,
+    required this.name,
+    required this.onOpen,
+    required this.onClear,
+  });
 
   final String text;
   final String name;
+  final VoidCallback onOpen;
   final VoidCallback onClear;
+
+  // washed under the pointer as every key is
+  Widget _part(PressState state, Widget child) => FlatKey(
+    lit: state.hovered || state.focused,
+    sunk: state.pressed,
+    shrink: false,
+    child: child,
+  );
 
   @override
   Widget build(BuildContext context) {
     return Container(
       height: Tokens.chipHeight,
-      padding: const EdgeInsets.only(left: Tokens.space2),
       decoration: FiltersOnLine._decoration,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CapCenteredText(text, style: FiltersOnLine._style(Tokens.onPop)),
+          Pressable(
+            label: 'Change $text',
+            onPressed: onOpen,
+            builder: (context, state) => _part(
+              state,
+              Container(
+                height: Tokens.chipHeight,
+                padding: const EdgeInsets.symmetric(horizontal: Tokens.space2),
+                child: Center(
+                  widthFactor: 1,
+                  child: ExcludeSemantics(
+                    child: CapCenteredText(
+                      text,
+                      style: FiltersOnLine._style(Tokens.onPop),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
           Pressable(
             label: 'Remove $name',
             onPressed: onClear,
-            builder: (context, state) => const SizedBox.square(
-              dimension: Tokens.chipHeight,
-              child: Center(
-                child: AppIcon(
-                  AppIcons.close,
-                  size: Tokens.text1,
-                  color: Tokens.onPop,
+            builder: (context, state) => _part(
+              state,
+              const SizedBox.square(
+                dimension: Tokens.chipHeight,
+                child: Center(
+                  child: AppIcon(
+                    AppIcons.close,
+                    size: Tokens.text1,
+                    color: Tokens.onPop,
+                  ),
                 ),
               ),
             ),

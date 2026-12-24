@@ -20,13 +20,16 @@ class CheckRow extends StatelessWidget {
 
   final String label;
   final bool checked;
-  final VoidCallback onPressed;
+
+  /// Null turns it off, muted.
+  final VoidCallback? onPressed;
 
   /// How many titles it would show.
   final int? count;
 
   // wraps in a narrow sheet with large text
   static final _style = AppText.label(Tokens.ink).wrapped;
+  static final _offStyle = AppText.label(Tokens.inkMuted).wrapped;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +58,12 @@ class CheckRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Tokens.space3),
-                Expanded(child: Text(label, style: _style)),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: onPressed == null ? _offStyle : _style,
+                  ),
+                ),
                 if (count case final count?) ...[
                   const SizedBox(width: Tokens.space3),
                   CapCenteredText(
