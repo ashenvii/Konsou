@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../net/log.dart';
+import '../screens/settings/settings_parts.dart' show aboutPartLabel;
 import '../update/app_updater.dart';
 import 'providers.dart';
 import 'toast_host.dart';
@@ -36,7 +37,12 @@ class AppUpdate extends _$AppUpdate {
     _told = version;
     ref
         .read(toastHostProvider.notifier)
-        .show(ToastMessage.of(formatUpdateReady(version), opensSettings: true));
+        .show(
+          ToastMessage.of(
+            formatUpdateReady(version),
+            settingsPart: aboutPartLabel,
+          ),
+        );
   }
 
   /// Checks now and then every day.

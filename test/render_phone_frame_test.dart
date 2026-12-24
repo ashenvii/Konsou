@@ -11,13 +11,14 @@ import 'package:konsou/gallery/library_rows_section.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:konsou/library/quick_search.dart';
+import 'package:konsou/screens/settings/settings_parts.dart';
 
 import 'support/phone_app.dart';
 import 'support/render_png.dart';
 
 /// Renders the phone's frame round the app: heading, bar or rail, search key,
-/// side menu, search page, Settings and a title. Does nothing in `check`. Set
-/// KONSOU_SHOTS to an output folder and run this file.
+/// side menu, search page, Settings with two of its parts and a title. Does nothing in
+/// `check`. Set KONSOU_SHOTS to an output folder and run this file.
 void main() {
   final folder = Platform.environment['KONSOU_SHOTS'];
 
@@ -93,6 +94,26 @@ void main() {
     shot('settings', (tester, app) async {
       // done only once the page is left, so not waited for
       unawaited(app.router.push('/settings'));
+    });
+    for (final (name, part) in [
+      ('settings_sync', syncPartLabel),
+      ('settings_data', dataPartLabel),
+    ]) {
+      shot(name, (tester, app) async {
+        // done only once the page is left, so not waited for
+        unawaited(
+          app.router.push(
+            Uri(path: '/settings', queryParameters: {'part': part}).toString(),
+          ),
+        );
+      });
+    }
+    shot('settings_find', (tester, app) async {
+      // done only once the page is left, so not waited for
+      unawaited(app.router.push('/settings'));
+      await tester.pump();
+      await tester.pump();
+      await tester.enterText(find.byType(EditableText), 'copy');
     });
     shot('controls', (tester, app) async {
       // done only once the page is left, so not waited for

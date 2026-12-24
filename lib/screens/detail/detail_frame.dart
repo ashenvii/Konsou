@@ -116,6 +116,13 @@ class _DetailFrameState extends State<DetailFrame> {
   var _stuck = false;
   var _covered = false;
   var _active = 0;
+
+  // on a phone, the part whose name was tapped: it stays lit on the way there
+  // and where the page then rests, as a short part near the end cannot reach
+  // the bar
+  int? _picked;
+  double? _restsAt;
+  var _jumps = 0;
   var _phone = false;
   var _onSide = false;
   var _oneColumn = false;
@@ -188,6 +195,11 @@ class _DetailFrameState extends State<DetailFrame> {
         if (top != null && top <= _stuckHeight + Tokens.space5) active = i;
       }
     }
+    // the names passed on the way would pull the swiped row back and forth
+    if (_restsAt case final rest? when (offset - rest).abs() >= 1) {
+      _picked = _restsAt = null;
+    }
+    active = _picked ?? active;
     if (stuck != _stuck || covered != _covered || active != _active) {
       setState(() {
         _stuck = stuck;
@@ -197,19 +209,43 @@ class _DetailFrameState extends State<DetailFrame> {
     }
   }
 
-  void _scrollTo(double offset) {
+  Future<void> _scrollTo(double offset) async {
     final position = _controller.position;
     final to = offset.clamp(0.0, position.maxScrollExtent);
     final duration = chooseMotionDuration(context, Tokens.motionSlide);
     if (duration == Duration.zero) return _controller.jumpTo(to);
-    _controller.animateTo(to, duration: duration, curve: Curves.easeInOut);
+    await _controller.animateTo(
+      to,
+      duration: duration,
+      curve: Curves.easeInOut,
+    );
   }
 
-  void _jump(int index) {
+  Future<void> _jump(int index) async {
     final top = _topOf(_keys.values.elementAt(index));
     if (top == null) return;
     setState(() => _active = index);
-    _scrollTo(_controller.offset + top - _stuckHeight);
+    final jump = ++_jumps;
+    _picked = isPhone(context) ? index : null;
+    _restsAt = null;
+    // a bar not at the top yet grows by its second row on the way, and pushes
+    // the parts down with it
+    final height = JumpBar.extentFor(stuck: _stuck, twoRows: _phone);
+    final to = (_controller.offset + top - height).clamp(
+      0.0,
+      _controller.position.maxScrollExtent,
+    );
+    await _scrollTo(to);
+    // another name was tapped on the way
+    if (!mounted || _picked == null || jump != _jumps) return;
+    // a finger may have stopped it short, with no scroll left to read
+    if ((_controller.offset - to).abs() < 1) {
+      _restsAt = _controller.offset;
+    } else {
+      _picked = null;
+    }
+    _onScroll();
+    SchedulerBinding.instance.ensureVisualUpdate();
   }
 
   @override
@@ -221,7 +257,10 @@ class _DetailFrameState extends State<DetailFrame> {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         // another shape, such as a phone turned, moves the bar with no scroll
-        if (_size != null && _size != constraints.biggest) _onScroll();
+        if (_size != null && _size != constraints.biggest) {
+          _picked = _restsAt = null;
+          _onScroll();
+        }
         _size = constraints.biggest;
         _onSide = isPhoneOnSide(context);
         _phone = !_onSide && width < Tokens.phoneWidth;

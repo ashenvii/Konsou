@@ -4,6 +4,7 @@ import '../../design/tokens.dart';
 import '../../components/flat_key.dart';
 import '../../components/pressable.dart';
 import '../../components/row_glide.dart';
+import '../../icons/icon_def.dart';
 import 'setting_text.dart';
 import 'settings_row.dart';
 
@@ -17,12 +18,20 @@ class SettingsPressRow extends StatelessWidget {
     required this.onPressed,
     required this.end,
     this.toggled,
+    this.icon,
+    this.mark,
   });
 
   final SettingText text;
   final VoidCallback onPressed;
   final Widget Function(bool lit) end;
   final bool? toggled;
+
+  /// As [SettingsRow.icon].
+  final IconDef? icon;
+
+  /// As [SettingsRow.mark].
+  final Widget? mark;
 
   @override
   Widget build(BuildContext context) => Pressable(
@@ -36,6 +45,8 @@ class SettingsPressRow extends StatelessWidget {
         corners: Tokens.wellCorners,
         child: SettingsRow(
           text: text,
+          icon: icon,
+          mark: mark,
           keys: [end(state.hovered)],
           stacks: false,
         ),

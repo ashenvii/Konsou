@@ -19,6 +19,7 @@ import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/screens/detail/detail_back_button.dart';
 import 'package:konsou/screens/detail/detail_facts.dart';
 import 'package:konsou/screens/detail/entry_more_key.dart';
+import 'package:konsou/screens/detail/franchise_section.dart';
 import 'package:konsou/screens/detail/jump_bar.dart';
 import 'package:konsou/screens/detail/missing_panel.dart';
 import 'package:konsou/screens/detail/overview_part.dart';
@@ -70,6 +71,202 @@ void main() {
     position.jumpTo(offset.clamp(0, position.maxScrollExtent));
     await settle(tester);
   }
+
+  // the names' row, and where it is scrolled to
+  final row = find.descendant(
+    of: find.byType(JumpBar),
+    matching: find.byType(Scrollable),
+  );
+  double rowOffset(WidgetTester tester) =>
+      tester.state<ScrollableState>(row).position.pixels;
+  double pageOffset(WidgetTester tester) => tester
+      .state<ScrollableState>(
+        find
+            .descendant(
+              of: find.byType(CustomScrollView).last,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      )
+      .position
+      .pixels;
+
+  Finder nameOf(String label) =>
+      find.descendant(of: find.byType(JumpBar), matching: find.text(label));
+
+  void expectActiveInView(WidgetTester tester) {
+    final bar = tester.widget<JumpBar>(find.byType(JumpBar));
+    final name = tester.getRect(nameOf(bar.labels[bar.active]));
+    final names = tester.getRect(row);
+    expect(name.left, greaterThanOrEqualTo(names.left));
+    expect(name.right, lessThanOrEqualTo(names.right));
+  }
+
+  for (final (size, scale) in const [
+    (upright, 1.0),
+    (Size(412, 915), 1.0),
+    (onSide, 1.0),
+    (small, 1.0),
+    (upright, 2.0),
+    (small, 2.0),
+  ]) {
+    testWidgets('every name is swiped to at $size, text at $scale', (
+      tester,
+    ) async {
+      await pump(tester, size, textScale: scale);
+      await scrollTo(tester, 700);
+      final page = pageOffset(tester);
+      expect(nameOf('More'), findsNothing);
+      final labels = tester.widget<JumpBar>(find.byType(JumpBar)).labels;
+      await tester.fling(row, const Offset(300, 0), 3000);
+      await settle(tester);
+      expect(rowOffset(tester), 0);
+      for (final label in labels) {
+        for (
+          var i = 0;
+          i < 30 &&
+              tester.getRect(nameOf(label)).right > tester.getRect(row).right;
+          i++
+        ) {
+          await tester.drag(row, const Offset(-60, 0));
+          await settle(tester);
+        }
+        expect(nameOf(label).hitTestable(), findsOneWidget);
+        final key = find.ancestor(
+          of: nameOf(label),
+          matching: find.byType(Pressable),
+        );
+        expect(tester.getSize(key).shortestSide, greaterThanOrEqualTo(48));
+      }
+      expect(pageOffset(tester), page);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('the name in view comes into view, turned too', (tester) async {
+    await pump(tester, upright);
+    await scrollTo(tester, 99999);
+    expect(rowOffset(tester), greaterThan(0));
+    expectActiveInView(tester);
+    for (final size in const [onSide, upright]) {
+      tester.view.physicalSize = size;
+      await settle(tester);
+      expectActiveInView(tester);
+    }
+    await scrollTo(tester, 0);
+    expect(rowOffset(tester), 0);
+  });
+
+  for (final name in const ['Watch order', 'What people think', 'Music']) {
+    testWidgets('$name tapped from the top stays the one in view', (
+      tester,
+    ) async {
+      await pump(tester, upright);
+      await scrollTo(tester, 200);
+      final names = tester.widget<JumpBar>(find.byType(JumpBar)).labels;
+      // not dragUntilVisible, which moves the page too
+      while (nameOf(name).hitTestable().evaluate().isEmpty) {
+        await tester.drag(row, const Offset(-60, 0));
+        await settle(tester);
+      }
+      expect(tester.widget<JumpBar>(find.byType(JumpBar)).stuck, isFalse);
+      await tester.tap(nameOf(name));
+      await settle(tester);
+      await settle(tester);
+      final bar = tester.widget<JumpBar>(find.byType(JumpBar));
+      expect(names[bar.active], name);
+      if (name == 'Watch order') {
+        final heading = tester.getRect(find.byType(FranchiseSection));
+        final foot = tester.getRect(find.byType(JumpBar)).bottom;
+        expect(heading.top, moreOrLessEquals(foot, epsilon: 1));
+      }
+    });
+  }
+
+  testWidgets('a tapped part too near the end to reach the bar stays lit', (
+    tester,
+  ) async {
+    // so tall that the page ends with several parts in view
+    await pump(tester, const Size(412, 1900));
+    await scrollTo(tester, 99999);
+    String active() {
+      final bar = tester.widget<JumpBar>(find.byType(JumpBar));
+      return bar.labels[bar.active];
+    }
+
+    expect(active(), 'What people think');
+    await scrollTo(tester, 300);
+    await tester.drag(row, const Offset(-100, 0));
+    await settle(tester);
+    await tester.tap(nameOf('Music'));
+    await settle(tester);
+    expect(active(), 'Music');
+    // the page is followed again once it moves on
+    await scrollTo(tester, 0);
+    expect(active(), 'About');
+  });
+
+  testWidgets('a tapped name goes straight to the middle', (tester) async {
+    await pump(tester, upright);
+    await scrollTo(tester, 700);
+    await tester.drag(row, const Offset(-200, 0));
+    await settle(tester);
+    await tester.tap(nameOf('Music'));
+    var before = rowOffset(tester);
+    final ways = <double>{};
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (rowOffset(tester) != before) {
+        ways.add((rowOffset(tester) - before).sign);
+      }
+      before = rowOffset(tester);
+    }
+    // it never turns back on the way
+    expect(ways, hasLength(1));
+    final bar = tester.widget<JumpBar>(find.byType(JumpBar));
+    expect(bar.labels[bar.active], 'Music');
+    expect(
+      tester.getCenter(nameOf('Music')).dx,
+      moreOrLessEquals(tester.getCenter(row).dx, epsilon: 1),
+    );
+  });
+
+  testWidgets('the row stays where it was swiped as the bar sticks', (
+    tester,
+  ) async {
+    await pump(tester, upright);
+    await scrollTo(tester, 350);
+    expect(tester.widget<JumpBar>(find.byType(JumpBar)).stuck, isFalse);
+    await tester.drag(row, const Offset(-120, 0));
+    await settle(tester);
+    final swiped = rowOffset(tester);
+    expect(swiped, greaterThan(0));
+    final top = tester.getRect(find.byType(JumpBar)).top;
+    await scrollTo(tester, 350 + top);
+    expect(tester.widget<JumpBar>(find.byType(JumpBar)).stuck, isTrue);
+    expect(rowOffset(tester), swiped);
+  });
+
+  testWidgets('a finger on the row keeps it, and one up it moves the page', (
+    tester,
+  ) async {
+    await pump(tester, upright);
+    await scrollTo(tester, 700);
+    final finger = await tester.startGesture(tester.getCenter(row));
+    await finger.moveBy(const Offset(-30, 0));
+    await finger.moveBy(const Offset(-30, 0));
+    await tester.pump();
+    final held = rowOffset(tester);
+    await scrollTo(tester, 99999);
+    expect(rowOffset(tester), held);
+    await finger.up();
+    await settle(tester);
+
+    final page = pageOffset(tester);
+    await tester.drag(row, const Offset(0, 100));
+    await settle(tester);
+    expect(pageOffset(tester), lessThan(page));
+  });
 
   testWidgets('on its side the whole top and the names fit one screen', (
     tester,

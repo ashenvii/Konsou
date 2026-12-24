@@ -139,6 +139,7 @@ void main() {
       taps: [find.byType(EntryMoreKey), find.text('Edit entry')],
     );
     shot('toast', page: listed, toast: true);
-    shot('names', page: listed, scroll: 1000, taps: [find.text('More')]);
+    shot('names', page: listed, scroll: 1000, taps: [find.text('Watch order')]);
+    shot('names_large', page: listed, scroll: 1600, textScale: 2);
   }
 }

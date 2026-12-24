@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import '../../components/cap_centered_text.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
+import '../../icons/app_icon.dart';
+import '../../icons/icon_def.dart';
 import 'found_text.dart';
 import 'setting_text.dart';
 
@@ -14,6 +16,7 @@ class SettingsRow extends StatelessWidget {
   const SettingsRow({
     super.key,
     required this.text,
+    this.icon,
     this.mark,
     this.value,
     this.keys = const [],
@@ -26,6 +29,9 @@ class SettingsRow extends StatelessWidget {
   final bool off;
 
   final SettingText text;
+
+  /// Before the name, for a row that opens a part.
+  final IconDef? icon;
 
   /// Drawn after the name, such as a lamp.
   final Widget? mark;
@@ -69,6 +75,10 @@ class SettingsRow extends StatelessWidget {
           children: [
             Row(
               children: [
+                if (icon case final icon?) ...[
+                  AppIcon(icon, size: Tokens.iconSize, color: Tokens.inkMuted),
+                  const SizedBox(width: Tokens.space3),
+                ],
                 Expanded(child: _words()),
                 if (!stacks && hasEnd) ...[
                   const SizedBox(width: Tokens.space4),

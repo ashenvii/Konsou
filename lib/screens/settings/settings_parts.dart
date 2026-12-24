@@ -1,4 +1,6 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/links.dart';
 import '../../app/settings_providers.dart';
@@ -165,6 +167,31 @@ List<SettingsPart> listSettingsParts({
     ],
   ),
 ];
+
+/// Reads what [listSettingsParts] needs on this device, and lists the parts
+/// once the width of the page is known.
+List<SettingsPart> Function({required bool phone}) readSettingsParts(
+  WidgetRef ref,
+) {
+  final account = ref.watch(syncAccountProvider);
+  final canSave = ref.watch(canSaveFilesProvider);
+  final update = ref.watch(appUpdateProvider);
+  final keepsCovers = ref.watch(
+    coversSizeProvider.select((size) => size.value != null),
+  );
+  return ({required phone}) => listSettingsParts(
+    phone: phone,
+    account: account,
+    now: clock.now(),
+    canSave: canSave,
+    keepsCovers: keepsCovers,
+    update: update,
+  );
+}
+
+/// The one of [parts] named [label], null when there is none.
+SettingsPart? findSettingsPart(List<SettingsPart> parts, String? label) =>
+    parts.where((part) => part.label == label).firstOrNull;
 
 /// The [parts] with only the rows that [typed] finds, and none left empty.
 List<SettingsPart> filterSettings(List<SettingsPart> parts, String typed) => [

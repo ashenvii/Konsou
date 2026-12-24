@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../net/log.dart';
+import '../screens/settings/settings_parts.dart' show syncPartLabel;
 import '../shell/sync_cloud.dart';
 import '../sync/drive_sync.dart';
 import '../sync/google_sign_in.dart';
@@ -56,7 +57,7 @@ class SyncAccount extends _$SyncAccount {
             formatSyncStopped(
               needsUpdate: status.stopReason == StopReason.updateKonsou,
             ),
-            opensSettings: true,
+            settingsPart: syncPartLabel,
           ),
         );
   }

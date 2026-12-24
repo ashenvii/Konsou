@@ -199,7 +199,7 @@ class ToastLayer extends ConsumerWidget {
               host.dismiss();
               // a phone's search or sheet lies over every page, Settings too
               if (TouchTarget.active) BackGuard.takeBack();
-              openSettings(context);
+              openSettings(context, shown.settingsPart);
             },
           ),
       ],

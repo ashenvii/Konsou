@@ -1,21 +1,22 @@
-import 'package:clock/clock.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/open_settings.dart';
 import '../../app/settings_providers.dart';
 import '../../app/sync_account.dart';
-import '../../app/update_providers.dart';
 import '../../components/find_field.dart';
 import '../../components/message.dart';
 import '../../components/motion.dart';
 import '../../components/phone_window.dart';
+import '../../components/section_frame.dart';
 import '../../components/smooth_scroll.dart';
 import '../../components/touch_target.dart';
 import '../../design/tokens.dart';
 import 'found_text.dart';
 import 'settings_heading.dart';
 import 'settings_list.dart';
+import 'settings_part_list.dart';
 import 'settings_parts.dart';
 import 'settings_section.dart';
 import 'sync_words.dart';
@@ -23,11 +24,14 @@ import 'sync_words.dart';
 /// The Settings page: every part in a frame of its own in one scroll, with the
 /// search and the list of parts beside it, which goes to a part and follows
 /// the page. While something is typed only the settings it finds are left. A
-/// narrow page has the search over the parts and no list.
+/// narrow window has the search over the parts and no list. On a phone the
+/// page is only the search and the names of the parts, and [startAt] is a page
+/// with that part alone.
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key, this.foot, this.startAt});
 
-  /// The name of the part it opens at, the first when null.
+  /// The name of the part it opens at, or on a phone shows alone. The page's
+  /// start when null or unknown.
   final String? startAt;
 
   /// Under the last part: the gallery's key in a debug build.
@@ -177,10 +181,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (mounted && _picked == index) _restsAt = _scroll.offset;
   }
 
-  Widget _column(List<SettingsPart> parts, {required bool phone}) => Column(
+  Widget _column(
+    List<SettingsPart> parts, {
+    required bool narrow,
+    required bool split,
+    required SyncPhase? phase,
+  }) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (phone) ...[
+      if (narrow) ...[
         // the phone's own heading names the page
         if (!TouchTarget.active) ...[
           const SettingsHeading(),
@@ -190,15 +199,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         const SizedBox(height: Tokens.space5),
       ],
       if (parts.isEmpty) Message('No setting matches "${_typed.trim()}".'),
-      for (final (index, part) in parts.indexed) ...[
-        if (index > 0) const SizedBox(height: Tokens.space5),
-        SettingsSection(
-          key: _places.putIfAbsent(part.label, GlobalKey.new),
-          label: part.label,
-          icon: part.icon,
-          rows: [for (final entry in part.rows) entry.row],
-        ),
-      ],
+      if (split && !_searching)
+        SettingsPartList(
+          parts: parts,
+          phase: phase,
+          onOpen: (part) {
+            // else the search, and the keyboard with it, is back on return
+            FocusManager.instance.primaryFocus?.unfocus();
+            openSettings(context, part);
+          },
+        )
+      else
+        for (final (index, part) in parts.indexed) ...[
+          if (index > 0) const SizedBox(height: Tokens.space5),
+          SettingsSection(
+            key: _places.putIfAbsent(part.label, GlobalKey.new),
+            label: part.label,
+            icon: part.icon,
+            rows: [for (final entry in part.rows) entry.row],
+          ),
+        ],
       if (widget.foot case final foot? when !_searching) ...[
         const SizedBox(height: Tokens.space5),
         Align(alignment: Alignment.centerLeft, child: foot),
@@ -225,6 +245,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     ref.listen(settingsFindRequestProvider, (_, _) {
+      // the front under a part would take the keyboard unseen
+      if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
       setState(() {
         _fields++;
         _takesKeys = true;
@@ -232,37 +254,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     });
     // Sync is the first part
     ref.listen(settingsSyncRequestProvider, (_, _) => _pick(0));
-    final account = ref.watch(syncAccountProvider);
-    final canSave = ref.watch(canSaveFilesProvider);
-    final update = ref.watch(appUpdateProvider);
-    final keepsCovers = ref.watch(
-      coversSizeProvider.select((size) => size.value != null),
-    );
+    final phase = ref.watch(syncAccountProvider)?.status.phase;
+    final listParts = readSettingsParts(ref);
     return SettingsSearch(
       typed: _typed,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final phone =
+          final split = isPhone(context);
+          final narrow =
               constraints.maxWidth < Tokens.phoneWidth ||
               // no height for the list of parts
               isPhoneOnSide(context);
-          final parts = listSettingsParts(
-            phone: phone,
-            account: account,
-            now: clock.now(),
-            canSave: canSave,
-            keepsCovers: keepsCovers,
-            update: update,
-          );
+          final parts = listParts(phone: narrow);
           _labels = [for (final part in parts) part.label];
-          final column = _column(filterSettings(parts, _typed), phone: phone);
+          final opened = split ? findSettingsPart(parts, widget.startAt) : null;
+          final column = opened == null
+              ? _column(
+                  filterSettings(parts, _typed),
+                  narrow: narrow,
+                  split: split,
+                  phase: phase,
+                )
+              : SectionFrame(
+                  rows: [for (final entry in opened.rows) entry.row],
+                );
           return SingleChildScrollView(
             key: _page,
             controller: _scroll,
             padding:
                 EdgeInsets.symmetric(
-                  horizontal: phone ? Tokens.space4 : Tokens.space5,
-                  vertical: phone
+                  horizontal: narrow ? Tokens.space4 : Tokens.space5,
+                  vertical: narrow
                       ? (TouchTarget.active ? Tokens.space4 : Tokens.space5)
                       : _top,
                 ) +
@@ -270,7 +292,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 EdgeInsets.only(
                   bottom: MediaQuery.viewInsetsOf(context).bottom,
                 ),
-            child: phone
+            child: narrow
                 ? column
                 : Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -289,7 +311,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                           child: list,
                         ),
-                        child: _list(parts, account?.status.phase),
+                        child: _list(parts, phase),
                       ),
                       const SizedBox(width: Tokens.space5 * 2),
                       Flexible(

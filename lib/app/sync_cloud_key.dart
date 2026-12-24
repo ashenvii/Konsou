@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/ago_refresh.dart';
+import '../screens/settings/settings_parts.dart' show syncPartLabel;
 import '../screens/settings/sync_words.dart';
 import '../shell/sync_cloud.dart';
 import 'open_settings.dart';
@@ -20,7 +21,7 @@ class SyncCloudKey extends ConsumerStatefulWidget {
 
 class _SyncCloudKeyState extends ConsumerState<SyncCloudKey> with AgoRefresh {
   void _openSync() {
-    openSettings(context);
+    openSettings(context, syncPartLabel);
     // for a page already open further down
     ref.read(settingsSyncRequestProvider.notifier).open();
   }

@@ -13,6 +13,8 @@ import 'package:konsou/components/confirm_sheet.dart';
 import 'package:konsou/components/key_cap.dart';
 import 'package:konsou/components/pressable.dart';
 import 'package:konsou/screens/settings/settings_list.dart';
+import 'package:konsou/screens/settings/settings_part_list.dart';
+import 'package:konsou/screens/settings/settings_press_row.dart';
 import 'package:konsou/screens/settings/settings_screen.dart';
 import 'package:konsou/screens/settings/settings_section.dart';
 import 'package:konsou/sync/sync_record.dart';
@@ -465,6 +467,79 @@ void main() {
     );
     expect(key.onPressed, isNull);
     await close(tester);
+  });
+
+  group('on a phone', () {
+    const names = ['Sync', 'Library', 'Your data', 'Controls', 'About'];
+
+    for (final size in const [Size(360, 780), Size(780, 360)]) {
+      testWidgets('the front has the parts and none of their settings, at '
+          '$size', (tester) async {
+        await pumpSettings(
+          tester,
+          size: size,
+          touch: true,
+          sync: _at(SyncPhase.waiting),
+        );
+        expect(find.byType(SettingsSection), findsNothing);
+        expect(find.text('Streamer mode'), findsNothing);
+        expect(find.text('Waiting for a connection'), findsOneWidget);
+        for (final name in names) {
+          final row = find.widgetWithText(SettingsPressRow, name);
+          expect(tester.getSize(row).height, greaterThanOrEqualTo(60));
+        }
+        await close(tester);
+      });
+    }
+
+    testWidgets('a part has the page to itself', (tester) async {
+      await pumpSettings(
+        tester,
+        size: const Size(360, 780),
+        touch: true,
+        startAt: 'Library',
+      );
+      expect(find.text('Streamer mode'), findsOneWidget);
+      expect(find.text('Version'), findsNothing);
+      expect(find.byType(EditableText), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('a part there is none of shows the front', (tester) async {
+      await pumpSettings(
+        tester,
+        size: const Size(360, 780),
+        touch: true,
+        startAt: 'Nothing',
+      );
+      expect(find.byType(SettingsPartList), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('the search shows what it finds, and Clear the parts again', (
+      tester,
+    ) async {
+      await pumpSettings(tester, size: const Size(360, 780), touch: true);
+      await tester.enterText(find.byType(EditableText), 'nsfw');
+      await tester.pump();
+      expect(find.text('Streamer mode'), findsOneWidget);
+      expect(find.byType(SettingsSection), findsOneWidget);
+      expect(find.byType(SettingsPartList), findsNothing);
+      await tester.tap(find.bySemanticsLabel('Clear'));
+      await tester.pump();
+      expect(find.byType(SettingsSection), findsNothing);
+      expect(find.byType(SettingsPartList), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('a touch tablet keeps all parts on the one page', (
+      tester,
+    ) async {
+      await pumpSettings(tester, size: const Size(1280, 800), touch: true);
+      expect(find.byType(SettingsList), findsOneWidget);
+      expect(find.byType(SettingsSection), findsNWidgets(5));
+      await close(tester);
+    });
   });
 
   testWidgets('large text on a narrow phone fits', (tester) async {

@@ -48,12 +48,14 @@ class SearchSideChoice extends _$SearchSideChoice {
 
 /// What a phone puts round each page; on the PC the page alone, whose window
 /// frame is the shell's. The pages of the bar have the whole frame, Settings
-/// a heading with a key back, and a title's page only the search key.
+/// and each of its parts a heading with a key back, and a title's page only
+/// the search key.
 class PhoneFrame extends ConsumerWidget {
   const PhoneFrame({
     super.key,
     required this.location,
     required this.child,
+    this.settingsPart,
     this.wordmark,
     this.cloud,
     this.openSupport,
@@ -62,6 +64,9 @@ class PhoneFrame extends ConsumerWidget {
   /// The page's own route.
   final String location;
   final Widget child;
+
+  /// The part of Settings asked for, when that is the page.
+  final String? settingsPart;
   final Widget? wordmark;
   final Widget? cloud;
   final Future<void> Function()? openSupport;
@@ -119,16 +124,7 @@ class PhoneFrame extends ConsumerWidget {
     if (!TouchTarget.active) return child;
     if (!hasSearchKey(location)) {
       return PhoneOpenedPage(
-        title: location == settingsPath
-            ? Semantics(
-                header: true,
-                // its capitals level with the arrow
-                child: Padding(
-                  padding: const EdgeInsets.only(top: Tokens.wordmarkDrop),
-                  child: PageTitle(settingsDestination.label),
-                ),
-              )
-            : null,
+        title: location == settingsPath ? _SettingsTitle(settingsPart) : null,
         onBack: () => goBack(context),
         child: child,
       );
@@ -158,6 +154,29 @@ class PhoneFrame extends ConsumerWidget {
       menu: ({required open, required close}) =>
           _Menu(open: open, onClose: close, lit: lit, openSupport: openSupport),
       child: child,
+    );
+  }
+}
+
+// "Settings", or on a phone the name of the part that has the page
+class _SettingsTitle extends ConsumerWidget {
+  const _SettingsTitle(this.part);
+
+  final String? part;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final listParts = readSettingsParts(ref);
+    final shown = isPhone(context)
+        ? findSettingsPart(listParts(phone: true), part)
+        : null;
+    return Semantics(
+      header: true,
+      // its capitals level with the arrow
+      child: Padding(
+        padding: const EdgeInsets.only(top: Tokens.wordmarkDrop),
+        child: PageTitle(shown?.label ?? settingsDestination.label),
+      ),
     );
   }
 }

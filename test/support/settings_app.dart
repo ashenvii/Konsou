@@ -6,6 +6,7 @@ import 'package:konsou/app/list_files.dart';
 import 'package:konsou/app/settings_providers.dart';
 import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/app/update_providers.dart';
+import 'package:konsou/components/touch_target.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/screens/settings/settings_screen.dart';
 
@@ -127,7 +128,8 @@ List<Override> buildSettingsOverrides({
 }
 
 /// The Settings page alone in a window of [size], over what it is given.
-/// Returns what its keys asked for, and the page's key for a picture.
+/// [touch] makes it a phone's, and [startAt] is the part asked for. Returns
+/// what its keys asked for, and the page's key for a picture.
 Future<({List<String> calls, GlobalKey shot})> pumpSettings(
   WidgetTester tester, {
   required Size size,
@@ -141,7 +143,13 @@ Future<({List<String> calls, GlobalKey shot})> pumpSettings(
   UpdateStatus? update,
   double textScale = 1,
   bool lessMotion = false,
+  bool touch = false,
+  String? startAt,
 }) async {
+  if (touch) {
+    TouchTarget.debugForce = true;
+    addTearDown(() => TouchTarget.debugForce = null);
+  }
   setWindow(tester, size);
   final calls = <String>[];
   final shot = GlobalKey();
@@ -176,7 +184,9 @@ Future<({List<String> calls, GlobalKey shot})> pumpSettings(
                 child: TapRegionSurface(
                   child: Overlay(
                     initialEntries: [
-                      OverlayEntry(builder: (_) => const SettingsScreen()),
+                      OverlayEntry(
+                        builder: (_) => SettingsScreen(startAt: startAt),
+                      ),
                     ],
                   ),
                 ),

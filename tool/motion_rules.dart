@@ -27,7 +27,7 @@ final _rules = <(String, RegExp, Set<String>)>[
   (
     'ColorFiltered and ShaderMask make a layer over their whole subtree',
     RegExp(r'\b(ColorFiltered|ShaderMask)\('),
-    {'lib/app/lit_cover.dart'},
+    {'lib/app/lit_cover.dart', 'lib/screens/detail/jump_bar.dart'},
   ),
   (
     'a shader is built once and kept, never per paint',

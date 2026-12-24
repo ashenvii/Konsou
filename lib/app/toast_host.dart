@@ -55,18 +55,18 @@ class ToastMessage {
     this.subject,
     this.detail,
     this.failed = false,
-    this.opensSettings = false,
+    this.settingsPart,
     this.newest,
   });
 
-  /// A toast that only says [words], with a key to Settings when it
-  /// [opensSettings].
-  ToastMessage.of(ToastWords words, {bool opensSettings = false})
+  /// A toast that only says [words], with a key to Settings when there is a
+  /// [settingsPart].
+  ToastMessage.of(ToastWords words, {String? settingsPart})
     : this(
         words.text,
         detail: words.detail,
         failed: words.failed,
-        opensSettings: opensSettings,
+        settingsPart: settingsPart,
       );
 
   final String text;
@@ -78,8 +78,8 @@ class ToastMessage {
   /// Whether it tells of something that did not work.
   final bool failed;
 
-  /// Whether it has a key to Settings.
-  final bool opensSettings;
+  /// The part of Settings it is about, null for one with no key to Settings.
+  final String? settingsPart;
 
   /// The newest edit when it was made, for one whose [undo] the history does
   /// not hold: an edit after it goes first.
@@ -103,6 +103,8 @@ class ToastMessage {
   /// Runs when the toast goes unanswered: it times out, is closed, or another
   /// toast takes its place. Not on Undo, and not when its review is answered.
   final VoidCallback? onMissed;
+
+  bool get opensSettings => settingsPart != null;
 
   bool get hasAction =>
       undo != null || redo != null || review != null || opensSettings;

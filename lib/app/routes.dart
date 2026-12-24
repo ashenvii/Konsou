@@ -81,8 +81,9 @@ GoRouter buildRouter({
   Widget? scene,
   Future<void> Function()? openSupport,
 }) {
-  Widget framed(String location, Widget page) => PhoneFrame(
+  Widget framed(String location, Widget page, {String? part}) => PhoneFrame(
     location: location,
+    settingsPart: part,
     wordmark: wordmark,
     cloud: cloud,
     openSupport: openSupport,
@@ -145,20 +146,25 @@ GoRouter buildRouter({
             GoRoute(
               path: destination.path,
               pageBuilder: (context, state) => QuietPage(
-                child: framed(destination.path, switch (destination.path) {
-                  libraryPath => LibraryScreen(
-                    onOpen: (row) => context.push(buildDetailPath(row)),
-                    onImport: () => openSettings(
-                      context,
-                      TouchTarget.active ? dataPartLabel : null,
+                // on a phone a part lies over the front of Settings
+                key: TouchTarget.active && destination.path == settingsPath
+                    ? state.pageKey
+                    : null,
+                child: framed(
+                  destination.path,
+                  part: _readPart(state),
+                  switch (destination.path) {
+                    libraryPath => LibraryScreen(
+                      onOpen: (row) => context.push(buildDetailPath(row)),
+                      onImport: () => openSettings(context, dataPartLabel),
                     ),
-                  ),
-                  settingsPath => SettingsScreen(
-                    startAt: state.uri.queryParameters['part'],
-                    foot: kDebugMode ? const _OpenGallery() : null,
-                  ),
-                  _ => TitlePage(destination.label),
-                }),
+                    settingsPath => SettingsScreen(
+                      startAt: _readPart(state),
+                      foot: kDebugMode ? const _OpenGallery() : null,
+                    ),
+                    _ => TitlePage(destination.label),
+                  },
+                ),
               ),
             ),
           for (final path in ['/title/:malId', '/entry/:entryId'])
@@ -185,6 +191,9 @@ GoRouter buildRouter({
     ],
   );
 }
+
+// the part of Settings asked for
+String? _readPart(GoRouterState state) => state.uri.queryParameters['part'];
 
 // a phone has its Back key; on the PC Back is one of the shortcuts
 Widget _backed(Widget shell) =>

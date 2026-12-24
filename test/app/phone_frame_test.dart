@@ -6,17 +6,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:konsou/app/entry_actions.dart';
+import 'package:konsou/app/open_settings.dart';
 import 'package:konsou/app/system_back.dart';
 import 'package:konsou/components/back_guard.dart';
 import 'package:konsou/components/picture_overlay.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/quick_search_providers.dart';
+import 'package:konsou/app/settings_providers.dart';
 import 'package:konsou/components/toast_view.dart';
 import 'package:konsou/app/toast_host.dart';
+import 'package:konsou/app/toast_words.dart';
 import 'package:konsou/screens/library/library_filter_key.dart';
 import 'package:konsou/screens/library/library_list_row.dart';
 import 'package:konsou/screens/library/library_screen.dart';
+import 'package:konsou/components/page_title.dart';
 import 'package:konsou/components/panel_frame.dart';
+import 'package:konsou/screens/settings/settings_part_list.dart';
 import 'package:konsou/screens/settings/settings_screen.dart';
 import 'package:konsou/shell/phone_nav.dart';
 import 'package:konsou/shell/search_key.dart';
@@ -108,6 +113,206 @@ void main() {
     await back(tester);
     expect(find.byType(SideMenu), findsNothing);
     expect(left, isFalse);
+  });
+
+  group('Settings', () {
+    // the part's name in the heading, or the page's
+    Finder heading(String name) =>
+        find.descendant(of: find.byType(PageTitle), matching: find.text(name));
+
+    Future<PhoneApp> openFront(
+      WidgetTester tester, {
+      Size size = upright,
+      double textScale = 1,
+    }) async {
+      final app = await pump(tester, size: size, textScale: textScale);
+      openSettings(tester.element(find.byType(LibraryScreen)));
+      await tester.pumpAndSettle();
+      return app;
+    }
+
+    const parts = {
+      'Sync': 'Your library is only on this device',
+      'Library': 'Streamer mode',
+      'Your data': 'Delete library',
+      'Controls': 'Search button',
+      'About': 'Privacy policy',
+    };
+
+    testWidgets('each part opens over the front and Back closes it', (
+      tester,
+    ) async {
+      await openFront(tester);
+      for (final MapEntry(key: name, value: setting) in parts.entries) {
+        await tester.tap(find.text(name));
+        await tester.pumpAndSettle();
+        expect(heading(name), findsOneWidget);
+        expect(find.text(setting), findsOneWidget);
+        await back(tester);
+        expect(heading('Settings'), findsOneWidget);
+        expect(find.text(setting), findsNothing);
+      }
+      await tester.tap(find.text('About'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      expect(heading('Settings'), findsOneWidget);
+      await back(tester);
+      expect(find.byType(LibraryScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Back to the front leaves the keyboard down', (tester) async {
+      await openFront(tester);
+      await tester.tap(find.byType(EditableText));
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isTrue);
+      await tester.tap(find.text('Sync'));
+      await tester.pumpAndSettle();
+      await back(tester);
+      expect(heading('Settings'), findsOneWidget);
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
+    testWidgets('a search asked for on a part leaves the front alone', (
+      tester,
+    ) async {
+      await openFront(tester);
+      await tester.tap(find.text('Sync'));
+      await tester.pumpAndSettle();
+      ProviderScope.containerOf(tester.element(find.byType(SettingsScreen)))
+          .read(settingsFindRequestProvider.notifier)
+          .open();
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isFalse);
+      expect(heading('Sync'), findsOneWidget);
+    });
+
+    testWidgets('the front is where it was left', (tester) async {
+      await openFront(tester, size: const Size(568, 320));
+      double top() => tester.getTopLeft(find.text('About')).dy;
+      await tester.ensureVisible(find.text('About'));
+      await tester.pumpAndSettle();
+      final left = top();
+      expect(find.text('Sync').hitTestable(), findsNothing);
+      await tester.tap(find.text('About'));
+      await tester.pumpAndSettle();
+      await back(tester);
+      expect(top(), left);
+    });
+
+    testWidgets('a part from the menu goes back to the menu', (tester) async {
+      await pump(tester);
+      await tester.tap(find.bySemanticsLabel('Menu'));
+      await tester.pumpAndSettle();
+      for (final (item, part) in [
+        ('Import and export', 'Your data'),
+        ('Google Drive', 'Sync'),
+        ("About and what's new", 'About'),
+      ]) {
+        await tester.tap(find.text(item));
+        await tester.pumpAndSettle();
+        expect(heading(part), findsOneWidget);
+        await back(tester);
+        expect(find.byType(SettingsScreen), findsNothing);
+        expect(find.byType(SideMenu), findsOneWidget);
+      }
+    });
+
+    testWidgets('a part asked for from another takes its place', (
+      tester,
+    ) async {
+      await openFront(tester);
+      await tester.tap(find.text('Library'));
+      await tester.pumpAndSettle();
+      for (final _ in [1, 2]) {
+        openSettings(tester.element(find.byType(SettingsScreen)), 'Sync');
+        await tester.pumpAndSettle();
+        expect(heading('Sync'), findsOneWidget);
+      }
+      await back(tester);
+      expect(heading('Settings'), findsOneWidget);
+      await back(tester);
+      expect(find.byType(LibraryScreen), findsOneWidget);
+    });
+
+    testWidgets("a toast's key opens the part it is about", (tester) async {
+      final app = await pump(tester);
+      app.container
+          .read(toastHostProvider.notifier)
+          .show(
+            ToastMessage.of(
+              formatSyncStopped(needsUpdate: false),
+              settingsPart: 'Sync',
+            ),
+          );
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text(openSettingsLabel));
+      await tester.pumpAndSettle();
+      expect(heading('Sync'), findsOneWidget);
+      await back(tester);
+      expect(find.byType(LibraryScreen), findsOneWidget);
+    });
+
+    testWidgets('a part there is none of shows the front', (tester) async {
+      final app = await pump(tester);
+      unawaited(app.router.push('/settings?part=Nothing'));
+      await tester.pumpAndSettle();
+      expect(heading('Settings'), findsOneWidget);
+      expect(find.byType(SettingsPartList), findsOneWidget);
+    });
+
+    testWidgets('turning the phone keeps the part, and what is typed', (
+      tester,
+    ) async {
+      await openFront(tester);
+      await tester.tap(find.text('Your data'));
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = onSide;
+      await tester.pumpAndSettle();
+      expect(heading('Your data'), findsOneWidget);
+      expect(find.text('Import a list'), findsOneWidget);
+      await back(tester);
+      expect(heading('Settings'), findsOneWidget);
+
+      await tester.enterText(find.byType(EditableText), 'nsfw');
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = upright;
+      await tester.pumpAndSettle();
+      expect(find.text('nsfw'), findsOneWidget);
+      expect(find.text('Streamer mode'), findsOneWidget);
+    });
+
+    testWidgets('a part in the place of another starts at its top', (
+      tester,
+    ) async {
+      final app = await pump(tester, size: const Size(568, 320));
+      unawaited(app.router.push('/settings?part=Library'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Streamer mode'));
+      await tester.pumpAndSettle();
+      expect(find.text('Title names').hitTestable(), findsNothing);
+      openSettings(tester.element(find.byType(SettingsScreen)), 'About');
+      await tester.pumpAndSettle();
+      expect(find.text('Version').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('large text fits the front and every part', (tester) async {
+      for (final size in [upright, onSide, const Size(568, 320)]) {
+        final app = await openFront(tester, size: size, textScale: 2);
+        expect(tester.takeException(), isNull, reason: '$size');
+        for (final name in parts.keys) {
+          unawaited(app.router.push('/settings?part=$name'));
+          await tester.pumpAndSettle();
+          expect(heading(name), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: '$name at $size');
+          await back(tester);
+        }
+        await tester.enterText(find.byType(EditableText), 'copy');
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'search at $size');
+      }
+    });
   });
 
   testWidgets('Back closes a sheet, the search and Find before the page', (
