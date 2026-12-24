@@ -16,18 +16,17 @@ class GridLayout {
     required this.columns,
     required this.cardWidth,
     required this.cardHeight,
-    required this.rowGap,
   });
 
   final int columns;
   final double cardWidth;
   final double cardHeight;
 
-  /// Between two rows of cards: a little more than across, so a row of covers
-  /// reads as one line. Wide cards stand the same apart both ways.
-  final double rowGap;
-
   static const columnGap = Tokens.space3;
+
+  /// Between two rows of cards: twice the gap across, so each row reads as one
+  /// line (owner, 2026-12-24).
+  static const rowGap = columnGap * 2;
 
   /// How far down the grid the card at [index] starts.
   double findTop(int index) => (index ~/ columns) * (cardHeight + rowGap);
@@ -63,7 +62,6 @@ class GridLayout {
       columns: columns,
       cardWidth: cardWidth,
       cardHeight: cardHeight,
-      rowGap: display.wide ? columnGap : Tokens.space4,
     );
   }
 }

@@ -3,11 +3,9 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 
 import '../../components/measure_text.dart';
-import '../../components/status_chip.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../library/library_display.dart';
-import '../../library/row_labels.dart';
 import 'caption_funnel.dart';
 
 /// The Library list's columns, shared by its header bar and its rows so the
@@ -21,6 +19,8 @@ class ListColumns {
   final ListDisplay display;
 
   bool shows(TitleProperty property) => display.shows(property);
+
+  Set<TitleProperty> get _shown => {...listProperties.where(shows)};
 
   double get rowHeight => switch (display.rowHeight) {
     RowHeight.short => Tokens.listRowShort,
@@ -47,25 +47,14 @@ class ListColumns {
   /// room the column keeps beside its caption and this gap hold both.
   static const gap = Tokens.space4;
 
-  /// The status chip open on the longest status word, "Rewatching", at
-  /// least. The chip rests at the column's end and opens leftward into the
-  /// room.
-  static const status = Tokens.space5 * 6;
-
-  /// A season's cap, a bar and a count of two places a side, at least.
-  static const episodes = Tokens.space5 * 6;
+  /// A bar worth reading, a season's cap and two counts of four digits.
+  static const episodes = Tokens.space5 * 10;
 
   /// The score with its star, at least.
   static const mal = Tokens.space5 * 2 + Tokens.space4;
 
-  /// A two-digit well, at least.
-  static const yourScoreWell = Tokens.space5 * 2;
-
-  /// The longest type word, "TV Special", at least.
-  static const type = Tokens.space5 * 3 + Tokens.space2;
-
-  /// Four digits, or "?", at least.
-  static const year = Tokens.space5 * 3;
+  /// Two digits, at least.
+  static const yourScoreRoom = Tokens.space5 * 2;
 
   /// The menu key at the row's end and the gaps around it.
   static const trail = Tokens.space2 + Tokens.controlHeight + Tokens.space3;
@@ -76,9 +65,6 @@ class ListColumns {
 
   /// The order a row drops its columns in as it narrows.
   static const dropOrder = [
-    TitleProperty.year,
-    TitleProperty.type,
-    TitleProperty.status,
     TitleProperty.malScore,
     TitleProperty.yourScore,
     TitleProperty.episodes,
@@ -116,52 +102,21 @@ class ListColumns {
 
   static double _measure(TitleProperty property, TextScaler textScaler) =>
       switch (property) {
-        TitleProperty.status => max(status, StatusChip.widest(textScaler)),
         TitleProperty.episodes => _captioned(property, episodes, textScaler),
         TitleProperty.malScore => _captioned(property, mal, textScaler),
         TitleProperty.yourScore => _captioned(
           property,
-          yourScoreWell,
+          yourScoreRoom,
           textScaler,
         ),
-        TitleProperty.type => _captioned(
-          property,
-          max(
-            type,
-            measureText(
-              formatType('tv_special'),
-              AppText.label(Tokens.ink),
-              textScaler: textScaler,
-            ).width.ceilToDouble(),
-          ),
-          textScaler,
-        ),
-        TitleProperty.year => _captioned(property, year, textScaler),
+        // under the name, never a column
+        TitleProperty.status || TitleProperty.type || TitleProperty.year => 0,
       };
 
-  /// Where the middle of [property]'s values sits from its column's start,
-  /// which its caption is centred on: the status chip at rest at the end
-  /// (pulled in only as far as large text needs to keep its caption clear of
-  /// the next column), else the column's
-  /// middle.
-  static double centreOf(TitleProperty property, TextScaler textScaler) {
-    final width = widthOf(property, textScaler);
-    return switch (property) {
-      TitleProperty.status =>
-        width -
-            max(
-              Tokens.statusChipHeight / 2,
-              captionWidth(property, textScaler) / 2 - gap,
-            ),
-      _ => width / 2,
-    };
-  }
-
   /// What a row takes beside the name at this text size with [columns], every
-  /// shown one by default: each column with the [gap] before it. The status
-  /// column counts on every tab, so all tabs drop their columns at one width.
+  /// shown one by default: each column with the [gap] before it.
   double besideName(TextScaler textScaler, {Set<TitleProperty>? columns}) {
-    final shown = columns ?? display.shown;
+    final shown = columns ?? _shown;
     var width = lead + trail;
     if (shown.isEmpty) return width + Tokens.space3;
     for (final property in shown) {
@@ -174,7 +129,7 @@ class ListColumns {
   /// [rowWidth] wide: all of them while the name keeps a grid card's width,
   /// else what is left once [dropOrder] has taken enough.
   Set<TitleProperty> columnsFor(double rowWidth, TextScaler textScaler) {
-    final kept = {...display.shown};
+    final kept = _shown;
     for (final property in dropOrder) {
       if (rowWidth - besideName(textScaler, columns: kept) >=
           Tokens.gridCardMinWidth) {

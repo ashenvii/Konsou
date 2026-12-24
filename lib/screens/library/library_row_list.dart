@@ -42,7 +42,6 @@ class LibraryRowList extends StatelessWidget {
     this.columns = const ListColumns(),
     this.gridDisplay = const GridDisplay(),
     this.showStatus = true,
-    this.keptIds = const {},
     this.topInset = 0,
     this.restart,
   });
@@ -74,12 +73,8 @@ class LibraryRowList extends StatelessWidget {
   /// What a grid card shows and how many go across, from the grid's Display.
   final GridDisplay gridDisplay;
 
-  /// A tab that mixes statuses, so rows and cards name each one.
+  /// A tab that mixes statuses, so the list's rows name each one.
   final bool showStatus;
-
-  /// Rows kept in view after an edit moved them out of the tab: a card
-  /// names their status even on a tab of one status.
-  final Set<String> keptIds;
 
   /// Room above the first row for the page's top, which the rows scroll
   /// under.
@@ -216,7 +211,6 @@ class LibraryRowList extends StatelessWidget {
         builder: (context, handle, held) => grid
             ? LibraryGridCard(
                 row: row,
-                showStatus: !showStatus && keptIds.contains(row.entryId),
                 display: gridDisplay,
                 onOpen: () => onOpen(row),
                 onCheck: check,

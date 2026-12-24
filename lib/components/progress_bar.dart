@@ -4,13 +4,12 @@ import '../design/tokens.dart';
 import 'motion.dart';
 
 /// How far along a title is, as a thin bar that slides to a new [share], 0 to
-/// 1. It is garnet for what is being watched and gray when [quiet], for what
-/// is set aside. The words beside it say the count to a screen reader.
+/// 1, in [color]. The words beside it say the count to a screen reader.
 class ProgressBar extends StatelessWidget {
-  const ProgressBar(this.share, {super.key, this.quiet = false});
+  const ProgressBar(this.share, {super.key, this.color = Tokens.pop});
 
   final double share;
-  final bool quiet;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -27,7 +26,7 @@ class ProgressBar extends StatelessWidget {
         widthFactor: share.clamp(0.0, 1.0),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: quiet ? Tokens.inkMuted : Tokens.pop,
+            color: color,
             borderRadius: Tokens.coverCorners,
           ),
         ),

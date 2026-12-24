@@ -10,13 +10,14 @@ void main() {
     expect(start, hasLength(2));
   });
 
-  test('the list starts with today\'s columns, type and year off', () {
+  test('the list starts with its three numbers, the status and the type', () {
     const display = ListDisplay();
     expect(display.shown, {
       TitleProperty.status,
       TitleProperty.episodes,
       TitleProperty.malScore,
       TitleProperty.yourScore,
+      TitleProperty.type,
     });
     expect(display.rowHeight, RowHeight.medium);
   });
@@ -51,12 +52,18 @@ void main() {
     }
   });
 
-  test('both layouts offer every property, each once', () {
-    expect(listProperties.toSet(), TitleProperty.values.toSet());
-    expect(displayProperties.toSet(), TitleProperty.values.toSet());
-    expect(listProperties, hasLength(TitleProperty.values.length));
-    expect(displayProperties, hasLength(TitleProperty.values.length));
-  });
+  test(
+    'Display offers every property once; the list\'s columns are the numbers',
+    () {
+      expect(listProperties, [
+        TitleProperty.episodes,
+        TitleProperty.malScore,
+        TitleProperty.yourScore,
+      ]);
+      expect(displayProperties.toSet(), TitleProperty.values.toSet());
+      expect(displayProperties, hasLength(TitleProperty.values.length));
+    },
+  );
 
   test('a new layout is at its defaults; a change or Auto off is not', () {
     expect(const ListDisplay().isDefault, isTrue);

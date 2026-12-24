@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/widgets.dart';
 
 import '../../app/cover_view.dart';
@@ -16,7 +15,8 @@ import '../../components/hover_mark.dart';
 import '../../components/icon_square_button.dart';
 import '../../components/mal_score_line.dart';
 import '../../components/one_line_text.dart';
-import '../../components/progress_bar.dart';
+import '../../components/score_tip.dart';
+import '../../components/season_tag.dart';
 import '../../components/skeleton_swap.dart';
 import '../../components/spring_to.dart';
 import '../../components/touch_target.dart';
@@ -28,18 +28,27 @@ import '../../library/entry_status.dart';
 import '../../library/library_display.dart';
 import '../../library/library_row.dart';
 import '../../library/row_labels.dart';
+import 'episode_bar.dart';
+import 'episode_count.dart';
 import 'row_tap_area.dart';
-import 'title_progress.dart';
 
 /// A Library title as a card: one plate with the cover, and nothing on or
-/// touching the picture. Under the cover, or beside it when [display] is
-/// Wide, stand the name on two lines, a small line of facts, the checkbox
-/// with the status beside it, and how far you are. Display says which of them
-/// show, and what is left moves up beside the checkbox ([CheckLine]), so no
-/// line stands empty and the card gets shorter. A plus for one more episode takes your score's place under the
-/// pointer, and always on touch. The pointer and keyboard focus lighten the
-/// plate, a press shrinks it. Right click (a long press on touch) opens the
-/// title's quick panel.
+/// touching the picture. Every detail has a place of its own that holds
+/// whatever the title's status and whatever else [display] turns off.
+///
+/// Under the cover stand the episode bar, the name on two lines, the type and
+/// year with MAL's score at the end, the episodes with their count at the end,
+/// and last the checkbox with the status beside it and your score. A detail
+/// turned off takes its line with it, so the grid's cards get shorter alike.
+///
+/// A Wide card has the cover at its left and one height whatever shows. With
+/// the room for it the three numbers stand in a column at the right, each
+/// under its name; a narrower one has a card's lines.
+///
+/// A plus for one more episode comes under the pointer on what you watch, and
+/// stays on touch; on a card's lines it takes your score's place. The pointer
+/// and keyboard focus lighten the plate, a press shrinks it. Right click (a
+/// long press on touch) opens the title's quick panel.
 class LibraryGridCard extends StatelessWidget {
   const LibraryGridCard({
     super.key,
@@ -47,7 +56,6 @@ class LibraryGridCard extends StatelessWidget {
     required this.onOpen,
     required this.onCheck,
     required this.onPlus,
-    this.showStatus = false,
     required this.onContextMenu,
     this.held = false,
     this.display = const GridDisplay(),
@@ -60,10 +68,6 @@ class LibraryGridCard extends StatelessWidget {
   final bool held;
 
   final LibraryRow row;
-
-  /// Says the status beside the checkbox though [display] leaves it out: a
-  /// title whose status just changed, on a tab of another one.
-  final bool showStatus;
 
   final VoidCallback onOpen;
 
@@ -78,6 +82,10 @@ class LibraryGridCard extends StatelessWidget {
   // a Wide card with Auto's room has the larger name and more air
   static bool _isRoomy(double width, GridDisplay display) =>
       display.wide && width >= Tokens.wideCardMinWidth;
+
+  // the larger name needs more, or a long word breaks in two
+  static bool _hasLargeName(double width, GridDisplay display) =>
+      display.wide && width >= Tokens.wideCardMinWidth + Tokens.space5 * 4;
 
   /// The room round the words of a card [width] wide.
   static EdgeInsets paddingFor(double width, GridDisplay display) =>
@@ -98,7 +106,8 @@ class LibraryGridCard extends StatelessWidget {
       max(Tokens.cardFootHeight, _lineHeight(textScaler));
 
   /// The height a card of [width] takes, with the lines [display] shows. A
-  /// Wide card is as tall as its words, and its cover follows.
+  /// Wide card keeps the height of all of them, so its cover never changes
+  /// size.
   static double heightFor(
     double width,
     TextScaler textScaler, [
@@ -106,35 +115,40 @@ class LibraryGridCard extends StatelessWidget {
   ]) {
     final roomy = _isRoomy(width, display);
     final line = _lineHeight(textScaler);
-    final words =
-        _padFor(roomy: roomy).vertical +
-        CardName.heightFor(textScaler, large: roomy) +
+    final padding = _padFor(roomy: roomy).vertical;
+    final fixed =
+        padding +
+        CardName.heightFor(textScaler, large: _hasLargeName(width, display)) +
+        Tokens.space1 +
+        _statusHeight(textScaler);
+    if (display.wide) {
+      final words = fixed + Tokens.space1 + line * (roomy ? 1 : 2) + _barHeight;
+      return roomy
+          ? max(words + Tokens.space2, padding + _numberHeight(textScaler) * 3)
+          : words;
+    }
+    return CoverImage.heightFor(width) +
+        1 +
+        fixed +
+        (display.shows(TitleProperty.episodes) ? _barHeight + line : 0) +
         (display.showsFacts ? line : 0) +
-        (display.checkLine == CheckLine.name
-            ? 0
-            : _gapFor(display) + _statusHeight(textScaler)) +
-        (display.showsProgress ? line : 0) +
-        (_hasBarBelow(display) ? _barHeight : 0);
-    return display.wide ? words : CoverImage.heightFor(width) + 1 + words;
+        (_hasLines(display) ? Tokens.space1 : 0);
   }
 
-  // between the name's part and the checkbox's line, at least: a short name
-  // leaves its second line there too
-  static double _gapFor(GridDisplay display) => !display.wide
-      ? Tokens.space1
-      : display.showsFacts
-      ? Tokens.space3
-      : Tokens.space2;
+  // whether lines of facts stand between the name and the checkbox
+  static bool _hasLines(GridDisplay display) =>
+      display.showsFacts || display.shows(TitleProperty.episodes);
 
-  // beside the checkbox a narrow card has room for the numbers alone, so the
-  // bar goes under them, the card's whole width
-  static bool _hasBarBelow(GridDisplay display) =>
-      !display.wide && display.checkLine == CheckLine.progress;
+  // the bar and the gap between it and the words
+  static const double _barHeight = Tokens.space2 + Tokens.progressHeight;
 
   // the checkbox and the gap after it
   static const double _checkRoom = Tokens.checkboxSize + Tokens.besideGap;
 
-  static const double _barHeight = Tokens.space1 + Tokens.progressHeight;
+  // a Wide card's number under its name, and the column of them
+  static double _numberHeight(TextScaler textScaler) =>
+      _lineHeight(textScaler) * 2 + Tokens.space1;
+  static const double _numbersWidth = Tokens.space5 * 3 + Tokens.space4;
 
   /// The room a Wide card of [card]'s size gives its cover: the whole cover at
   /// the card's height, cut at the sides on a card too narrow for it.
@@ -149,156 +163,141 @@ class LibraryGridCard extends StatelessWidget {
     card.height,
   );
 
-  Widget _facts(TextScaler textScaler) {
-    final linked = !row.isNotLinked && !row.isLoadingDetails;
-    final type = row.mediaType;
-    final words = joinParts([
-      if (display.shows(TitleProperty.type) && type != null && type.isNotEmpty)
-        formatType(type),
-      if (display.shows(TitleProperty.year) && linked)
-        formatCardWhen(row.startDate, notAired: row.isNotAired),
-    ]);
-    return SizedBox(
+  bool get _isLinked => !row.isNotLinked && !row.isLoadingDetails;
+
+  // the type and the year, as far as they show
+  String get _facts => joinParts([
+    if (row.mediaType case final type?
+        when display.shows(TitleProperty.type) && type.isNotEmpty)
+      formatType(type),
+    if (display.shows(TitleProperty.year) && _isLinked)
+      formatCardWhen(row.startDate, notAired: row.isNotAired),
+  ]);
+
+  // nothing while MAL is asked, then the score fades in
+  Widget get _malScore => SkeletonSwap(
+    loading: row.isScorePending,
+    skeleton: const SizedBox.shrink(),
+    child: MalScoreLine(score: row.malScore, size: Tokens.text2),
+  );
+
+  Widget _factsLine(TextScaler textScaler) {
+    final scored = display.shows(TitleProperty.malScore);
+    final facts = _facts;
+    return _ValueLine(
       height: _lineHeight(textScaler),
-      child: Row(
-        spacing: Tokens.space2,
-        children: [
-          if (words.isNotEmpty)
-            // the score fits in its share; the words end in dots before it does
-            Flexible(
-              flex: 3,
-              child: OneLineText(
-                words,
-                style: AppText.caption(Tokens.inkMuted),
-              ),
-            ),
-          // nothing while MAL is asked, then the score fades in
-          if (display.shows(TitleProperty.malScore) && linked)
-            Flexible(
-              flex: 2,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: SkeletonSwap(
-                  loading: row.isScorePending,
-                  skeleton: const SizedBox.shrink(),
-                  child: MalScoreLine(score: row.malScore),
-                ),
-              ),
-            ),
-        ],
+      words: facts.isEmpty && scored && _isLinked
+          ? formatProperty(TitleProperty.malScore)
+          : facts,
+      value: scored && _isLinked ? _malScore : null,
+    );
+  }
+
+  Widget _episodesLine(TextScaler textScaler) => _ValueLine(
+    height: _lineHeight(textScaler),
+    words: formatProperty(TitleProperty.episodes),
+    season: row.seasonNumber,
+    value: EpisodeCount(row),
+  );
+
+  // the status, or with the status off what the checkbox beside it is for.
+  // The word gives way to a card too narrow for it
+  Widget _statusWord() {
+    final completed = row.status == EntryStatus.completed;
+    final (word, style) = display.shows(TitleProperty.status)
+        ? (row.status.label, _statusStyle)
+        : (
+            completed ? EntryStatus.completed.label : 'Mark completed',
+            AppText.caption(completed ? Tokens.ink : Tokens.inkMuted),
+          );
+    return CapCentered(
+      style: style,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(word, maxLines: 1, style: style),
       ),
     );
   }
 
-  // the word gives way to a card too narrow for it
-  Widget _statusWord() => CapCentered(
-    style: _statusStyle,
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: Text(row.status.label, maxLines: 1, style: _statusStyle),
-    ),
-  );
-
-  Widget _checkLine(
+  Widget _foot(
     TextScaler textScaler, {
     required bool pointed,
-    required Widget beside,
-    required double height,
+    required bool withScore,
   }) {
     final completed = row.status == EntryStatus.completed;
-    final score = display.shows(TitleProperty.yourScore) ? row.score : null;
+    final score = withScore && display.shows(TitleProperty.yourScore)
+        ? row.score
+        : null;
     final plus = row.status.isWatching && (pointed || TouchTarget.active);
-    // the checkbox and what stands at the end keep to the first line of a
-    // name that takes two
-    Widget onFirstLine(Widget child) => SizedBox(
-      height: height,
-      child: Center(widthFactor: 1, child: child),
-    );
-    final named = display.checkLine == CheckLine.name;
+    final height = _statusHeight(textScaler);
     return SizedBox(
-      height: named ? null : height,
+      height: height,
       child: LayoutBuilder(
         builder: (context, room) => Row(
-          crossAxisAlignment: named
-              ? CrossAxisAlignment.start
-              : CrossAxisAlignment.center,
           children: [
             // the keys go from card to card; 3 and plus do these two's work
-            onFirstLine(
-              ExcludeFocus(
-                child: CloseOnlyGuard(
-                  child: AppCheckbox(
-                    value: completed ? CheckValue.checked : CheckValue.empty,
-                    onChanged: (value) => onCheck(value == CheckValue.checked),
-                    completes: true,
-                    // the gap beside the box takes the tap too
-                    zone: Size(min(_checkRoom, room.maxWidth), height),
-                    alignment: Alignment.centerLeft,
-                  ),
+            ExcludeFocus(
+              child: CloseOnlyGuard(
+                child: AppCheckbox(
+                  value: completed ? CheckValue.checked : CheckValue.empty,
+                  onChanged: (value) => onCheck(value == CheckValue.checked),
+                  completes: true,
+                  // the gap beside the box takes the tap too
+                  zone: Size(min(_checkRoom, room.maxWidth), height),
+                  alignment: Alignment.centerLeft,
                 ),
               ),
             ),
-            // the gaps are the words', so they go with them on a card too
-            // narrow
+            // the gap is the word's, so it goes with it on a card too narrow
             Expanded(
               child: Padding(
-                padding: EdgeInsets.only(
-                  right: display.wide ? Tokens.space3 : Tokens.space1,
-                ),
-                child: beside,
+                padding: const EdgeInsets.only(right: Tokens.space1),
+                child: _statusWord(),
               ),
             ),
             // the plus and your score share one place, so neither moves
-            // anything as it comes. The plus is taller than a name's line, so
-            // it goes past it both ways and the two stay level
-            onFirstLine(
-              OverflowBox(
-                fit: OverflowBoxFit.deferToChild,
-                maxHeight: max(height, Tokens.cardFootHeight),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: max(0, room.maxWidth - _checkRoom),
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Stack(
-                      alignment: Alignment.centerRight,
-                      children: [
-                        if (score != null)
-                          Visibility.maintain(
-                            visible: !plus,
-                            child: _YourScore(
-                              score,
-                              // a phone's two across have no room for it
-                              star:
-                                  room.maxWidth >=
-                                  Tokens.gridCardMinWidth - 2 * Tokens.space2,
-                            ),
-                          ),
-                        if (row.status.isWatching)
-                          Visibility(
-                            visible: plus,
-                            maintainSize: true,
-                            maintainAnimation: true,
-                            maintainState: true,
-                            child: ExcludeFocus(
-                              child: CloseOnlyGuard(
-                                child: SizedBox.square(
-                                  dimension: Tokens.cardFootHeight,
-                                  child: IconSquareButton(
-                                    icon: AppIcons.plus,
-                                    label: 'One episode more',
-                                    onPressed: onPlus,
-                                  ),
-                                ),
+            // anything as it comes
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: max(0, room.maxWidth - _checkRoom),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Stack(
+                  alignment: Alignment.centerRight,
+                  children: [
+                    if (score != null)
+                      Visibility.maintain(
+                        visible: !plus,
+                        child: _YourScore(
+                          score,
+                          // a phone's two across have no room for it
+                          star:
+                              room.maxWidth >=
+                              Tokens.gridCardMinWidth - 2 * Tokens.space2,
+                        ),
+                      ),
+                    if (row.status.isWatching)
+                      Visibility(
+                        visible: plus,
+                        maintainSize: true,
+                        maintainAnimation: true,
+                        maintainState: true,
+                        child: ExcludeFocus(
+                          child: CloseOnlyGuard(
+                            child: SizedBox.square(
+                              dimension: Tokens.cardFootHeight,
+                              child: IconSquareButton(
+                                icon: AppIcons.plus,
+                                label: 'One episode more',
+                                onPressed: onPlus,
                               ),
                             ),
                           ),
-                      ],
-                    ),
-                  ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -308,88 +307,120 @@ class LibraryGridCard extends StatelessWidget {
     );
   }
 
-  Widget _words(
-    TextScaler textScaler, {
-    required bool pointed,
-    required bool roomy,
-  }) {
-    final name = CardName(
-      row.name,
-      loading: row.isLoadingDetails,
-      held: display.checkLine == CheckLine.name,
-      large: roomy,
-    );
-    final line = display.checkLine;
-    // the checkbox never stands alone: with no number to give, the status
-    final silent =
-        line == CheckLine.progress &&
-        !isUnderway(row) &&
-        formatLength(row).isEmpty &&
-        row.seasonNumber == null;
-    final beside = silent || (showStatus && line != CheckLine.name)
-        ? _statusWord()
-        : switch (line) {
-            CheckLine.status => _statusWord(),
-            CheckLine.progress => TitleProgress(
-              row,
-              bar: !_hasBarBelow(display),
-            ),
-            CheckLine.name => name,
-          };
-    final check = _checkLine(
-      textScaler,
-      pointed: pointed,
-      beside: beside,
-      height: line == CheckLine.name
-          ? CardName.heightFor(textScaler, large: roomy) / 2
-          : _statusHeight(textScaler),
-    );
-    final share = getWatchedShare(row);
+  Widget _name({bool large = false}) =>
+      CardName(row.name, loading: row.isLoadingDetails, large: large);
+
+  // under a card's cover, or beside it on a Wide card with no room for the
+  // column of numbers
+  Widget _lines(TextScaler textScaler, {required bool pointed}) {
+    final bar = display.shows(TitleProperty.episodes) ? EpisodeBar(row) : null;
     return Padding(
-      padding: _padFor(roomy: roomy),
-      child: line == CheckLine.name
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [check, if (display.showsFacts) _facts(textScaler)],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // a short name keeps its facts right under it, and the line
-                // it leaves stands over the checkbox
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [name, if (display.showsFacts) _facts(textScaler)],
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    check,
-                    if (display.showsProgress)
-                      SizedBox(
-                        height: _lineHeight(textScaler),
-                        child: TitleProgress(row),
-                      ),
-                    if (_hasBarBelow(display))
-                      SizedBox(
-                        height: _barHeight,
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: Tokens.space1),
-                          child: isUnderway(row) && share != null
-                              ? ProgressBar(
-                                  share,
-                                  quiet: !row.status.isWatching,
-                                )
-                              : null,
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
+      padding: _padFor(roomy: false),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (bar != null && !display.wide) ...[
+            bar,
+            const SizedBox(height: Tokens.space2),
+          ],
+          _name(),
+          if (display.wide)
+            const Spacer()
+          else if (_hasLines(display))
+            const SizedBox(height: Tokens.space1),
+          if (display.showsFacts) _factsLine(textScaler),
+          if (display.shows(TitleProperty.episodes)) _episodesLine(textScaler),
+          const SizedBox(height: Tokens.space1),
+          _foot(textScaler, pointed: pointed, withScore: true),
+          if (display.wide) ...[
+            const SizedBox(height: Tokens.space2),
+            SizedBox(height: Tokens.progressHeight, child: bar),
+          ],
+        ],
+      ),
     );
   }
+
+  // each number keeps its third of the height, so the one above or below it
+  // turned off moves nothing
+  Widget _numbers() {
+    final score = row.score;
+    final none = Text('-', style: AppText.tally(Tokens.inkMuted));
+    final cells = [
+      (TitleProperty.malScore, _isLinked ? _malScore : none),
+      (
+        TitleProperty.yourScore,
+        score == null ? none : _YourScore(score, star: true),
+      ),
+      (TitleProperty.episodes, EpisodeCount(row)),
+    ];
+    return SizedBox(
+      width: _numbersWidth,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (property, number) in cells)
+            Expanded(
+              child: display.shows(property)
+                  ? _NamedNumber(
+                      name: formatProperty(property),
+                      season: property == TitleProperty.episodes
+                          ? row.seasonNumber
+                          : null,
+                      number: number,
+                    )
+                  : const SizedBox.expand(),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _roomyWords(
+    TextScaler textScaler, {
+    required bool pointed,
+    required bool large,
+  }) => Padding(
+    padding: _padFor(roomy: true),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _name(large: large),
+              SizedBox(
+                height: _lineHeight(textScaler),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: OneLineText(
+                    _facts,
+                    style: AppText.caption(Tokens.inkMuted),
+                  ),
+                ),
+              ),
+              const Spacer(),
+              _foot(textScaler, pointed: pointed, withScore: false),
+              const SizedBox(height: Tokens.space2),
+              SizedBox(
+                height: Tokens.progressHeight,
+                child: display.shows(TitleProperty.episodes)
+                    ? EpisodeBar(row)
+                    : null,
+              ),
+            ],
+          ),
+        ),
+        if (display.shows(TitleProperty.malScore) ||
+            display.shows(TitleProperty.yourScore) ||
+            display.shows(TitleProperty.episodes)) ...[
+          const SizedBox(width: Tokens.space3),
+          _numbers(),
+        ],
+      ],
+    ),
+  );
 
   Widget _cover(double width) => CoverHero(
     entryId: row.entryId,
@@ -408,11 +439,14 @@ class LibraryGridCard extends StatelessWidget {
       onContextMenu: onContextMenu,
       builder: (context, state) {
         final lit = held || state.hovered || state.focused;
-        Widget wordsFor(double width) => _words(
-          textScaler,
-          pointed: state.hovered || state.focused,
-          roomy: _isRoomy(width, display),
-        );
+        final pointed = state.hovered || state.focused;
+        Widget wordsFor(double width) => _isRoomy(width, display)
+            ? _roomyWords(
+                textScaler,
+                pointed: pointed,
+                large: _hasLargeName(width, display),
+              )
+            : _lines(textScaler, pointed: pointed);
         // a spring: a press let go halfway turns back from where the card is
         return SpringTo(
           value: state.pressed ? Tokens.cardPressScale : 1,
@@ -479,6 +513,98 @@ class LibraryGridCard extends StatelessWidget {
   }
 }
 
+/// A line of a card: quiet words at the left and their number at the end, a
+/// franchise's [season] before it.
+class _ValueLine extends StatelessWidget {
+  const _ValueLine({
+    required this.height,
+    required this.words,
+    required this.value,
+    this.season,
+  });
+
+  final double height;
+  final String words;
+  final Widget? value;
+  final int? season;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    child: LayoutBuilder(
+      builder: (context, room) => Row(
+        children: [
+          // the words end in dots before the number gives way
+          Expanded(
+            child: CapCentered(
+              style: AppText.caption(Tokens.inkMuted),
+              child: OneLineText(
+                words,
+                style: AppText.caption(Tokens.inkMuted),
+              ),
+            ),
+          ),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: room.maxWidth),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (season case final season?) ...[
+                    const SizedBox(width: Tokens.space1),
+                    SeasonTag(season),
+                  ],
+                  const SizedBox(width: Tokens.space2),
+                  ?value,
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// One of a Wide card's numbers, under its name.
+class _NamedNumber extends StatelessWidget {
+  const _NamedNumber({
+    required this.name,
+    required this.number,
+    required this.season,
+  });
+
+  final String name;
+  final Widget number;
+  final int? season;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerRight,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        // one height with or without the season's tag
+        SizedBox(
+          height: LibraryGridCard._lineHeight(MediaQuery.textScalerOf(context)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: Tokens.space1,
+            children: [
+              if (season case final season?) SeasonTag(season),
+              Text(name, style: AppText.caption(Tokens.inkMuted)),
+            ],
+          ),
+        ),
+        number,
+      ],
+    ),
+  );
+}
+
 /// Your score on a card: a garnet star and the number, or the number alone in
 /// garnet.
 class _YourScore extends StatelessWidget {
@@ -495,7 +621,10 @@ class _YourScore extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (star) ...const [
-          ScoreStar(size: Tokens.text1, color: Tokens.pop),
+          ScoreTip(
+            yours: true,
+            child: ScoreStar(size: Tokens.text1, color: Tokens.pop),
+          ),
           SizedBox(width: Tokens.space1),
         ],
         Text(

@@ -4,13 +4,10 @@ import '../../components/close_only_guard.dart';
 import '../../app/cover_view.dart';
 import '../../components/cover_hero.dart';
 import '../../components/app_checkbox.dart';
-import '../../components/count_display.dart';
 import '../../components/mal_score_line.dart';
 import '../../components/row_titles.dart';
 import '../../components/row_glide.dart';
-import '../../components/one_line_text.dart';
 import '../../components/skeleton_lines.dart';
-import '../../components/status_chip.dart';
 import '../../components/skeleton_swap.dart';
 import '../../components/touch_target.dart';
 import '../../design/text_styles.dart';
@@ -24,9 +21,9 @@ import 'row_tap_area.dart';
 import 'title_progress.dart';
 import '../../components/skeleton_line.dart';
 
-/// A Library title as a row: the checkbox, the cover, the name over its type,
-/// then the columns Display shows (status word, episode display, MAL, Your
-/// score, type, year), and the three dots (shown on hover). The
+/// A Library title as a row: the checkbox, the cover, the name over its
+/// status, type and year, then a column for each number Display shows
+/// (episodes, MAL, Your score), and the three dots (shown on hover). The
 /// header bar over the list names the columns (`LibraryListHeader`), so the
 /// row carries no labels of its own.
 class LibraryListRow extends StatefulWidget {
@@ -58,7 +55,7 @@ class LibraryListRow extends StatefulWidget {
   /// Keeps the three dots showing, as while the quick panel is open.
   final bool menuShown;
 
-  /// Off on a tab of one status, which already names it: no Status column.
+  /// Off on a tab of one status, which already names it: it says no status.
   final bool showStatus;
 
   @override
@@ -82,12 +79,11 @@ class _LibraryListRowState extends State<LibraryListRow> {
           final textScaler = MediaQuery.textScalerOf(context);
           final kept = columns.columnsFor(constraints.maxWidth, textScaler);
           bool has(TitleProperty property) => kept.contains(property);
-          final spare = columns.spareFor(constraints.maxWidth, textScaler, {
-            ...kept.where(
-              (property) =>
-                  widget.showStatus || property != TitleProperty.status,
-            ),
-          });
+          final spare = columns.spareFor(
+            constraints.maxWidth,
+            textScaler,
+            kept,
+          );
           // shown, but dropped for room
           bool dropped(TitleProperty property) =>
               columns.shows(property) && !has(property);
@@ -124,10 +120,11 @@ class _LibraryListRowState extends State<LibraryListRow> {
                     child: _Titles(
                       row,
                       // what has no column of its own joins the small line
-                      withType: !has(TitleProperty.type),
-                      withYear: dropped(TitleProperty.year),
+                      withType: columns.shows(TitleProperty.type),
+                      withYear: columns.shows(TitleProperty.year),
                       withStatus:
-                          widget.showStatus && dropped(TitleProperty.status),
+                          widget.showStatus &&
+                          columns.shows(TitleProperty.status),
                       withEpisodes: dropped(TitleProperty.episodes),
                       withScore: dropped(TitleProperty.malScore),
                       withYourScore: dropped(TitleProperty.yourScore),
@@ -135,70 +132,22 @@ class _LibraryListRowState extends State<LibraryListRow> {
                   ),
                   ...ListColumns.spaced(
                     [
-                      if (has(TitleProperty.status) && widget.showStatus)
-                        (
-                          TitleProperty.status,
-                          // at rest at the column's end, so it opens leftward
-                          Container(
-                            alignment: Alignment.centerRight,
-                            padding: EdgeInsets.only(
-                              right:
-                                  ListColumns.widthOf(
-                                    TitleProperty.status,
-                                    textScaler,
-                                  ) -
-                                  ListColumns.centreOf(
-                                    TitleProperty.status,
-                                    textScaler,
-                                  ) -
-                                  Tokens.statusChipHeight / 2,
-                            ),
-                            child: StatusChip(
-                              status: row.status,
-                              open:
-                                  widget.menuShown ||
-                                  state.hovered ||
-                                  state.focused,
-                            ),
-                          ),
-                        ),
                       if (has(TitleProperty.episodes))
-                        (
-                          TitleProperty.episodes,
-                          TitleProgress(row, centred: true),
-                        ),
+                        (TitleProperty.episodes, TitleProgress(row)),
                       if (has(TitleProperty.malScore))
                         (TitleProperty.malScore, _MalCell(row)),
                       if (has(TitleProperty.yourScore))
                         (
                           TitleProperty.yourScore,
                           Center(
+                            // one digit stands under the last of two
                             child: row.score == null
                                 ? null
-                                : CountDisplay(total: '${row.score}'),
-                          ),
-                        ),
-                      if (has(TitleProperty.type))
-                        (
-                          TitleProperty.type,
-                          _TextCell(
-                            text: switch (row.mediaType) {
-                              final type? when type.isNotEmpty => formatType(
-                                type,
-                              ),
-                              _ => '',
-                            },
-                            style: AppText.label(Tokens.inkSoft),
-                          ),
-                        ),
-                      if (has(TitleProperty.year))
-                        (
-                          TitleProperty.year,
-                          _TextCell(
-                            text: row.isNotLinked || row.isLoadingDetails
-                                ? ''
-                                : formatYear(row.startDate) ?? '?',
-                            style: AppText.tally(Tokens.inkSoft),
+                                : Text(
+                                    '${row.score}'.padLeft(2),
+                                    semanticsLabel: '${row.score}',
+                                    style: AppText.tally(Tokens.pop),
+                                  ),
                           ),
                         ),
                     ],
@@ -227,17 +176,6 @@ class _LibraryListRowState extends State<LibraryListRow> {
       ),
     );
   }
-}
-
-class _TextCell extends StatelessWidget {
-  const _TextCell({required this.text, required this.style});
-
-  final String text;
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context) =>
-      Center(child: OneLineText(text, style: style));
 }
 
 class _Titles extends StatelessWidget {
@@ -269,19 +207,20 @@ class _Titles extends StatelessWidget {
   }
 
   Widget _named() {
+    final count = countLibraryRow(row);
     return RowTitles(
       name: row.name,
       line: row.isNotLinked
           ? 'Not linked'
           : joinParts([
+              // first, so a narrow line cuts the type before the count
+              if (withEpisodes) '${count.done} / ${count.total}',
               if (row.mediaType case final type?
                   when withType && type.isNotEmpty)
                 formatType(type),
               if (withYear) formatYear(row.startDate),
-              if (withStatus) row.status.label,
-              if (withEpisodes)
-                formatProgress(row.episodesWatched, row.episodes),
             ]),
+      status: withStatus ? row.status : null,
       withScore: withScore && !row.isNotLinked && !row.isScorePending,
       malScore: row.malScore,
       yourScore: withYourScore ? row.score : null,

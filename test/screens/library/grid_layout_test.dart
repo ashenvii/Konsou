@@ -45,6 +45,10 @@ void main() {
     expect(layout.cardWidth, 120);
   });
 
+  test('two rows stand twice as far apart as two cards', () {
+    expect(GridLayout.rowGap, GridLayout.columnGap * 2);
+  });
+
   test('two need two minimum widths and a gap', () {
     expect(
       GridLayout.forWidth(

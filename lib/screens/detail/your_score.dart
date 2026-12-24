@@ -7,6 +7,7 @@ import '../../components/app_popover.dart';
 import '../../components/labelled_key.dart';
 import '../../components/menu_chevron.dart';
 import '../../components/pressable.dart';
+import '../../components/score_tip.dart';
 import '../../design/tokens.dart';
 import '../../detail/title_entry.dart';
 import '../../icons/score_star.dart';
@@ -44,11 +45,14 @@ class YourScore extends ConsumerWidget {
         onPressed: handle.open,
         expanded: handle.isOpen,
         builder: (context, state) => LabelledKey(
-          mark: ScoreStar(
-            size: Tokens.iconSize,
-            color: handle.isOpen
-                ? Tokens.onPop
-                : (score == null ? Tokens.inkMuted : Tokens.pop),
+          mark: ScoreTip(
+            yours: true,
+            child: ScoreStar(
+              size: Tokens.iconSize,
+              color: handle.isOpen
+                  ? Tokens.onPop
+                  : (score == null ? Tokens.inkMuted : Tokens.pop),
+            ),
           ),
           label: score?.toString() ?? 'Rate',
           lit: state.hovered || state.focused,

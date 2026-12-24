@@ -3,10 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/status_chip.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/entry_status.dart';
-import 'package:konsou/screens/library/list_columns.dart';
 
 import '../support/pump_widget.dart';
-import '../support/render_png.dart' show loadAppFonts;
 
 void main() {
   testWidgets('closed it is the square well alone', (tester) async {
@@ -51,17 +49,6 @@ void main() {
     expect(find.text('Add'), findsOneWidget);
     await tester.tap(find.byType(StatusChip));
     expect(taps, 1);
-  });
-
-  testWidgets('the widest open chip fits the Library status column', (
-    tester,
-  ) async {
-    // the real fonts: the column is sized for them
-    await loadAppFonts();
-    expect(
-      StatusChip.widest(TextScaler.noScaling),
-      lessThanOrEqualTo(ListColumns.status),
-    );
   });
 
   testWidgets('a chip that only shows says its word once and is no button', (

@@ -2,14 +2,13 @@
 /// Show chips turn on and off.
 enum TitleProperty { status, episodes, malScore, yourScore, type, year }
 
-/// The properties in the order the list's columns run.
+/// The properties with a column of their own in the list, in the order they
+/// run: the numbers, which are read down the page. The rest stand under the
+/// name.
 const listProperties = [
-  TitleProperty.status,
   TitleProperty.episodes,
   TitleProperty.malScore,
   TitleProperty.yourScore,
-  TitleProperty.type,
-  TitleProperty.year,
 ];
 
 /// The properties in the order Display's chips run, the same in every view
@@ -43,8 +42,7 @@ String formatRowHeight(RowHeight height) => switch (height) {
   RowHeight.tall => 'Tall',
 };
 
-/// How the list looks: which columns show, whether the header bar names
-/// them, how tall a row is.
+/// How the list looks: what a row shows beside its name, and how tall it is.
 class ListDisplay {
   const ListDisplay({
     this.shown = const {
@@ -52,6 +50,7 @@ class ListDisplay {
       TitleProperty.episodes,
       TitleProperty.malScore,
       TitleProperty.yourScore,
+      TitleProperty.type,
     },
     this.rowHeight = RowHeight.medium,
   });
@@ -72,9 +71,6 @@ class ListDisplay {
         rowHeight: rowHeight ?? this.rowHeight,
       );
 }
-
-/// What a card's checkbox stands beside.
-enum CheckLine { status, progress, name }
 
 /// How the Cards or the Wide view looks: what a card shows beside its cover
 /// and name, and how many cards go across.
@@ -125,27 +121,11 @@ class GridDisplay {
   bool get isDefault =>
       auto && _sameShown(shown, GridDisplay.start(wide: wide).shown);
 
-  /// The small line under the name: the type, the year and MAL's score.
+  /// The line of small facts: the type, the year and MAL's score.
   bool get showsFacts =>
       shows(TitleProperty.type) ||
       shows(TitleProperty.year) ||
       shows(TitleProperty.malScore);
-
-  /// What stands beside the checkbox. The first thing shown takes the place,
-  /// so the line is never empty and the card is no taller than it needs.
-  CheckLine get checkLine => shows(TitleProperty.status)
-      ? CheckLine.status
-      : shows(TitleProperty.episodes)
-      ? CheckLine.progress
-      : CheckLine.name;
-
-  /// Whether how far you are has a line of its own.
-  bool get showsProgress =>
-      shows(TitleProperty.episodes) && checkLine != CheckLine.progress;
-
-  /// The same without the status, for a tab of one status.
-  GridDisplay withoutStatus() =>
-      copyWith(shown: {...shown}..remove(TitleProperty.status));
 
   GridDisplay copyWith({Set<TitleProperty>? shown, int? count, bool? auto}) =>
       GridDisplay(

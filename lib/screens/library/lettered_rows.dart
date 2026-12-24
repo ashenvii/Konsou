@@ -103,7 +103,7 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
           double extent(int count) {
             final lines = grid ? (count / layout.columns).ceil() : count;
             final lineHeight = grid ? layout.cardHeight : widget.rowHeight;
-            final between = grid ? layout.rowGap * (lines - 1) : 0;
+            final between = grid ? GridLayout.rowGap * (lines - 1) : 0;
             return Tokens.controlHeight +
                 lines * lineHeight +
                 between +

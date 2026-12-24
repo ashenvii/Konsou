@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
+import '../library/entry_status.dart';
 import '../library/typed_match.dart';
 import 'tipped_text.dart';
 import 'one_line_text.dart';
@@ -16,6 +17,7 @@ class RowTitles extends StatelessWidget {
     required this.name,
     required this.line,
     this.nameColor = Tokens.ink,
+    this.status,
     this.withScore = false,
     this.malScore,
     this.yourScore,
@@ -27,6 +29,9 @@ class RowTitles extends StatelessWidget {
   final String name;
   final String line;
   final Color nameColor;
+
+  /// Leads the small line, before [line].
+  final EntryStatus? status;
   final bool withScore;
   final double? malScore;
   final int? yourScore;
@@ -70,6 +75,7 @@ class RowTitles extends StatelessWidget {
       const SizedBox(height: Tokens.space2),
       RowSmallLine(
         line,
+        status: status,
         withScore: withScore,
         malScore: malScore,
         yourScore: yourScore,

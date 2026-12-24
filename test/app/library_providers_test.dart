@@ -244,14 +244,14 @@ void main() {
   test('the list Display starts as today and remembers each change', () async {
     final list = container.read(libraryListDisplayChoiceProvider.notifier);
     await container.read(libraryListDisplayChoiceProvider.future);
-    await list.toggle(TitleProperty.type);
+    await list.toggle(TitleProperty.year);
     await list.setRowHeight(RowHeight.tall);
     final fresh = ProviderContainer(
       overrides: [servicesProvider.overrideWithValue(services)],
     );
     addTearDown(fresh.dispose);
     final saved = await fresh.read(libraryListDisplayChoiceProvider.future);
-    expect(saved.shows(TitleProperty.type), isTrue);
+    expect(saved.shows(TitleProperty.year), isTrue);
     expect(saved.shows(TitleProperty.status), isTrue);
     expect(saved.rowHeight, RowHeight.tall);
   });

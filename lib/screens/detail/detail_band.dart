@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../components/down_fade.dart';
 import '../../components/one_line_text.dart';
+import '../../components/score_tip.dart';
 import '../../components/skeleton_line.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
@@ -158,7 +159,9 @@ class _Cell extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (star) ...[
-                  const ScoreStar(size: Tokens.text3, color: Tokens.star),
+                  const ScoreTip(
+                    child: ScoreStar(size: Tokens.text3, color: Tokens.star),
+                  ),
                   const SizedBox(width: Tokens.space2),
                 ],
                 Flexible(child: OneLineText(value, style: number)),

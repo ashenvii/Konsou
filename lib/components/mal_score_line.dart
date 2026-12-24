@@ -7,6 +7,7 @@ import '../design/tokens.dart';
 import '../icons/score_star.dart';
 import '../library/row_labels.dart';
 import 'one_line_text.dart';
+import 'score_tip.dart';
 
 /// The gold star and MAL's score in ink, "?" where MAL has none: the line
 /// under a card's name, and the score in a list row or the quick panel at
@@ -34,7 +35,9 @@ class MalScoreLine extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const ScoreStar(size: Tokens.text1, color: Tokens.star),
+          const ScoreTip(
+            child: ScoreStar(size: Tokens.text1, color: Tokens.star),
+          ),
           const SizedBox(width: Tokens.space1),
           Flexible(
             child: OneLineText(

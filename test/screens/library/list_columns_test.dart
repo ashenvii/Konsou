@@ -1,8 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:konsou/components/measure_text.dart';
-import 'package:konsou/components/status_chip.dart';
-import 'package:konsou/design/text_styles.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/library_display.dart';
 import 'package:konsou/screens/library/caption_funnel.dart';
@@ -53,12 +50,11 @@ void main() {
   test('a wide row keeps every column', () {
     const scaler = TextScaler.linear(1);
     final edge = every.besideName(scaler) + Tokens.gridCardMinWidth;
-    expect(every.columnsFor(edge, scaler), {...TitleProperty.values});
-    expect(
-      every.columnsFor(edge - 1, scaler),
-      isNot(contains(TitleProperty.year)),
-    );
-    expect(every.columnsFor(edge - 1, scaler), contains(TitleProperty.type));
+    expect(every.columnsFor(edge, scaler), {...listProperties});
+    expect(every.columnsFor(edge - 1, scaler), {
+      TitleProperty.episodes,
+      TitleProperty.yourScore,
+    });
   });
 
   test('larger text moves the switch to a wider row', () {
@@ -71,7 +67,7 @@ void main() {
       'growing', () {
     const scaler = TextScaler.linear(1);
     const columns = ListColumns();
-    final shown = columns.display.shown;
+    final shown = columns.columnsFor(2500, scaler);
     final beside = columns.besideName(scaler);
     double nameAt(double width) =>
         width -
@@ -98,13 +94,7 @@ void main() {
     const scaler = TextScaler.linear(1);
     expect(
       all.besideName(scaler) - fewer.besideName(scaler),
-      [
-        TitleProperty.status,
-        TitleProperty.malScore,
-        TitleProperty.yourScore,
-        TitleProperty.type,
-        TitleProperty.year,
-      ].fold<double>(
+      [TitleProperty.malScore, TitleProperty.yourScore].fold<double>(
         0,
         (sum, property) =>
             sum + ListColumns.gap + ListColumns.widthOf(property, scaler),
@@ -116,8 +106,7 @@ void main() {
       'side, at every text size', () {
     for (final scale in scales) {
       final scaler = TextScaler.linear(scale);
-      for (final property in TitleProperty.values) {
-        if (property == TitleProperty.status) continue;
+      for (final property in listProperties) {
         final room = ListColumns.widthOf(property, scaler);
         expect(
           room,
@@ -134,12 +123,11 @@ void main() {
       'it, before the next column', () {
     for (final scale in scales) {
       final scaler = TextScaler.linear(scale);
-      for (final property in TitleProperty.values) {
-        if (property == TitleProperty.status) continue;
+      for (final property in listProperties) {
         final right =
-            ListColumns.widthOf(property, scaler) -
-            ListColumns.centreOf(property, scaler) -
-            ListColumns.captionWidth(property, scaler) / 2;
+            (ListColumns.widthOf(property, scaler) -
+                ListColumns.captionWidth(property, scaler)) /
+            2;
         expect(
           right + ListColumns.gap,
           greaterThanOrEqualTo(
@@ -148,41 +136,6 @@ void main() {
           reason: '$property at ${scale}x',
         );
       }
-    }
-  });
-
-  test('at every text size the open status chip fits its column, and the '
-      'Status caption, centred on the chip at rest, stays clear of the next '
-      'column', () {
-    for (final scale in scales) {
-      final scaler = TextScaler.linear(scale);
-      const status = TitleProperty.status;
-      final width = ListColumns.widthOf(status, scaler);
-      expect(width, greaterThanOrEqualTo(StatusChip.widest(scaler)));
-      expect(
-        ListColumns.captionWidth(status, scaler) / 2,
-        lessThanOrEqualTo(
-          width - ListColumns.centreOf(status, scaler) + ListColumns.gap,
-        ),
-        reason: '${scale}x',
-      );
-    }
-  });
-
-  test('the Type column holds its longest word at every text size', () {
-    for (final scale in scales) {
-      final scaler = TextScaler.linear(scale);
-      expect(
-        ListColumns.widthOf(TitleProperty.type, scaler),
-        greaterThanOrEqualTo(
-          measureText(
-            'TV Special',
-            AppText.label(Tokens.ink),
-            textScaler: scaler,
-          ).width,
-        ),
-        reason: '${scale}x',
-      );
     }
   });
 

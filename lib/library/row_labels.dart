@@ -89,10 +89,6 @@ String? formatMalDate(String? date) {
   return day == null ? '$name $year' : '$day $name $year';
 }
 
-/// Episodes watched out of the total, "?" while MAL has no total.
-String formatProgress(int watched, int? total) =>
-    '$watched / ${total != null && total > 0 ? total : '?'}';
-
 /// What a count display reads: [done] out of [total] ("?" while MAL has
 /// none), then [unit]: none for your episodes, "aired" for the episodes out so far of a title airing that is not on your
 /// list (`countAiredEpisodes`), "ep" for a total alone.
@@ -111,29 +107,23 @@ CardCount countCard({
   return (done: null, total: known, unit: 'ep');
 }
 
-/// A Library row's count: your episodes of the season it stands for.
-CardCount countLibraryRow(LibraryRow row) =>
-    countCard(onList: true, watched: row.episodesWatched, total: row.episodes);
+/// A Library row's count: your episodes of the season it stands for, all of
+/// them once it is completed.
+CardCount countLibraryRow(LibraryRow row) {
+  final total = row.episodes ?? 0;
+  return countCard(
+    onList: true,
+    watched: row.status == EntryStatus.completed && total > 0
+        ? total
+        : row.episodesWatched,
+    total: total,
+  );
+}
 
 /// How much of the season a Library row stands for is watched, 0 to 1, as
 /// its count fills; null when MAL gives no total.
 double? getWatchedShare(LibraryRow row) =>
     shareWatched(row.episodesWatched, row.episodes);
-
-/// Whether you are partway through a title: some of it watched, and neither
-/// finished nor only planned. Only these show a bar.
-bool isUnderway(LibraryRow row) =>
-    row.episodesWatched > 0 &&
-    row.status != EntryStatus.completed &&
-    row.status != EntryStatus.planned;
-
-/// How long a title is, "13 episodes"; what was watched where MAL gives no
-/// total, and nothing when neither is known.
-String formatLength(LibraryRow row) {
-  final total = row.episodes ?? 0;
-  final count = total > 0 ? total : row.episodesWatched;
-  return count > 0 ? formatEpisodes(count) : '';
-}
 
 /// [watched] of [total], 0 to 1, as a count fills; null with no total.
 double? shareWatched(int watched, int? total) =>

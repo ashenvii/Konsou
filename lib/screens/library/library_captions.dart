@@ -41,7 +41,6 @@ class LibraryCaptions extends ConsumerWidget {
       columns: columns,
       // Name's letter strip takes its room; every other sort gives it back
       endInset: isLettered(sort) ? LetteredRows.stripGutter : 0,
-      showStatus: tab == LibraryTab.all,
       funnel: (property, {required shown}) {
         final field = getCaptionFilter(property);
         final rows = found;

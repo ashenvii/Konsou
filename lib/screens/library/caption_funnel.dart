@@ -14,9 +14,8 @@ FilterField? getCaptionFilter(TitleProperty property) => switch (property) {
   TitleProperty.episodes => FilterField.episodes,
   TitleProperty.malScore => FilterField.malScore,
   TitleProperty.yourScore => FilterField.yourScore,
-  TitleProperty.type => FilterField.type,
-  TitleProperty.year => FilterField.year,
-  TitleProperty.status => null,
+  // these stand under the name, with no caption
+  TitleProperty.status || TitleProperty.type || TitleProperty.year => null,
 };
 
 /// How big a caption's funnel is: a step over the caption's own text

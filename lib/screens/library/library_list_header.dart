@@ -21,7 +21,6 @@ class LibraryListHeader extends StatefulWidget {
     required this.onPick,
     this.columns = const ListColumns(),
     this.endInset = 0,
-    this.showStatus = true,
     this.funnel,
   });
 
@@ -30,9 +29,6 @@ class LibraryListHeader extends StatefulWidget {
   final Widget? Function(TitleProperty property, {required bool shown})? funnel;
 
   final ListColumns columns;
-
-  /// Off on a tab of one status: no Status column.
-  final bool showStatus;
 
   final LibrarySort shown;
   final ValueChanged<SortBy> onPick;
@@ -54,7 +50,6 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
     final shown = widget.shown;
     final onPick = widget.onPick;
     final endInset = widget.endInset;
-    final showStatus = widget.showStatus;
 
     LibrarySort? sortedBy(SortBy column) => shown.by == column ? shown : null;
 
@@ -70,8 +65,9 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
       };
       final funnel = widget.funnel?.call(property, shown: _over == property);
       final lead =
-          ListColumns.centreOf(property, textScaler) -
-          ListColumns.captionWidth(property, textScaler) / 2;
+          (ListColumns.widthOf(property, textScaler) -
+              ListColumns.captionWidth(property, textScaler)) /
+          2;
       final cell = SizedBox(
         width: ListColumns.widthOf(property, textScaler) + after,
         child: Row(
@@ -113,9 +109,7 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
         );
         final drawn = [
           for (final property in listProperties)
-            if (kept.contains(property) &&
-                (property != TitleProperty.status || showStatus))
-              property,
+            if (kept.contains(property)) property,
         ];
         final spare = columns.spareFor(
           constraints.maxWidth - endInset,

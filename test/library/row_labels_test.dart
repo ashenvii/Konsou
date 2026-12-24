@@ -167,6 +167,13 @@ void main() {
     });
   });
 
+  test('a completed row counts every episode, whatever was saved', () {
+    expect(
+      _progress(row(watched: 0, status: EntryStatus.completed)),
+      '12 / 12',
+    );
+  });
+
   group('panel progress', () {
     test('a franchise names its season among those on your list', () {
       expect(
@@ -231,7 +238,9 @@ void main() {
 String _typeYear(LibraryRow row) =>
     formatTypeYear(row.mediaType, row.startDate);
 
-String _progress(LibraryRow row) =>
-    formatProgress(row.episodesWatched, row.episodes);
+String _progress(LibraryRow row) {
+  final count = countLibraryRow(row);
+  return '${count.done} / ${count.total}';
+}
 
 String _title(LibraryRow row) => formatTitle(row.name);

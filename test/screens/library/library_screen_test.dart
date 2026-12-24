@@ -346,13 +346,16 @@ void main() {
       matching: find.text(text),
     );
 
-    testWidgets('a Properties chip adds or drops its column', (tester) async {
+    testWidgets('a Properties chip adds or drops its column, or its word under '
+        'the name', (tester) async {
       // wide enough for every column in the test font
       await openListDisplay(tester, size: const Size(1600, 800));
-      expect(inHeader('Type'), findsNothing);
+      final type = find.textContaining('TV', findRichText: true);
+      expect(type, findsWidgets);
       await tester.tap(chip('Type'));
       await tester.pump();
-      expect(inHeader('Type'), findsOneWidget);
+      expect(type, findsNothing);
+      expect(inHeader('Type'), findsNothing);
       expect(inHeader('MAL'), findsOneWidget);
       await tester.tap(chip('MAL'));
       await tester.pump();
@@ -722,13 +725,9 @@ void main() {
       tester,
     ) async {
       await pumpScreen(tester, sample, size: const Size(1400, 800));
-      final container = libraryContainer(tester);
-      await container
-          .read(libraryListDisplayChoiceProvider.notifier)
-          .toggle(TitleProperty.year);
       await showList(tester);
       final header = find.byType(LibraryListHeader);
-      for (final name in ['Episodes', 'MAL', 'Your score', 'Year']) {
+      for (final name in ['Episodes', 'MAL', 'Your score']) {
         final caption = tester.getRect(
           find.descendant(of: header, matching: find.text(name)),
         );

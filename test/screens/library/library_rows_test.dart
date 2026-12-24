@@ -3,14 +3,12 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:konsou/components/status_chip.dart';
 import 'package:konsou/screens/library/card_details.dart';
 import 'package:konsou/components/hover_mark.dart';
 import 'package:konsou/components/progress_bar.dart';
 import 'package:konsou/components/mal_score_line.dart';
 import 'package:konsou/components/app_checkbox.dart';
 import 'package:konsou/components/cover_image.dart';
-import 'package:konsou/components/count_display.dart';
 import 'package:konsou/components/season_tag.dart';
 import 'package:konsou/components/skeleton.dart';
 import 'package:konsou/components/status_mark.dart';
@@ -18,6 +16,7 @@ import 'package:konsou/components/skeleton_lines.dart';
 import 'package:konsou/components/row_small_line.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/icons/app_icon.dart';
+import 'package:konsou/icons/score_star.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_display.dart';
 import 'package:konsou/library/library_row.dart';
@@ -27,6 +26,9 @@ import 'package:konsou/screens/library/library_list_row.dart';
 import 'package:konsou/screens/library/list_columns.dart';
 import 'package:konsou/screens/library/library_list_header.dart';
 import 'package:konsou/screens/library/title_progress.dart';
+import 'package:konsou/screens/library/episode_bar.dart';
+import 'package:konsou/screens/library/episode_count.dart';
+import 'package:konsou/components/hover_tip.dart';
 
 import '../../support/pump_widget.dart';
 import '../../support/render_png.dart';
@@ -145,32 +147,54 @@ void main() {
       );
     });
 
-    testWidgets('the name over its type, then the columns, no labels', (
+    testWidgets(
+      'the status and type under the name, then the columns, no labels',
+      (tester) async {
+        await pump(tester, listRow(row(malId: 1, malScore: 9.29)));
+        expect(find.text('Frieren'), findsOneWidget);
+        expect(find.text('Watching · TV', findRichText: true), findsOneWidget);
+        expect(find.byType(StatusMark), findsNothing);
+        expect(countOf(tester), '4 / 12');
+        expect(find.text('9.29'), findsOneWidget);
+        expect(find.text('MAL'), findsNothing);
+        expect(find.text('Your score'), findsNothing);
+        expect(find.byKey(const Key('menu')), findsOneWidget);
+      },
+    );
+
+    testWidgets('one digit of yours stands under the last of two', (
       tester,
     ) async {
-      await pump(tester, listRow(row(malId: 1, malScore: 9.29)));
-      expect(find.text('Frieren'), findsOneWidget);
-      expect(find.text('TV'), findsOneWidget);
-      expect(find.text('Watching'), findsOneWidget);
-      expect(find.byType(StatusMark), findsNothing);
-      expect(countOf(tester), '4 / 12');
-      expect(find.text('9.29'), findsOneWidget);
-      expect(find.text('MAL'), findsNothing);
-      expect(find.text('Your score'), findsNothing);
-      expect(find.byKey(const Key('menu')), findsOneWidget);
-    });
-
-    testWidgets('your score sits in its own display', (tester) async {
-      await pump(tester, listRow(row(malId: 1, malScore: 9.29)));
-      final display = tester.widget<CountDisplay>(find.byType(CountDisplay));
-      expect(display.total, '9');
-      expect(display.done, isNull);
-      expect(tester.widget<Text>(find.text('9.29')).style?.color, Tokens.ink);
-    });
-
-    testWidgets('no score of yours leaves its place empty', (tester) async {
+      final edges = <double>{};
+      for (final (score, text) in [(9, ' 9'), (10, '10')]) {
+        await pump(tester, listRow(row(malId: 1, score: score)));
+        expect(tester.widget<Text>(find.text(text)).style?.color, Tokens.pop);
+        edges.add(tester.getRect(find.text(text)).right);
+      }
+      expect(edges, hasLength(1));
       await pump(tester, listRow(row(malId: 1, score: null)));
-      expect(find.byType(CountDisplay), findsNothing);
+      expect(find.text(' 9'), findsNothing);
+    });
+
+    testWidgets('only a completed status is green', (tester) async {
+      Color? colorOf(String word) {
+        Color? color;
+        tester
+            .widget<RichText>(find.textContaining(word, findRichText: true))
+            .text
+            .visitChildren((span) {
+              if (span is TextSpan && span.text == word) {
+                color = span.style?.color;
+              }
+              return color == null;
+            });
+        return color;
+      }
+
+      await pump(tester, listRow(row(malId: 1, status: 'completed')));
+      expect(colorOf('Completed'), Tokens.live);
+      await pump(tester, listRow(row(malId: 1)));
+      expect(colorOf('Watching'), Tokens.inkSoft);
     });
 
     testWidgets('no score from MAL is a question mark', (tester) async {
@@ -178,10 +202,10 @@ void main() {
       expect(find.text('?'), findsOneWidget);
     });
 
-    testWidgets('a narrow row: the status and MAL join the small line, no '
-        'Your score', (tester) async {
-      await pump(tester, listRow(row(malId: 1, malScore: 9.29)), width: 500);
-      expect(find.text('Watching'), findsNothing);
+    testWidgets('a narrow row: both scores join the small line', (
+      tester,
+    ) async {
+      await pump(tester, listRow(row(malId: 1, malScore: 9.29)), width: 600);
       expect(
         find.descendant(
           of: find.byType(RowSmallLine),
@@ -209,7 +233,10 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(RowSmallLine),
-          matching: find.textContaining(' / ', findRichText: true),
+          matching: find.textContaining(
+            'Watching · 4 / 12 · TV',
+            findRichText: true,
+          ),
         ),
         findsOneWidget,
       );
@@ -234,21 +261,25 @@ void main() {
       expect(text.text.toPlainText(), isNot(contains('Watching')));
     });
 
-    testWidgets('a bar shows only for a title you are partway through', (
+    testWidgets('the counts end on one line, however long they are', (
       tester,
     ) async {
-      Future<void> pumpRow(LibraryRow row) => pump(tester, listRow(row));
-      await pumpRow(row(malId: 1, watched: 3, episodes: 12));
-      expect(tester.widget<ProgressBar>(find.byType(ProgressBar)).share, 0.25);
-      await pumpRow(row(malId: 1, episodes: null));
-      expect(find.byType(ProgressBar), findsNothing);
-      await pumpRow(row(malId: 1, status: 'completed', watched: 12));
-      expect(find.byType(ProgressBar), findsNothing);
-      expect(find.text('12 episodes'), findsOneWidget);
+      final edges = <double>{};
+      for (final title in [
+        row(malId: 1, watched: 3),
+        row(malId: 1, watched: 1071, episodes: 1100),
+        row(malId: 1, status: 'plan_to_watch', watched: 0, episodes: null),
+        row(malId: 1, seasonsDone: 1, seasonsTotal: 2, seasonNumber: 2),
+      ]) {
+        await pump(tester, listRow(title));
+        expect(find.byType(ProgressBar), findsOneWidget);
+        edges.add(tester.getRect(find.byType(EpisodeCount)).right);
+      }
+      expect(edges, hasLength(1));
     });
 
-    testWidgets('a franchise counts the episodes of its season, the cap in '
-        'front', (tester) async {
+    testWidgets('a franchise counts the episodes of its season, the cap before '
+        'the count', (tester) async {
       await pump(
         tester,
         listRow(
@@ -259,7 +290,7 @@ void main() {
       expect(find.text('S2'), findsOneWidget);
       expect(
         tester.getRect(find.byType(SeasonTag)).right,
-        lessThan(tester.getRect(find.byType(ProgressBar)).left),
+        lessThan(tester.getRect(find.byType(EpisodeCount)).left),
       );
     });
 
@@ -268,8 +299,7 @@ void main() {
         tester,
         listRow(row(malId: 1, startDate: '2027-01-12', isNotAired: true)),
       );
-      expect(find.text('TV'), findsOneWidget);
-      expect(find.textContaining('2027'), findsNothing);
+      expect(find.textContaining('2027', findRichText: true), findsNothing);
     });
 
     testWidgets('the box is checked for Completed, and ticking asks to '
@@ -326,7 +356,10 @@ void main() {
     ) async {
       await pump(tester, listRow(row(name: 'Saved name')));
       expect(find.text('Saved name'), findsOneWidget);
-      expect(find.text('Not linked'), findsOneWidget);
+      expect(
+        find.text('Watching · Not linked', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.text('?'), findsNothing);
     });
 
@@ -371,54 +404,12 @@ void main() {
       );
     }
 
-    testWidgets('a tab of one status has no Status column', (tester) async {
-      await loadAppFonts();
-      await pump(
-        tester,
-        SizedBox(
-          width: 800,
-          child: Column(
-            children: [
-              LibraryListHeader(
-                shown: recentFirst,
-                onPick: (_) {},
-                showStatus: false,
-              ),
-              LibraryListRow(
-                row: row(malId: 1, malScore: 9.29),
-                showStatus: false,
-                onOpen: () {},
-                onCheck: (_) {},
-                onContextMenu: (_) {},
-                menu: const SizedBox(width: 36, height: 36),
-              ),
-            ],
-          ),
-        ),
-      );
-      expect(find.text('Status'), findsNothing);
-      expect(find.text('Watching'), findsNothing);
-      expect(
-        tester.getCenter(find.text('Episodes')).dx,
-        moreOrLessEquals(
-          tester.getCenter(find.byType(TitleProgress).first).dx,
-          epsilon: 1,
-        ),
-      );
-    });
-
     for (final width in [900.0, 1600.0]) {
       testWidgets('names each column once, over its values, at $width', (
         tester,
       ) async {
         await pumpList(tester, width: width);
-        for (final caption in [
-          'Anime name',
-          'Status',
-          'Episodes',
-          'MAL',
-          'Your score',
-        ]) {
+        for (final caption in ['Anime name', 'Episodes', 'MAL', 'Your score']) {
           expect(find.text(caption), findsOneWidget);
         }
         double left(Finder finder) => tester.getTopLeft(finder).dx;
@@ -429,11 +420,10 @@ void main() {
           moreOrLessEquals(tester.getCenter(values).dx, epsilon: 1),
           reason: caption,
         );
-        // the status chip at rest, at its column's end
-        centred('Status', find.byType(StatusChip).first);
         centred('Episodes', find.byType(TitleProgress).first);
         centred('MAL', find.byType(MalScoreLine));
-        centred('Your score', find.byType(CountDisplay).last);
+        centred('Your score', find.text(' 9'));
+        expect(find.text('Status'), findsNothing);
       });
     }
 
@@ -443,15 +433,14 @@ void main() {
       await pumpList(tester, width: 1600);
       double middle(String caption) => tester.getCenter(find.text(caption)).dx;
       final name = tester.getTopLeft(find.text('Anime name')).dx;
-      expect(middle('Status') - name, lessThan(ListColumns.nameWidest * 1.6));
+      expect(middle('Episodes') - name, lessThan(ListColumns.nameWidest * 2));
       expect(middle('Your score') - middle('MAL'), greaterThan(140));
     });
 
-    testWidgets('narrow: Status, MAL and Your score go first, Episodes stays', (
+    testWidgets('narrow: MAL and Your score go first, Episodes stays', (
       tester,
     ) async {
-      await pumpList(tester, width: 500);
-      expect(find.text('Status'), findsNothing);
+      await pumpList(tester, width: 600);
       expect(find.text('MAL'), findsNothing);
       expect(find.text('Your score'), findsNothing);
       expect(
@@ -464,14 +453,11 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a click on a caption picks its column; Status is no sort', (
-      tester,
-    ) async {
+    testWidgets('a click on a caption picks its column', (tester) async {
       final picked = <SortBy>[];
       await pumpList(tester, onPick: picked.add);
       await tester.tap(find.text('MAL'));
       await tester.tap(find.text('Anime name'));
-      await tester.tap(find.text('Status'));
       expect(picked, [SortBy.malScore, SortBy.name]);
     });
 
@@ -494,12 +480,16 @@ void main() {
 
   group('card', () {
     final wide = GridDisplay.start(wide: true);
+    const noStatus = {
+      TitleProperty.episodes,
+      TitleProperty.yourScore,
+      TitleProperty.malScore,
+    };
 
     Widget card(
       LibraryRow row, {
       GridDisplay display = const GridDisplay(),
       double? width,
-      bool showStatus = false,
       bool held = false,
       VoidCallback? onOpen,
       ValueChanged<bool>? onCheck,
@@ -517,7 +507,6 @@ void main() {
         child: LibraryGridCard(
           row: row,
           display: display,
-          showStatus: showStatus,
           held: held,
           onOpen: onOpen ?? () {},
           onCheck: onCheck ?? (_) {},
@@ -556,7 +545,8 @@ void main() {
           find.byType(AppCheckbox),
           find.text('Watching'),
           find.text('Frieren'),
-          find.byType(TitleProgress),
+          find.byType(EpisodeBar),
+          find.byType(EpisodeCount),
         ]) {
           expect(cover.overlaps(tester.getRect(part)), isFalse);
         }
@@ -636,22 +626,111 @@ void main() {
       expect(plus(), findsNothing);
     });
 
-    testWidgets('a bar only for a title in progress, garnet when watching; '
-        'the rest say their length', (tester) async {
-      await pumpCard(tester, card(row(malId: 1, watched: 3, episodes: 12)));
+    testWidgets('every status has its bar in the same place: garnet for what '
+        'you watch, green and full once completed, grey for the rest', (
+      tester,
+    ) async {
       ProgressBar bar() => tester.widget(find.byType(ProgressBar));
-      expect(bar().share, 0.25);
-      expect(bar().quiet, isFalse);
-      await pumpCard(tester, card(row(malId: 1, status: 'on_hold')));
-      expect(bar().quiet, isTrue);
-      for (final status in ['completed', 'plan_to_watch']) {
+      for (final display in [const GridDisplay(), wide]) {
+        final places = <Rect>{};
+        for (final (status, share, color) in [
+          ('watching', 0.25, Tokens.pop),
+          ('rewatching', 0.25, Tokens.pop),
+          ('on_hold', 0.25, Tokens.inkMuted),
+          ('plan_to_watch', 0.25, Tokens.inkMuted),
+          ('completed', 1.0, Tokens.live),
+        ]) {
+          await pumpCard(
+            tester,
+            card(row(malId: 1, status: status, watched: 3), display: display),
+          );
+          expect(bar().share, share, reason: status);
+          expect(bar().color, color, reason: status);
+          places.add(tester.getRect(find.byType(ProgressBar)));
+        }
+        expect(places, hasLength(1));
+      }
+    });
+
+    testWidgets('the episodes are written one way: all of them once completed, '
+        '"?" for a length nobody knows', (tester) async {
+      for (final (title, count) in [
+        (row(malId: 1, watched: 3), '3 / 12'),
+        (row(malId: 1, watched: 3, status: 'completed'), '12 / 12'),
+        (row(malId: 1, watched: 0, status: 'plan_to_watch'), '0 / 12'),
+        (row(malId: 1, watched: 3, episodes: null), '3 / ?'),
+      ]) {
+        await pumpCard(tester, card(title));
+        expect(find.text(count, findRichText: true), findsOneWidget);
+      }
+    });
+
+    testWidgets('one name line or two, the lines under it stay put', (
+      tester,
+    ) async {
+      final tops = <double>{};
+      for (final name in ['Frieren', 'Frieren: Beyond Journeys End, long']) {
         await pumpCard(
           tester,
-          card(row(malId: 1, status: status, episodes: 12)),
+          card(
+            row(malId: 1, malScore: 9.29, name: name),
+            display: GridDisplay(shown: TitleProperty.values.toSet()),
+          ),
         );
-        expect(find.byType(ProgressBar), findsNothing, reason: status);
-        expect(find.text('12 episodes'), findsOneWidget, reason: status);
+        tops.add(tester.getTopLeft(find.byType(MalScoreLine)).dy);
       }
+      expect(tops, hasLength(1));
+    });
+
+    testWidgets('with the status off the checkbox says what it does', (
+      tester,
+    ) async {
+      const display = GridDisplay(shown: noStatus);
+      await pumpCard(tester, card(row(malId: 1), display: display));
+      expect(find.text('Watching'), findsNothing);
+      expect(find.text('Mark completed'), findsOneWidget);
+      await pumpCard(
+        tester,
+        card(row(malId: 1, status: 'completed'), display: display),
+      );
+      expect(find.text('Completed'), findsOneWidget);
+    });
+
+    testWidgets('a wide card\'s numbers stay where they are when another is '
+        'turned off', (tester) async {
+      final title = row(malId: 1, malScore: 9.29, score: 8);
+      await pumpCard(tester, card(title, display: wide));
+      final score = tester.getRect(find.text('Your score'));
+      final count = tester.getRect(find.byType(EpisodeCount));
+      await pumpCard(
+        tester,
+        card(
+          title,
+          display: wide.copyWith(
+            shown: toggleProperty(wide.shown, TitleProperty.malScore),
+          ),
+        ),
+      );
+      expect(find.text('MAL'), findsNothing);
+      expect(tester.getRect(find.text('Your score')), score);
+      expect(tester.getRect(find.byType(EpisodeCount)), count);
+    });
+
+    testWidgets('each star says whose score it is', (tester) async {
+      await pumpCard(
+        tester,
+        card(row(malId: 1, malScore: 9.29, score: 8), display: wide),
+      );
+      final labels = {
+        for (final star in find.byType(ScoreStar).evaluate())
+          (star.widget as ScoreStar).color: star
+              .findAncestorWidgetOfExactType<HoverTip>()
+              ?.label,
+      };
+      expect(labels, {
+        Tokens.star: 'MyAnimeList score',
+        Tokens.pop: 'Your score',
+      });
     });
 
     testWidgets('it takes exactly the height the grid sets aside, whatever '
@@ -663,7 +742,6 @@ void main() {
         const GridDisplay(shown: {TitleProperty.episodes}),
         const GridDisplay(shown: {TitleProperty.year, TitleProperty.malScore}),
         GridDisplay(shown: TitleProperty.values.toSet()),
-        GridDisplay(shown: TitleProperty.values.toSet()).withoutStatus(),
       ]) {
         final aside = LibraryGridCard.heightFor(
           Tokens.gridCardMinWidth,
@@ -703,8 +781,8 @@ void main() {
         (45.0, wide),
         (110.0, wide),
         (240.0, wide),
-        (240.0, wide.withoutStatus()),
-        (90.0, const GridDisplay().withoutStatus()),
+        (240.0, wide.copyWith(shown: noStatus)),
+        (90.0, const GridDisplay(shown: noStatus)),
       ]) {
         await pumpCard(tester, card(long, display: display, width: width));
         expect(tester.takeException(), isNull, reason: '$width');
@@ -741,101 +819,23 @@ void main() {
       }
     });
 
-    testWidgets('a tab of one status names it, so the card does not', (
-      tester,
-    ) async {
-      await pumpCard(
-        tester,
-        card(row(malId: 1), display: const GridDisplay().withoutStatus()),
-      );
-      expect(find.text('Watching'), findsNothing);
-      expect(find.byType(AppCheckbox), findsOneWidget);
-    });
-
-    testWidgets('what is left moves up beside the checkbox, and the card gets '
-        'shorter by the line', (tester) async {
-      const all = GridDisplay(
-        shown: {
-          TitleProperty.status,
-          TitleProperty.episodes,
-          TitleProperty.year,
-        },
-      );
-      GridDisplay without(GridDisplay display, TitleProperty property) =>
-          display.copyWith(shown: toggleProperty(display.shown, property));
-      final noStatus = all.withoutStatus();
-      final noEpisodes = without(noStatus, TitleProperty.episodes);
-      final bare = without(noEpisodes, TitleProperty.year);
+    testWidgets('a detail turned off takes its line with it', (tester) async {
       final heights = <double>[];
-      for (final (display, beside) in [
-        (all, find.text('Watching')),
-        (noStatus, find.byType(TitleProgress)),
-        (noEpisodes, find.text('Frieren')),
-        (bare, find.text('Frieren')),
+      for (final shown in [
+        TitleProperty.values.toSet(),
+        noStatus,
+        const {TitleProperty.episodes},
+        const <TitleProperty>{},
       ]) {
         await pumpCard(
           tester,
-          card(row(malId: 1, startDate: '2023'), display: display),
+          card(row(malId: 1), display: GridDisplay(shown: shown)),
         );
-        final box = tester.getRect(find.byType(AppCheckbox));
-        final next = tester.getRect(beside);
-        expect(next.left, box.right);
-        expect(next.overlaps(box.inflate(1)), isTrue);
         heights.add(height(tester));
       }
-      for (var i = 1; i < heights.length; i++) {
-        expect(heights[i], lessThan(heights[i - 1]));
-      }
-    });
-
-    testWidgets(
-      'with no status a card\'s bar runs under its numbers, from edge '
-      'to edge',
-      (tester) async {
-        await pumpCard(
-          tester,
-          card(row(malId: 1), display: const GridDisplay().withoutStatus()),
-        );
-        final bar = tester.getRect(find.byType(ProgressBar));
-        final box = tester.getRect(find.byType(AppCheckbox));
-        final whole = tester.getRect(find.byType(LibraryGridCard));
-        expect(bar.left, box.left);
-        expect(whole.right - bar.right, bar.left - whole.left);
-        expect(bar.top, greaterThan(box.bottom));
-      },
-    );
-
-    testWidgets('a title that just left the tab\'s status says its new one in '
-        'the same room', (tester) async {
-      final display = const GridDisplay().withoutStatus();
-      final title = row(malId: 1, status: 'completed');
-      await pumpCard(tester, card(title, display: display));
-      final before = height(tester);
-      expect(find.text('Completed'), findsNothing);
-      await pumpCard(tester, card(title, display: display, showStatus: true));
-      expect(find.text('Completed'), findsOneWidget);
-      expect(height(tester), before);
-    });
-
-    testWidgets('a short name keeps the year and score right under it', (
-      tester,
-    ) async {
-      double gap() =>
-          tester.getTopLeft(find.byType(MalScoreLine)).dy -
-          tester.getBottomLeft(find.byType(CoverImage)).dy;
-      const display = GridDisplay(
-        shown: {TitleProperty.status, TitleProperty.malScore},
-      );
-      await pumpCard(tester, card(row(malId: 1), display: display));
-      final short = gap();
-      await pumpCard(
-        tester,
-        card(
-          row(malId: 1, name: 'Frieren: Beyond Journeys End, a long name'),
-          display: display,
-        ),
-      );
-      expect(gap(), greaterThan(short + Tokens.space3));
+      expect(heights[1], heights[0], reason: 'the checkbox keeps its line');
+      expect(heights[2], lessThan(heights[1]));
+      expect(heights[3], lessThan(heights[2]));
     });
 
     testWidgets('a wide card\'s cover is whole at its height, whatever shows', (
@@ -843,7 +843,7 @@ void main() {
     ) async {
       for (final display in [
         wide,
-        wide.withoutStatus(),
+        wide.copyWith(shown: noStatus),
         wide.copyWith(shown: const {}),
       ]) {
         await pumpCard(tester, card(row(malId: 1), display: display));
