@@ -26,7 +26,7 @@ import '../../components/skeleton_line.dart';
 /// (episodes, MAL, Your score), and the three dots (shown on hover). The
 /// header bar over the list names the columns (`LibraryListHeader`), so the
 /// row carries no labels of its own.
-class LibraryListRow extends StatefulWidget {
+class LibraryListRow extends StatelessWidget {
   const LibraryListRow({
     super.key,
     required this.row,
@@ -59,21 +59,11 @@ class LibraryListRow extends StatefulWidget {
   final bool showStatus;
 
   @override
-  State<LibraryListRow> createState() => _LibraryListRowState();
-}
-
-class _LibraryListRowState extends State<LibraryListRow> {
-  // the pointer is on the checkbox: it takes the hover mark, the row gives it up
-  bool _overBox = false;
-
-  @override
   Widget build(BuildContext context) {
-    final row = widget.row;
-    final columns = widget.columns;
     final completed = row.status == EntryStatus.completed;
     return RowTapArea(
-      onOpen: widget.onOpen,
-      onContextMenu: widget.onContextMenu,
+      onOpen: onOpen,
+      onContextMenu: onContextMenu,
       builder: (context, state) => LayoutBuilder(
         builder: (context, constraints) {
           final textScaler = MediaQuery.textScalerOf(context);
@@ -88,9 +78,8 @@ class _LibraryListRowState extends State<LibraryListRow> {
           bool dropped(TitleProperty property) =>
               columns.shows(property) && !has(property);
           return RowGlide(
-            on:
-                widget.menuShown ||
-                ((state.hovered || state.focused) && !_overBox),
+            // on the checkbox too: the row is what it completes
+            on: menuShown || state.hovered || state.focused,
             child: Container(
               height: columns.rowHeight,
               // the checkbox's tap zone is the whole left cell, so no left padding
@@ -101,8 +90,7 @@ class _LibraryListRowState extends State<LibraryListRow> {
                     child: AppCheckbox(
                       value: completed ? CheckValue.checked : CheckValue.empty,
                       onChanged: (value) =>
-                          widget.onCheck(value == CheckValue.checked),
-                      onHover: (over) => setState(() => _overBox = over),
+                          onCheck(value == CheckValue.checked),
                       zone: Size(Tokens.touchTarget, columns.rowHeight),
                       completes: true,
                     ),
@@ -123,8 +111,7 @@ class _LibraryListRowState extends State<LibraryListRow> {
                       withType: columns.shows(TitleProperty.type),
                       withYear: columns.shows(TitleProperty.year),
                       withStatus:
-                          widget.showStatus &&
-                          columns.shows(TitleProperty.status),
+                          showStatus && columns.shows(TitleProperty.status),
                       withEpisodes: dropped(TitleProperty.episodes),
                       withScore: dropped(TitleProperty.malScore),
                       withYourScore: dropped(TitleProperty.yourScore),
@@ -159,14 +146,14 @@ class _LibraryListRowState extends State<LibraryListRow> {
                   // focused (always on touch); right click does the same
                   Visibility(
                     visible:
-                        widget.menuShown ||
+                        menuShown ||
                         state.hovered ||
                         state.focused ||
                         TouchTarget.active,
                     maintainSize: true,
                     maintainAnimation: true,
                     maintainState: true,
-                    child: widget.menu,
+                    child: menu,
                   ),
                 ],
               ),

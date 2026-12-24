@@ -10,6 +10,7 @@ import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:konsou/screens/library/quick_panel.dart';
 
+import '../../support/pump_widget.dart';
 import '../../support/render_png.dart';
 
 LibraryRow row({
@@ -36,21 +37,24 @@ LibraryRow row({
 
 void main() {
   late List<String> taken;
+  final words = [for (final status in QuickPanel.keyed) status.label];
 
   Future<void> pumpPanel(
     WidgetTester tester,
     LibraryRow row, {
     bool listed = true,
+    Size size = const Size(800, 900),
+    double textScale = 1,
+    bool sheet = false,
   }) async {
     taken = [];
     await loadAppFonts();
-    tester.view.physicalSize = const Size(800, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    setWindow(tester, size);
+    final scaler = TextScaler.linear(textScale);
     await tester.pumpWidget(
       ProviderScope(
         child: MediaQuery(
-          data: const MediaQueryData(size: Size(800, 900)),
+          data: MediaQueryData(size: size, textScaler: scaler),
           child: Directionality(
             textDirection: TextDirection.ltr,
             // a new overlay each time, as its entries are only read once
@@ -63,7 +67,7 @@ void main() {
                     child: QuickPanel(
                       row: row,
                       listed: listed,
-                      // as tall as real details, so the corner key sits inside them
+                      sheet: sheet,
                       details: const SizedBox(
                         height: 200,
                         child: Text('Details'),
@@ -105,7 +109,7 @@ void main() {
       row(status: 'plan_to_watch', watched: 0),
       listed: false,
     );
-    for (final status in ['Watching', 'Planned', 'Completed', 'On hold']) {
+    for (final status in words) {
       expect(lit(tester, status), isFalse);
     }
     // a status adds it
@@ -116,7 +120,7 @@ void main() {
     taken.clear();
     await tester.tap(find.text('Remove from list'));
     await tester.tap(find.bySemanticsLabel('One episode more'));
-    await tester.tap(find.text('Your score'));
+    await tester.tap(statusKey('Your score'));
     await tester.sendKeyEvent(LogicalKeyboardKey.delete);
     await tester.pump();
     expect(taken, isEmpty);
@@ -126,20 +130,23 @@ void main() {
     expect(taken, ['open', 'close']);
   });
 
-  testWidgets('details, Open details, the quick edits, then Remove last', (
+  testWidgets('the top, the edits, Open details, then Remove last', (
     tester,
   ) async {
     await pumpPanel(tester, row(status: 'plan_to_watch'));
-    expect(tester.getSize(find.byType(QuickPanel)).width, Tokens.popoverWidth);
-    for (final status in ['Watching', 'Planned', 'Completed', 'On hold']) {
+    expect(
+      tester.getSize(find.byType(QuickPanel)).width,
+      Tokens.titlePanelWidth,
+    );
+    for (final status in words) {
       expect(statusKey(status), findsOneWidget);
     }
     final order = [
       'Details',
-      'Open details',
+      'Watching',
       'Episode',
       'Your score',
-      'Dropped',
+      'Open details',
       'Remove from list',
     ].map((text) => tester.getTopLeft(find.text(text)).dy).toList();
     expect(order, [...order]..sort());
@@ -162,14 +169,15 @@ void main() {
     expect(taken, ['set 15']);
   });
 
-  testWidgets('words in the rows start where the details do', (tester) async {
+  testWidgets('words in the rows start on one line, under the name', (
+    tester,
+  ) async {
     await pumpPanel(tester, row());
-    final left = tester.getTopLeft(find.text('Details')).dx;
+    const left = Tokens.space4;
     for (final text in [
       'Open details',
       'Episode',
       'Your score',
-      'Dropped',
       'Remove from list',
     ]) {
       expect(tester.getTopLeft(find.text(text)).dx, left, reason: text);
@@ -182,22 +190,43 @@ void main() {
     expect(lit(tester, 'Watching'), isFalse);
   });
 
-  testWidgets('Dropped lights no key and is ticked in its row', (tester) async {
-    await pumpPanel(tester, row(status: 'dropped'));
-    for (final status in ['Watching', 'Planned', 'Completed', 'On hold']) {
-      expect(lit(tester, status), isFalse);
-    }
-    await tester.tap(find.text('Dropped'));
-    expect(taken, isEmpty);
+  testWidgets('a title being rewatched says so on the first key', (
+    tester,
+  ) async {
+    await pumpPanel(tester, row(status: 'rewatching'));
+    expect(lit(tester, 'Rewatching'), isTrue);
+    expect(statusKey('Watching'), findsNothing);
+    // its number still puts it back to watching
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit1);
+    expect(taken, ['status watching']);
   });
 
-  testWidgets('the tick leaves Dropped where it stands', (tester) async {
-    final places = <double>{};
-    for (final status in ['watching', 'dropped']) {
-      await pumpPanel(tester, row(status: status));
-      places.add(tester.getTopLeft(find.text('Dropped')).dx);
+  testWidgets('every status word fits its key, on a phone and in large text', (
+    tester,
+  ) async {
+    for (final (width, scale, sheet) in [
+      (800.0, 1.0, false),
+      (800.0, 1.5, false),
+      (360.0, 1.0, true),
+      (360.0, 1.5, true),
+    ]) {
+      await pumpPanel(
+        tester,
+        row(status: 'rewatching'),
+        size: Size(width, 900),
+        textScale: scale,
+        sheet: sheet,
+      );
+      expect(tester.takeException(), isNull);
+      for (final word in ['Rewatching', 'Completed']) {
+        final key = tester.getRect(
+          find.descendant(of: statusKey(word), matching: find.byType(FlatKey)),
+        );
+        final text = tester.getRect(find.text(word));
+        expect(text.left, greaterThanOrEqualTo(key.left + Tokens.space1));
+        expect(text.right, lessThanOrEqualTo(key.right - Tokens.space1));
+      }
     }
-    expect(places, hasLength(1));
   });
 
   testWidgets('one height for every status', (tester) async {
@@ -220,13 +249,6 @@ void main() {
     await pumpPanel(tester, row());
     await tester.tap(statusKey('Completed'));
     expect(taken, ['status completed']);
-  });
-
-  testWidgets('Dropped sets it and the panel stays open', (tester) async {
-    await pumpPanel(tester, row());
-    await tester.tap(find.text('Dropped'));
-    await tester.pump();
-    expect(taken, ['status dropped']);
   });
 
   testWidgets('Open details runs and closes, and shows its key', (
@@ -275,7 +297,7 @@ void main() {
     tester,
   ) async {
     await pumpPanel(tester, row());
-    await tester.tap(find.text('Your score'));
+    await tester.tap(statusKey('Your score'));
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.delete);
     await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
@@ -312,19 +334,15 @@ void main() {
         )
         .up;
     await pumpPanel(tester, row());
-    expect(
-      [
-        for (final s in ['Watching', 'Planned', 'Completed', 'On hold']) up(s),
-      ],
-      [true, false, false, false],
-    );
+    expect([for (final s in words) up(s)], [true, false, false, false, false]);
   });
 
-  testWidgets('keys 1 to 4 set a status, the panel stays', (tester) async {
+  testWidgets('keys 1 to 5 set a status, the panel stays', (tester) async {
     await pumpPanel(tester, row());
     await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
     await tester.sendKeyEvent(LogicalKeyboardKey.digit4);
-    expect(taken, ['status planned', 'status onHold']);
+    await tester.sendKeyEvent(LogicalKeyboardKey.numpad5);
+    expect(taken, ['status planned', 'status onHold', 'status dropped']);
   });
 
   testWidgets('plus on the keyboard adds no episode', (tester) async {

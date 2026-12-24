@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -90,15 +91,19 @@ void main() {
     required String path,
     int cover = 0,
     String layout = 'grid',
+    Offset? pointAt,
+    bool menu = false,
   }) async {
     SharedPreferences.setMockInitialValues({'library.layout': layout});
     await loadAppFonts();
     mockWindowBounds(size);
     setWindow(tester, size);
     final key = GlobalKey();
-    PictureLook? look;
+    final looks = <String, PictureLook?>{};
     await tester.runAsync(() async {
-      look = await PictureLook.read(covers[cover]);
+      for (final file in covers) {
+        looks[file.path] = await PictureLook.read(file);
+      }
     });
     await pushInApp(
       tester,
@@ -117,16 +122,13 @@ void main() {
                             covers.length],
               },
             ),
-            pictureLookProvider(covers[cover].path)
-                .overrideWith((ref) async => look),
             for (final (i, url) in sampleDetails.pictures.indexed)
               titlePictureProvider(frierenId, url).overrideWith(
                 (ref) async => covers[(cover + i) % covers.length],
               ),
             for (final file in covers)
-              if (file.path != covers[cover].path)
-                pictureLookProvider(file.path)
-                    .overrideWith((ref) async => look),
+              pictureLookProvider(file.path)
+                  .overrideWith((ref) async => looks[file.path]),
             coverStoreProvider.overrideWithValue(null),
             pageLinkingProvider.overrideWithValue(null),
             libraryRowsProvider.overrideWith((ref) async => rows()),
@@ -146,8 +148,55 @@ void main() {
       ),
     );
     await settle(tester);
+    if (pointAt != null) {
+      final mouse = await hoverMouse(tester);
+      await mouse.moveTo(pointAt);
+      await settle(tester);
+    }
+    if (menu) {
+      await tester.tapAt(pointAt!, buttons: kSecondaryMouseButton);
+      await settle(tester);
+    }
     await capturePng(tester, key, '$folder/$name.png');
     await tester.pumpWidget(const SizedBox.shrink());
+  }
+
+  // what a row looks like under the pointer, and the panel a right click opens
+  for (final (part, at) in const [
+    ('row', Offset(400, 184)),
+    ('more', Offset(1554, 264)),
+    ('check', Offset(88, 344)),
+  ]) {
+    testWidgets('render a list row under the pointer, $part', (tester) async {
+      await shoot(
+        tester,
+        name: 'hover_list_$part',
+        size: const Size(1600, 860),
+        path: libraryPath,
+        layout: 'list',
+        pointAt: at,
+      );
+    }, skip: off);
+  }
+
+  for (final (name, layout, at, size) in const [
+    ('0', 'grid', Offset(180, 200), Size(1600, 860)),
+    ('1', 'grid', Offset(400, 200), Size(1600, 860)),
+    ('4', 'grid', Offset(1000, 200), Size(1600, 860)),
+    ('list', 'list', Offset(400, 264), Size(1600, 860)),
+    ('phone', 'grid', Offset(100, 200), Size(438, 860)),
+  ]) {
+    testWidgets('render the quick panel over covers, $name', (tester) async {
+      await shoot(
+        tester,
+        name: 'art_panel_$name',
+        size: size,
+        path: libraryPath,
+        layout: layout,
+        pointAt: at,
+        menu: true,
+      );
+    }, skip: off);
   }
 
   for (final (size, tag) in const [

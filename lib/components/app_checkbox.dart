@@ -19,7 +19,6 @@ class AppCheckbox extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.allowExclude = false,
-    this.onHover,
     this.zone,
     this.alignment = Alignment.center,
     this.completes = false,
@@ -29,10 +28,6 @@ class AppCheckbox extends StatelessWidget {
   final bool completes;
   final ValueChanged<CheckValue>? onChanged;
   final bool allowExclude;
-
-  /// Tells a row around the box when the pointer is on it, so the row can
-  /// give up its own hover mark and the two never both light.
-  final ValueChanged<bool>? onHover;
 
   /// The area that takes the tap, with the box in it at [alignment]. Without it only
   /// the box does (and a touch screen widens that to the touch target).
@@ -54,28 +49,24 @@ class AppCheckbox extends StatelessWidget {
         CheckValue.excluded => 'excluded',
         _ => null,
       },
-      child: MouseRegion(
-        onEnter: (_) => onHover?.call(true),
-        onExit: (_) => onHover?.call(false),
-        child: Pressable(
-          onPressed: onChanged == null ? null : () => onChanged!(_next),
-          label: completes ? EntryStatus.completed.label : null,
-          checked: value == CheckValue.checked,
-          builder: (context, state) {
-            final box = _Box(
-              value: value,
-              completes: completes,
-              hovered: state.hovered,
-              pressed: state.pressed,
-            );
-            final zone = this.zone;
-            if (zone == null) return box;
-            return SizedBox.fromSize(
-              size: zone,
-              child: Align(alignment: alignment, child: box),
-            );
-          },
-        ),
+      child: Pressable(
+        onPressed: onChanged == null ? null : () => onChanged!(_next),
+        label: completes ? EntryStatus.completed.label : null,
+        checked: value == CheckValue.checked,
+        builder: (context, state) {
+          final box = _Box(
+            value: value,
+            completes: completes,
+            hovered: state.hovered,
+            pressed: state.pressed,
+          );
+          final zone = this.zone;
+          if (zone == null) return box;
+          return SizedBox.fromSize(
+            size: zone,
+            child: Align(alignment: alignment, child: box),
+          );
+        },
       ),
     );
   }

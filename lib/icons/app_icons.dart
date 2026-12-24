@@ -194,16 +194,8 @@ abstract final class AppIcons {
     lines: [((2, 4), (14, 4)), ((2, 8), (14, 8)), ((2, 12), (14, 12))],
   );
 
+  /// ⋯, on every More key.
   static const more = IconDef(
-    fills: [
-      [(7, 2), (9, 2), (9, 4), (7, 4)],
-      [(7, 7), (9, 7), (9, 9), (7, 9)],
-      [(7, 12), (9, 12), (9, 14), (7, 14)],
-    ],
-  );
-
-  /// ⋯, the dots across, for the Detail page's More.
-  static const moreAcross = IconDef(
     fills: [
       [(2, 7), (4, 7), (4, 9), (2, 9)],
       [(7, 7), (9, 7), (9, 9), (7, 9)],
@@ -488,7 +480,6 @@ abstract final class AppIcons {
     'check': check,
     'menu': menu,
     'more': more,
-    'moreAcross': moreAcross,
     'planned': planned,
     'onHold': onHold,
     'dropped': dropped,

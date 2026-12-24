@@ -61,7 +61,7 @@ class _EntryMoreKeyState extends ConsumerState<EntryMoreKey>
         AppPopover(
           gap: Tokens.space1,
           builder: (context, handle) => IconSquareButton(
-            icon: AppIcons.moreAcross,
+            icon: AppIcons.more,
             label: 'More',
             selected: handle.isOpen,
             onPressed: handle.open,

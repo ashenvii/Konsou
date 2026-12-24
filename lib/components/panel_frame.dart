@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
+import '../design/tokens.dart';
 import 'floating_panel.dart';
 import 'smooth_scroll.dart';
 
@@ -34,7 +35,7 @@ class PanelScroll extends StatelessWidget {
   }
 }
 
-/// A floating panel as a popover is wide, or on a [sheet] as wide as the
+/// A floating panel [width] wide, or on a [sheet] as wide as the
 /// window with its foot above the system bar. [maxHeight] caps its height;
 /// with [liftForKeyboard] a sheet also rises over the keyboard, for a panel
 /// where a name is typed.
@@ -42,12 +43,14 @@ class PanelFrame extends StatelessWidget {
   const PanelFrame({
     super.key,
     this.sheet = false,
+    this.width = Tokens.popoverWidth,
     this.maxHeight,
     this.liftForKeyboard = false,
     required this.child,
   });
 
   final bool sheet;
+  final double width;
   final double? maxHeight;
   final bool liftForKeyboard;
   final Widget child;
@@ -59,7 +62,10 @@ class PanelFrame extends StatelessWidget {
       child: Container(
         width: sheet
             ? double.infinity
-            : FloatingPanel.widthFor(MediaQuery.textScalerOf(context)),
+            : FloatingPanel.widthFor(
+                MediaQuery.textScalerOf(context),
+                width: width,
+              ),
         constraints: maxHeight == null
             ? null
             : BoxConstraints(maxHeight: maxHeight!),

@@ -12,6 +12,7 @@ import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/rate_panel.dart';
+import 'package:konsou/app/score_key.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/shown_entries.dart';
 import 'package:konsou/app/toast_host.dart';
@@ -169,6 +170,7 @@ void main() {
   final sortKey = find.byType(LibrarySortKey);
   final sortMenu = find.text('Name');
   final panel = find.byType(QuickPanel);
+  final yourScore = find.byType(ScoreKey);
   Finder inPanel(Finder finder) => find.descendant(of: panel, matching: finder);
   final field = find.descendant(
     of: find.byType(TypedCount),
@@ -190,7 +192,7 @@ void main() {
 
   Future<void> openScore(WidgetTester tester, Finder row) async {
     await pressAt(tester, tester.getCenter(row), buttons: kSecondaryButton);
-    await press(tester, inPanel(find.text('Your score')));
+    await press(tester, inPanel(yourScore));
     expect(find.byType(RatePanel), findsOneWidget);
   }
 
@@ -251,7 +253,7 @@ void main() {
     await openScore(tester, find.text('Alpha').last);
     await press(tester, inPanel(find.byType(TypedCount)));
     expect(field, findsNothing);
-    await press(tester, inPanel(find.text('Your score')));
+    await press(tester, inPanel(yourScore));
     await press(tester, inPanel(find.text('Wrong title')));
     expect(find.byType(RatePanel), findsNothing);
     expect(linking.unlinked, isEmpty);
@@ -448,7 +450,7 @@ void main() {
     await pressAt(tester, row.center, buttons: kSecondaryButton);
     await key(tester, LogicalKeyboardKey.digit3);
     expect(edits.calls, ['status a completed']);
-    await press(tester, inPanel(find.text('Your score')));
+    await press(tester, inPanel(yourScore));
     await key(tester, LogicalKeyboardKey.digit4);
     await key(tester, LogicalKeyboardKey.delete);
     expect(edits.calls, hasLength(1));

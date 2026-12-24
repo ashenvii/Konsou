@@ -613,7 +613,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
             child: IconSquareButton(
               icon: AppIcons.more,
               label: 'More',
-              flat: true,
+              selected: handle.isOpen,
               onPressed: _openPanel,
             ),
           ),

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/screens/library/card_details.dart';
 import 'package:konsou/components/hover_mark.dart';
 import 'package:konsou/components/progress_bar.dart';
+import 'package:konsou/components/row_glide.dart';
 import 'package:konsou/components/mal_score_line.dart';
 import 'package:konsou/components/app_checkbox.dart';
 import 'package:konsou/components/cover_image.dart';
@@ -132,6 +133,17 @@ void main() {
       onContextMenu: onContextMenu ?? (_) {},
       menu: const SizedBox(key: Key('menu'), width: 36, height: 36),
     );
+
+    testWidgets('stays lit with the pointer on its checkbox', (tester) async {
+      await pump(tester, listRow(row()));
+      bool lit() => tester.widget<RowGlide>(find.byType(RowGlide)).on;
+      final mouse = await hoverMouse(tester, location: const Offset(700, 500));
+      await tester.pump();
+      expect(lit(), isFalse);
+      await mouse.moveTo(tester.getCenter(find.byType(AppCheckbox)));
+      await tester.pump();
+      expect(lit(), isTrue);
+    });
 
     testWidgets('has the fixed row height and a cover of the token width', (
       tester,

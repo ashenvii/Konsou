@@ -120,11 +120,18 @@ class RenderAnchoredGrow extends RenderShiftedBox {
     final child = this.child;
     if (child == null) return;
     child.layout(constraints.loosen(), parentUsesSize: true);
-    final at = _place(
+    final spot = _place(
       anchor: _anchor,
       child: child.size,
       area: size,
       gap: _gap,
+    );
+    // on whole pixels, so its edges and lines are sharp wherever the anchor
+    // is; a sheet keeps its foot on the window's
+    final onFoot = spot.dy + child.size.height >= size.height;
+    final at = Offset(
+      spot.dx.roundToDouble(),
+      onFoot ? spot.dy : spot.dy.roundToDouble(),
     );
     (child.parentData! as BoxParentData).offset = at;
     final box = at & child.size;

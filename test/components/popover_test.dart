@@ -274,6 +274,16 @@ void main() {
       expect(menu, Offset(anchor.left, anchor.bottom));
     });
 
+    testWidgets('stands on whole pixels wherever its anchor is', (
+      tester,
+    ) async {
+      await pumpPopover(tester, anchorTop: 100.4);
+      await tester.tap(find.text('Sort'));
+      await tester.pumpAndSettle();
+      final menu = tester.getTopLeft(find.byType(AppMenu));
+      expect(menu, Offset(100, 100.0 + Tokens.controlHeight));
+    });
+
     testWidgets('grows down out of its anchor, its top edge held', (
       tester,
     ) async {

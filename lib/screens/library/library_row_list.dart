@@ -242,6 +242,7 @@ class LibraryRowList extends StatelessWidget {
                   menu: IconSquareButton(
                     icon: AppIcons.more,
                     label: 'More',
+                    selected: handle.isOpen,
                     onPressed: () => openQuickPanel(
                       context,
                       handle,

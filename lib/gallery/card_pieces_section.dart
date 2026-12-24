@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../app/detail_providers.dart';
+import 'detail_parts_section.dart';
 import '../components/card_foot.dart';
 import '../components/key_cap.dart';
 import '../components/mal_score_line.dart';
@@ -8,7 +8,6 @@ import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../library/entry_status.dart';
 import '../library/library_row.dart';
-import '../detail/title_details.dart';
 import '../library/row_labels.dart';
 import '../screens/library/card_details.dart';
 import '../screens/library/quick_panel.dart';
@@ -64,63 +63,15 @@ class CardPiecesSection extends StatelessWidget {
   );
 }
 
-/// A title as the short fetch gives it, or with the full fetch's synopsis
-/// and genres too.
-TitleDetails _sampleDetails({required bool full}) => TitleDetails(
-  malId: 52991,
-  name: 'Sousou no Frieren',
-  englishName: "Frieren: Beyond Journey's End",
-  japaneseName: '葬送のフリーレン',
-  isFull: full,
-  fetchedAt: 0,
-  airingStatus: 'finished_airing',
-  episodes: 28,
-  startDate: '2023-09-29',
-  endDate: '2024-03-22',
-  secondsPerEpisode: 1440,
-  // made up, so the repo carries no MAL text
-  synopsis: full
-      ? 'The demon king is beaten and the party parts ways. An elf who will '
-            'outlive them all sets out to learn what those ten years meant, '
-            'one journey at a time, long after the others have grown old.'
-      : null,
-  genres: full ? const ['Adventure', 'Drama', 'Fantasy'] : const [],
-);
-
-/// The quick panel, one height in every state: watching with the full fetch
-/// in, a franchise while the full fetch runs, planned offline with no full
-/// fetch stored, dropped (a worded status), and a title with no MAL page.
+/// The quick panel, one height in every state: watching, a franchise, planned
+/// with nothing watched, dropped, and a title with no MAL page.
 Widget _popovers() => _samples(Tokens.space4, [
-  for (final (status, details, fetch, seasons, notLinked) in [
-    (
-      EntryStatus.watching,
-      _sampleDetails(full: true),
-      DetailFetch.idle,
-      1,
-      false,
-    ),
-    (
-      EntryStatus.completed,
-      _sampleDetails(full: false),
-      DetailFetch.running,
-      3,
-      false,
-    ),
-    (
-      EntryStatus.planned,
-      _sampleDetails(full: false),
-      DetailFetch.offline,
-      1,
-      false,
-    ),
-    (
-      EntryStatus.dropped,
-      _sampleDetails(full: true),
-      DetailFetch.idle,
-      1,
-      false,
-    ),
-    (EntryStatus.onHold, null, DetailFetch.idle, 1, true),
+  for (final (status, details, seasons, notLinked) in [
+    (EntryStatus.watching, sampleDetails, 1, false),
+    (EntryStatus.completed, sampleDetails, 3, false),
+    (EntryStatus.planned, sampleDetails, 1, false),
+    (EntryStatus.dropped, sampleDetails, 1, false),
+    (EntryStatus.onHold, null, 1, true),
   ])
     Builder(
       builder: (context) {
@@ -146,7 +97,7 @@ Widget _popovers() => _samples(Tokens.space4, [
         );
         return QuickPanel(
           row: row,
-          details: CardDetails.forRow(row, details: details, fetch: fetch),
+          details: CardDetails.forRow(row, details: details),
           onStatus: (_) {},
           onMinus: (_) {},
           onPlus: (_) {},

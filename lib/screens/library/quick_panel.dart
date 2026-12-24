@@ -2,16 +2,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../components/close_only_guard.dart';
-import '../../app/rate_panel.dart';
+import '../../app/score_key.dart';
 import '../../components/app_menu.dart';
-import '../../components/app_popover.dart';
 import '../../components/cap_centered_text.dart';
 import '../../components/nekomimi_peek.dart';
+import '../../components/one_line_text.dart';
 import '../../components/panel_frame.dart';
 import '../../components/hairline.dart';
 import '../../components/hover_tip.dart';
 import '../../components/episode_control.dart';
-import '../../components/popover_placement.dart';
 import '../../components/pressable.dart';
 import '../../components/flat_key.dart';
 import '../../components/status_mark.dart';
@@ -25,15 +24,14 @@ import 'card_details.dart';
 import 'status_keys.dart';
 
 /// What right click (or the three dots, or the Menu key) opens on a Library
-/// title, one height for every title, in three groups as a context menu
-/// keeps them (owner picked F, 2026-12-03): a short preview ([details]) with
-/// Open details first under it; then the quick edits, the four main statuses
-/// as icon keys with the current one lit, the episode with minus and plus,
-/// your score opening beside its row, and Dropped; then Remove from list
-/// last, in red. Shortcuts show at the rows' ends: Enter opens,
-/// Delete removes, 1 to 4 set the statuses. An edit keeps the panel open, so
-/// the change shows in it; Open details and Remove close it, as do Escape
-/// and a click outside.
+/// title, one height for every title (DECISIONS "A calmer look, round 4",
+/// option C): the title page made small. Its picture and name on top
+/// ([details]); then the edits, the five statuses as keys with their words and
+/// the current one lit, the only place that says it, the episode with minus
+/// and plus, and your score; then Open details, and Remove from list last, in
+/// red. Shortcuts show at the rows' ends: Enter opens, Delete removes, 1 to 5
+/// set the statuses. An edit keeps the panel open, so the change shows in it;
+/// Open details and Remove close it, as do Escape and a click outside.
 class QuickPanel extends StatelessWidget {
   const QuickPanel({
     super.key,
@@ -57,8 +55,7 @@ class QuickPanel extends StatelessWidget {
   final Object? insideRegion;
 
   /// Unlinks the title from its page, as the Detail entry bar's Wrong title
-  /// does; set only on the page's own title, which shows it under More
-  /// statuses.
+  /// does; set only on the page's own title, which shows it over Remove.
   final VoidCallback? onWrongTitle;
 
   /// A sheet up from the bottom of a phone: the window's full width, up to
@@ -72,7 +69,7 @@ class QuickPanel extends StatelessWidget {
   /// be added.
   final bool listed;
 
-  /// The preview on top ([CardDetails]).
+  /// The top ([CardDetails]).
   final Widget details;
   final ValueChanged<EntryStatus> onStatus;
 
@@ -89,12 +86,13 @@ class QuickPanel extends StatelessWidget {
   final VoidCallback onRemove;
   final VoidCallback onClose;
 
-  /// The statuses with keys, which keys 1 to 4 also set while it is open.
+  /// The statuses with keys, which keys 1 to 5 also set while it is open.
   static const keyed = [
     EntryStatus.watching,
     EntryStatus.planned,
     EntryStatus.completed,
     EntryStatus.onHold,
+    EntryStatus.dropped,
   ];
 
   static const openKeys = 'Enter';
@@ -108,7 +106,6 @@ class QuickPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = listed ? row.status : null;
-    const dropped = EntryStatus.dropped;
     final onOpen = this.onOpen;
     void open() => _closeAfter(onOpen!);
     void remove() => _closeAfter(onRemove);
@@ -137,34 +134,20 @@ class QuickPanel extends StatelessWidget {
       },
       child: PanelFrame(
         sheet: sheet,
+        width: Tokens.titlePanelWidth,
         maxHeight: sheet
             ? MediaQuery.sizeOf(context).height - Tokens.barHeight
             : null,
         child: PanelScroll(
           children: [
-            Padding(
-              padding: const EdgeInsets.all(Tokens.space4),
-              child: details,
-            ),
-            const Hairline.inPanel(),
-            if (onOpen != null) ...[
-              _rows([
-                MenuEntry(
-                  label: 'Open details',
-                  shortcut: openKeys,
-                  showKeys: true,
-                  onPressed: open,
-                ),
-              ]),
-              const Hairline.inPanel(),
-            ],
+            details,
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 Tokens.space4,
                 // room for the Nekomimi over the status
-                Tokens.space5,
+                Tokens.peekRoom + Tokens.space1,
                 Tokens.space4,
-                Tokens.space2,
+                Tokens.space4,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -173,11 +156,17 @@ class QuickPanel extends StatelessWidget {
                     child: Row(
                       children: [
                         for (final (index, status) in keyed.indexed) ...[
-                          if (index > 0) const SizedBox(width: Tokens.space2),
+                          if (index > 0) const SizedBox(width: Tokens.space1),
                           Expanded(
                             child: _StatusKey(
-                              status,
-                              current: status == current,
+                              // the first of them says which kind of watching
+                              index == 0 && current == EntryStatus.rewatching
+                                  ? EntryStatus.rewatching
+                                  : status,
+                              number: index + 1,
+                              current: index == 0
+                                  ? current?.isWatching ?? false
+                                  : status == current,
                               onPressed: () => onStatus(status),
                             ),
                           ),
@@ -185,69 +174,54 @@ class QuickPanel extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: Tokens.space3),
-                  _EpisodeStep(
-                    row: row,
+                  const SizedBox(height: Tokens.space4),
+                  _Line(
+                    'Episode',
                     listed: listed,
-                    onMinus: onMinus,
-                    onPlus: onPlus,
-                    onSet: onSetEpisodes,
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Tokens.space1,
-                0,
-                Tokens.space1,
-                Tokens.space1,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Beside(
-                    region: insideRegion,
-                    entry: (handle) => MenuEntry(
-                      label: 'Your score',
-                      count: row.score?.toString(),
-                      value: row.score == null ? 'Rate' : null,
-                      opensMenu: true,
-                      menuOpen: handle.isOpen,
-                      onPressed: listed ? handle.open : null,
+                    // not on the list: nothing to count yet, so it is off
+                    control: EpisodeControl(
+                      count: countLibraryRow(row),
+                      progress: getWatchedShare(row),
+                      onSet: listed ? onSetEpisodes : null,
+                      onMinus: listed ? onMinus : null,
+                      onPlus: listed ? onPlus : null,
                     ),
-                    menu: (handle) => RatePanel(
+                  ),
+                  const SizedBox(height: Tokens.space2),
+                  _Line(
+                    'Your score',
+                    listed: listed,
+                    control: ScoreKey(
                       entryId: row.entryId,
-                      score: row.score,
-                      onPicked: handle.close,
-                    ),
-                  ),
-                  CloseOnlyGuard(
-                    child: AppMenu(
-                      entries: [
-                        MenuEntry(
-                          label: dropped.label,
-                          selected: current == dropped,
-                          onPressed: () {
-                            if (current != dropped) onStatus(dropped);
-                          },
-                        ),
-                        if (onWrongTitle case final wrong?)
-                          MenuEntry(
-                            label: 'Wrong title',
-                            onPressed: () => _closeAfter(wrong),
-                          ),
-                      ],
-                      panel: false,
-                      tickAtEnd: true,
+                      score: listed ? row.score : null,
+                      enabled: listed,
+                      wrapStars: _holdKeys,
                     ),
                   ),
                 ],
               ),
             ),
             const Hairline.inPanel(),
+            if (onOpen != null) ...[
+              CloseOnlyGuard(
+                child: _rows([
+                  MenuEntry(
+                    label: 'Open details',
+                    shortcut: openKeys,
+                    showKeys: true,
+                    onPressed: open,
+                  ),
+                ]),
+              ),
+              const Hairline.inPanel(),
+            ],
             CloseOnlyGuard(
               child: _rows([
+                if (onWrongTitle case final wrong?)
+                  MenuEntry(
+                    label: 'Wrong title',
+                    onPressed: () => _closeAfter(wrong),
+                  ),
                 MenuEntry(
                   label: 'Remove from list',
                   destructive: true,
@@ -271,7 +245,7 @@ class QuickPanel extends StatelessWidget {
   ];
   static const _removeKey = SingleActivator(LogicalKeyboardKey.delete);
 
-  /// The panel's own keys but Enter, which a submenu keeps from reaching
+  /// The panel's own keys but Enter, which the ten stars keep from reaching
   /// it: Delete or a number there must not remove the title or set a status.
   static final _panelOnlyKeys = [
     _removeKey,
@@ -291,6 +265,20 @@ class QuickPanel extends StatelessWidget {
     return null;
   }
 
+  // focus moves into the stars, so Escape closes them before the panel, and a
+  // key of the panel's does nothing while they are open
+  Widget _holdKeys(Widget stars) {
+    final region = insideRegion;
+    return Focus(
+      autofocus: true,
+      onKeyEvent: (_, event) =>
+          _panelOnlyKeys.any((key) => _accepts(key, event))
+          ? KeyEventResult.skipRemainingHandlers
+          : KeyEventResult.ignored,
+      child: region == null ? stars : TapRegion(groupId: region, child: stars),
+    );
+  }
+
   // menu rows sit a step in from the panel's edge, as in a menu, so their
   // text lines up with the rest at the panel's padding
   static Widget _rows(List<MenuEntry> entries) => Padding(
@@ -299,97 +287,51 @@ class QuickPanel extends StatelessWidget {
   );
 }
 
-/// A menu row that opens [menu] beside it, its first row level with it.
-class _Beside extends StatelessWidget {
-  const _Beside({required this.entry, required this.menu, this.region});
+/// What a control sets, in label type, with the control at the right.
+class _Line extends StatelessWidget {
+  const _Line(this.label, {required this.listed, required this.control});
 
-  final Object? region;
-
-  final MenuEntry Function(PopoverHandle handle) entry;
-  final Widget Function(PopoverHandle handle) menu;
-
-  @override
-  Widget build(BuildContext context) {
-    final region = this.region;
-    return AppPopover(
-      gap: Tokens.space1,
-      place: placeSubmenu,
-      builder: (context, handle) =>
-          AppMenu(entries: [entry(handle)], panel: false),
-      // focus moves into it, so Escape closes it before the panel
-      popoverBuilder: (context, handle) => Focus(
-        autofocus: true,
-        onKeyEvent: (_, event) =>
-            QuickPanel._panelOnlyKeys.any(
-              (key) => QuickPanel._accepts(key, event),
-            )
-            ? KeyEventResult.skipRemainingHandlers
-            : KeyEventResult.ignored,
-        child: region == null
-            ? menu(handle)
-            : TapRegion(groupId: region, child: menu(handle)),
-      ),
-    );
-  }
-}
-
-/// The episode you are on against the total, with the control that sets it at
-/// the right. Its name is in label type, as the menu rows under it are.
-class _EpisodeStep extends StatelessWidget {
-  const _EpisodeStep({
-    required this.row,
-    required this.listed,
-    required this.onMinus,
-    required this.onPlus,
-    required this.onSet,
-  });
-
-  final LibraryRow row;
+  final String label;
   final bool listed;
-  final ValueChanged<int>? onMinus;
-  final ValueChanged<int> onPlus;
-  final ValueChanged<int> onSet;
+  final Widget control;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        // the control says it to a screen reader
+        child: ExcludeSemantics(
           child: CapCenteredText(
-            'Episode',
+            label,
             style: AppText.label(listed ? Tokens.ink : Tokens.inkMuted),
           ),
         ),
-        // not on the list: nothing to count yet, so every part is off
-        EpisodeControl(
-          count: countLibraryRow(row),
-          progress: getWatchedShare(row),
-          onSet: listed ? onSet : null,
-          onMinus: listed ? onMinus : null,
-          onPlus: listed ? onPlus : null,
-        ),
-      ],
-    );
-  }
+      ),
+      const SizedBox(width: Tokens.space3),
+      control,
+    ],
+  );
 }
 
-/// A status's icon key. The current one is on, with the
-/// Nekomimi looking over it, and does nothing. It
-/// says its status and key on a short hover.
+/// A status's key: its icon over its word. The current one is on, with the
+/// Nekomimi looking over it, and does nothing. It says its [number] key on a
+/// short hover.
 class _StatusKey extends StatelessWidget {
   const _StatusKey(
     this.status, {
+    required this.number,
     required this.current,
     required this.onPressed,
   });
 
   final EntryStatus status;
+  final int number;
   final bool current;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final number = QuickPanel.keyed.indexOf(status) + 1;
+    final ink = current ? Tokens.onPop : Tokens.ink;
     return HoverTip(
       label: status.label,
       keys: '$number',
@@ -405,14 +347,36 @@ class _StatusKey extends StatelessWidget {
             on: current,
             lit: state.hovered && !current,
             sunk: state.pressed && !current,
-            child: SizedBox(
-              height: Tokens.controlHeight,
-              child: Center(
-                child: AppIcon(
-                  StatusMark.iconFor(status),
-                  size: Tokens.iconSize,
-                  color: current ? Tokens.onPop : Tokens.ink,
-                ),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: Tokens.space1,
+                vertical: Tokens.space2,
+              ),
+              child: Column(
+                children: [
+                  AppIcon(
+                    StatusMark.iconFor(status),
+                    size: Tokens.iconSize,
+                    color: ink,
+                  ),
+                  const SizedBox(height: Tokens.space2),
+                  // the key says it to a screen reader; on a narrow phone the
+                  // longest words shrink to fit
+                  ExcludeSemantics(
+                    child: SizedBox(
+                      height: MediaQuery.textScalerOf(context)
+                          .scale(Tokens.text1),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: OneLineText(
+                          status.label,
+                          style: AppText.label(ink, size: Tokens.text1),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

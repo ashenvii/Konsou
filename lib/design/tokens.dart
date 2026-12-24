@@ -194,6 +194,11 @@ abstract final class Tokens {
   // same share (Claude's pick, 2026-12-03)
   static const double cardPressScale = 0.98;
   static const double popoverWidth = 290;
+  // the quick panel (DECISIONS "A calmer look, round 4", owner, 2026-12-24,
+  // option C): five statuses with their words across, and the title's cover
+  // and its light behind the name at the top
+  static const double titlePanelWidth = 400;
+  static const double titlePanelTop = 190;
 
   // a sheet over the page, as Detail's Your entry (DECISIONS "Detail, round
   // 4", owner, 2026-12-03): its width on a window with room for it

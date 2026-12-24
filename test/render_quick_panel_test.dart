@@ -5,7 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:konsou/app/detail_providers.dart';
+import 'package:konsou/app/score_key.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/title_details.dart';
 import 'package:konsou/library/entry_status.dart';
@@ -18,7 +18,8 @@ import 'support/library_rows.dart';
 import 'support/pump_widget.dart';
 
 /// Renders the quick panel as it stands, at twice the size, for looking at
-/// its alignment: plain, dropped, and with Your score open.
+/// its alignment: plain, dropped, rewatching, not linked, and with Your score
+/// open.
 /// Does nothing in `check`. Set KONSOU_SHOTS to an output folder and run
 /// this file.
 void main() {
@@ -60,11 +61,7 @@ void main() {
   Widget panel(LibraryRow row, ValueChanged<EntryStatus> onStatus) =>
       QuickPanel(
         row: row,
-        details: CardDetails.forRow(
-          row,
-          details: details(row.name),
-          fetch: DetailFetch.idle,
-        ),
+        details: CardDetails.forRow(row, details: details(row.name)),
         onStatus: onStatus,
         onMinus: (_) {},
         onPlus: (_) {},
@@ -78,11 +75,11 @@ void main() {
     WidgetTester tester,
     String name,
     LibraryRow row, {
-    String? open,
+    bool openScore = false,
     double textScale = 1,
   }) async {
     await loadAppFonts();
-    const size = Size(760, 600);
+    const size = Size(760, 700);
     setWindow(tester, size);
     final key = GlobalKey();
     await tester.pumpWidget(
@@ -124,8 +121,8 @@ void main() {
       ),
     );
     await tester.pump(const Duration(seconds: 1));
-    if (open != null) {
-      await tester.tap(find.text(open));
+    if (openScore) {
+      await tester.tap(find.byType(ScoreKey));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
     }
@@ -143,7 +140,7 @@ void main() {
   testWidgets('render the quick panel', (tester) async {
     await shoot(tester, 'panel', row('watching', score: 9));
     await shoot(tester, 'dropped', row('dropped'));
-    await shoot(tester, 'score', row('watching'), open: 'Your score');
+    await shoot(tester, 'score', row('watching'), openScore: true);
     await shoot(
       tester,
       'long',
@@ -156,13 +153,14 @@ void main() {
       ),
     );
     await shoot(tester, 'none', row('watching', watched: 0, episodes: null));
+    await shoot(tester, 'rewatching', row('rewatching'));
     await shoot(tester, 'large', row('on_hold'), textScale: 1.5);
   }, skip: folder == null);
 
   // the press, the stamp and the Nekomimi changing places, 1 every 16 ms
   testWidgets('render a status being picked frame by frame', (tester) async {
     await loadAppFonts();
-    setWindow(tester, const Size(340, 640));
+    setWindow(tester, const Size(460, 640));
     final key = GlobalKey();
     var status = 'watching';
     await tester.pumpWidget(

@@ -153,7 +153,7 @@ The small pop number on a key: how many of its choices are on.
 _Avoid_: Badge
 
 **Quick panel**:
-What right click, the three dots or the Menu key opens on a Library title: its details, then the status keys, +1 while watching, Open details and Remove.
+What right click, the three dots or the Menu key opens on a Library title: its picture and name, then the five status keys, the episode, your score, Open details and Remove.
 _Avoid_: Context menu, popover, hover card
 
 **Header bar**:

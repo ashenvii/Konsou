@@ -14,7 +14,7 @@ import 'quick_panel.dart';
 import 'row_marker.dart';
 import 'status_keys.dart';
 
-/// The Library's keys: a row's menu, the filters, Display, status 1 to 4, +1,
+/// The Library's keys: a row's menu, the filters, Display, status 1 to 5, +1,
 /// the next view and letter jumps. While anything is open over the page they
 /// wait, but for the ones that close a sheet of filters or swap the filters
 /// and Display.

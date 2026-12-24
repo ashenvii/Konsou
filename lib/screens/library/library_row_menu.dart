@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/detail_providers.dart';
 import '../../app/entry_actions.dart';
 import '../../app/library_providers.dart';
+import '../../app/lit_cover.dart';
 import '../../app/quick_search_providers.dart';
 import '../../components/row_glide.dart';
 import '../../components/app_popover.dart';
@@ -343,14 +344,16 @@ Future<void> editLibraryRow(
   Future<Object?> Function(EntryActions actions) action,
 ) => editEntry(ProviderScope.containerOf(context).read, row.entryId, action);
 
-/// The quick panel's top: the title's details, fetched in the page lane while
-/// the panel is open; a title with no MAL page has its saved name and says it
-/// is not linked.
+/// The quick panel's top: the title's cover and its details, fetched in the
+/// page lane while the panel is open, so Open details has them ready.
 class _Details extends ConsumerWidget {
   const _Details(this.row, {required this.listed});
 
   final LibraryRow row;
   final bool listed;
+
+  // from above a name of two lines, so both read over a bright picture
+  static const _footFade = 0.8;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -364,11 +367,15 @@ class _Details extends ConsumerWidget {
               .value;
     return CardDetails.forRow(
       row,
-      listed: listed,
       details: page?.details,
-      fetch: malId == null
-          ? DetailFetch.idle
-          : page?.fetch ?? DetailFetch.running,
+      picture: malId == null
+          ? null
+          : LitCover(
+              malId: malId,
+              // a square of it, as tall as the top
+              artWidth: CardDetails.heightFor(MediaQuery.textScalerOf(context)),
+              footFade: _footFade,
+            ),
     );
   }
 }

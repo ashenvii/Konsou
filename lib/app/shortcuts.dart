@@ -98,11 +98,7 @@ class AppShortcuts extends ConsumerWidget {
 
   final bool libraryOpen;
 
-  static const _numberKeys = [
-    ...digitKeys,
-    LogicalKeyboardKey.digit5,
-    LogicalKeyboardKey.digit6,
-  ];
+  static const _numberKeys = [...digitKeys, LogicalKeyboardKey.digit6];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

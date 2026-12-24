@@ -1,36 +1,28 @@
 import 'package:flutter/widgets.dart';
 
-import '../../app/detail_providers.dart';
-import '../../components/held_lines.dart';
 import '../../components/mal_score_line.dart';
-import '../../components/measure_text.dart';
 import '../../components/one_line_text.dart';
 import '../../components/skeleton_swap.dart';
-import '../../components/status_chip.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../detail/title_details.dart';
-import '../../library/entry_status.dart';
 import '../../library/library_row.dart';
 import '../../library/row_labels.dart';
 import 'list_columns.dart';
 import '../../components/skeleton_line.dart';
 
-/// The short preview at the top of a title's quick panel: the name (room for
-/// two lines) with your status in a tag beside its first line, or on a line
-/// of its own under the name when the name would be cut beside it, one line of type, year, episodes and MAL's score,
-/// then two lines of the synopsis. The full synopsis and the rest wait on
-/// Detail. The synopsis waits for the full fetch, as skeletons while it runs
-/// and as one muted line when it cannot; a title with no MAL page says so in
-/// its place.
+/// The top of a title's quick panel, the title page made small: its [picture]
+/// at the right lighting what is beside it, and at the foot the name (two
+/// lines at most) over one line of type, year, episodes and MAL's score. A
+/// title with no MAL page has no picture and says so in place of the facts.
+/// One height whatever it holds, so nothing under it moves.
 class CardDetails extends StatelessWidget {
   const CardDetails({
     super.key,
     required this.name,
-    required this.status,
     required this.details,
-    required this.fetch,
     required this.malScore,
+    this.picture,
     this.mediaType,
     this.startDate,
     this.episodes,
@@ -39,36 +31,33 @@ class CardDetails extends StatelessWidget {
     this.notLinked = false,
   });
 
-  /// The preview of a Library [row], with what its title's page has so far.
+  /// The top for a Library [row], with what its title's page has so far.
   CardDetails.forRow(
     LibraryRow row, {
     Key? key,
     required TitleDetails? details,
-    required DetailFetch fetch,
-    bool listed = true,
+    Widget? picture,
   }) : this(
          key: key,
          name: row.name,
-         status: listed ? row.status : null,
          mediaType: row.mediaType,
          startDate: row.startDate,
          episodes: row.episodes,
          season: formatPanelSeason(row),
          details: details,
-         fetch: fetch,
          malScore: row.malScore,
          scorePending: row.isScorePending,
          notLinked: row.isNotLinked,
+         picture: picture,
        );
 
   /// The card's name, until the details give theirs.
   final String name;
-
-  /// Null for a title not on the list.
-  final EntryStatus? status;
   final TitleDetails? details;
-  final DetailFetch fetch;
   final double? malScore;
+
+  /// The cover and its light, behind the words.
+  final Widget? picture;
 
   /// The saved type, start and episode count, until the details give theirs.
   final String? mediaType;
@@ -84,133 +73,92 @@ class CardDetails extends StatelessWidget {
   /// No MAL page found for the title yet.
   final bool notLinked;
 
-  static const offlineNote = "Synopsis comes when you're online.";
   static const notLinkedNote = 'Not linked to a MyAnimeList page yet';
 
-  /// Lines of the synopsis the preview keeps.
-  static const synopsisLines = 2;
+  /// How tall it is at [textScaler]: it grows with the text, as the panel's
+  /// width does.
+  static double heightFor(TextScaler textScaler) =>
+      textScaler.scale(Tokens.titlePanelTop);
 
   @override
   Widget build(BuildContext context) {
     final details = this.details;
-    final full = details?.isFull ?? false;
-    final waiting = !notLinked && !full && fetch == DetailFetch.running;
-    final cannot = !notLinked && !full && !waiting;
     final shownName = switch (details?.name) {
       final name? when name.isNotEmpty => name,
       _ => name,
     };
     final count = details?.episodes ?? episodes;
-    final meta = joinParts([
-      season,
-      formatTypeYear(
-        details?.mediaType ?? mediaType,
-        details?.startDate ?? startDate,
-      ),
-      if (season == null && count != null && count > 0) formatEpisodes(count),
-    ]);
-    final caption = AppText.caption(Tokens.inkMuted);
-    final heading = AppText.heading.wrapped;
+    final meta = notLinked
+        ? notLinkedNote
+        : joinParts([
+            season,
+            formatTypeYear(
+              details?.mediaType ?? mediaType,
+              details?.startDate ?? startDate,
+            ),
+            if (season == null && count != null && count > 0)
+              formatEpisodes(count),
+          ]);
+    // soft, not muted: it lies over the picture's light
+    final caption = AppText.caption(Tokens.inkSoft);
     final textScaler = MediaQuery.textScalerOf(context);
-    // names the quick panel it is on, for a screen reader
-    final nameLines = Semantics(
-      container: true,
-      namesRoute: true,
-      child: HeldLines(shownName, lines: 2, style: heading),
-    );
-    final status = this.status;
-    // a title not on the list has no status to show, so no tag: the panel's
-    // own keys add it
-    final tag = status == null ? null : StatusChip(status: status, open: true);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // beside the name while the whole name still fits there; a long name
-        // keeps the width and the tag goes under it
-        final beside =
-            constraints.maxWidth -
-            Tokens.space3 -
-            StatusChip.openWidth(status, textScaler);
-        final fitsBeside =
-            tag != null &&
-            beside > 0 &&
-            !measureText(
-              shownName,
-              heading,
-              textScaler: textScaler,
-              maxLines: 2,
-              maxWidth: beside,
-            ).cut;
-        // the tag is centred on the name's first line
-        final firstLine = measureText(
-          ' ',
-          heading,
-          textScaler: textScaler,
-        ).height;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return SizedBox(
+      height: heightFor(textScaler),
+      child: ColoredBox(
+        color: Tokens.ground,
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            if (fitsBeside)
-              Row(
+            ?picture,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Tokens.space4,
+                Tokens.space4,
+                Tokens.space4,
+                Tokens.space3,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: nameLines),
-                  const SizedBox(width: Tokens.space3),
-                  Transform.translate(
-                    offset: Offset(
-                      0,
-                      (firstLine - Tokens.statusChipHeight) / 2,
+                  // names the quick panel it is on, for a screen reader
+                  Semantics(
+                    container: true,
+                    namesRoute: true,
+                    child: Text(
+                      shownName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.heading.wrapped,
                     ),
-                    child: tag,
+                  ),
+                  const SizedBox(height: Tokens.space1),
+                  SizedBox(
+                    height: MalScoreLine.heightFor(textScaler),
+                    child: Row(
+                      children: [
+                        Flexible(child: OneLineText(meta, style: caption)),
+                        if (!notLinked) ...[
+                          if (meta.isNotEmpty) Text(partsDot, style: caption),
+                          SkeletonSwap(
+                            loading: scorePending,
+                            // as wide as the score has in a list row
+                            skeleton: const SizedBox(
+                              width: ListColumns.mal,
+                              child: SkeletonLine(size: Tokens.text1),
+                            ),
+                            child: MalScoreLine(score: malScore),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ],
-              )
-            else ...[
-              nameLines,
-              if (tag != null) ...[
-                const SizedBox(height: Tokens.space2),
-                tag,
-                const SizedBox(height: Tokens.space2),
-              ],
-            ],
-            if (fitsBeside || tag == null)
-              const SizedBox(height: Tokens.space1),
-            SizedBox(
-              height: MalScoreLine.heightFor(MediaQuery.textScalerOf(context)),
-              child: Row(
-                children: [
-                  Flexible(child: OneLineText(meta, style: caption)),
-                  if (!notLinked) ...[
-                    if (meta.isNotEmpty) Text(partsDot, style: caption),
-                    SkeletonSwap(
-                      loading: scorePending,
-                      // as wide as the score has in a list row
-                      skeleton: const SizedBox(
-                        width: ListColumns.mal,
-                        child: SkeletonLine(size: Tokens.text1),
-                      ),
-                      child: MalScoreLine(score: malScore),
-                    ),
-                  ],
-                ],
               ),
-            ),
-            const SizedBox(height: Tokens.space3),
-            HeldLines(
-              switch ((notLinked, cannot)) {
-                (true, _) => notLinkedNote,
-                (_, true) => offlineNote,
-                _ => details?.synopsis ?? '',
-              },
-              lines: synopsisLines,
-              style: AppText.paragraph(
-                notLinked || cannot ? Tokens.inkMuted : Tokens.inkSoft,
-              ),
-              loading: waiting,
             ),
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 }
