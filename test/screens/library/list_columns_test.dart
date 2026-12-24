@@ -67,6 +67,31 @@ void main() {
     expect(large, greaterThan(small));
   });
 
+  test('what a wide row has over goes between the columns, and the name stops '
+      'growing', () {
+    const scaler = TextScaler.linear(1);
+    const columns = ListColumns();
+    final shown = columns.display.shown;
+    final beside = columns.besideName(scaler);
+    double nameAt(double width) =>
+        width -
+        beside -
+        columns.spareFor(width, scaler, shown) * (shown.length + 1);
+    // a row with nothing over keeps its columns close
+    expect(columns.spareFor(beside + 400, scaler, shown), 0);
+    expect(nameAt(beside + 400), 400);
+    for (final width in [1500.0, 1900.0, 2500.0]) {
+      expect(columns.spareFor(width, scaler, shown), greaterThan(0));
+      expect(
+        nameAt(width),
+        inInclusiveRange(
+          ListColumns.nameWidest,
+          ListColumns.nameWidest + shown.length + 1,
+        ),
+      );
+    }
+  });
+
   test('a column turned off gives its width back to the name', () {
     const all = ListColumns(ListDisplay(shown: {...TitleProperty.values}));
     const fewer = ListColumns(ListDisplay(shown: {TitleProperty.episodes}));

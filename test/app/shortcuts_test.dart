@@ -53,6 +53,15 @@ void main() {
     ),
   );
 
+  test('each shortcut is listed once, with every key that runs it', () {
+    final names = [for (final each in appShortcuts) (each.name, each.place)];
+    expect(names.toSet(), hasLength(names.length));
+    expect(
+      appShortcuts.singleWhere((each) => each.name == 'Redo').otherKeys,
+      'Ctrl+Shift+Z',
+    );
+  });
+
   testWidgets('Ctrl+Z runs the Undo of the toast showing', (tester) async {
     await pumpApp(tester);
     var undone = 0;

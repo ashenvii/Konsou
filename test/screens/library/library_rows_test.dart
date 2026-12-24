@@ -24,6 +24,7 @@ import 'package:konsou/library/library_row.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:konsou/screens/library/library_grid_card.dart';
 import 'package:konsou/screens/library/library_list_row.dart';
+import 'package:konsou/screens/library/list_columns.dart';
 import 'package:konsou/screens/library/library_list_header.dart';
 import 'package:konsou/screens/library/title_progress.dart';
 
@@ -406,30 +407,44 @@ void main() {
       );
     });
 
-    testWidgets('names each column once, over its values', (tester) async {
-      await pumpList(tester);
-      for (final caption in [
-        'Anime name',
-        'Status',
-        'Episodes',
-        'MAL',
-        'Your score',
-      ]) {
-        expect(find.text(caption), findsOneWidget);
-      }
-      double left(Finder finder) => tester.getTopLeft(finder).dx;
-      expect(left(find.text('Anime name')), left(find.text('Frieren')));
-      // every other caption sits on its values' middle line
-      void centred(String caption, Finder values) => expect(
-        tester.getCenter(find.text(caption)).dx,
-        moreOrLessEquals(tester.getCenter(values).dx, epsilon: 1),
-        reason: caption,
-      );
-      // the status chip at rest, at its column's end
-      centred('Status', find.byType(StatusChip).first);
-      centred('Episodes', find.byType(TitleProgress).first);
-      centred('MAL', find.byType(MalScoreLine));
-      centred('Your score', find.byType(CountDisplay).last);
+    for (final width in [900.0, 1600.0]) {
+      testWidgets('names each column once, over its values, at $width', (
+        tester,
+      ) async {
+        await pumpList(tester, width: width);
+        for (final caption in [
+          'Anime name',
+          'Status',
+          'Episodes',
+          'MAL',
+          'Your score',
+        ]) {
+          expect(find.text(caption), findsOneWidget);
+        }
+        double left(Finder finder) => tester.getTopLeft(finder).dx;
+        expect(left(find.text('Anime name')), left(find.text('Frieren')));
+        // every other caption sits on its values' middle line
+        void centred(String caption, Finder values) => expect(
+          tester.getCenter(find.text(caption)).dx,
+          moreOrLessEquals(tester.getCenter(values).dx, epsilon: 1),
+          reason: caption,
+        );
+        // the status chip at rest, at its column's end
+        centred('Status', find.byType(StatusChip).first);
+        centred('Episodes', find.byType(TitleProgress).first);
+        centred('MAL', find.byType(MalScoreLine));
+        centred('Your score', find.byType(CountDisplay).last);
+      });
+    }
+
+    testWidgets('a very wide list spreads its columns, not the name', (
+      tester,
+    ) async {
+      await pumpList(tester, width: 1600);
+      double middle(String caption) => tester.getCenter(find.text(caption)).dx;
+      final name = tester.getTopLeft(find.text('Anime name')).dx;
+      expect(middle('Status') - name, lessThan(ListColumns.nameWidest * 1.6));
+      expect(middle('Your score') - middle('MAL'), greaterThan(140));
     });
 
     testWidgets('narrow: Status, MAL and Your score go first, Episodes stays', (
@@ -800,6 +815,27 @@ void main() {
       await pumpCard(tester, card(title, display: display, showStatus: true));
       expect(find.text('Completed'), findsOneWidget);
       expect(height(tester), before);
+    });
+
+    testWidgets('a short name keeps the year and score right under it', (
+      tester,
+    ) async {
+      double gap() =>
+          tester.getTopLeft(find.byType(MalScoreLine)).dy -
+          tester.getBottomLeft(find.byType(CoverImage)).dy;
+      const display = GridDisplay(
+        shown: {TitleProperty.status, TitleProperty.malScore},
+      );
+      await pumpCard(tester, card(row(malId: 1), display: display));
+      final short = gap();
+      await pumpCard(
+        tester,
+        card(
+          row(malId: 1, name: 'Frieren: Beyond Journeys End, a long name'),
+          display: display,
+        ),
+      );
+      expect(gap(), greaterThan(short + Tokens.space3));
     });
 
     testWidgets('a wide card\'s cover is whole at its height, whatever shows', (

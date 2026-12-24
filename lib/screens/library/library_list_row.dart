@@ -82,6 +82,12 @@ class _LibraryListRowState extends State<LibraryListRow> {
           final textScaler = MediaQuery.textScalerOf(context);
           final kept = columns.columnsFor(constraints.maxWidth, textScaler);
           bool has(TitleProperty property) => kept.contains(property);
+          final spare = columns.spareFor(constraints.maxWidth, textScaler, {
+            ...kept.where(
+              (property) =>
+                  widget.showStatus || property != TitleProperty.status,
+            ),
+          });
           // shown, but dropped for room
           bool dropped(TitleProperty property) =>
               columns.shows(property) && !has(property);
@@ -127,74 +133,78 @@ class _LibraryListRowState extends State<LibraryListRow> {
                       withYourScore: dropped(TitleProperty.yourScore),
                     ),
                   ),
-                  ...ListColumns.spaced([
-                    if (has(TitleProperty.status) && widget.showStatus)
-                      (
-                        TitleProperty.status,
-                        // at rest at the column's end, so it opens leftward
-                        Container(
-                          alignment: Alignment.centerRight,
-                          padding: EdgeInsets.only(
-                            right:
-                                ListColumns.widthOf(
-                                  TitleProperty.status,
-                                  textScaler,
-                                ) -
-                                ListColumns.centreOf(
-                                  TitleProperty.status,
-                                  textScaler,
-                                ) -
-                                Tokens.statusChipHeight / 2,
-                          ),
-                          child: StatusChip(
-                            status: row.status,
-                            open:
-                                widget.menuShown ||
-                                state.hovered ||
-                                state.focused,
-                          ),
-                        ),
-                      ),
-                    if (has(TitleProperty.episodes))
-                      (
-                        TitleProperty.episodes,
-                        TitleProgress(row, centred: true),
-                      ),
-                    if (has(TitleProperty.malScore))
-                      (TitleProperty.malScore, _MalCell(row)),
-                    if (has(TitleProperty.yourScore))
-                      (
-                        TitleProperty.yourScore,
-                        Center(
-                          child: row.score == null
-                              ? null
-                              : CountDisplay(total: '${row.score}'),
-                        ),
-                      ),
-                    if (has(TitleProperty.type))
-                      (
-                        TitleProperty.type,
-                        _TextCell(
-                          text: switch (row.mediaType) {
-                            final type? when type.isNotEmpty => formatType(
-                              type,
+                  ...ListColumns.spaced(
+                    [
+                      if (has(TitleProperty.status) && widget.showStatus)
+                        (
+                          TitleProperty.status,
+                          // at rest at the column's end, so it opens leftward
+                          Container(
+                            alignment: Alignment.centerRight,
+                            padding: EdgeInsets.only(
+                              right:
+                                  ListColumns.widthOf(
+                                    TitleProperty.status,
+                                    textScaler,
+                                  ) -
+                                  ListColumns.centreOf(
+                                    TitleProperty.status,
+                                    textScaler,
+                                  ) -
+                                  Tokens.statusChipHeight / 2,
                             ),
-                            _ => '',
-                          },
-                          style: AppText.label(Tokens.inkSoft),
+                            child: StatusChip(
+                              status: row.status,
+                              open:
+                                  widget.menuShown ||
+                                  state.hovered ||
+                                  state.focused,
+                            ),
+                          ),
                         ),
-                      ),
-                    if (has(TitleProperty.year))
-                      (
-                        TitleProperty.year,
-                        _TextCell(
-                          text: row.isNotLinked || row.isLoadingDetails
-                              ? ''
-                              : formatYear(row.startDate) ?? '?',
-                          style: AppText.tally(Tokens.inkSoft),
+                      if (has(TitleProperty.episodes))
+                        (
+                          TitleProperty.episodes,
+                          TitleProgress(row, centred: true),
                         ),
-                      ),
-                  ], textScaler),
+                      if (has(TitleProperty.malScore))
+                        (TitleProperty.malScore, _MalCell(row)),
+                      if (has(TitleProperty.yourScore))
+                        (
+                          TitleProperty.yourScore,
+                          Center(
+                            child: row.score == null
+                                ? null
+                                : CountDisplay(total: '${row.score}'),
+                          ),
+                        ),
+                      if (has(TitleProperty.type))
+                        (
+                          TitleProperty.type,
+                          _TextCell(
+                            text: switch (row.mediaType) {
+                              final type? when type.isNotEmpty => formatType(
+                                type,
+                              ),
+                              _ => '',
+                            },
+                            style: AppText.label(Tokens.inkSoft),
+                          ),
+                        ),
+                      if (has(TitleProperty.year))
+                        (
+                          TitleProperty.year,
+                          _TextCell(
+                            text: row.isNotLinked || row.isLoadingDetails
+                                ? ''
+                                : formatYear(row.startDate) ?? '?',
+                            style: AppText.tally(Tokens.inkSoft),
+                          ),
+                        ),
+                    ],
+                    textScaler,
+                    spare: spare,
+                  ),
                   const SizedBox(width: Tokens.space2),
                   // the three dots show only while the row is hovered or
                   // focused (always on touch); right click does the same

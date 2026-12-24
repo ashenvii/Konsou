@@ -106,7 +106,9 @@ class _ListSkeleton extends StatelessWidget {
   double _roomBeside(BuildContext context, double width) {
     final textScaler = MediaQuery.textScalerOf(context);
     final kept = columns.columnsFor(width, textScaler);
-    return columns.besideName(textScaler, columns: kept) - columns.lead;
+    return columns.besideName(textScaler, columns: kept) -
+        columns.lead +
+        columns.spareFor(width, textScaler, kept) * (kept.length + 1);
   }
 
   @override

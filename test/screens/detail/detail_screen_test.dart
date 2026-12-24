@@ -1267,31 +1267,32 @@ void main() {
       );
     });
 
-    testWidgets('on a phone width it comes first, over the parts', (
-      tester,
-    ) async {
-      await openOnList(tester, size: const Size(420, 900));
-      final position = pageScroll(tester);
-      position.jumpTo(position.maxScrollExtent);
-      await tester.pumpAndSettle();
-      position.jumpTo(0);
-      await tester.pumpAndSettle();
-      final facts = find.byType(DetailFacts);
-      await tester.scrollUntilVisible(
-        facts,
-        200,
-        scrollable: find
-            .descendant(
-              of: find.byType(DetailFrame),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      final overview = tester.getRect(find.byType(OverviewPart));
-      expect(overview.top, greaterThan(tester.getRect(facts).bottom));
-      expect(tester.getRect(facts).left, closeTo(overview.left, 1));
-      expect(tester.takeException(), isNull);
-    });
+    testWidgets(
+      'on a phone width it stands under the synopsis, over the rest',
+      (tester) async {
+        await openOnList(tester, size: const Size(420, 900));
+        final position = pageScroll(tester);
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        position.jumpTo(0);
+        await tester.pumpAndSettle();
+        final facts = find.byType(DetailFacts);
+        await tester.scrollUntilVisible(
+          facts,
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byType(DetailFrame),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        final overview = tester.getRect(find.byType(OverviewPart));
+        expect(tester.getRect(facts).top, greaterThan(overview.bottom - 1));
+        expect(tester.getRect(facts).left, closeTo(overview.left, 1));
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   testWidgets('the cover is a poster at the left, the title beside it', (

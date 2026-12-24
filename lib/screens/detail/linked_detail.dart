@@ -211,6 +211,7 @@ class LinkedDetail extends ConsumerWidget {
               fetching: loading,
               note: entry?.notes,
             ),
+            beforeFacts: true,
           ),
         if (order != null && order.rows.isNotEmpty)
           DetailPart(

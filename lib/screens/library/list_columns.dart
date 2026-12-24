@@ -70,6 +70,10 @@ class ListColumns {
   /// The menu key at the row's end and the gaps around it.
   static const trail = Tokens.space2 + Tokens.controlHeight + Tokens.space3;
 
+  /// The most room the name takes. What a wide row has over goes between the
+  /// columns, so the eye never crosses an empty half window to a number.
+  static const nameWidest = Tokens.space5 * 20;
+
   /// The order a row drops its columns in as it narrows.
   static const dropOrder = [
     TitleProperty.year,
@@ -181,18 +185,34 @@ class ListColumns {
     return kept;
   }
 
+  /// What a row [rowWidth] wide has over with [columns] drawn and the name at
+  /// its widest, shared out: this much before each column and after the last.
+  double spareFor(
+    double rowWidth,
+    TextScaler textScaler,
+    Set<TitleProperty> columns,
+  ) {
+    if (columns.isEmpty) return 0;
+    final over =
+        rowWidth - besideName(textScaler, columns: columns) - nameWidest;
+    return max(0, over / (columns.length + 1)).floorToDouble();
+  }
+
   /// A row's [cells] after the name, each in its column's width with the
-  /// [gap] before it, or the small gap a row with none keeps before its end.
+  /// [gap] and the row's [spare] before it and the spare once more after the
+  /// last, or the small gap a row with none keeps before its end.
   static List<Widget> spaced(
     List<(TitleProperty, Widget)> cells,
-    TextScaler textScaler,
-  ) => cells.isEmpty
+    TextScaler textScaler, {
+    double spare = 0,
+  }) => cells.isEmpty
       ? const [SizedBox(width: Tokens.space3)]
       : [
           for (final (property, cell) in cells) ...[
-            const SizedBox(width: gap),
+            SizedBox(width: gap + spare),
             SizedBox(width: widthOf(property, textScaler), child: cell),
           ],
+          SizedBox(width: spare),
         ];
 
   static TextStyle captionStyle(Color color) =>

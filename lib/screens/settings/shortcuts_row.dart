@@ -13,7 +13,8 @@ class ShortcutsRow extends StatelessWidget {
     'Keyboard shortcuts',
     words: [
       'hotkeys',
-      for (final shortcut in appShortcuts) '${shortcut.name} ${shortcut.keys}',
+      for (final shortcut in appShortcuts)
+        '${shortcut.name} ${shortcut.keys} ${shortcut.otherKeys ?? ''}',
     ].join(' '),
   );
 

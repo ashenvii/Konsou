@@ -33,11 +33,14 @@ enum ShortcutPlace {
 
 /// One keyboard shortcut as the shortcuts list shows it: name, keys, where.
 class AppShortcut {
-  const AppShortcut(this.name, this.keys, this.place);
+  const AppShortcut(this.name, this.keys, this.place, {this.otherKeys});
 
   final String name;
   final String keys;
   final ShortcutPlace place;
+
+  /// A second way to do the same, such as a mouse key.
+  final String? otherKeys;
 }
 
 /// Every shortcut, in the order the list shows them.
@@ -45,12 +48,24 @@ const appShortcuts = [
   AppShortcut('Quick search', 'Ctrl+K', ShortcutPlace.anywhere),
   AppShortcut('Settings', 'Ctrl+,', ShortcutPlace.anywhere),
   AppShortcut('Undo', 'Ctrl+Z', ShortcutPlace.anywhere),
-  AppShortcut('Redo', 'Ctrl+Y', ShortcutPlace.anywhere),
-  AppShortcut('Redo', 'Ctrl+Shift+Z', ShortcutPlace.anywhere),
-  AppShortcut('Back', 'Alt+Left', ShortcutPlace.anywhere),
-  AppShortcut('Back', 'Mouse back', ShortcutPlace.anywhere),
-  AppShortcut('Forward', 'Alt+Right', ShortcutPlace.anywhere),
-  AppShortcut('Forward', 'Mouse forward', ShortcutPlace.anywhere),
+  AppShortcut(
+    'Redo',
+    'Ctrl+Y',
+    ShortcutPlace.anywhere,
+    otherKeys: 'Ctrl+Shift+Z',
+  ),
+  AppShortcut(
+    'Back',
+    'Alt+Left',
+    ShortcutPlace.anywhere,
+    otherKeys: 'Mouse back',
+  ),
+  AppShortcut(
+    'Forward',
+    'Alt+Right',
+    ShortcutPlace.anywhere,
+    otherKeys: 'Mouse forward',
+  ),
   AppShortcut('Close a menu', 'Esc', ShortcutPlace.anywhere),
   AppShortcut('Full screen', 'F11', ShortcutPlace.anywhere),
   AppShortcut('Watching', '1', ShortcutPlace.title),

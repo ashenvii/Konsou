@@ -118,8 +118,8 @@ class LibraryGridCard extends StatelessWidget {
     return display.wide ? words : CoverImage.heightFor(width) + 1 + words;
   }
 
-  // between the name, the facts and the checkbox's line. On a Wide card it is
-  // the least: a short name leaves a line, shared out between them
+  // between the name's part and the checkbox's line, at least: a short name
+  // leaves its second line there too
   static double _gapFor(GridDisplay display) => !display.wide
       ? Tokens.space1
       : display.showsFacts
@@ -316,7 +316,7 @@ class LibraryGridCard extends StatelessWidget {
     final name = CardName(
       row.name,
       loading: row.isLoadingDetails,
-      held: !display.wide || display.checkLine == CheckLine.name,
+      held: display.checkLine == CheckLine.name,
       large: roomy,
     );
     final line = display.checkLine;
@@ -356,9 +356,12 @@ class LibraryGridCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                name,
-                if (display.showsFacts) _facts(textScaler),
-                if (!display.wide) SizedBox(height: _gapFor(display)),
+                // a short name keeps its facts right under it, and the line
+                // it leaves stands over the checkbox
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [name, if (display.showsFacts) _facts(textScaler)],
+                ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -432,7 +435,17 @@ class LibraryGridCard extends StatelessWidget {
                           children: [
                             _cover(room.maxWidth),
                             const Hairline.inPanel(),
-                            words,
+                            SizedBox(
+                              height:
+                                  heightFor(
+                                    room.maxWidth,
+                                    textScaler,
+                                    display,
+                                  ) -
+                                  CoverImage.heightFor(room.maxWidth) -
+                                  1,
+                              child: words,
+                            ),
                           ],
                         );
                 },

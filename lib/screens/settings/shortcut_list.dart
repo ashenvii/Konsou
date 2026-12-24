@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../components/cap_centered.dart';
+import '../../components/cap_centered_text.dart';
 import '../../app/shortcuts.dart';
 import '../../components/group_heading.dart';
 import '../../components/key_cap.dart';
@@ -21,25 +22,51 @@ class ShortcutList extends StatelessWidget {
       GroupHeading(place.label),
       const SizedBox(height: Tokens.space1),
       for (final shortcut in appShortcuts)
-        if (shortcut.place == place)
-          SizedBox(
-            height: Tokens.controlHeight,
-            child: Row(
-              children: [
-                Expanded(
-                  child: CapCentered(
-                    style: AppText.label(Tokens.inkSoft),
-                    child: FoundText(
-                      shortcut.name,
-                      style: AppText.label(Tokens.inkSoft),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Tokens.space3),
-                KeyCaps(shortcut.keys),
-              ],
-            ),
-          ),
+        if (shortcut.place == place) _ShortcutLine(shortcut),
     ],
   );
+}
+
+class _ShortcutLine extends StatelessWidget {
+  const _ShortcutLine(this.shortcut);
+
+  final AppShortcut shortcut;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = CapCentered(
+      style: AppText.label(Tokens.inkSoft),
+      child: FoundText(shortcut.name, style: AppText.label(Tokens.inkSoft)),
+    );
+    final other = shortcut.otherKeys;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: Tokens.controlHeight),
+      child: Row(
+        children: [
+          if (other == null) Expanded(child: name) else name,
+          const SizedBox(width: Tokens.space3),
+          if (other == null)
+            KeyCaps(shortcut.keys)
+          else
+            // the second keys go under the first where there is no room
+            Expanded(
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Tokens.space2,
+                runSpacing: Tokens.space2,
+                children: [
+                  KeyCaps(shortcut.keys),
+                  CapCenteredText(
+                    'or',
+                    style: AppText.caption(Tokens.inkMuted),
+                  ),
+                  KeyCaps(other),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

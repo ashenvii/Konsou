@@ -13,7 +13,7 @@ import '../../detail/title_details.dart';
 /// at the left and its value at the right, a hairline between them, then
 /// the genres as tags. A fact on its way is a skeleton in its row; the ones
 /// that are missing share one quiet line at the foot. On a wide window it is the column at the left of the
-/// Detail body; on a phone width it comes first in the one column.
+/// Detail body; on a phone width it comes after the synopsis.
 class DetailFacts extends StatelessWidget {
   const DetailFacts(this.details, {super.key, this.load = DetailsLoad.loaded});
 

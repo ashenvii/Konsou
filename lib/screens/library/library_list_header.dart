@@ -117,6 +117,11 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
                 (property != TitleProperty.status || showStatus))
               property,
         ];
+        final spare = columns.spareFor(
+          constraints.maxWidth - endInset,
+          textScaler,
+          {...drawn},
+        );
         // the hairline is drawn behind the keys, not around them, so they
         // keep a full control height
         return SizedBox(
@@ -146,14 +151,15 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
                     if (drawn.isEmpty)
                       const SizedBox(width: Tokens.space3 + ListColumns.trail)
                     else ...[
-                      const SizedBox(width: ListColumns.gap),
+                      SizedBox(width: ListColumns.gap + spare),
                       for (final (i, property) in drawn.indexed)
                         column(
                           property,
                           // the last one's marks hang into the row's end
-                          i == drawn.length - 1
-                              ? ListColumns.trail
-                              : ListColumns.gap,
+                          spare +
+                              (i == drawn.length - 1
+                                  ? ListColumns.trail
+                                  : ListColumns.gap),
                           textScaler,
                         ),
                     ],

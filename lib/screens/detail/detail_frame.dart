@@ -16,17 +16,22 @@ import 'detail_back_button.dart';
 
 /// One part of the Detail page: its name in the jump bar, and what it shows.
 class DetailPart {
-  const DetailPart(this.label, this.child);
+  const DetailPart(this.label, this.child, {this.beforeFacts = false});
 
   final String label;
   final Widget child;
+
+  /// On a phone width, where all is one column, it stands before the title's
+  /// facts, as what the title is about does.
+  final bool beforeFacts;
 }
 
 /// The Detail page as one scroll: the [top], then the jump bar, which sticks
 /// to the top once it gets there and takes over the back button, then the
 /// [parts]. On a wide window the [facts] stand in a column at the left of
 /// the parts and stay in view under the bar as the parts scroll by, until
-/// the parts end; on a phone width they come first. Until the bar is at the
+/// the parts end; on a phone width they come after what the title is about
+/// ([DetailPart.beforeFacts]). Until the bar is at the
 /// top, the back button floats over the top on its own. With one part or
 /// none there is no bar, only the floating back button: a bar of one name
 /// jumps nowhere.
@@ -212,16 +217,22 @@ class _DetailFrameState extends State<DetailFrame> {
 
   Widget _body(List<DetailPart> parts, List<GlobalKey> keys) {
     final facts = widget.facts;
+    Widget shown(int i) => KeyedSubtree(key: keys[i], child: parts[i].child);
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (facts != null && _phone) ...[
+        if (facts == null || !_phone) ...[
+          ?widget.lead,
+          for (final (i, _) in parts.indexed) shown(i),
+        ] else ...[
+          for (final (i, part) in parts.indexed)
+            if (part.beforeFacts) shown(i),
           facts,
           const SizedBox(height: _factsGap),
+          ?widget.lead,
+          for (final (i, part) in parts.indexed)
+            if (!part.beforeFacts) shown(i),
         ],
-        ?widget.lead,
-        for (final (i, part) in parts.indexed)
-          KeyedSubtree(key: keys[i], child: part.child),
         ?widget.footer,
       ],
     );

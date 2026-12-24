@@ -1,0 +1,190 @@
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/app/detail_providers.dart';
+import 'package:konsou/main.dart';
+import 'package:konsou/app/library_providers.dart';
+import 'package:konsou/app/providers.dart';
+import 'package:konsou/app/routes.dart';
+import 'package:konsou/components/picture_crop.dart';
+import 'package:konsou/covers/cover_size.dart';
+import 'package:konsou/covers/cover_tone.dart';
+import 'package:konsou/gallery/detail_parts_section.dart';
+import 'package:konsou/library/entry_status.dart';
+import 'package:konsou/library/library_row.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:konsou/shell/app_rail.dart';
+
+import 'support/detail_app.dart';
+import 'support/library_rows.dart';
+import 'support/pump_widget.dart';
+import 'support/render_png.dart';
+
+/// Renders the Library and the title page with real covers, which the other
+/// render tests draw as grey boxes. Does nothing in `check`. Set KONSOU_SHOTS
+/// to an output folder and KONSOU_ART to a folder of covers, 0.png and up.
+void main() {
+  final folder = Platform.environment['KONSOU_SHOTS'];
+  final art = Platform.environment['KONSOU_ART'];
+  final off = folder == null || art == null;
+
+  final covers = off
+      ? const <File>[]
+      : [
+          for (var i = 0; File('$art/$i.png').existsSync(); i++)
+            File('$art/$i.png'),
+        ];
+
+  const names = [
+    'Sousou no Frieren',
+    'Bakemonogatari',
+    'Tougen Anki',
+    'Mononoke',
+    'Seishun Buta Yarou wa Bunny Girl Senpai no Yume wo Minai',
+    'Black Torch',
+  ];
+
+  List<LibraryRow> rows() => [
+    for (var i = 0; i < 36; i++)
+      buildRow(
+        'art$i',
+        name: names[i % names.length],
+        status: EntryStatus.values[(i * 5 + 1) % EntryStatus.values.length],
+        episodesWatched: 3 + i % 9,
+        addedAt: 100 - i,
+        malId: 100 + i,
+        hasDetails: true,
+        score: i % 3 == 0 ? null : 6 + i % 5,
+        malScore: 7.1 + (i % 20) / 10,
+        episodes: [28, 15, 24, 12, 13, 12][i % 6],
+        mediaType: ['tv', 'tv', 'tv', 'tv', 'tv', 'movie'][i % 6],
+        startDate: '${2007 + i % 18}-04-01',
+        seasonNumber: i % 6 == 1 ? 2 : null,
+        seasonsTotal: i % 6 == 1 ? 4 : null,
+        airingStatus: 'finished_airing',
+      ),
+  ];
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 8; i++) {
+      // pictures decode off the test's clock
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 60)),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+  }
+
+  final kept = {
+    for (var i = 0; i < 36 && covers.isNotEmpty; i++)
+      for (final size in CoverSize.values)
+        (100 + i, size): covers[i % covers.length],
+  };
+
+  Future<void> shoot(
+    WidgetTester tester, {
+    required String name,
+    required Size size,
+    required String path,
+    int cover = 0,
+    String layout = 'grid',
+  }) async {
+    SharedPreferences.setMockInitialValues({'library.layout': layout});
+    await loadAppFonts();
+    mockWindowBounds(size);
+    setWindow(tester, size);
+    final key = GlobalKey();
+    PictureLook? look;
+    PageTone? tone;
+    await tester.runAsync(() async {
+      look = await PictureLook.read(covers[cover]);
+      final read = await CoverTone.read(covers[cover]);
+      final page = read == null ? null : CoverTone.forPage(read);
+      if (page != null) {
+        tone = (color: page.color, nearPop: page.nearPop, fresh: false);
+      }
+    });
+    await pushInApp(
+      tester,
+      path,
+      (router) => RepaintBoundary(
+        key: key,
+        child: ProviderScope(
+          overrides: [
+            keptCoversProvider.overrideWithBuild(
+              (ref, notifier) async => {
+                ...kept,
+                for (final size in CoverSize.values)
+                  for (final id in [frierenId, 1, 2, 3, 4])
+                    (id, size):
+                        covers[(cover + (id == frierenId ? 0 : id)) %
+                            covers.length],
+              },
+            ),
+            coverToneProvider(frierenId).overrideWith((ref) async => tone),
+            pictureLookProvider(covers[cover].path)
+                .overrideWith((ref) async => look),
+            for (final (i, url) in sampleDetails.pictures.indexed)
+              titlePictureProvider(frierenId, url).overrideWith(
+                (ref) async => covers[(cover + i) % covers.length],
+              ),
+            for (final file in covers)
+              if (file.path != covers[cover].path)
+                pictureLookProvider(file.path)
+                    .overrideWith((ref) async => look),
+            coverStoreProvider.overrideWithValue(null),
+            pageLinkingProvider.overrideWithValue(null),
+            libraryRowsProvider.overrideWith((ref) async => rows()),
+            detailPageProvider(frierenId).overrideWithBuild(
+              (ref, notifier) => DetailPageData(
+                details: frierenDetails(),
+                entry: frierenEntry,
+              ),
+            ),
+            watchOrderProvider(frierenId)
+                .overrideWith((ref) async => sampleWatchOrder),
+            recommendedTitlesProvider(frierenId)
+                .overrideWith((ref) async => sampleRecommended),
+          ],
+          child: KonsouApp(router: router),
+        ),
+      ),
+    );
+    await settle(tester);
+    await capturePng(tester, key, '$folder/$name.png');
+    await tester.pumpWidget(const SizedBox.shrink());
+  }
+
+  for (final (size, tag) in const [
+    (Size(1600, 860), '1600'),
+    (Size(438, 860), 'phone'),
+  ]) {
+    for (final layout in ['grid', 'wide', 'list']) {
+      testWidgets('render the $layout with covers, $tag', (tester) async {
+        await shoot(
+          tester,
+          name: 'art_${layout}_$tag',
+          size: size,
+          path: libraryPath,
+          layout: layout,
+        );
+      }, skip: off);
+    }
+    for (var c = 0; c < covers.length; c++) {
+      testWidgets('render the title page lit by cover $c, $tag', (
+        tester,
+      ) async {
+        await shoot(
+          tester,
+          name: 'art_title${c}_$tag',
+          size: size,
+          path: buildTitlePath(frierenId),
+          cover: c,
+        );
+      }, skip: off);
+    }
+  }
+}
