@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/detail_providers.dart';
 import '../../app/entry_actions.dart';
 import '../../app/library_providers.dart';
+import '../../app/providers.dart';
 import '../../app/lit_cover.dart';
 import '../../app/quick_search_providers.dart';
 import '../../components/row_glide.dart';
@@ -350,6 +351,7 @@ class _Details extends ConsumerWidget {
     return CardDetails.forRow(
       row,
       details: page?.details,
+      hidden: malId == null ? false : HiddenTitles.watchFor(ref, malId),
       picture: malId == null
           ? null
           : LitCover(

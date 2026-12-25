@@ -16,10 +16,18 @@ import 'detail_heading.dart';
 /// quiet line at the foot. On a wide window it is the column at the right of
 /// the Detail body; on a phone width it comes after the synopsis.
 class DetailFacts extends StatelessWidget {
-  const DetailFacts(this.details, {super.key, this.load = DetailsLoad.loaded});
+  const DetailFacts(
+    this.details, {
+    super.key,
+    this.load = DetailsLoad.loaded,
+    this.hidden = false,
+  });
 
   final TitleDetails details;
   final DetailsLoad load;
+
+  /// Streamer mode on an adult title: its other names are left out.
+  final bool hidden;
 
   // every value starts on one line down the column; larger text widens the
   // labels, up to half of it, so none breaks inside a word
@@ -32,7 +40,7 @@ class DetailFacts extends StatelessWidget {
   Widget build(BuildContext context) {
     final loading = load == DetailsLoad.loading;
     final groups = [
-      for (final (title, facts) in groupFacts(details))
+      for (final (title, facts) in groupFacts(details, names: !hidden))
         (
           title,
           [

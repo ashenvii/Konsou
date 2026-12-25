@@ -46,12 +46,22 @@ void main() {
       expect(plan.result, EditResult.stillAiring);
     });
 
-    test('a count past what has aired is refused', () {
+    test('a first night can have several episodes', () {
       final plan = planEpisodes(
-        facts(episodes: 3, aired: 3, airing: 'currently_airing'),
+        facts(episodes: 0, aired: 1, airing: 'currently_airing'),
         4,
       );
-      expect(plan.episodes, 3);
+      expect(plan.episodes, 4);
+      expect(plan.status, EntryStatus.watching);
+      expect(plan.result, EditResult.done);
+    });
+
+    test('nothing counts before the first broadcast', () {
+      final plan = planEpisodes(
+        facts(episodes: 0, aired: 0, airing: 'currently_airing'),
+        1,
+      );
+      expect(plan.episodes, 0);
       expect(plan.result, EditResult.notAiredYet);
     });
 

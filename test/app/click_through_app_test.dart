@@ -27,6 +27,7 @@ import 'package:konsou/components/open_layer.dart';
 import 'package:konsou/components/typed_count.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/design/timings.dart';
+import 'package:konsou/detail/streamer_mode.dart';
 import 'package:konsou/detail/watch_order.dart';
 import 'package:konsou/library/earlier_titles.dart';
 import 'package:konsou/library/entry_status.dart';
@@ -108,7 +109,11 @@ void main() {
     status: EntryStatus.watching,
   );
 
-  Future<void> pumpApp(WidgetTester tester, {bool onDetail = false}) async {
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    bool onDetail = false,
+    Set<int> hidden = const {},
+  }) async {
     await loadAppFonts();
     setWindow(tester, window);
     router = buildRouter();
@@ -126,6 +131,7 @@ void main() {
           ),
           ...screenOverrides(edits),
           coverStoreProvider.overrideWithValue(null),
+          hiddenTitlesProvider.overrideWithBuild((ref, notifier) => hidden),
           libraryRowsProvider.overrideWith((ref) async => [row]),
           // never read here, so each row shows its own entry
           shownEntryProvider.overrideWithBuild(
@@ -247,6 +253,20 @@ void main() {
     expect(find.byType(AppMenu), findsNothing);
     expect(field, findsNothing);
     expect(edits.calls, isEmpty);
+  });
+
+  testWidgets('Streamer mode takes an adult name off the quick panel', (
+    tester,
+  ) async {
+    await pumpApp(tester, hidden: {frierenId});
+    await pressAt(
+      tester,
+      tester.getCenter(find.byType(LibraryListRow)),
+      buttons: kSecondaryButton,
+    );
+    expect(inPanel(find.text(hiddenTitleName)), findsOneWidget);
+    expect(find.textContaining('Alpha', findRichText: true), findsNothing);
+    expect(find.text(frierenDetails().name), findsNothing);
   });
 
   testWidgets('with Your score open, the quick panel\'s episode count and '

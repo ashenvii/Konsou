@@ -826,7 +826,7 @@ void main() {
       expect(changes, 0);
     });
 
-    test('an episode that has not aired is refused', () async {
+    test('the count goes past the episodes a week gives', () async {
       await addEntry(
         databases,
         'a',
@@ -835,12 +835,22 @@ void main() {
         json: airing,
         changedAt: 5,
       );
-      expect(await edits.setEpisodes('a', 6), EditResult.notAiredYet);
-      expect((await readEntry('a')).episodesWatched, 4);
+      expect(await edits.setEpisodes('a', 8), EditResult.done);
       expect(await edits.addEpisode('a'), EditResult.done);
+      expect((await readEntry('a')).episodesWatched, 9);
+      expect(changes, 2);
+    });
+
+    test('an episode before the first broadcast is refused', () async {
+      await addEntry(
+        databases,
+        'a',
+        malId: 1,
+        json: airing.replaceFirst('2026-10-06', '2030-10-06'),
+      );
       expect(await edits.addEpisode('a'), EditResult.notAiredYet);
-      expect((await readEntry('a')).episodesWatched, 5);
-      expect(changes, 1);
+      expect((await readEntry('a')).episodesWatched, 0);
+      expect(changes, 0);
     });
 
     test('a count already past what has aired can still come down', () async {

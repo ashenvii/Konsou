@@ -117,24 +117,45 @@ Future<List<LocalCopy>> listLocalCopies(Directory folder) {
   });
 }
 
+/// The files of every saved copy in [folder] with their time, newest first,
+/// read or not. One dated after [now] was made by a wrong clock, so it comes
+/// last.
+List<({File file, DateTime savedAt})> listCopyFiles(
+  Directory folder,
+  DateTime now,
+) {
+  final copies = Directory('${folder.path}${Platform.pathSeparator}copies');
+  if (!copies.existsSync()) return [];
+  final files = [
+    for (final kind in [_copyName, _extraName])
+      for (final file in _listNamed(copies, kind))
+        (file: file, savedAt: _readSavedAt(_nameOf(file))),
+  ]..sort((a, b) => b.savedAt.compareTo(a.savedAt));
+  return [
+    ...files.where((copy) => !copy.savedAt.isAfter(now)),
+    ...files.where((copy) => copy.savedAt.isAfter(now)),
+  ];
+}
+
+// a daily copy's name has a date only
+DateTime _readSavedAt(String name) {
+  final day = DateTime.parse(name.substring(7, 17));
+  final extra = _extraName.firstMatch(name);
+  if (extra == null) return day;
+  final [hour, minute, second] = [
+    for (final part in [2, 3, 4]) int.parse(extra.group(part)!),
+  ];
+  return DateTime(day.year, day.month, day.day, hour, minute, second);
+}
+
 LocalCopy? _readCopy(File file, Map<String, _Title>? now) {
   final name = _nameOf(file);
   final extra = _extraName.firstMatch(name);
-  final day = DateTime.parse(name.substring(7, 17));
   final titles = _readTitlesOrNull(file);
   if (titles == null) return null;
   return (
     file: file,
-    savedAt: extra == null
-        ? day
-        : DateTime(
-            day.year,
-            day.month,
-            day.day,
-            int.parse(extra.group(2)!),
-            int.parse(extra.group(3)!),
-            int.parse(extra.group(4)!),
-          ),
+    savedAt: _readSavedAt(name),
     isExtra: extra != null,
     before: ListChange.values.asNameMap()[extra?.group(5)],
     titles: titles.length,

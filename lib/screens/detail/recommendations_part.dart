@@ -86,7 +86,7 @@ class _Recommended extends ConsumerWidget {
       ref.watch(detailOnScreenProvider(shown.malId, lane: Lane.page));
     }
     return Pressable(
-      label: 'Open ${shown.name}',
+      label: 'Open ${HiddenTitles.nameFor(ref, shown.malId, shown.name)}',
       onPressed: onOpen,
       builder: (context, state) => StripCard(
         title: shown,

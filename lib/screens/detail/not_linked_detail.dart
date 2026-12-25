@@ -8,6 +8,7 @@ import '../../detail/title_entry.dart';
 import 'detail_frame.dart';
 import 'detail_header.dart';
 import 'detail_top.dart';
+import 'entry_more_key.dart';
 import 'live_entry_controls.dart';
 import 'page_picker.dart';
 import 'picker_skeleton.dart';
@@ -33,9 +34,12 @@ class NotLinkedDetail extends ConsumerWidget {
       lookingForPageProvider.select((entries) => entries.contains(id)),
     );
     final name = entry.name ?? '';
+    // there is no page to take the entry off, so nothing follows an unlink
+    void stay() {}
     return DetailFrame(
       title: name,
       onBack: onBack,
+      more: EntryMoreKey(entry: entry, onUnlinked: stay),
       top: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -45,7 +49,7 @@ class NotLinkedDetail extends ConsumerWidget {
               name: name.isEmpty ? 'Untitled entry' : name,
               otherNames: 'Not linked to a MyAnimeList page yet',
             ),
-            controls: LiveEntryControls(entry: entry),
+            controls: LiveEntryControls(entry: entry, onUnlinked: stay),
           ),
           DetailInset(
             top: Tokens.space5,

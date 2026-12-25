@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../app/cover_view.dart';
 import '../../app/providers.dart';
+import '../../app/shown_name.dart';
 import '../../components/card_foot.dart';
 import '../../components/card_name.dart';
 import '../../components/cover_image.dart';
@@ -66,7 +67,11 @@ class StripCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Tokens.space2),
-        CardName(title.name, loading: title.name.isEmpty),
+        ShownName(
+          malId: title.malId,
+          name: title.name,
+          builder: (name) => CardName(name, loading: title.name.isEmpty),
+        ),
         const SizedBox(height: Tokens.space1),
         SkeletonSwap(
           loading: loading || title.isScorePending,

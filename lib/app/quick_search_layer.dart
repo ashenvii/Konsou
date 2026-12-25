@@ -38,6 +38,7 @@ import '../library/quick_search.dart';
 import '../shell/phone_opened_page.dart';
 import '../shell/quick_search_field.dart';
 import 'cover_view.dart';
+import 'providers.dart';
 import 'score_fill.dart';
 import 'quick_search_providers.dart';
 
@@ -676,7 +677,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
         const SizedBox(width: Tokens.space3),
         Expanded(
           child: RowTitles(
-            name: row.name,
+            name: HiddenTitles.nameFor(ref, row.malId, row.name),
             line: row.line,
             withScore: row.malId != null,
             malScore: row.malScore ?? row.entry?.malScore,

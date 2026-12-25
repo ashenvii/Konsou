@@ -97,6 +97,11 @@ class HiddenTitles extends _$HiddenTitles {
     ),
   );
 
+  /// [name] as it may be shown for title [malId], see [formatShownName].
+  static String nameFor(WidgetRef ref, int? malId, String name) => malId == null
+      ? name
+      : formatShownName(name, hidden: watchFor(ref, malId));
+
   // known to be off, so a title's details coming in change nothing here
   var _off = false;
   var _reads = 0;

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../app/cover_view.dart';
+import '../../app/shown_name.dart';
 import '../../app/detail_providers.dart' show maxSuggestions;
 import '../../app/providers.dart';
 import '../../components/app_button.dart';
@@ -124,9 +125,11 @@ class _PagePickerRow extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                OneLineText(
-                  formatTitle(page.name),
-                  style: AppText.label(Tokens.ink),
+                ShownName(
+                  malId: page.malId,
+                  name: formatTitle(page.name),
+                  builder: (name) =>
+                      OneLineText(name, style: AppText.label(Tokens.ink)),
                 ),
                 const SizedBox(height: Tokens.space2),
                 OneLineText(line, style: AppText.caption(Tokens.inkMuted)),

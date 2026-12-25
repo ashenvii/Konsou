@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 
 import '../../app/cover_view.dart';
+import '../../app/shown_name.dart';
 import '../../components/app_checkbox.dart';
 import '../../components/cap_centered.dart';
 import '../../components/card_name.dart';
@@ -334,8 +335,12 @@ class LibraryGridCard extends StatelessWidget {
     );
   }
 
-  Widget _name({bool large = false}) =>
-      CardName(row.name, loading: row.isLoadingDetails, large: large);
+  Widget _name({bool large = false}) => ShownName(
+    malId: row.malId,
+    name: row.name,
+    builder: (name) =>
+        CardName(name, loading: row.isLoadingDetails, large: large),
+  );
 
   // under a card's cover, or beside it on a Wide card with no room for the
   // column of numbers
@@ -377,14 +382,18 @@ class LibraryGridCard extends StatelessWidget {
   }
 
   // the bar alone, the name and the status only said
-  Widget _coverFoot() => Semantics(
-    label: joinParts([row.name, row.status.label]),
-    child: display.shows(TitleProperty.episodes)
-        ? Padding(
-            padding: const EdgeInsets.all(Tokens.space2),
-            child: EpisodeBar(row),
-          )
-        : const SizedBox.expand(),
+  Widget _coverFoot() => ShownName(
+    malId: row.malId,
+    name: row.name,
+    builder: (name) => Semantics(
+      label: joinParts([name, row.status.label]),
+      child: display.shows(TitleProperty.episodes)
+          ? Padding(
+              padding: const EdgeInsets.all(Tokens.space2),
+              child: EpisodeBar(row),
+            )
+          : const SizedBox.expand(),
+    ),
   );
 
   // each number keeps its third of the height, so the one above or below it

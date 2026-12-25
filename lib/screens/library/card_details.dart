@@ -6,6 +6,7 @@ import '../../components/phone_window.dart';
 import '../../components/skeleton_swap.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
+import '../../detail/streamer_mode.dart';
 import '../../detail/title_details.dart';
 import '../../library/library_row.dart';
 import '../../library/row_labels.dart';
@@ -23,6 +24,7 @@ class CardDetails extends StatelessWidget {
     required this.name,
     required this.details,
     required this.malScore,
+    this.hidden = false,
     this.picture,
     this.mediaType,
     this.startDate,
@@ -37,10 +39,12 @@ class CardDetails extends StatelessWidget {
     LibraryRow row, {
     Key? key,
     required TitleDetails? details,
+    bool? hidden = false,
     Widget? picture,
   }) : this(
          key: key,
          name: row.name,
+         hidden: hidden,
          mediaType: row.mediaType,
          startDate: row.startDate,
          episodes: row.episodes,
@@ -54,6 +58,9 @@ class CardDetails extends StatelessWidget {
 
   /// The card's name, until the details give theirs.
   final String name;
+
+  /// Whether Streamer mode hides the name, null until that is read.
+  final bool? hidden;
   final TitleDetails? details;
   final double? malScore;
 
@@ -86,10 +93,10 @@ class CardDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final details = this.details;
-    final shownName = switch (details?.name) {
+    final shownName = formatShownName(switch (details?.name) {
       final name? when name.isNotEmpty => name,
       _ => name,
-    };
+    }, hidden: hidden);
     final count = details?.episodes ?? episodes;
     final meta = notLinked
         ? notLinkedNote

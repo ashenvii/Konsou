@@ -84,22 +84,9 @@ Future<Databases> openDatabases(Directory folder) async {
 /// record, konsou.db, is never touched.
 bool discardBrokenDetails(String path) {
   if (!File(path).existsSync()) return false;
-  var broken = false;
+  if (!findDamage(path, (_) => false)) return false;
   try {
-    final raw = sqlite3.open(path);
-    try {
-      broken = raw.select('PRAGMA quick_check').first.values.first != 'ok';
-    } finally {
-      raw.close();
-    }
-  } on SqliteException catch (error) {
-    // a locked or busy file is in use, not broken
-    broken = _damageCodes.contains(error.resultCode);
-  }
-  if (!broken) return false;
-  try {
-    // side files first: a wal left beside a new file would be read into it
-    for (final suffix in ['-wal', '-shm', '']) {
+    for (final suffix in databaseFileEndings) {
       final file = File('$path$suffix');
       if (file.existsSync()) file.deleteSync();
     }
@@ -109,6 +96,35 @@ bool discardBrokenDetails(String path) {
   }
   return true;
 }
+
+/// The endings of a database's files, the side files first: a wal left beside
+/// a new file would be read into it.
+const databaseFileEndings = ['-wal', '-shm', ''];
+
+/// Whether the database at [path] fails its own check, or [alsoBroken] finds
+/// it so. A locked or busy file is in use, not broken.
+bool findDamage(String path, bool Function(Database raw) alsoBroken) {
+  try {
+    final raw = sqlite3.open(path);
+    try {
+      final faults = [
+        for (final row in raw.select('PRAGMA quick_check'))
+          if ('${row.values.first}' case final fault
+              when fault != 'ok' && !_oddValue.hasMatch(fault))
+            fault,
+      ];
+      return faults.isNotEmpty || alsoBroken(raw);
+    } finally {
+      raw.close();
+    }
+  } on SqliteException catch (error) {
+    return _damageCodes.contains(error.resultCode);
+  }
+}
+
+// the check also names a value a column's rules would refuse now; the file
+// itself is sound then
+final _oddValue = RegExp('constraint failed in|^NULL value in');
 
 // sqlite's corrupt and not-a-database codes
 const _damageCodes = {11, 26};

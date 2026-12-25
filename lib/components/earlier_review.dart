@@ -61,9 +61,13 @@ class EarlierReview extends StatefulWidget {
     required this.onMark,
     required this.onNotNow,
     this.cover,
+    this.names,
   });
 
   final Widget Function(EarlierTitle title, double width)? cover;
+
+  /// A title's name as it may be shown, its own when null.
+  final String Function(EarlierTitle title)? names;
 
   final List<EarlierTitle> titles;
   final EarlierReviewWords words;
@@ -143,6 +147,7 @@ class _EarlierReviewState extends State<EarlierReview> {
             title: title,
             words: words,
             cover: widget.cover,
+            name: widget.names?.call(title) ?? title.name,
             ticked: _ticked.contains(title.malId),
             completes: _status == EntryStatus.completed,
             onChanged: (on) => _tick([title], on),
@@ -243,6 +248,7 @@ class _TitleRow extends StatelessWidget {
   const _TitleRow({
     required this.title,
     required this.words,
+    required this.name,
     required this.cover,
     required this.ticked,
     required this.completes,
@@ -250,6 +256,7 @@ class _TitleRow extends StatelessWidget {
   });
 
   final EarlierTitle title;
+  final String name;
   final EarlierReviewWords words;
   final Widget Function(EarlierTitle title, double width)? cover;
   final bool ticked;
@@ -279,7 +286,7 @@ class _TitleRow extends StatelessWidget {
                 value: ticked ? CheckValue.checked : CheckValue.empty,
                 onChanged: (value) => onChanged(value == CheckValue.checked),
                 completes: completes,
-                label: title.name,
+                label: name,
               ),
               const SizedBox(width: Tokens.space3),
               if (cover != null) ...[
@@ -291,7 +298,7 @@ class _TitleRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      title.name,
+                      name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppText.paragraph(Tokens.ink),

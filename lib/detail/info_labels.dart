@@ -96,7 +96,11 @@ List<String> listTopFacts(TitleDetails details) {
 /// a name each. A fact MAL did not give is null; a broadcast slot is left out
 /// unless the title is a series on the air, and a name it does not have is no
 /// fact. The genres are tags at the top of the page, so they are not here.
-List<(String, List<(String, String?)>)> groupFacts(TitleDetails details) {
+/// [names] off leaves the title's other names out.
+List<(String, List<(String, String?)>)> groupFacts(
+  TitleDetails details, {
+  bool names = true,
+}) {
   final type = details.mediaType;
   final episodes = details.episodes;
   final broadcast = _formatBroadcast(details);
@@ -121,14 +125,16 @@ List<(String, List<(String, String?)>)> groupFacts(TitleDetails details) {
         ('Source', _formatSource(details.source)),
       ],
     ),
-    (
-      'Names',
-      [
-        if (details.englishName case final name?) ('English', name),
-        if (details.japaneseName case final name?) ('Japanese', name),
-        if (details.synonyms.isNotEmpty) ('Also', details.synonyms.join(', ')),
-      ],
-    ),
+    if (names)
+      (
+        'Names',
+        [
+          if (details.englishName case final name?) ('English', name),
+          if (details.japaneseName case final name?) ('Japanese', name),
+          if (details.synonyms.isNotEmpty)
+            ('Also', details.synonyms.join(', ')),
+        ],
+      ),
     ('Good to know', [('Rating', _formatRating(details.rating))]),
   ];
 }

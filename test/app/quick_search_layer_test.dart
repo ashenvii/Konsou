@@ -96,6 +96,7 @@ void main() {
         servicesProvider.overrideWithValue(
           buildServices(databases, folder, client: client),
         ),
+        hiddenTitlesProvider.overrideWithBuild((ref, notifier) => const {}),
       ],
     );
   });

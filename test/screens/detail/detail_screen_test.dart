@@ -20,7 +20,9 @@ import 'package:konsou/components/app_button.dart';
 import 'package:konsou/components/flat_key.dart';
 import 'package:konsou/components/toast_view.dart';
 import 'package:konsou/components/tag.dart';
+import 'package:konsou/design/timings.dart';
 import 'package:konsou/design/tokens.dart';
+import 'package:konsou/detail/streamer_mode.dart';
 import 'package:konsou/detail/title_details.dart';
 import 'package:konsou/detail/title_entry.dart';
 import 'package:konsou/detail/watch_order.dart';
@@ -311,6 +313,70 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(YourEntrySheet), findsNothing);
     expect(actions.calls, ['notes a Sub this time.', 'notes a Sub this time.']);
+  });
+
+  group('a note left half written', () {
+    const key = 'noteDraft.a';
+    const line = 'From last time, not saved yet.';
+
+    Future<String?> kept() async =>
+        (await SharedPreferences.getInstance()).getString(key);
+
+    testWidgets('is kept on the device a moment after the last key, and Done '
+        'forgets it', (tester) async {
+      await open(tester, page: onList, actions: SheetActions());
+      await openSheet(tester);
+      await typeNote(tester, 'Sub this');
+      await tester.pump(Timings.draftSettle ~/ 2);
+      expect(await kept(), isNull);
+      await tester.pump(Timings.draftSettle);
+      expect(await kept(), 'Sub this');
+
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(await kept(), isNull);
+    });
+
+    testWidgets('is back in the sheet the next time, and says so', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({key: 'Sub this'});
+      final actions = SheetActions();
+      await open(tester, page: onList, actions: actions);
+      await openSheet(tester);
+      expect(find.text('Sub this'), findsOneWidget);
+      expect(find.text(line), findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(actions.calls, ['notes a Sub this']);
+      expect(await kept(), isNull);
+    });
+
+    testWidgets('is asked about on Cancel, and Discard forgets it', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({key: 'Sub this'});
+      await open(tester, page: onList, actions: SheetActions());
+      await openSheet(tester);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(await kept(), 'Sub this');
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(await kept(), isNull);
+      await openSheet(tester);
+      expect(find.text(line), findsNothing);
+    });
+
+    testWidgets('is kept when the page goes from under the sheet', (
+      tester,
+    ) async {
+      await open(tester, page: onList, actions: SheetActions());
+      await openSheet(tester);
+      await typeNote(tester, 'Sub this');
+      await tester.pumpWidget(const SizedBox());
+      expect(await kept(), 'Sub this');
+    });
   });
 
   group('a sync changes the entry while the sheet is open', () {
@@ -743,6 +809,15 @@ void main() {
         // the whole page at once
         size: const Size(1200, 6000),
         hidden: hidden,
+        order: const WatchOrder([
+          WatchOrderRow(
+            malId: frierenId,
+            name: 'Sousou no Frieren',
+            isExtra: false,
+            isOpenTitle: true,
+          ),
+          WatchOrderRow(malId: 2, name: 'Another title', isExtra: false),
+        ]),
         page: DetailPageData(
           details: frierenDetails(
             videos: [
@@ -760,6 +835,16 @@ void main() {
       expect(find.textContaining('released on Blu-ray'), shown);
       expect(find.byType(TrailersPart), shown);
       expect(find.byType(PicturesPart), shown);
+      // the name is over the page and in the jump bar
+      expect(
+        find.textContaining('Sousou no Frieren'),
+        hidden ? findsNothing : findsWidgets,
+      );
+      expect(
+        find.textContaining('Beyond Journey'),
+        hidden ? findsNothing : findsWidgets,
+      );
+      expect(find.text(hiddenTitleName), hidden ? findsWidgets : findsNothing);
       expect(
         find.text('Synopsis hidden in Streamer mode'),
         hidden ? findsOneWidget : findsNothing,
@@ -775,6 +860,20 @@ void main() {
     expect(find.text('Scott Pilgrim Takes Off'), findsOneWidget);
     expect(find.byType(PagePicker), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp(r' of \? episodes$')), findsOneWidget);
+  });
+
+  testWidgets('a not-linked entry has the note and the dates too', (
+    tester,
+  ) async {
+    final actions = SheetActions();
+    await open(tester, path: buildEntryPath('n'), actions: actions);
+    await openSheet(tester);
+    // there is no page to be the wrong one
+    expect(find.text('Wrong title'), findsNothing);
+    await typeNote(tester, 'On the old disc.');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(actions.calls, ['notes n On the old disc.']);
   });
 
   testWidgets('the floating back button goes as the bar comes up under it', (

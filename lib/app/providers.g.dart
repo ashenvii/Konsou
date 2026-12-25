@@ -330,7 +330,7 @@ final class HiddenTitlesProvider
   HiddenTitles create() => HiddenTitles();
 }
 
-String _$hiddenTitlesHash() => r'905e8627de364df66f47d7ba36908cabe41bd90d';
+String _$hiddenTitlesHash() => r'd013962213beaced70464c6c42955251ffc15800';
 
 /// The MAL ids of the titles Streamer mode hides, none while it is off. It
 /// follows the databases itself, so a page covered by Settings comes back with

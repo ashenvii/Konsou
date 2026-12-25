@@ -1,15 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/detail_providers.dart';
 import '../../app/entry_actions.dart';
 import '../../app/library_providers.dart';
+import '../../app/note_draft.dart';
 import '../../components/app_menu.dart';
 import '../../components/app_sheet.dart';
 import '../../components/close_only_guard.dart';
 import '../../components/date_field.dart';
 import '../../components/notes_field.dart';
 import '../../design/text_styles.dart';
+import '../../design/timings.dart';
 import '../../design/tokens.dart';
 import '../../detail/title_entry.dart';
 import '../../library/entry_status.dart';
@@ -47,6 +51,54 @@ class _YourEntrySheetState extends ConsumerState<YourEntrySheet> {
   late final _note = TextEditingController(text: _savedNote);
   late DateTime? _started = _savedStart;
   var _saving = false;
+
+  // what is typed is kept on the device a moment after the last key, so
+  // closing Konsou does not lose it; it goes once the note is saved or
+  // discarded
+  Timer? _draftTimer;
+  var _fromLastTime = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _bringDraftBack();
+    _note.addListener(_keepDraft);
+  }
+
+  Future<void> _bringDraftBack() async {
+    final draft = await readNoteDraft(_id);
+    if (draft == null || !mounted || _noteChanged) return;
+    if (draft == _savedNote) return _dropDraft();
+    setState(() {
+      _note.text = draft;
+      _fromLastTime = true;
+    });
+  }
+
+  void _keepDraft() {
+    _draftTimer?.cancel();
+    _draftTimer = Timer(Timings.draftSettle, _writeDraft);
+  }
+
+  void _writeDraft() {
+    _draftTimer?.cancel();
+    _draftTimer = null;
+    unawaited(
+      _noteChanged ? saveNoteDraft(_id, _note.text) : removeNoteDraft(_id),
+    );
+  }
+
+  void _dropDraft() {
+    _draftTimer?.cancel();
+    _draftTimer = null;
+    unawaited(removeNoteDraft(_id));
+  }
+
+  // closed on purpose: Cancel, Discard or Remove
+  void _leave() {
+    _dropDraft();
+    widget.onClose();
+  }
 
   static String _noteOf(TitleEntry entry) => entry.notes ?? '';
 
@@ -90,6 +142,7 @@ class _YourEntrySheetState extends ConsumerState<YourEntrySheet> {
     if (noteChanged) {
       if (!await actions.setNotes(id, note)) return false;
       _savedNote = note;
+      _writeDraft();
     }
     return true;
   }
@@ -109,6 +162,10 @@ class _YourEntrySheetState extends ConsumerState<YourEntrySheet> {
 
   @override
   void dispose() {
+    // the page went from under the sheet with something typed just now
+    if (_draftTimer?.isActive ?? false) {
+      _writeDraft();
+    }
     _note.dispose();
     super.dispose();
   }
@@ -137,13 +194,13 @@ class _YourEntrySheetState extends ConsumerState<YourEntrySheet> {
         () => _actions,
         _id,
         hairlineAbove: rewatch || wrongTitle,
-        before: widget.onClose,
+        before: _leave,
       ),
     ];
     return AppSheet(
       title: 'Your entry',
       changed: _changed,
-      onCancel: widget.onClose,
+      onCancel: _leave,
       onDone: _saveAndClose,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -174,6 +231,13 @@ class _YourEntrySheetState extends ConsumerState<YourEntrySheet> {
               fill: Tokens.ground,
             ),
           ),
+          if (_fromLastTime) ...[
+            const SizedBox(height: Tokens.space2),
+            Text(
+              'From last time, not saved yet.',
+              style: AppText.caption(Tokens.inkMuted).wrapped,
+            ),
+          ],
           const SizedBox(height: Tokens.space4),
           const DetailHeading('Finished watches'),
           const SizedBox(height: Tokens.space2),

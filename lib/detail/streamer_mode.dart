@@ -5,6 +5,18 @@ import '../data/databases.dart';
 /// Setting key for streamer mode.
 const streamerModeKey = 'streamer_mode';
 
+/// What stands where a hidden title's name would be.
+const hiddenTitleName = 'Hidden title';
+
+/// A title's [name] as it may be shown: [hiddenTitleName] when it is [hidden],
+/// and nothing while that is not read yet (null).
+String formatShownName(String name, {required bool? hidden}) =>
+    switch (hidden) {
+      true => hiddenTitleName,
+      false => name,
+      null => '',
+    };
+
 /// The MAL ids of the titles Streamer mode hides, null while it is off. MAL
 /// marks titles white, gray (may be unsafe) or black; gray is hidden too, and a
 /// title with no details saved is not known to be adult yet.

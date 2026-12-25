@@ -24,7 +24,7 @@ class DeleteRow extends ConsumerStatefulWidget {
     'Delete library',
     description:
         'From this device, and from Google Drive if you want. Konsou saves a '
-        'copy first.',
+        'version first.',
     words: 'remove erase reset clear account data wipe',
   );
 
@@ -44,7 +44,7 @@ class _DeleteRowState extends ConsumerState<DeleteRow> with FadingPortalOwner {
     title: 'Delete your library?',
     text: [
       '${formatCountOf(titles, 'title')}, with your scores, dates and notes. '
-          'Konsou saves a copy first, and you can bring it back with '
+          'Konsou saves a version first, and you can bring it back with '
           '"${CopiesRow.text.name}".',
       if (signedIn && _everywhere)
         'Your other devices delete theirs at their next sync.',

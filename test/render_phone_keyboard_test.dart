@@ -18,7 +18,7 @@ import 'support/phone_app.dart';
 import 'support/render_png.dart';
 
 /// Renders what is typed in on a phone with its keyboard up, upright and on
-/// its side, and the Library's status menu. The keyboard is a bare strip at
+/// its side, the Library's status menu, and a note kept from the last time. The keyboard is a bare strip at
 /// the foot. Does nothing in `check`. Set KONSOU_SHOTS to an output folder and
 /// run this file.
 void main() {
@@ -116,6 +116,25 @@ void main() {
         'and is worth it.\nAsk about the manga.',
       );
       await capturePng(tester, app.shot, '$folder/keyboard_note_$way.png');
+    }, skip: folder == null);
+
+    // a title with no MyAnimeList page, its note half written the last time
+    testWidgets('render the menu and the kept note $way', (tester) async {
+      final app = await pumpPhoneApp(
+        tester,
+        size: size,
+        bars: bars,
+        saved: {'noteDraft.n': 'Seen with the family over the winter, the'},
+        titlePages: buildDetailOverrides(),
+      );
+      unawaited(app.router.push(buildEntryPath('n')));
+      await settle(tester);
+      await tester.tap(find.byType(EntryMoreKey).hitTestable().last);
+      await settle(tester);
+      await capturePng(tester, app.shot, '$folder/unlinked_menu_$way.png');
+      await tester.tap(find.text('Edit entry'));
+      await settle(tester);
+      await capturePng(tester, app.shot, '$folder/unlinked_note_$way.png');
     }, skip: folder == null);
   }
 }

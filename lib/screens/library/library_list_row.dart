@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../components/close_only_guard.dart';
 import '../../app/cover_view.dart';
+import '../../app/shown_name.dart';
 import '../../components/cover_hero.dart';
 import '../../components/app_checkbox.dart';
 import '../../components/mal_score_line.dart';
@@ -193,11 +194,11 @@ class _Titles extends StatelessWidget {
     return SkeletonSwap(
       loading: row.isLoadingDetails,
       skeleton: Semantics(label: loadingDetails, child: const SkeletonLines()),
-      child: _named(),
+      child: ShownName(malId: row.malId, name: row.name, builder: _named),
     );
   }
 
-  Widget _named() {
+  Widget _named(String name) {
     final count = countLibraryRow(row);
     final kind = joinParts([
       if (row.mediaType case final type? when withType && type.isNotEmpty)
@@ -207,7 +208,7 @@ class _Titles extends StatelessWidget {
     // a phone's line has the numbers first, and leaves out what has no room
     final kindLast = phone && !row.isNotLinked;
     return RowTitles(
-      name: row.name,
+      name: name,
       line: row.isNotLinked
           ? 'Not linked'
           : joinParts([

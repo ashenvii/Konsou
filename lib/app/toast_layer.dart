@@ -19,6 +19,7 @@ import '../library/row_labels.dart';
 import '../net/log.dart';
 import 'library_providers.dart';
 import 'open_settings.dart';
+import 'providers.dart';
 import 'toast_host.dart';
 import 'toast_words.dart';
 
@@ -118,6 +119,12 @@ class ToastLayer extends ConsumerWidget {
                                           child: EarlierReview(
                                             titles: review.titles,
                                             words: _reviewWords,
+                                            names: (title) =>
+                                                HiddenTitles.nameFor(
+                                                  ref,
+                                                  title.malId,
+                                                  title.name,
+                                                ),
                                             cover: (title, width) => CoverView(
                                               malId: title.malId,
                                               width: width,
@@ -172,7 +179,9 @@ class ToastLayer extends ConsumerWidget {
     final review = shown.review;
     return ToastView(
       message: shown.text,
-      detail: subject?.name ?? shown.detail,
+      detail: subject == null
+          ? shown.detail
+          : HiddenTitles.nameFor(ref, subject.malId, subject.name),
       failed: shown.failed,
       cover: subject == null
           ? null

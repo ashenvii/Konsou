@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
+import '../../app/providers.dart';
 import '../../app/toast_host.dart';
 import '../../app/toast_words.dart';
 import '../../components/app_button.dart';
@@ -46,7 +47,10 @@ class EarlierReminder extends ConsumerWidget {
                     style: AppText.label(Tokens.ink, bold: true).wrapped,
                   ),
                   OneLineText(
-                    [for (final title in titles) title.name].join(', '),
+                    [
+                      for (final title in titles)
+                        HiddenTitles.nameFor(ref, title.malId, title.name),
+                    ].join(', '),
                     style: AppText.caption(Tokens.inkSoft),
                   ),
                 ],

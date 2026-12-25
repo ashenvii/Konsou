@@ -3,6 +3,7 @@ import '../library/count_format.dart';
 import '../library/entry_copies.dart';
 import '../library/entry_edits.dart';
 import '../library/entry_status.dart';
+import '../library/when_format.dart';
 import '../sync/drive_sync.dart' show StopReason;
 import 'links.dart';
 
@@ -322,7 +323,20 @@ ToastWords formatUpdateReady(String version) => (
 /// "Restart now" when the list cannot be saved first.
 const ToastWords cannotRestartToast = (
   text: "Couldn't update Konsou",
-  detail: 'A copy of your list has to be saved first. Is the disk full?',
+  detail: 'A version of your list has to be saved first. Is the disk full?',
+  failed: true,
+);
+
+/// After the list was found damaged at a start and the copy of [savedAt] took
+/// its place, or none could be read.
+ToastWords formatRecordRepaired(DateTime? savedAt, DateTime now) => (
+  text: 'Your list was damaged',
+  detail: savedAt == null
+      ? 'No saved version could be read, so it starts empty. The damaged '
+            'file is kept.'
+      : 'Konsou put back the version from '
+            '${formatDay(savedAt, now, inSentence: true)}. The damaged file '
+            'is kept.',
   failed: true,
 );
 

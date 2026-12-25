@@ -61,6 +61,9 @@ abstract final class Timings {
   static const Duration windowSaveDelay = Duration(milliseconds: 300);
   static const Duration windowRestoreSettle = Duration(milliseconds: 1500);
 
+  // how long a note being typed rests before it is kept as a draft
+  static const Duration draftSettle = Duration(milliseconds: 400);
+
   // a browser takes a moment to come up, and a second press of its key before
   // that would open the page twice
   static const Duration openAgainGap = Duration(seconds: 1);

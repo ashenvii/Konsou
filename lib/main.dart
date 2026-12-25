@@ -27,11 +27,13 @@ import 'app/sync_cloud_key.dart';
 import 'app/system_back.dart';
 import 'app/system_file_windows.dart';
 import 'app/toast_host.dart';
+import 'app/toast_words.dart';
 import 'app/uncaught_errors.dart';
 import 'app/update_providers.dart';
 import 'app/window_log.dart';
 import 'components/app_scroll_behavior.dart';
 import 'components/touch_target.dart';
+import 'data/damaged_record.dart';
 import 'data/databases.dart';
 import 'design/timings.dart';
 import 'design/tokens.dart';
@@ -61,6 +63,14 @@ Future<void> main() async {
   logUncaughtErrors();
   WindowLog().start();
   log('app', 'start');
+  final repair = restoreDamagedRecord(folder, DateTime.now());
+  if (repair != null) {
+    log(
+      'data',
+      'konsou.db was damaged and set aside, '
+          '${repair.savedAt == null ? 'no copy read' : 'a copy put back'}',
+    );
+  }
   final databases = await openDatabases(folder);
   if (databases.detailsRebuilt) {
     log('data', 'details.db failed its check and was rebuilt');
@@ -82,6 +92,8 @@ Future<void> main() async {
   final container = ProviderContainer(
     overrides: [servicesProvider.overrideWithValue(services)],
   );
+  // asked for now, so the first names do not wait for it
+  container.listen(hiddenTitlesProvider, (_, _) {});
   runApp(
     UncontrolledProviderScope(
       container: container,
@@ -109,8 +121,12 @@ Future<void> main() async {
   unawaited(startDailyCopy(folder, DateTime.now()));
   services.start();
   container.read(appUpdateProvider.notifier).start();
-  if (brought != null) {
-    container.read(toastHostProvider.notifier).show(ToastMessage.of(brought));
+  final toasts = container.read(toastHostProvider.notifier);
+  if (brought != null) toasts.show(ToastMessage.of(brought));
+  if (repair != null) {
+    toasts.show(
+      ToastMessage.of(formatRecordRepaired(repair.savedAt, DateTime.now())),
+    );
   }
   Timer(
     Timings.quickWarmDelay,

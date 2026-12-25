@@ -79,8 +79,10 @@ EditPlan _unchanged(EntryFacts facts, EditResult result) =>
 /// What setting the episode count to [count] does to an entry with [facts]:
 /// the count and status it ends at, and whether it goes through. Nothing
 /// changes when the count stays or the edit is refused. The count is held to
-/// the total, reaching it finishes the title, and a count past what has
-/// aired is refused.
+/// the total, and reaching it finishes the title. Before the first episode is
+/// out nothing can be watched; after it the count of episodes out is only a
+/// guess, since a series can open with several in one night, so it holds
+/// nobody back.
 EditPlan planEpisodes(EntryFacts facts, int count) {
   if (!facts.status.isWatching) {
     return _unchanged(facts, EditResult.notWatching);
@@ -92,8 +94,7 @@ EditPlan planEpisodes(EntryFacts facts, int count) {
       ? total
       : count;
   if (episodes == facts.episodes) return _unchanged(facts, EditResult.done);
-  final aired = facts.aired;
-  if (aired != null && episodes > aired && episodes > facts.episodes) {
+  if (facts.aired == 0 && episodes > facts.episodes) {
     return _unchanged(facts, EditResult.notAiredYet);
   }
   final finishes = total != null && episodes >= total;
@@ -186,7 +187,7 @@ class EntryEdits {
   }
 
   /// Sets the episode count of a title being watched. Reaching the total
-  /// completes it; a count past what has aired is refused.
+  /// completes it; one before the first broadcast is refused.
   Future<EditResult> setEpisodes(String entryId, int count) async {
     final facts = await _readFacts(entryId);
     final plan = planEpisodes(_episodeFacts(facts), count);

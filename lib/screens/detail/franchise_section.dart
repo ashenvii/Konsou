@@ -412,6 +412,7 @@ class _FranchiseRow extends ConsumerWidget {
     if (row.isLoadingDetails || row.isScorePending) {
       ref.watch(detailOnScreenProvider(row.malId, lane: Lane.page));
     }
+    final name = HiddenTitles.nameFor(ref, row.malId, formatTitle(row.name));
     final completed = row.status == EntryStatus.completed;
     final textScaler = MediaQuery.textScalerOf(context);
     final entryId = row.entryId;
@@ -435,7 +436,7 @@ class _FranchiseRow extends ConsumerWidget {
         void openPanel() =>
             openQuickPanel(context, handle, grid: false, endOf: _wellOf);
         return Pressable(
-          label: formatTitle(row.name),
+          label: name,
           // the open title is this page
           onPressed: row.isOpenTitle ? null : onOpen,
           builder: (context, state) => GestureDetector(
@@ -516,7 +517,7 @@ class _FranchiseRow extends ConsumerWidget {
           )
         : null;
     final titles = RowTitles(
-      name: formatTitle(row.name),
+      name: HiddenTitles.nameFor(ref, row.malId, formatTitle(row.name)),
       wrapName: true,
       nameTrailing: [
         if (nextUp)

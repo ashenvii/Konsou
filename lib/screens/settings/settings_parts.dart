@@ -44,7 +44,7 @@ const _markEarlier = SettingText(
 );
 const _streamer = SettingText(
   'Streamer mode',
-  description: 'Hides covers and descriptions of adult titles.',
+  description: 'Hides the names, covers and descriptions of adult titles.',
   words: 'nsfw adult screen share hide',
 );
 const _whatsNew = SettingText(

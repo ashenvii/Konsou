@@ -105,10 +105,10 @@ class LinkedDetail extends ConsumerWidget {
     final reminders = entry == null
         ? null
         : ref.watch(earlierRemindersProvider(entry.entryId));
-    final name = switch (details?.name) {
+    final name = HiddenTitles.nameFor(ref, malId, switch (details?.name) {
       final name? when name.isNotEmpty => name,
       _ => entry?.name ?? '',
-    };
+    });
     final hasControls = entry != null || details != null;
     void openRow(WatchOrderRow row) =>
         onOpenTitle(row.malId, entryId: row.entryId);
@@ -164,7 +164,7 @@ class LinkedDetail extends ConsumerWidget {
                       : const SizedBox.shrink())
                 : DetailHeader(
                     name: name,
-                    otherNames: details == null
+                    otherNames: details == null || hidden
                         ? null
                         : _joinOtherNames(details),
                     details: details,
@@ -205,7 +205,9 @@ class LinkedDetail extends ConsumerWidget {
             ),
         ],
       ),
-      facts: shown == null ? null : DetailFacts(shown, load: load),
+      facts: shown == null
+          ? null
+          : DetailFacts(shown, load: load, hidden: hidden),
       lead: empty == null || load == DetailsLoad.loaded
           ? null
           : Padding(
@@ -270,7 +272,7 @@ class LinkedDetail extends ConsumerWidget {
               onOpen: (id) => onOpenTitle(id),
             ),
           ),
-        if (details != null && details.manga.isNotEmpty)
+        if (details != null && details.manga.isNotEmpty && !hidden)
           DetailPart('Manga', MangaPart(titles: details.manga)),
       ],
       footer: details == null
