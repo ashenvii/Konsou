@@ -25,19 +25,30 @@ Future<ChosenFile?> _choose() async {
 }
 
 Future<String?> _save(String name, String text) async {
-  final isBackup = name.endsWith('.json');
+  final ending = name.substring(name.lastIndexOf('.'));
   final place = await getSaveLocation(
     suggestedName: name,
     acceptedTypeGroups: [
       XTypeGroup(
-        label: isBackup ? 'Konsou backup' : 'MyAnimeList file',
-        extensions: [isBackup ? 'json' : 'xml'],
+        label: ending == '.json' ? 'Konsou backup' : 'MyAnimeList file',
+        extensions: [ending.substring(1)],
       ),
     ],
   );
   if (place == null) return null;
-  await writeWholeFile(File(place.path), text);
-  return place.path;
+  final file = addFileEnding(File(place.path), ending);
+  await writeWholeFile(file, text);
+  return file.path;
+}
+
+/// [chosen] with [ending] when its name was typed without one, so Import
+/// shows the file later. The window asked about replacing the typed name
+/// only, so a file already there under the full one is refused.
+File addFileEnding(File chosen, String ending) {
+  if (chosen.path.toLowerCase().endsWith(ending)) return chosen;
+  final file = File('${chosen.path}$ending');
+  if (file.existsSync()) throw const FileNameTaken();
+  return file;
 }
 
 /// Writes [text] to [file], which is only replaced once all of it is on disk:

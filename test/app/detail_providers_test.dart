@@ -10,9 +10,9 @@ import 'package:http/testing.dart';
 import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
+import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/details_database.dart';
-import 'package:konsou/data/record_database.dart';
 import 'package:konsou/detail/streamer_mode.dart';
 import 'package:konsou/mal/detail_request.dart';
 import 'package:konsou/mal/request_gate.dart';
@@ -236,18 +236,24 @@ void main() {
     });
   });
 
-  test('an adult title is hidden while Streamer mode is on', () async {
-    final adult = (jsonDecode(fullJson) as Map<String, dynamic>)
-      ..['nsfw'] = 'black';
-    await save(jsonEncode(adult), full: true);
-    expect((await waitFor(page, settled)).isHidden, isFalse);
-
+  // read with nobody listening, as under a page that Settings covers
+  test('Streamer mode hides adult titles from the moment it is on', () async {
     final record = databases.record;
-    await record
-        .into(record.setting)
-        .insert(SettingCompanion.insert(key: streamerModeKey, value: 'true'));
-    container.invalidate(page);
-    expect((await waitFor(page, settled)).isHidden, isTrue);
+    Set<int>? hidden() => container.read(hiddenTitlesProvider).value;
+    await addDetail(databases, 1, '{"nsfw": "black"}');
+    await addDetail(databases, 2, '{"nsfw": "white"}');
+    expect(await container.read(hiddenTitlesProvider.future), isEmpty);
+
+    await record.writeSetting(streamerModeKey, 'true', 1);
+    await until(() => hidden()!.contains(1));
+    expect(hidden(), {1});
+
+    // one whose details come in while it is on
+    await addDetail(databases, 3, '{"nsfw": "gray"}');
+    await until(() => hidden()!.contains(3));
+
+    await record.writeSetting(streamerModeKey, 'false', 2);
+    await until(() => hidden()!.isEmpty);
   });
 
   test('the watch order follows an edit', () async {
@@ -294,6 +300,27 @@ void main() {
       expect(picker.entry!.name, 'Rick and Morty: The Anime');
       expect(picker.entry!.isNotLinked, isTrue);
       expect([for (final found in picker.suggestions) found.name], ['Page 7']);
+    });
+
+    test('an entry Undo brought back is found by the id it had', () async {
+      await addNotLinked();
+      final picker = notLinkedPageProvider('a');
+      await waitFor(picker, (value) => value.entry != null);
+      final actions = container.read(entryActionsProvider);
+      // removed for good and brought back twice, with a new id each time
+      await actions.removeWithUndo(['a']);
+      await actions.finishRemovals();
+      await waitFor(picker, (value) => value.entry == null);
+      await actions.undoLast();
+      final first = await waitFor(picker, (value) => value.entry != null);
+      expect(first.entry!.entryId, isNot('a'));
+      await actions.redoLast();
+      await waitFor(picker, (value) => value.entry == null);
+      await actions.undoLast();
+      final back = await waitFor(picker, (value) => value.entry != null);
+      expect(back.entry!.name, 'Rick and Morty: The Anime');
+      expect(back.entry!.entryId, isNot(first.entry!.entryId));
+      container.read(toastHostProvider.notifier).dismiss(missed: false);
     });
 
     test(

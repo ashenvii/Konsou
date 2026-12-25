@@ -47,7 +47,7 @@ final class SyncAccountProvider
   }
 }
 
-String _$syncAccountHash() => r'e262fc2df561c2244e9222ac4f6a64415ff37ef4';
+String _$syncAccountHash() => r'4e8b1d1141c8372e23faa91bf0d8c3385adf5fc2';
 
 /// Sync and its Google sign-in as Settings shows them. Null in a build with no
 /// Google sign-in.

@@ -33,14 +33,14 @@ typedef CopyChanges = ({int added, int removed, int watched, int changed});
 
 /// A saved copy of the record. A daily one has a date only; [isExtra] marks
 /// one made at a moment, [before] a change to the whole list, which older
-/// copies do not name.
+/// copies do not name. [since] is null when the record cannot be read.
 typedef LocalCopy = ({
   File file,
   DateTime savedAt,
   bool isExtra,
   ListChange? before,
   int titles,
-  CopyChanges since,
+  CopyChanges? since,
 });
 
 /// Saves the record in [folder] as `copies/konsou-YYYY-MM-DD.db`, once per
@@ -107,7 +107,7 @@ Future<List<LocalCopy>> listLocalCopies(Directory folder) {
   return Isolate.run(() {
     final copies = Directory('$path${Platform.pathSeparator}copies');
     if (!copies.existsSync()) return <LocalCopy>[];
-    final now = _readTitles(
+    final now = _readTitlesOrNull(
       File('$path${Platform.pathSeparator}$recordDatabaseName'),
     );
     return [
@@ -117,16 +117,12 @@ Future<List<LocalCopy>> listLocalCopies(Directory folder) {
   });
 }
 
-LocalCopy? _readCopy(File file, Map<String, _Title> now) {
+LocalCopy? _readCopy(File file, Map<String, _Title>? now) {
   final name = _nameOf(file);
   final extra = _extraName.firstMatch(name);
   final day = DateTime.parse(name.substring(7, 17));
-  final Map<String, _Title> titles;
-  try {
-    titles = _readTitles(file);
-  } on SqliteException {
-    return null;
-  }
+  final titles = _readTitlesOrNull(file);
+  if (titles == null) return null;
   return (
     file: file,
     savedAt: extra == null
@@ -142,12 +138,20 @@ LocalCopy? _readCopy(File file, Map<String, _Title> now) {
     isExtra: extra != null,
     before: ListChange.values.asNameMap()[extra?.group(5)],
     titles: titles.length,
-    since: _compare(titles, now),
+    since: now == null ? null : _compare(titles, now),
   );
 }
 
 // what a person sees of a title, apart from its name
 typedef _Title = ({String status, int watched, int? score, String? notes});
+
+Map<String, _Title>? _readTitlesOrNull(File file) {
+  try {
+    return _readTitles(file);
+  } on SqliteException {
+    return null;
+  }
+}
 
 Map<String, _Title> _readTitles(File file) {
   final record = sqlite3.open(file.path, mode: OpenMode.readOnly);

@@ -1,13 +1,18 @@
 import 'dart:math' show max, min, pi;
 import 'dart:ui';
 
+import '../components/build_path.dart';
 import '../design/tokens.dart';
 
-/// How a cherry blossom is drawn.
-enum BlossomKind { open, side, bud }
+export '../components/build_path.dart';
+
+/// How a cherry blossom is drawn: open with or without its threads, from the
+/// side, or still a bud.
+enum BlossomKind { open, plain, side, bud }
 
 /// One cherry blossom: where it is, how large, its turn in degrees and its
-/// tone. It hangs from [stem].
+/// tone. It hangs from [stem], or sits on the branch without one. The stem
+/// leans a little, or bends toward [bend].
 class Blossom {
   const Blossom(
     this.kind,
@@ -15,9 +20,10 @@ class Blossom {
     this.y,
     this.size,
     this.turn,
-    this.tone,
+    this.tone, [
     this.stem,
-  );
+    this.bend,
+  ]);
 
   final BlossomKind kind;
   final double x;
@@ -25,43 +31,19 @@ class Blossom {
   final double size;
   final double turn;
   final Color tone;
-  final (double, double) stem;
+  final (double, double)? stem;
+  final (double, double)? bend;
 }
 
-/// A path from the commands M, L, H, V, C and Z, all with absolute points.
-Path buildPath(String commands) {
-  final path = Path();
-  var x = 0.0;
-  var y = 0.0;
-  for (final match in RegExp('([MLHVCZ])([^MLHVCZ]*)').allMatches(commands)) {
-    final p = [
-      for (final number in RegExp(r'-?\d*\.?\d+').allMatches(match[2]!))
-        double.parse(number[0]!),
-    ];
-    switch (match[1]) {
-      case 'M':
-        path.moveTo(p[0], p[1]);
-      case 'L':
-        for (var i = 0; i < p.length; i += 2) {
-          path.lineTo(p[i], p[i + 1]);
-        }
-      case 'H':
-        path.lineTo(p[0], y);
-      case 'V':
-        path.lineTo(x, p[0]);
-      case 'C':
-        for (var i = 0; i < p.length; i += 6) {
-          path.cubicTo(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5]);
-        }
-      case _:
-        path.close();
-        continue;
-    }
-    if (match[1] != 'V') x = match[1] == 'H' ? p[0] : p[p.length - 2];
-    if (match[1] != 'H') y = p.last;
-  }
-  return path;
-}
+/// A flat fill of [color].
+Paint buildFill(Color color) => Paint()..color = color;
+
+/// A round-ended line of [color], [width] thick.
+Paint buildLine(Color color, double width) => Paint()
+  ..color = color
+  ..style = PaintingStyle.stroke
+  ..strokeWidth = width
+  ..strokeCap = StrokeCap.round;
 
 /// A branch through [points], [from] thick at its start and [to] at its end.
 Path buildBranch(List<Offset> points, double from, double to) {
@@ -105,12 +87,8 @@ final _budCup = buildPath('M-.32,-.1C-.3,.34 .3,.34 .32,-.1L0,-.34Z');
 
 const _fifths = [0.0, 72.0, 144.0, 216.0, 288.0];
 
-final _core = Paint()..color = Tokens.sceneCore;
-final _stem = Paint()
-  ..color = Tokens.sceneCore
-  ..style = PaintingStyle.stroke
-  ..strokeWidth = 0.9
-  ..strokeCap = StrokeCap.round;
+final _core = buildFill(Tokens.sceneCore);
+final _stem = buildLine(Tokens.sceneCore, 0.9);
 final _thread = Paint()
   ..color = Tokens.sceneCore
   ..style = PaintingStyle.stroke
@@ -142,18 +120,16 @@ void drawAt(
 /// Draws [blossoms], every stem under every flower.
 void drawBlossoms(Canvas canvas, Iterable<Blossom> blossoms) {
   for (final blossom in blossoms) {
-    final (x, y) = blossom.stem;
-    canvas.drawPath(
-      Path()
-        ..moveTo(x, y)
-        ..quadraticBezierTo(
-          (x + blossom.x) / 2 + 1.5,
-          (y + blossom.y) / 2 - 1,
-          blossom.x,
-          blossom.y,
-        ),
-      _stem,
-    );
+    if (blossom.stem case (final x, final y)) {
+      final (bendX, bendY) =
+          blossom.bend ?? ((x + blossom.x) / 2 + 1.5, (y + blossom.y) / 2 - 1);
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, y)
+          ..quadraticBezierTo(bendX, bendY, blossom.x, blossom.y),
+        _stem,
+      );
+    }
   }
   for (final blossom in blossoms) {
     final tone = Paint()..color = blossom.tone;
@@ -174,9 +150,10 @@ void drawBlossoms(Canvas canvas, Iterable<Blossom> blossoms) {
       scale: blossom.size,
       () {
         switch (blossom.kind) {
-          case BlossomKind.open:
+          case BlossomKind.open || BlossomKind.plain:
             petals(_fifths);
             canvas.drawCircle(Offset.zero, 0.17, _core);
+            if (blossom.kind == BlossomKind.plain) return;
             for (final turn in const [20.0, 95.0, 165.0, 240.0, 310.0]) {
               drawAt(canvas, 0, 0, turn: turn, () {
                 canvas

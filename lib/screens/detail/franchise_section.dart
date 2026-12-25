@@ -10,6 +10,7 @@ import '../../app/library_providers.dart';
 import '../../app/providers.dart';
 import '../../app/shown_entries.dart';
 import '../../components/app_checkbox.dart';
+import '../../components/measure_text.dart';
 import '../../components/pressable.dart';
 import '../../components/row_glide.dart';
 import '../../components/row_titles.dart';
@@ -49,7 +50,7 @@ class FranchiseSection extends ConsumerStatefulWidget {
   final WatchOrder order;
   final ValueChanged<WatchOrderRow> onOpen;
 
-  /// The entry bar's Wrong title for the page's own title, told its entry
+  /// The ... menu's Wrong title for the page's own title, told its entry
   /// id; its row's panel offers it too. Null when nothing can be linked.
   final ValueChanged<String>? onWrongTitle;
 
@@ -97,6 +98,15 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
         : list;
     final airing = order.rows.where((row) => row.isAiring).length;
     final now = DateTime.now();
+    // the widest number, so the names start in one line at any text size
+    final numberWidth = math.max(
+      Tokens.space5,
+      measureText(
+        '${list.length}',
+        _FranchiseRow.numberStyle(Tokens.inkMuted),
+        textScaler: MediaQuery.textScalerOf(context),
+      ).width.ceilToDouble(),
+    );
 
     // by story the list is three groups, each under a band with its count
     // (DECISIONS "Franchise groups"); by release date it is one list, with
@@ -131,6 +141,7 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
           key: ValueKey(row.malId),
           row: row,
           number: number,
+          numberWidth: numberWidth,
           // the band over the extras says it already
           showExtra: story && row.isExtra && group != _Group.extras,
           nextUp: row.malId == nextUp,
@@ -323,6 +334,7 @@ class _FranchiseRow extends ConsumerWidget {
     super.key,
     required this.row,
     required this.number,
+    required this.numberWidth,
     required this.showExtra,
     required this.nextUp,
     required this.now,
@@ -336,6 +348,7 @@ class _FranchiseRow extends ConsumerWidget {
   final ValueChanged<String>? onWrongTitle;
   final WatchOrderRow row;
   final int number;
+  final double numberWidth;
   final bool showExtra;
   final bool nextUp;
   final DateTime now;
@@ -350,6 +363,9 @@ class _FranchiseRow extends ConsumerWidget {
     startDate: row.startDate,
     episodes: row.episodes,
   );
+
+  static TextStyle numberStyle(Color color) =>
+      AppText.tally(color, size: Tokens.text1);
 
   String? get _airing => row.isNotAired ? 'not_yet_aired' : null;
 
@@ -534,15 +550,14 @@ class _FranchiseRow extends ConsumerWidget {
       child: Row(
         children: [
           SizedBox(
-            width: Tokens.space5,
+            width: numberWidth,
             child: Text(
               '$number',
               textAlign: TextAlign.right,
-              style: AppText.tally(
+              style: numberStyle(
                 open
                     ? Tokens.pop
                     : (row.isAiring ? Tokens.live : Tokens.inkMuted),
-                size: Tokens.text1,
               ),
             ),
           ),

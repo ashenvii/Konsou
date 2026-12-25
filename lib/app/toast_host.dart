@@ -154,17 +154,29 @@ class ToastState {
 class ToastHost extends _$ToastHost {
   late final Countdown time = Countdown(onDone: dismiss);
 
+  // the newest message that came while a review was open. It waits until the
+  // toast of the review is gone too, which can carry an Undo
+  ToastMessage? _next;
+
   @override
   ToastState build() {
     ref.onDispose(time.dispose);
     return const ToastState();
   }
 
+  /// Shows [message] in place of the one showing. An open review is never
+  /// replaced: the message waits for it.
   void show(ToastMessage message) {
+    if (state.reviewOpen) {
+      _next?.onMissed?.call();
+      _next = message;
+      return;
+    }
     _settleMissed();
     _replaceWith(message, message.rating);
   }
 
+  /// Shows what came of the open review in its place.
   void answerReview(ToastMessage message) =>
       _replaceWith(message, message.rating ?? state.rating);
 
@@ -181,8 +193,20 @@ class ToastHost extends _$ToastHost {
 
   void dismiss({bool missed = true}) {
     if (missed) _settleMissed();
+    _clear();
+    _showNext();
+  }
+
+  void _clear() {
     time.cancel();
     state = const ToastState();
+  }
+
+  void _showNext() {
+    final next = _next;
+    if (next == null || state.shown != null) return;
+    _next = null;
+    show(next);
   }
 
   void setPointerOver(bool over) {
@@ -220,8 +244,13 @@ class ToastHost extends _$ToastHost {
 
   Future<bool> _answer(Undo? action) async {
     if (action == null) return false;
-    dismiss(missed: false);
-    await action();
+    _clear();
+    try {
+      await action();
+    } finally {
+      // behind the toast that says what came of it
+      _showNext();
+    }
     return true;
   }
 

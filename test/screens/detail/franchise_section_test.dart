@@ -57,7 +57,11 @@ final _order = WatchOrder(
 
 // [container] defaults to one whose shown entry map is never read, so the
 // rows show the order's own entries
-Future<void> _pump(WidgetTester tester, {ProviderContainer? container}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  ProviderContainer? container,
+  double textScale = 1,
+}) async {
   setWindow(tester, const Size(1000, 2000));
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -75,8 +79,9 @@ Future<void> _pump(WidgetTester tester, {ProviderContainer? container}) async {
         textDirection: TextDirection.ltr,
         child: MediaQuery(
           // less motion: the airing lamp is still, so the tree settles
-          data: const MediaQueryData(
-            size: Size(1000, 2000),
+          data: MediaQueryData(
+            size: const Size(1000, 2000),
+            textScaler: TextScaler.linear(textScale),
             disableAnimations: true,
           ),
           child: Overlay(
@@ -220,5 +225,16 @@ void main() {
     final saved = await SharedPreferences.getInstance();
     expect(saved.getString('detail.franchise.order'), 'release');
     expect(saved.getBool('detail.franchise.hideExtras'), isTrue);
+  });
+
+  testWidgets('a number of two digits stays on one line at large text', (
+    tester,
+  ) async {
+    await _pump(tester, textScale: 2);
+    expect(
+      // the band over the story has a 10 of its own
+      tester.getSize(find.text('10').last).height,
+      tester.getSize(find.text('9')).height,
+    );
   });
 }

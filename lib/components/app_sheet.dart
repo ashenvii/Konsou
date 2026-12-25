@@ -87,8 +87,8 @@ class _AppSheetState extends State<AppSheet> {
             child: widget.child,
           ),
         );
+        final keyboard = MediaQuery.viewInsetsOf(context).bottom;
         if (!centres) {
-          final keyboard = MediaQuery.viewInsetsOf(context).bottom;
           return Padding(
             padding: EdgeInsets.only(bottom: keyboard),
             child: Align(
@@ -106,7 +106,8 @@ class _AppSheetState extends State<AppSheet> {
           );
         }
         return Padding(
-          padding: const EdgeInsets.all(Tokens.space5),
+          padding: const EdgeInsets.all(Tokens.space5)
+              .copyWith(bottom: max(Tokens.space5, keyboard)),
           child: Align(
             alignment: Alignment.topCenter,
             child: SizedBox(width: width, child: held),
@@ -145,35 +146,31 @@ class SheetPanel extends StatelessWidget {
     final top = Container(
       height: Tokens.barHeight,
       padding: const EdgeInsets.symmetric(horizontal: Tokens.space1),
-      child: Row(
-        children: [
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextAction(
-                label: 'Cancel',
-                quiet: true,
-                bold: false,
-                onPressed: onCancel,
-              ),
-            ),
+      child: NavigationToolbar(
+        middleSpacing: Tokens.space1,
+        leading: Center(
+          widthFactor: 1,
+          child: TextAction(
+            label: 'Cancel',
+            quiet: true,
+            bold: false,
+            onPressed: onCancel,
           ),
-          Semantics(
-            container: true,
-            header: true,
-            namesRoute: true,
+        ),
+        middle: Semantics(
+          container: true,
+          header: true,
+          namesRoute: true,
+          // with very large text the title shrinks, never the keys
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
             child: CapCenteredText(
               title,
               style: AppText.label(Tokens.ink, bold: true),
             ),
           ),
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: TextAction(label: 'Done', onPressed: onDone),
-            ),
-          ),
-        ],
+        ),
+        trailing: TextAction(label: 'Done', onPressed: onDone),
       ),
     );
     return FloatingPanel(

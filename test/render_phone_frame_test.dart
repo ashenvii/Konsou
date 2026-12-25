@@ -7,6 +7,7 @@ import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/app/toast_host.dart';
+import 'package:konsou/components/heading_switcher.dart';
 import 'package:konsou/gallery/library_rows_section.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_view.dart';
@@ -127,6 +128,7 @@ void main() {
       'sort',
       (tester, app) => tester.tap(find.bySemanticsLabel(RegExp('^Sort'))),
     );
+    shot('status', (tester, app) => tester.tap(find.byType(HeadingSwitcher)));
     shot('filters', (tester, app) async {
       app.container.read(libraryFilterOpenProvider.notifier).toggle();
     });

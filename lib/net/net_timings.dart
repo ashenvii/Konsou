@@ -15,6 +15,10 @@ abstract final class NetTimings {
   // Windows drops the socket
   static const Duration requestTimeout = Duration(seconds: 30);
 
+  // the synced file going up or down: a big list is over 3 MB, which a slow
+  // line does not move in 30 s
+  static const Duration driveFileTimeout = Duration(minutes: 2);
+
   // after a failed request: the first wait, doubling with each failure in a
   // row up to the longest
   static const Duration backoffFirst = Duration(seconds: 5);
@@ -24,6 +28,9 @@ abstract final class NetTimings {
   // last sync
   static const Duration syncChangeDelay = Duration(seconds: 30);
   static const Duration syncCloseLimit = Duration(seconds: 3);
+
+  // coming back to the app syncs again once the last sync is this old
+  static const Duration syncReturnGap = Duration(minutes: 1);
 
   // how often a Konsou left open looks for a newer version
   static const Duration updateCheckGap = Duration(hours: 24);

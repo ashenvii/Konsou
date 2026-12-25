@@ -57,8 +57,8 @@ class QuickSearchLayer extends ConsumerStatefulWidget {
 class _QuickSearchLayerState extends ConsumerState<QuickSearchLayer> {
   final _scroll = SmoothScrollController();
 
-  // the phone's page: what it shows, kept while it leaves, and how often it
-  // was opened, so each time starts with an empty field
+  // what it shows, kept while it leaves, and how often it was opened, so the
+  // phone's page starts with an empty field each time
   var _shown = const QuickState();
   var _openings = 0;
 
@@ -90,12 +90,14 @@ class _QuickSearchLayerState extends ConsumerState<QuickSearchLayer> {
     return Presence(
       visible: state.open,
       spring: true,
-      // no child while it leaves: the last panel stays until it is gone
       child:
           page ??
-          (state.open
-              ? _Open(state: state, search: search, scroll: _scroll)
-              : null),
+          BackGuard(
+            // off while it leaves
+            on: state.open,
+            onBack: search.escape,
+            child: _Open(state: _shown, search: search, scroll: _scroll),
+          ),
     );
   }
 }

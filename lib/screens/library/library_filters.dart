@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/library_providers.dart';
 import '../../components/phone_window.dart';
 import '../../components/presence.dart';
+import '../../components/touch_target.dart';
 import '../../design/tokens.dart';
 import '../../library/filter_presets.dart';
 import '../../library/library_row.dart';
@@ -84,16 +85,22 @@ class SideFilters extends StatelessWidget {
             color: Tokens.panelFill,
             border: Border(left: BorderSide(color: Tokens.panelEdge)),
           ),
-          // its head's keys are level with the page's
-          child: Padding(
-            padding: EdgeInsets.only(
-              top: Tokens.space1,
-              // a phone's keyboard would lie over a name being typed
-              bottom: MediaQuery.viewInsetsOf(context).bottom,
-            ),
-            child: RepaintBoundary(
-              child: LibraryFilters(rows: rows, onDone: onDone),
-            ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                // its head's keys are level with the page's; a finger's are
+                // taller than drawn, so there it starts a little over the top
+                top: Tokens.space1 - TouchTarget.overhang,
+                left: 0,
+                right: 0,
+                // a phone's keyboard would lie over a name being typed
+                bottom: MediaQuery.viewInsetsOf(context).bottom,
+                child: RepaintBoundary(
+                  child: LibraryFilters(rows: rows, onDone: onDone),
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -7,6 +7,7 @@ import '../library/row_labels.dart';
 import 'close_only_guard.dart';
 import 'flat_key.dart';
 import 'icon_face.dart';
+import 'is_typing.dart';
 import 'pressable.dart';
 import 'typed_count.dart';
 
@@ -34,22 +35,36 @@ class EpisodeControl extends StatelessWidget {
 
   static final _edge = Tokens.ink.withValues(alpha: Tokens.faceEdgeAlpha);
 
-  Widget _step(IconDef icon, String label, ValueChanged<int>? onStep) =>
-      Pressable(
-        label: label,
-        onPressed: onStep == null ? null : () => onStep(1),
-        onRepeat: onStep,
-        builder: (context, state) => FlatKey(
-          lit: state.hovered || state.focused,
-          sunk: state.pressed,
-          shrink: false,
-          corners: BorderRadius.zero,
-          child: IconFace(
-            icon,
-            color: onStep == null ? Tokens.inkMuted : Tokens.ink,
-          ),
+  // a number still being typed is set first, so the step counts from it
+  static void _setTyped() {
+    if (!isTyping()) return;
+    FocusManager.instance
+      ..primaryFocus?.unfocus()
+      ..applyFocusChangesIfNeeded();
+  }
+
+  Widget _step(IconDef icon, String label, ValueChanged<int>? onStep) {
+    void step(int by) {
+      _setTyped();
+      onStep!(by);
+    }
+
+    return Pressable(
+      label: label,
+      onPressed: onStep == null ? null : () => step(1),
+      onRepeat: onStep == null ? null : step,
+      builder: (context, state) => FlatKey(
+        lit: state.hovered || state.focused,
+        sunk: state.pressed,
+        shrink: false,
+        corners: BorderRadius.zero,
+        child: IconFace(
+          icon,
+          color: onStep == null ? Tokens.inkMuted : Tokens.ink,
         ),
-      );
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

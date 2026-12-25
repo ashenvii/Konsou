@@ -23,7 +23,7 @@ class SettingsPressRow extends StatelessWidget {
   });
 
   final SettingText text;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final Widget Function(bool lit) end;
   final bool? toggled;
 

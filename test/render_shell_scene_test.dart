@@ -42,6 +42,7 @@ void main() {
             initialEntries: [
               OverlayEntry(
                 builder: (_) => AppShell(
+                  openSupport: () {},
                   scene: ShellScene(lit: lit),
                   wordmark: LoadWordmark(
                     progress: progress,
@@ -161,9 +162,9 @@ void main() {
     await tester.pumpWidget(
       shotFrame(
         key,
-        const ColoredBox(
+        ColoredBox(
           color: Tokens.railFill,
-          child: FittedBox(child: SupportKey()),
+          child: FittedBox(child: SupportKey(onPressed: () {})),
         ),
       ),
     );

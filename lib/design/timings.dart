@@ -60,4 +60,11 @@ abstract final class Timings {
   static const Duration windowLogSettle = Duration(milliseconds: 400);
   static const Duration windowSaveDelay = Duration(milliseconds: 300);
   static const Duration windowRestoreSettle = Duration(milliseconds: 1500);
+
+  // a browser takes a moment to come up, and a second press of its key before
+  // that would open the page twice
+  static const Duration openAgainGap = Duration(seconds: 1);
+
+  // how long nobody touches the Support page before one long scene plays
+  static const Duration nekomimiAlone = Duration(seconds: 60);
 }

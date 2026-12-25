@@ -45,7 +45,6 @@ jobs:
           MAL_CLIENT_ID: ${{ secrets.MAL_CLIENT_ID }}
           GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.VITE_GOOGLE_CLIENT_SECRET }}
-          KOFI_URL: ${{ vars.VITE_KOFI_URL }}
         run: |
           $ids = [ordered]@{}
           foreach ($name in "MAL_CLIENT_ID", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET") {
@@ -53,7 +52,6 @@ jobs:
             if (-not $value) { throw "The secret for $name is not set." }
             $ids[$name] = $value
           }
-          $ids["KOFI_URL"] = "$env:KOFI_URL"
           $ids | ConvertTo-Json | Set-Content "$env:RUNNER_TEMP\ids.json"
 
       - name: Build

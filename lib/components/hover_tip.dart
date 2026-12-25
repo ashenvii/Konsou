@@ -8,6 +8,7 @@ import 'floating_panel.dart';
 import 'popover_placement.dart';
 import 'fading_portal.dart';
 import 'key_cap.dart';
+import 'measure_text.dart';
 
 /// Says in words what an icon does, beside it, after a short hover or once Tab
 /// lands on it, with its
@@ -118,11 +119,13 @@ class _HoverTipState extends State<HoverTip>
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      widget.label,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: AppText.label(Tokens.ink),
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: Tokens.detailTextWidth,
+                        ),
+                        child: _TipText(widget.label),
+                      ),
                     ),
                     if (widget.keys case final keys?) ...[
                       const SizedBox(width: Tokens.space3),
@@ -147,6 +150,31 @@ class _HoverTipState extends State<HoverTip>
           onFocusChange: _focusChanged,
           child: Listener(onPointerDown: (_) => _stop(), child: widget.child),
         ),
+      ),
+    );
+  }
+}
+
+/// The tip's words: on one line, and on more, further apart, only when they
+/// have not the room.
+class _TipText extends StatelessWidget {
+  const _TipText(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppText.label(Tokens.ink);
+    final width = measureText(
+      text,
+      style,
+      textScaler: MediaQuery.textScalerOf(context),
+    ).width;
+    return LayoutBuilder(
+      builder: (context, constraints) => Text(
+        text,
+        textWidthBasis: TextWidthBasis.longestLine,
+        style: width > constraints.maxWidth ? style.wrapped : style,
       ),
     );
   }

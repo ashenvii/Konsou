@@ -265,6 +265,19 @@ void main() {
     expect(yesterday.since, (added: 1, removed: 1, watched: 9, changed: 2));
   });
 
+  test('copies are still listed when the record cannot be read', () async {
+    await addEntry(databases, 'a');
+    await saveDailyCopy(folder, DateTime(2026, 12, 9));
+    await databases.close();
+    final live = File('${folder.path}${separator}konsou.db');
+    final good = live.readAsBytesSync();
+    live.writeAsStringSync('no database' * 1000);
+    final copy = (await listLocalCopies(folder)).single;
+    expect((copy.titles, copy.since), (1, null));
+    live.writeAsBytesSync(good);
+    databases = await openDatabases(folder);
+  });
+
   test('the newest three extra copies stay and never push out a day', () async {
     await saveDailyCopy(folder, DateTime(2026, 12, 9));
     for (var hour = 10; hour < 15; hour++) {

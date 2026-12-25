@@ -16,8 +16,9 @@ String formatCopyTime(LocalCopy copy, DateTime now, {bool inSentence = false}) {
 }
 
 /// What happened since a version, "3 titles added, 12 episodes watched"; null
-/// when nothing did.
-String? formatCopyChanges(CopyChanges since) {
+/// when nothing did, or when it cannot be told.
+String? formatCopyChanges(CopyChanges? since) {
+  if (since == null) return null;
   final parts = [
     if (since.added > 0) '${formatCountOf(since.added, 'title')} added',
     if (since.removed > 0) '${formatCountOf(since.removed, 'title')} removed',
@@ -67,10 +68,11 @@ class CopyLine extends StatelessWidget {
           style: AppText.label(Tokens.ink).wrapped,
         ),
         Text(why == null ? titles : '$why, $titles', style: muted),
-        Text(
-          changes == null ? 'Nothing changed since' : 'Since then: $changes',
-          style: AppText.caption(Tokens.inkSoft).wrapped,
-        ),
+        if (copy.since != null)
+          Text(
+            changes == null ? 'Nothing changed since' : 'Since then: $changes',
+            style: AppText.caption(Tokens.inkSoft).wrapped,
+          ),
         // large text leaves the key no room beside the words
         if (crowded) ...[const SizedBox(height: Tokens.space2), restore],
       ],

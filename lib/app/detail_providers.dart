@@ -9,7 +9,6 @@ import '../data/databases.dart';
 import '../design/timings.dart';
 import '../detail/franchise_order.dart';
 import '../detail/provider_page.dart';
-import '../detail/streamer_mode.dart';
 import '../detail/title_details.dart';
 import '../detail/title_entry.dart';
 import '../detail/recommended_titles.dart';
@@ -37,21 +36,14 @@ class DetailPageData {
     this.details,
     this.entry,
     this.fetch = DetailFetch.idle,
-    this.isHidden = false,
   });
 
   final TitleDetails? details;
   final TitleEntry? entry;
   final DetailFetch fetch;
 
-  final bool isHidden;
-
-  DetailPageData withFetch(DetailFetch fetch) => DetailPageData(
-    details: details,
-    entry: entry,
-    fetch: fetch,
-    isHidden: isHidden,
-  );
+  DetailPageData withFetch(DetailFetch fetch) =>
+      DetailPageData(details: details, entry: entry, fetch: fetch);
 }
 
 void _reloadOnEdit(Ref ref, Databases databases, void Function() reload) {
@@ -153,20 +145,12 @@ class DetailPage extends _$DetailPage {
 
   Future<DetailPageData> _read() async {
     final databases = ref.read(servicesProvider).databases;
-    final (details, entry, streamerMode) = await (
+    final (details, entry) = await (
       readTitleLanguage(databases.record)
           .then((language) => readTitleDetails(databases, malId, language)),
       readEntryOnPage(databases, malId, preferred: entryId),
-      readStreamerMode(databases.record),
     ).wait;
-    return DetailPageData(
-      details: details,
-      entry: entry,
-      isHidden: isHiddenInStreamerMode(
-        streamerMode: streamerMode,
-        nsfw: details?.nsfw,
-      ),
-    );
+    return DetailPageData(details: details, entry: entry);
   }
 }
 
@@ -295,6 +279,11 @@ class NotLinkedPage {
 @riverpod
 Future<NotLinkedPage> notLinkedPage(Ref ref, String entryId) async {
   final databases = ref.watch(servicesProvider).databases;
+  // the page stays with an entry that Undo brought back under a new id
+  final currentId = ref
+      .read(entryActionsProvider)
+      .history
+      .findCurrentId(entryId);
   _reloadOnEdit(ref, databases, ref.invalidateSelf);
   final details = databases.details;
   final listener = details
@@ -302,9 +291,9 @@ Future<NotLinkedPage> notLinkedPage(Ref ref, String entryId) async {
       .listen((_) => ref.invalidateSelf());
   ref.onDispose(listener.cancel);
   final (entry, suggestions) = await (
-    readEntry(databases, entryId),
+    readEntry(databases, currentId),
     readTitleLanguage(databases.record)
-        .then((language) => readSuggestions(databases, entryId, language)),
+        .then((language) => readSuggestions(databases, currentId, language)),
   ).wait;
   return NotLinkedPage(entry: entry, suggestions: suggestions);
 }

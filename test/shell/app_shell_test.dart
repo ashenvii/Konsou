@@ -30,6 +30,7 @@ void main() {
     WidgetTester tester, {
     double width = 1100,
     Future<void> Function()? beforeClose,
+    WindowMemory? Function()? readPlace,
   }) async {
     await loadAppFonts();
     setWindow(tester, Size(width, 300));
@@ -38,7 +39,12 @@ void main() {
         data: MediaQueryData(size: Size(width, 300)),
         child: Directionality(
           textDirection: TextDirection.ltr,
-          child: AppShell(beforeClose: beforeClose, child: Container()),
+          child: AppShell(
+            openSupport: () {},
+            beforeClose: beforeClose,
+            readPlace: readPlace ?? () => null,
+            child: Container(),
+          ),
         ),
       ),
     );
@@ -75,9 +81,7 @@ void main() {
           if (call.method == 'hide' || call.method == 'destroy') {
             steps.add(call.method);
           }
-          return call.method == 'getBounds'
-              ? {'x': 0.0, 'y': 0.0, 'width': 1100.0, 'height': 700.0}
-              : null;
+          return null;
         },
       );
       await pumpShell(tester, beforeClose: () async => steps.add('last step'));
@@ -136,12 +140,14 @@ void main() {
     const screen = Rect.fromLTWH(0, 0, 1600, 900);
     // a window that covers the screen while it is full screen
     late Rect bounds;
+    late bool maximized;
     late List<String> calls;
     late List<Object?> buttonWidths;
 
     setUp(() {
       SharedPreferences.setMockInitialValues({});
       bounds = normal;
+      maximized = false;
       calls = [];
       buttonWidths = [];
       final messenger =
@@ -154,17 +160,15 @@ void main() {
             calls.add(on ? 'full' : 'back');
             bounds = on ? screen : normal;
           }
-          if (['maximize', 'unmaximize', 'minimize'].contains(call.method)) {
+          if ([
+            'maximize',
+            'unmaximize',
+            'minimize',
+            'popUpWindowMenu',
+          ].contains(call.method)) {
             calls.add(call.method);
           }
-          return call.method == 'getBounds'
-              ? {
-                  'x': bounds.left,
-                  'y': bounds.top,
-                  'width': bounds.width,
-                  'height': bounds.height,
-                }
-              : null;
+          return null;
         },
       );
       messenger.setMockMethodCallHandler(maximizeButtonChannel, (call) async {
@@ -183,7 +187,14 @@ void main() {
 
     // past the start, when window events are not saved yet
     Future<void> pumpStarted(WidgetTester tester) async {
-      await pumpShell(tester);
+      await pumpShell(
+        tester,
+        readPlace: () => WindowMemory(
+          size: bounds.size,
+          position: bounds.topLeft,
+          maximized: maximized,
+        ),
+      );
       await tester.pump(Timings.windowRestoreSettle);
       await tester.pumpAndSettle();
     }
@@ -235,6 +246,46 @@ void main() {
       expect(saved!.position & saved.size, normal);
     });
 
+    // Win+Shift+Arrow and Win+Arrow move a window and nothing says so
+    testWidgets('a place nothing told of is kept by a close and by full '
+        'screen', (tester) async {
+      await pumpStarted(tester);
+      final moved = normal.shift(const Offset(1600, 0));
+      bounds = moved;
+      await pressF11(tester);
+      var saved = await WindowMemory.load();
+      expect(saved!.position & saved.size, moved);
+      await pressF11(tester);
+      bounds = normal;
+      maximized = true;
+      await tester.tap(find.bySemanticsLabel('Close'));
+      await tester.pumpAndSettle();
+      saved = await WindowMemory.load();
+      expect(saved!.position & saved.size, normal);
+      expect(saved.maximized, isTrue);
+    });
+
+    // the menu has Move in it, which takes a full screen window off the screen
+    testWidgets('a right click on its title bar opens no window menu', (
+      tester,
+    ) async {
+      await pumpStarted(tester);
+      Future<void> rightClick() async {
+        calls.clear();
+        await tester.tapAt(const Offset(200, 10), buttons: kSecondaryButton);
+        await tester.pumpAndSettle();
+      }
+
+      await rightClick();
+      expect(calls, ['popUpWindowMenu']);
+      await pressF11(tester);
+      await rightClick();
+      expect(calls, isEmpty);
+      await pressF11(tester);
+      await rightClick();
+      expect(calls, ['popUpWindowMenu']);
+    });
+
     testWidgets('a maximized window is still maximized after it, and the '
         'restore that follows is noticed', (tester) async {
       await const WindowMemory(
@@ -242,6 +293,7 @@ void main() {
         position: Offset(40, 50),
         maximized: true,
       ).save();
+      maximized = true;
       await pumpStarted(tester);
       await pressF11(tester);
       await pressF11(tester);
@@ -249,6 +301,7 @@ void main() {
       expect(find.bySemanticsLabel('Restore'), findsOneWidget);
       // the window package reports the first restore after full screen as
       // leaving full screen
+      maximized = false;
       tell((listener) => listener.onWindowLeaveFullScreen());
       await tester.pump(Timings.windowSaveDelay);
       await tester.pumpAndSettle();

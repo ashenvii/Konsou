@@ -31,6 +31,9 @@ void main() {
     ('restore', 'Restore an earlier version'),
     ('go back', 'Restore an earlier version'),
     ('rollback', 'Restore an earlier version'),
+    ('copy', 'Restore an earlier version'),
+    ('sign in', 'Synced'),
+    ('login', 'Synced'),
   ]) {
     test('"$typed" finds "$name"', () => expect(found(typed), contains(name)));
   }

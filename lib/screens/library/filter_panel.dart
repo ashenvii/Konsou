@@ -17,6 +17,7 @@ import '../../design/text_styles.dart';
 import '../../components/touch_target.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
+import '../../library/count_format.dart';
 import '../../library/filter_presets.dart';
 import '../../library/library_filter.dart';
 import '../../library/library_row.dart';
@@ -443,7 +444,7 @@ class _FilterPanelState extends State<FilterPanel> {
               alignment: Alignment.centerLeft,
               widthFactor: 1,
               child: CapCenteredText(
-                '$shown of ${widget.rows.length} ${widget.rows.length == 1 ? 'title' : 'titles'}',
+                '${formatCount(shown)} of ${formatCountOf(widget.rows.length, 'title')}',
                 style: AppText.label(Tokens.inkSoft),
               ),
             ),

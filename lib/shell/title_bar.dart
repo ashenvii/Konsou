@@ -22,7 +22,8 @@ class TitleBar extends StatelessWidget {
     required this.onMinimize,
     required this.onToggleMaximize,
     required this.onClose,
-    this.onSupport,
+    required this.onSupport,
+    this.fullScreen = false,
     this.search,
     this.wordmark,
     this.cloud,
@@ -33,11 +34,12 @@ class TitleBar extends StatelessWidget {
   /// The sync cloud beside the wordmark.
   final Widget? cloud;
   final bool maximized;
+  final bool fullScreen;
   final MaximizeButtonState maximizeButton;
   final VoidCallback onMinimize;
   final VoidCallback onToggleMaximize;
   final VoidCallback onClose;
-  final Future<void> Function()? onSupport;
+  final VoidCallback onSupport;
 
   /// The search field in the middle; the closed one when null.
   final Widget? search;
@@ -67,9 +69,11 @@ class TitleBar extends StatelessWidget {
                           excludeFromSemantics: true,
                           behavior: HitTestBehavior.opaque,
                           onDoubleTap: onToggleMaximize,
-                          // the window's own menu, as on any title bar
-                          onSecondaryTapUp: (_) =>
-                              windowManager.popUpWindowMenu(),
+                          // the window's own menu, as on any title bar. Its Move
+                          // would take a full screen window off the screen
+                          onSecondaryTapUp: fullScreen
+                              ? null
+                              : (_) => windowManager.popUpWindowMenu(),
                           // over the rail icons; the wordmark is at the rail edge
                           child: const Align(
                             alignment: Alignment.centerLeft,
@@ -122,9 +126,7 @@ class TitleBar extends StatelessWidget {
                   ],
                 ),
               ),
-              SupportKey(
-                onPressed: onSupport == null ? null : () => onSupport!(),
-              ),
+              SupportKey(onPressed: onSupport),
               WindowButton(glyph: WindowGlyph.minimize, onPressed: onMinimize),
               WindowButton(
                 glyph: maximized ? WindowGlyph.restore : WindowGlyph.maximize,

@@ -5,20 +5,20 @@ import '../components/phone_window.dart';
 import '../components/touch_target.dart';
 import '../shell/app_rail.dart' show settingsPath;
 
-/// Opens Settings. On a phone it goes over the page, so Back returns to it, and
-/// [part] names the part to show. One part asked for from another takes its
-/// place.
+/// Opens Settings, at the part named [part] when given. On a phone it goes over
+/// the page, so Back returns to it, and one part asked for from another takes
+/// its place.
 void openSettings(BuildContext context, [String? part]) {
   final router = GoRouter.maybeOf(context);
   if (router == null) return;
-  if (!TouchTarget.active) {
-    router.go(settingsPath);
-    return;
-  }
   final path = Uri(
     path: settingsPath,
     queryParameters: part == null ? null : {'part': part},
   ).toString();
+  if (!TouchTarget.active) {
+    router.go(path);
+    return;
+  }
   final here = router.state.uri;
   if (here.path != settingsPath) {
     router.push(path);

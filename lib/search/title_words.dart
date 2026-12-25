@@ -12,6 +12,11 @@ const _markedLetters = {
 final Map<String, String> _plainLetters = {
   for (final MapEntry(key: plain, value: marked) in _markedLetters.entries)
     for (final letter in marked.split('')) letter: plain,
+  // full width letters, as a Japanese keyboard types them
+  for (var code = 0xff01; code <= 0xff5e; code++)
+    String.fromCharCode(code): String.fromCharCode(code - 0xfee0),
+  // marks written as characters of their own after the letter
+  for (var code = 0x0300; code <= 0x036f; code++) String.fromCharCode(code): '',
 };
 
 final _notLetterOrDigit = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
@@ -20,8 +25,8 @@ final _japaneseOrChinese = RegExp(
   unicode: true,
 );
 
-/// A title as the words search compares: lowercase, marks folded, split on
-/// anything that is not a letter or digit.
+/// A title as the words search compares: lowercase, marks and full width
+/// letters folded, split on anything that is not a letter or digit.
 List<String> foldWords(String title) {
   final folded = title
       .toLowerCase()

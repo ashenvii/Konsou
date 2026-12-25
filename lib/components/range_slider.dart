@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 
 import 'slider_track.dart';
+import 'tap_room.dart';
+import 'touch_target.dart';
 
 /// A slider with two thumbs over [stops] steps, for a From and To: a tap or
 /// a drag moves the nearer thumb, and the two never cross. It is the
@@ -65,34 +67,45 @@ class _RangeStepSliderState extends State<RangeStepSlider> {
   Widget build(BuildContext context) {
     final low = _last <= 0 ? 0.0 : from / _last;
     final high = _last <= 0 ? 1.0 : to / _last;
-    return ExcludeSemantics(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth;
-          return MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onHorizontalDragDown: (details) => setState(
-                () =>
-                    _held = _nearest(_stopAt(details.localPosition.dx, width)),
+    return TapRoom(
+      child: ExcludeSemantics(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            void pickAt(Offset at) {
+              final stop = _stopAt(at.dx, width);
+              _move(_nearest(stop), stop);
+            }
+
+            return MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragDown: (details) => setState(
+                  () => _held = _nearest(
+                    _stopAt(details.localPosition.dx, width),
+                  ),
+                ),
+                // a finger resting on it may be about to scroll the panel
+                onTapDown: TouchTarget.active
+                    ? null
+                    : (details) => pickAt(details.localPosition),
+                onTapUp: TouchTarget.active
+                    ? (details) => pickAt(details.localPosition)
+                    : null,
+                onHorizontalDragUpdate: (details) =>
+                    _drag(_stopAt(details.localPosition.dx, width)),
+                onHorizontalDragEnd: (_) => _letGo(),
+                onHorizontalDragCancel: _letGo,
+                child: SliderTrack(
+                  thumbs: [low, high],
+                  held: _held,
+                  unset: low == 0 && high == 1,
+                ),
               ),
-              onTapDown: (details) {
-                final stop = _stopAt(details.localPosition.dx, width);
-                _move(_nearest(stop), stop);
-              },
-              onHorizontalDragUpdate: (details) =>
-                  _drag(_stopAt(details.localPosition.dx, width)),
-              onHorizontalDragEnd: (_) => _letGo(),
-              onHorizontalDragCancel: _letGo,
-              child: SliderTrack(
-                thumbs: [low, high],
-                held: _held,
-                unset: low == 0 && high == 1,
-              ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

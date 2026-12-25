@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -20,14 +21,14 @@ export '../library/title_language.dart' show TitleLanguage;
 
 part 'settings_providers.g.dart';
 
-/// A setting that is on or off, kept in the record under [key]. Off until it
-/// is read, and when it was never set.
-@riverpod
+/// A setting that is on or off, kept in the record under [key]. Null until it
+/// is read, off when it was never set. It never syncs, so one read is enough.
+@Riverpod(keepAlive: true)
 class SwitchSetting extends _$SwitchSetting {
   @override
-  bool build(String key) {
+  bool? build(String key) {
     unawaited(_read());
-    return false;
+    return null;
   }
 
   Future<void> _read() async {
@@ -60,23 +61,31 @@ class SwitchSetting extends _$SwitchSetting {
   }
 }
 
-/// Which title name every page shows, Romaji until it is read.
-@riverpod
+/// Which title name every page shows, null until it is read. A pick on another
+/// device comes in with a sync.
+@Riverpod(keepAlive: true)
 class TitleNames extends _$TitleNames {
   @override
-  TitleLanguage build() {
+  TitleLanguage? build() {
+    final record = ref.watch(servicesProvider).databases.record;
+    final listener = record
+        .tableUpdates(TableUpdateQuery.onTable(record.setting))
+        .listen((_) => _read());
+    ref.onDispose(listener.cancel);
     unawaited(_read());
-    return TitleLanguage.romaji;
+    return null;
   }
 
   var _picks = 0;
+  var _reads = 0;
 
   Future<void> _read() async {
+    final (pick, read) = (_picks, ++_reads);
     final saved = await readTitleLanguage(
       ref.read(servicesProvider).databases.record,
     );
     // a pick while it was read has the last word
-    if (ref.mounted && _picks == 0) state = saved;
+    if (ref.mounted && pick == _picks && read == _reads) state = saved;
   }
 
   /// Shows [language] as picked at once and saves it for every device; goes
@@ -137,11 +146,11 @@ Future<List<LocalCopy>> localCopies(Ref ref) =>
 Future<int?> coversSize(Ref ref) async =>
     ref.watch(coverStoreProvider)?.readSize();
 
-/// Deletes every kept cover and picture.
-@riverpod
+/// Deletes every kept cover and picture. Kept alive: nothing watches it, and it
+/// still has the covers read again once they are gone.
+@Riverpod(keepAlive: true)
 Future<void> Function() clearCovers(Ref ref) => () async {
   await ref.read(coverStoreProvider)?.clear();
-  if (!ref.mounted) return;
   ref
     ..invalidate(keptCoversProvider)
     ..invalidate(coverFileProvider)

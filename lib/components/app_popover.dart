@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -367,7 +369,15 @@ class _PopoverLayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scope = this.scope;
-    final bars = SafeRoom.readBars(context);
+    final edges = SafeRoom.readBars(context);
+    // a phone's keyboard is one more bar: a number typed in a popover stays
+    // in sight
+    final bars = edges.copyWith(
+      bottom: max(
+        edges.bottom,
+        MediaQuery.maybeViewInsetsOf(context)?.bottom ?? 0,
+      ),
+    );
     final layer = Stack(
       children: [
         if (scope == null)
@@ -398,10 +408,9 @@ class _PopoverLayer extends StatelessWidget {
           child: AnchoredGrow(
             anchor: anchor,
             gap: gap,
+            place: place,
             // a sheet reaches the window's foot and keeps clear by itself
-            place: bars == EdgeInsets.zero || place == placeAtFoot
-                ? place
-                : placeWithin(bars, place),
+            bars: place == placeAtFoot ? EdgeInsets.zero : bars,
             shown: Presence.shownOf(context)!,
             // scaled and faded each frame of the grow, never redrawn
             child: RepaintBoundary(child: child),

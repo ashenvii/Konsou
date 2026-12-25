@@ -212,6 +212,7 @@ Future<void> writeLocalRecord(
           'ON CONFLICT ("key") DO UPDATE SET value = excluded.value, '
           'updated_at = excluded.updated_at',
           [setting['key'], setting['value'], setting['updated_at']],
+          [TableUpdate.onTable(record.setting)],
         );
       }
     });

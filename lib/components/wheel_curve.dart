@@ -84,10 +84,4 @@ class WheelCurve {
     _start = t;
     _end = t + duration;
   }
-
-  /// Moves the whole glide by [by], as when the list above it changes size.
-  void shift(double by) {
-    _from += by;
-    _target += by;
-  }
 }

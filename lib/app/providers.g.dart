@@ -233,15 +233,18 @@ final class ScreenDataChangedProvider
 
 String _$screenDataChangedHash() => r'20324dfc9e9d3df6ba7161ad2213d07ffbba9e81';
 
-/// The covers on disk by MAL id and size, growing as new ones are saved.
+/// The covers on disk by MAL id and size, kept up as covers are saved and
+/// dropped.
 
 @ProviderFor(KeptCovers)
 final keptCoversProvider = KeptCoversProvider._();
 
-/// The covers on disk by MAL id and size, growing as new ones are saved.
+/// The covers on disk by MAL id and size, kept up as covers are saved and
+/// dropped.
 final class KeptCoversProvider
     extends $AsyncNotifierProvider<KeptCovers, Map<(int, CoverSize), File>> {
-  /// The covers on disk by MAL id and size, growing as new ones are saved.
+  /// The covers on disk by MAL id and size, kept up as covers are saved and
+  /// dropped.
   KeptCoversProvider._()
     : super(
         from: null,
@@ -261,9 +264,10 @@ final class KeptCoversProvider
   KeptCovers create() => KeptCovers();
 }
 
-String _$keptCoversHash() => r'ad7bac2b0120ec5c098da6cc44f413e2ec9288a9';
+String _$keptCoversHash() => r'61600869d7a8fe22f3aba88414a481a345e02e91';
 
-/// The covers on disk by MAL id and size, growing as new ones are saved.
+/// The covers on disk by MAL id and size, kept up as covers are saved and
+/// dropped.
 
 abstract class _$KeptCovers
     extends $AsyncNotifier<Map<(int, CoverSize), File>> {
@@ -285,6 +289,64 @@ abstract class _$KeptCovers
                 Map<(int, CoverSize), File>
               >,
               AsyncValue<Map<(int, CoverSize), File>>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// The MAL ids of the titles Streamer mode hides, none while it is off. It
+/// follows the databases itself, so a page covered by Settings comes back with
+/// the change already in.
+
+@ProviderFor(HiddenTitles)
+final hiddenTitlesProvider = HiddenTitlesProvider._();
+
+/// The MAL ids of the titles Streamer mode hides, none while it is off. It
+/// follows the databases itself, so a page covered by Settings comes back with
+/// the change already in.
+final class HiddenTitlesProvider
+    extends $AsyncNotifierProvider<HiddenTitles, Set<int>> {
+  /// The MAL ids of the titles Streamer mode hides, none while it is off. It
+  /// follows the databases itself, so a page covered by Settings comes back with
+  /// the change already in.
+  HiddenTitlesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'hiddenTitlesProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$hiddenTitlesHash();
+
+  @$internal
+  @override
+  HiddenTitles create() => HiddenTitles();
+}
+
+String _$hiddenTitlesHash() => r'905e8627de364df66f47d7ba36908cabe41bd90d';
+
+/// The MAL ids of the titles Streamer mode hides, none while it is off. It
+/// follows the databases itself, so a page covered by Settings comes back with
+/// the change already in.
+
+abstract class _$HiddenTitles extends $AsyncNotifier<Set<int>> {
+  FutureOr<Set<int>> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<Set<int>>, Set<int>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<Set<int>>, Set<int>>,
+              AsyncValue<Set<int>>,
               Object?,
               Object?
             >;
@@ -598,7 +660,7 @@ final class LargeCoverProvider
   }
 }
 
-String _$largeCoverHash() => r'97d3ae5f373a43911bca65e4436838b83bccb1a6';
+String _$largeCoverHash() => r'3030f0fb35d7241462942f895e154110a2fd5c33';
 
 /// The large cover of a title, kept or fetched.
 

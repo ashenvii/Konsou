@@ -12,6 +12,7 @@ import '../../components/smooth_scroll.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
+import '../../library/count_format.dart';
 import '../../library/library_filter.dart';
 import '../../library/library_row.dart';
 import '../../library/library_view.dart';
@@ -61,8 +62,9 @@ class _FilterValuePageState extends State<FilterValuePage> {
   String _note(int found, int all) {
     final facts = countGenreFacts(widget.rows);
     return facts.saved == facts.linked
-        ? '$found of $all'
-        : 'So far for ${facts.saved} of ${facts.linked} titles';
+        ? '${formatCount(found)} of ${formatCount(all)}'
+        : 'So far for ${formatCount(facts.saved)} of '
+              '${formatCountOf(facts.linked, 'title')}';
   }
 
   @override

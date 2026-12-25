@@ -18,6 +18,7 @@ import '../library/library_view.dart';
 import '../library/load_library.dart';
 import '../search/entry_search.dart';
 import 'shown_entries.dart';
+import 'detail_providers.dart';
 import 'entry_actions.dart';
 import 'providers.dart';
 import 'saved_choice.dart';
@@ -70,7 +71,10 @@ EntryActions entryActions(Ref ref) {
     edits: ref.watch(entryEditsProvider),
     show: host.show,
     answerReview: host.answerReview,
-    onEdited: () => ref.invalidate(libraryRowsProvider),
+    onEdited: () => ref
+      ..invalidate(libraryRowsProvider)
+      // Undo may have given its entry another id
+      ..invalidate(notLinkedPageProvider),
     pending: _ShownEdits(ref),
     hide: (entryIds, {required hidden}) {
       final removing = ref.read(libraryRemovingProvider.notifier);
@@ -86,16 +90,18 @@ EntryActions entryActions(Ref ref) {
 }
 
 // a row in view stays where it is when Undo moves its title to another tab;
-// one that is not in view is not brought into a tab it does not belong to
+// one that is not in view is not brought into a tab it does not belong to, or
+// past a filter
 void _keepShown(Ref ref, List<String> entryIds) {
   final rows = ref.read(libraryShownRowsProvider);
   if (rows == null) return;
-  final inTab = filterRowsByTab(
-    rows,
+  final kept = ref.read(libraryKeptProvider);
+  final inView = filterRowsByTab(
+    filterRows(rows, ref.read(libraryFilterChoiceProvider), keep: kept),
     ref.read(libraryTabChoiceProvider),
-    keep: ref.read(libraryKeptProvider),
+    keep: kept,
   );
-  for (final row in inTab) {
+  for (final row in inView) {
     if (entryIds.contains(row.entryId)) {
       ref.read(libraryKeptProvider.notifier).keep(row.entryId);
     }
@@ -297,7 +303,8 @@ class LibraryHoveredRow extends _$LibraryHoveredRow {
   void set(String entryId) => state = entryId;
 
   void clear(String entryId) {
-    if (state == entryId) state = null;
+    // a row that is gone clears after its frame, when the app may be too
+    if (ref.mounted && state == entryId) state = null;
   }
 }
 

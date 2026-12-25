@@ -174,6 +174,16 @@ void main() {
     expect(downloads, 1);
   });
 
+  test('an installer that is in goes at the next look', () async {
+    File('${folder.path}/updates/${formatInstallerName('1.0.0')}')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(bytes);
+    final updater = buildFor(await writeFeed('1.0.0'));
+    await updater.check();
+    expect(updater.status.phase, UpdatePhase.idle);
+    expect(kept(), isEmpty);
+  });
+
   test('a file changed on the disk is never run', () async {
     final updater = buildFor(await writeFeed('1.0.1'));
     await updater.check();

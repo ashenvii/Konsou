@@ -232,6 +232,15 @@ void main() {
       );
     });
 
+    test('a picture MAL no longer has is gone, not failed', () async {
+      await addDetail(databases, 10, _json());
+      answer = 404;
+      expect(
+        await buildStore().fetchCover(10, CoverSize.medium, lane: Lane.screen),
+        CoverOutcome.gone,
+      );
+    });
+
     test('an answer that is not an image fails', () async {
       await addDetail(databases, 10, _json());
       final store = CoverStore(
@@ -320,6 +329,51 @@ void main() {
       await store.trimPool();
       expect(await kept(), ['2-large', '3-large']);
       expect(Directory('${folder.path}/covers').listSync(), hasLength(2));
+    });
+
+    test('a kept cover noted as shown outlives one shown before it', () async {
+      final store = buildStore(poolLimit: 150);
+      await keep(store, 1, CoverSize.large, 1);
+      await keep(store, 2, CoverSize.large, 2);
+      store.noteShown(1, CoverSize.large);
+      await store.trimPool();
+      expect(await kept(), ['1-large']);
+    });
+
+    test('the notes of what was shown are saved on their own too', () async {
+      final store = buildStore();
+      await keep(store, 1, CoverSize.large, 1);
+      await keep(store, 2, CoverSize.large, 1);
+      store.noteShown(2, CoverSize.large);
+      await store.saveShown();
+      final rows = await databases.details
+          .select(databases.details.cover)
+          .get();
+      expect(
+        {for (final row in rows) row.providerId: row.shownAt},
+        {
+          1: DateTime.utc(2026, 11, 1).millisecondsSinceEpoch,
+          2: now.millisecondsSinceEpoch,
+        },
+      );
+    });
+
+    test('tells what it dropped, once for all of it', () async {
+      final store = buildStore(poolLimit: 100);
+      final dropped = <Set<(int, CoverSize)>>[];
+      store.dropped.listen(dropped.add);
+      await keep(store, 1, CoverSize.large, 1);
+      await keep(store, 2, CoverSize.large, 2);
+      await keep(store, 3, CoverSize.large, 3);
+      await store.trimPool();
+      await pumpEventQueue();
+      expect(dropped, [
+        {(1, CoverSize.large), (2, CoverSize.large)},
+      ]);
+      (await store.keptFile(3, CoverSize.large))!.deleteSync();
+      await store.forgetMissingFiles();
+      await pumpEventQueue();
+      expect(dropped.last, {(3, CoverSize.large)});
     });
 
     test('the medium cover of a library entry is never dropped', () async {

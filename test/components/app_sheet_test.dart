@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/app_sheet.dart';
 import 'package:konsou/components/back_guard.dart';
 import 'package:konsou/components/floating_panel.dart';
+import 'package:konsou/components/notes_field.dart';
 import 'package:konsou/components/page_dim.dart';
 import 'package:konsou/design/tokens.dart';
 
@@ -18,14 +19,21 @@ void main() {
     changed = false;
   });
 
-  Future<void> pumpSheet(WidgetTester tester, {Size? size}) async {
+  Future<void> pumpSheet(
+    WidgetTester tester, {
+    Size? size,
+    double keyboard = 0,
+    Widget child = const SizedBox(height: 100),
+  }) async {
     if (size != null) {
       setWindow(tester, size);
     }
+    tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
         child: Overlay(
+          key: UniqueKey(),
           initialEntries: [
             OverlayEntry(
               builder: (_) => AppSheet(
@@ -33,7 +41,7 @@ void main() {
                 changed: () => changed,
                 onCancel: () => calls.add('cancel'),
                 onDone: () => calls.add('done'),
-                child: const SizedBox(height: 100),
+                child: child,
               ),
             ),
           ],
@@ -109,6 +117,41 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     expect(BackGuard.takeBack(), isFalse);
   });
+
+  for (final (way, size) in [
+    ('upright', const Size(360, 780)),
+    ('on its side', const Size(780, 360)),
+  ]) {
+    testWidgets('a phone $way: what is typed at its foot stands over the '
+        'keyboard', (tester) async {
+      final field = GlobalKey();
+      final note = TextEditingController();
+      addTearDown(note.dispose);
+      await pumpSheet(
+        tester,
+        size: size,
+        keyboard: 200,
+        child: Column(
+          children: [
+            const SizedBox(height: 700),
+            NotesField(key: field, controller: note, hint: 'Note'),
+          ],
+        ),
+      );
+      final over = size.height - 200;
+      expect(
+        tester.getRect(find.byType(FloatingPanel)).bottom,
+        lessThanOrEqualTo(over),
+      );
+      await tester.showKeyboard(find.byType(EditableText));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.byType(EditableText)).top,
+        lessThan(over - Tokens.text2),
+      );
+      expect(find.text('Done').hitTestable(), findsOneWidget);
+    });
+  }
 
   testWidgets('centred under the top where it fits, else from the bottom', (
     tester,

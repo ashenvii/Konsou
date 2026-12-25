@@ -181,6 +181,12 @@ void main() {
     await files().backUp();
     expect(toast(), fileFailedToast.text);
     expect(state().job, isNull);
+    saveFails = const FileNameTaken();
+    await files().backUp();
+    expect(
+      container.read(toastHostProvider).shown?.detail,
+      nameTakenToast.detail,
+    );
   });
 
   test('going back to a copy, and back again to how it was', () async {

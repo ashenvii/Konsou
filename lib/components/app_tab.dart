@@ -7,7 +7,7 @@ import 'pressable.dart';
 import 'weight_text.dart';
 
 /// One tab: a word with a lit pop underline when selected and its count in LED
-/// digits beside it, pop and glowing on the selected tab. Put tabs side by side
+/// digits beside it, pop on the selected tab. Put tabs side by side
 /// in a Row; the padding gives the gap.
 class AppTab extends StatelessWidget {
   const AppTab({

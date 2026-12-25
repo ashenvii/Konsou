@@ -145,7 +145,6 @@ void main() {
     expect(details.genres, contains('Adventure'));
     expect(details.synopsis, isNotNull);
     expect(details.background, isNotNull);
-    expect(details.nsfw, 'white');
     expect(details.airingStatus, 'finished_airing');
   });
 

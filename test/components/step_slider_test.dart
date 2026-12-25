@@ -8,8 +8,12 @@ import 'package:konsou/components/step_slider.dart';
 import '../support/pump_widget.dart';
 
 void main() {
-  SemanticsNode sliderNode(WidgetTester tester) =>
-      tester.getSemantics(find.byType(StepSlider));
+  SemanticsNode sliderNode(WidgetTester tester) => tester.getSemantics(
+    find.descendant(
+      of: find.byType(StepSlider),
+      matching: find.byType(FocusableActionDetector),
+    ),
+  );
 
   // what a screen reader hears from the slider at its 3 stop; one that is
   // off has nothing to step to and takes no focus

@@ -23,6 +23,7 @@ import '../shell/shell_scene.dart';
 import '../shell/side_menu.dart';
 import 'library_providers.dart';
 import 'open_settings.dart';
+import 'open_support.dart';
 import 'quick_search_providers.dart';
 import 'saved_choice.dart';
 import 'settings_providers.dart';
@@ -58,7 +59,6 @@ class PhoneFrame extends ConsumerWidget {
     this.settingsPart,
     this.wordmark,
     this.cloud,
-    this.openSupport,
   });
 
   /// The page's own route.
@@ -69,7 +69,6 @@ class PhoneFrame extends ConsumerWidget {
   final String? settingsPart;
   final Widget? wordmark;
   final Widget? cloud;
-  final Future<void> Function()? openSupport;
 
   /// Whether [location] has the search key over it.
   static bool hasSearchKey(String location) =>
@@ -152,7 +151,7 @@ class PhoneFrame extends ConsumerWidget {
       wordmark: wordmark,
       cloud: cloud,
       menu: ({required open, required close}) =>
-          _Menu(open: open, onClose: close, lit: lit, openSupport: openSupport),
+          _Menu(open: open, onClose: close, lit: lit),
       child: child,
     );
   }
@@ -184,24 +183,17 @@ class _SettingsTitle extends ConsumerWidget {
 // the side menu fed by the app. What it opens is pushed over the page, so
 // Back finds the menu as it was left
 class _Menu extends ConsumerWidget {
-  const _Menu({
-    required this.open,
-    required this.onClose,
-    required this.lit,
-    required this.openSupport,
-  });
+  const _Menu({required this.open, required this.onClose, required this.lit});
 
   final bool open;
   final VoidCallback onClose;
   final bool lit;
-  final Future<void> Function()? openSupport;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final titles = ref.watch(titleCountProvider).value;
     final account = ref.watch(syncAccountProvider);
     void show([String? part]) => openSettings(context, part);
-    final support = openSupport;
     return SideMenu(
       open: open,
       onClose: onClose,
@@ -210,7 +202,7 @@ class _Menu extends ConsumerWidget {
         if (titles != null) formatCountOf(titles, 'title'),
         if (isSignedIn(account)) formatSyncPhase(account?.status.phase),
       ].join('\n'),
-      onSupport: support == null ? null : () => support(),
+      onSupport: () => openSupport(context),
       items: [
         (
           label: 'Import and export',

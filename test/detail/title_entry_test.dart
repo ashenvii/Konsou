@@ -190,24 +190,20 @@ void main() {
   });
 
   group('Streamer mode', () {
-    test('hides an adult title only while it is on', () {
-      bool hidden(String? nsfw, {bool on = true}) =>
-          isHiddenInStreamerMode(streamerMode: on, nsfw: nsfw);
-
-      expect(hidden('black'), isTrue);
-      expect(hidden('gray'), isTrue);
-      expect(hidden('white'), isFalse);
-      expect(hidden(null), isFalse);
-      expect(hidden('black', on: false), isFalse);
-    });
-
-    test('is off until it is stored as on', () async {
-      final record = databases.record;
-      expect(await readStreamerMode(record), isFalse);
-      await record
-          .into(record.setting)
-          .insert(SettingCompanion.insert(key: streamerModeKey, value: 'true'));
-      expect(await readStreamerMode(record), isTrue);
+    test('hides what MAL marks gray or black, only while it is on', () async {
+      for (final (malId, nsfw) in [
+        (1, '"white"'),
+        (2, '"gray"'),
+        (3, '"black"'),
+        (4, 'null'),
+      ]) {
+        await addDetail(databases, malId, '{"nsfw": $nsfw}');
+      }
+      expect(await readHiddenTitles(databases), isNull);
+      await databases.record.writeSetting(streamerModeKey, 'true', 1);
+      expect(await readHiddenTitles(databases), {2, 3});
+      await databases.record.writeSetting(streamerModeKey, 'false', 2);
+      expect(await readHiddenTitles(databases), isNull);
     });
   });
 }

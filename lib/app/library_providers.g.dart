@@ -142,7 +142,7 @@ final class EntryActionsProvider
   }
 }
 
-String _$entryActionsHash() => r'9ec2f89c84bda8fe99809cfe02ba0b1c415c28d4';
+String _$entryActionsHash() => r'a6245bab471674832d75805f100a3206c9e30853';
 
 /// The entries whose rows are lit, just after Undo or Redo changed them; the
 /// count makes a repeat fire. Null once their time is up.
@@ -636,7 +636,7 @@ final class LibraryHoveredRowProvider
   }
 }
 
-String _$libraryHoveredRowHash() => r'3bccbdf9203266a31861dd16b2bb305ade60a011';
+String _$libraryHoveredRowHash() => r'0ba11f7c616c3eca336b2ae12d73e4f62a339b26';
 
 /// The entry the pointer is over, for the keys that act on a row.
 

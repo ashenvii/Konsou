@@ -7,14 +7,18 @@ import 'spring_to.dart';
 
 /// A row that replaces a skeleton: it fades in and rises [Tokens.arriveRise]
 /// into place on the app spring, [order] steps of [Tokens.arriveStagger]
-/// after the first, so a list arrives top row first. Without [arrive], or
-/// with animations off, it simply shows.
+/// after the first, so a list arrives top row first. [rise], [stagger] and
+/// [wait], before the first, slow it for lines read one by one. Without
+/// [arrive], or with animations off, it simply shows.
 class ArriveIn extends StatefulWidget {
   const ArriveIn({
     super.key,
     required this.arrive,
     required this.order,
     required this.child,
+    this.rise = Tokens.arriveRise,
+    this.stagger = Tokens.arriveStagger,
+    this.wait = Duration.zero,
   });
 
   /// Read once, when the row first builds: a row already on screen never
@@ -22,6 +26,9 @@ class ArriveIn extends StatefulWidget {
   final bool arrive;
   final int order;
   final Widget child;
+  final double rise;
+  final Duration stagger;
+  final Duration wait;
 
   @override
   State<ArriveIn> createState() => _ArriveInState();
@@ -41,7 +48,7 @@ class _ArriveInState extends State<ArriveIn>
     if (!widget.arrive || MediaQuery.disableAnimationsOf(context)) return;
     _controller.value = 0;
     _wait = Timer(
-      Tokens.arriveStagger * widget.order,
+      widget.wait + widget.stagger * widget.order,
       () => _controller.springTo(1, buildSpring()),
     );
   }
@@ -59,10 +66,12 @@ class _ArriveInState extends State<ArriveIn>
   @override
   Widget build(BuildContext context) => FadeTransition(
     opacity: _fade,
+    // a screen reader hears it at once, not after its turn
+    alwaysIncludeSemantics: true,
     child: AnimatedBuilder(
       animation: _controller,
       builder: (context, child) => Transform.translate(
-        offset: Offset(0, Tokens.arriveRise * (1 - _controller.value)),
+        offset: Offset(0, widget.rise * (1 - _controller.value)),
         child: child,
       ),
       child: widget.child,

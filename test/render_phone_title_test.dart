@@ -6,10 +6,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/toast_host.dart';
+import 'package:konsou/components/date_field.dart';
+import 'package:konsou/components/peek_row.dart';
 import 'package:konsou/components/picture_crop.dart';
+import 'package:konsou/detail/title_details.dart';
+import 'package:konsou/detail/title_entry.dart';
 import 'package:konsou/gallery/detail_parts_section.dart';
 import 'package:konsou/library/earlier_titles.dart';
+import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/screens/detail/entry_more_key.dart';
+import 'package:konsou/screens/detail/pictures_part.dart';
+import 'package:konsou/screens/detail/recommendations_part.dart';
+import 'package:konsou/screens/detail/trailers_part.dart';
 
 import 'support/detail_app.dart';
 import 'support/phone_app.dart';
@@ -28,9 +36,44 @@ void main() {
     'side': (Size(780, 360), EdgeInsets.only(left: 24, top: 24, bottom: 16)),
     'side915': (Size(915, 412), EdgeInsets.only(left: 40, top: 24, bottom: 24)),
     'side568': (Size(568, 320), EdgeInsets.only(top: 24)),
+    'side640': (Size(640, 320), EdgeInsets.only(left: 24, top: 24)),
+    'up320': (Size(320, 568), EdgeInsets.only(top: 24)),
   };
 
   final listed = DetailPageData(details: frierenDetails(), entry: frierenEntry);
+  // every part there is, with a day in the last week of its month
+  final full = DetailPageData(
+    details: frierenDetails(
+      videos: [
+        for (final name in const [
+          'Main trailer',
+          'Second trailer with a name that runs on past its picture',
+          'Opening',
+        ])
+          TitleVideo(title: name, url: Uri.parse('https://youtu.be/x')),
+      ],
+      recommendations: [
+        for (final sample in sampleRecommended)
+          LinkedTitle(malId: sample.title.malId, name: sample.title.name),
+      ],
+    ),
+    entry: TitleEntry(
+      entryId: 'a',
+      status: EntryStatus.completed,
+      episodesWatched: 28,
+      malId: frierenId,
+      score: 8,
+      notes: frierenEntry.notes,
+      startedAt: DateTime(2023, 10, 31).millisecondsSinceEpoch,
+      finishedWatches: [
+        FinishedWatch(
+          watchNumber: 0,
+          completedAt: DateTime(2024, 3, 22).millisecondsSinceEpoch,
+          isEstimated: true,
+        ),
+      ],
+    ),
+  );
   final long = DetailPageData(
     details: frierenDetails(
       name:
@@ -53,6 +96,7 @@ void main() {
       List<EarlierTitle> reminders = const [],
       List<Finder> taps = const [],
       bool toast = false,
+      Type? swiped,
     }) => testWidgets('render the title page $name $way', (tester) async {
       final cover = coverPath == null ? null : File(coverPath);
       final look = cover == null
@@ -67,6 +111,7 @@ void main() {
         titlePages: buildDetailOverrides(
           page: page,
           order: sampleWatchOrder,
+          recommended: sampleRecommended,
           reminders: reminders,
           cover: cover,
           coverLook: look,
@@ -98,6 +143,17 @@ void main() {
         );
         final position = tester.state<ScrollableState>(view.first).position;
         position.jumpTo(scroll.clamp(0, position.maxScrollExtent));
+        await settle();
+      }
+      if (swiped != null) {
+        final strip = find.descendant(
+          of: find.byType(swiped, skipOffstage: false),
+          matching: find.byType(PeekRow, skipOffstage: false),
+          skipOffstage: false,
+        );
+        await Scrollable.ensureVisible(tester.element(strip), alignment: 0.5);
+        await settle();
+        await tester.drag(strip, Offset(-tester.getSize(strip).width / 2, 0));
         await settle();
       }
       if (toast) {
@@ -138,6 +194,34 @@ void main() {
       page: listed,
       taps: [find.byType(EntryMoreKey), find.text('Edit entry')],
     );
+    for (final (name, scale) in const [('', 1.0), ('_large', 2.0)]) {
+      for (final (i, scroll) in const [0.0, 700.0, 1400.0, 9999.0].indexed) {
+        shot('full$i$name', page: full, scroll: scroll, textScale: scale);
+      }
+      shot(
+        'sheet_full$name',
+        page: full,
+        textScale: scale,
+        taps: [find.byType(EntryMoreKey), find.text('Edit entry')],
+      );
+      shot(
+        'calendar$name',
+        page: full,
+        textScale: scale,
+        taps: [
+          find.byType(EntryMoreKey),
+          find.text('Edit entry'),
+          find.byType(DateField),
+        ],
+      );
+      for (final part in const [
+        TrailersPart,
+        PicturesPart,
+        RecommendationsPart,
+      ]) {
+        shot('swiped_$part$name', page: full, textScale: scale, swiped: part);
+      }
+    }
     shot('toast', page: listed, toast: true);
     shot('names', page: listed, scroll: 1000, taps: [find.text('Watch order')]);
     shot('names_large', page: listed, scroll: 1600, textScale: 2);

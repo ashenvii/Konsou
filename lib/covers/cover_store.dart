@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -15,7 +16,15 @@ import 'cover_size.dart';
 const defaultPoolLimit = 150 * 1024 * 1024;
 
 /// How a cover fetch went.
-enum CoverOutcome { fetched, current, none, failed }
+enum CoverOutcome {
+  fetched,
+  current,
+  none,
+
+  /// The picture is no longer at its address.
+  gone,
+  failed,
+}
 
 /// Keeps covers and title pictures on disk, fetches missing ones, trims the
 /// pool.
@@ -40,6 +49,29 @@ class CoverStore {
   final void Function(int malId)? onSaved;
 
   final DateTime Function() _now;
+
+  final _dropped = StreamController<Set<(int, CoverSize)>>.broadcast();
+
+  /// The covers just taken out of the store, by MAL id and size.
+  Stream<Set<(int, CoverSize)>> get dropped => _dropped.stream;
+
+  final _shown = <(int, CoverSize)>{};
+
+  /// Notes that a kept cover is on show, so the pool lets it go later.
+  /// [saveShown] writes the notes, all in one go.
+  void noteShown(int malId, CoverSize size) => _shown.add((malId, size));
+
+  Future<void> saveShown() async {
+    if (_shown.isEmpty) return;
+    final shown = [..._shown];
+    _shown.clear();
+    final at = CoverCompanion(shownAt: Value(_now().millisecondsSinceEpoch));
+    await _details.batch((batch) {
+      for (final (malId, size) in shown) {
+        batch.update(_details.cover, at, where: _coverFilter(malId, size));
+      }
+    });
+  }
 
   DetailsDatabase get _details => databases.details;
 
@@ -72,7 +104,8 @@ class CoverStore {
       return CoverOutcome.current;
     }
 
-    final bytes = await _getImage(url, lane, wanted);
+    final (:bytes, :gone) = await _getImage(url, lane, wanted);
+    if (gone) return CoverOutcome.gone;
     if (bytes == null) return CoverOutcome.failed;
 
     final fileName = '$malId-${size.name}${_extension(url)}';
@@ -116,7 +149,7 @@ class CoverStore {
       await _markSeen(file);
       return file;
     }
-    final bytes = await _getImage(url, Lane.page, wanted);
+    final (:bytes, gone: _) = await _getImage(url, Lane.page, wanted);
     if (bytes == null) return null;
     await _save(file, bytes);
     await _markSeen(file);
@@ -238,14 +271,19 @@ class CoverStore {
 
   Future<void> forgetMissingFiles() async {
     final rows = await _details.select(_details.cover).get();
+    final dropped = <(int, CoverSize)>{};
     for (final row in rows) {
       if (!await _fileOf(row.fileName).exists()) {
-        await _deleteRow(row.providerId, CoverSize.values.byName(row.size));
+        final size = CoverSize.values.byName(row.size);
+        await _deleteRow(row.providerId, size);
+        dropped.add((row.providerId, size));
       }
     }
+    if (dropped.isNotEmpty) _dropped.add(dropped);
   }
 
   Future<void> trimPool() async {
+    await saveShown();
     final rows = await databases.record.customSelect('''
       SELECT cover.provider_id, cover.size, cover.file_name, cover.bytes
       FROM details.cover cover
@@ -256,14 +294,22 @@ class CoverStore {
       ORDER BY cover.shown_at, cover.provider_id
       ''').get();
     var total = rows.fold<int>(0, (sum, row) => sum + row.read<int>('bytes'));
+    final dropped = <(int, CoverSize)>{};
     for (final row in rows) {
-      if (total <= poolLimit) return;
+      if (total <= poolLimit) break;
       final size = CoverSize.values.byName(row.read<String>('size'));
       final malId = row.read<int>('provider_id');
-      await _deleteFile(row.read<String>('file_name'));
+      try {
+        await _deleteFile(row.read<String>('file_name'));
+      } on FileSystemException {
+        // still open on screen; a later trim gets it
+        continue;
+      }
       await _deleteRow(malId, size);
+      dropped.add((malId, size));
       total -= row.read<int>('bytes');
     }
+    if (dropped.isNotEmpty) _dropped.add(dropped);
   }
 
   Expression<bool> Function(CoverTable) _coverFilter(
@@ -298,7 +344,7 @@ class CoverStore {
     return url == null || url.isEmpty ? null : url;
   }
 
-  Future<Uint8List?> _getImage(
+  Future<({Uint8List? bytes, bool gone})> _getImage(
     String url,
     Lane lane,
     bool Function()? wanted,
@@ -311,15 +357,15 @@ class CoverStore {
         wanted: wanted,
       );
     } on Exception {
-      return null;
+      return (bytes: null, gone: false);
     }
     final isImage = (response.headers['content-type'] ?? '').startsWith(
       'image/',
     );
     if (response.statusCode != 200 || !isImage || response.bodyBytes.isEmpty) {
-      return null;
+      return (bytes: null, gone: response.statusCode == 404);
     }
-    return response.bodyBytes;
+    return (bytes: response.bodyBytes, gone: false);
   }
 
   File _fileOf(String fileName) =>

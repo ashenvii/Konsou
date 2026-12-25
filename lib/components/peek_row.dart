@@ -6,6 +6,7 @@ import '../design/tokens.dart';
 import '../icons/app_icons.dart';
 import 'motion.dart';
 import 'solid_icon_button.dart';
+import 'touch_target.dart';
 
 /// How a peeking row fills its width: [whole] items of [itemWidth], then a
 /// sliver of the next, [Tokens.peekShare] of an item wide. When every item
@@ -72,14 +73,16 @@ class PeekLayout {
 /// A row of items that runs sideways. As many whole items as fit, then a
 /// sliver of the next on the right only. Arrows show only on a side with
 /// more: the right one moves the peeking item to first place, the left one
-/// pages back. The wheel and dragging never move it, and tabbing onto an item
-/// off screen brings it into view.
+/// pages back. The wheel and a dragging mouse never move it; on a touch screen
+/// it is swiped, and comes to rest with a whole item first. Tabbing onto an
+/// item off screen brings it into view.
 class PeekRow extends StatefulWidget {
   const PeekRow({
     super.key,
     required this.count,
     required this.minItemWidth,
     required this.itemBuilder,
+    required this.items,
     required this.arrowTop,
     this.gap = Tokens.space3,
     this.startAt = 0,
@@ -91,6 +94,9 @@ class PeekRow extends StatefulWidget {
   final double minItemWidth;
   final Widget Function(BuildContext context, int index, double width)
   itemBuilder;
+
+  /// What the items are, for a screen reader: "Later pictures".
+  final String items;
 
   /// Where the arrows sit, from the item width, so they centre on the
   /// pictures rather than on the whole item.
@@ -112,6 +118,11 @@ class _PeekRowState extends State<PeekRow> {
   var _first = 0;
   PeekLayout? _layout;
 
+  late final _swiped = _WholeItemPhysics(
+    () => _layout!.step,
+    parent: const BouncingScrollPhysics(),
+  );
+
   @override
   void dispose() {
     _controller.dispose();
@@ -131,6 +142,22 @@ class _PeekRowState extends State<PeekRow> {
     } else {
       _controller.animateTo(offset, duration: duration, curve: Curves.easeOut);
     }
+  }
+
+  // a swipe came to rest: what it left first is where the arrows go on from.
+  // Read after the frame, as a row can come to rest while it is laid out
+  bool _rested(ScrollEndNotification _) {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        final layout = _layout;
+        if (!mounted || layout == null || !_controller.hasClients) return;
+        final first = layout.clampFirst(
+          (_controller.offset / layout.step).round(),
+        );
+        if (first != _first) setState(() => _first = first);
+      })
+      ..ensureVisualUpdate();
+    return false;
   }
 
   // after a resize the same item stays first, with no slide
@@ -180,23 +207,38 @@ class _PeekRowState extends State<PeekRow> {
                 ),
               ),
             ],
-            // room after the last item, so the last page ends on whole items
+            // room after the last item, so the last page starts on a whole one
             if (!layout.fitsAll)
-              SizedBox(width: widget.gap + Tokens.peekShare * layout.itemWidth),
+              SizedBox(
+                width:
+                    widget.gap +
+                    constraints.maxWidth -
+                    layout.whole * layout.step,
+              ),
           ],
         );
-        final arrowTop = widget.arrowTop(layout.itemWidth);
+        final touch = TouchTarget.active;
+        // on touch a key is hit over more than it shows, on all sides
+        final arrowTop =
+            widget.arrowTop(layout.itemWidth) -
+            (touch ? (Tokens.touchTarget - Tokens.controlHeight) / 2 : 0);
         return Stack(
           children: [
-            ScrollConfiguration(
-              behavior: ScrollConfiguration.of(context)
-                  .copyWith(scrollbars: false),
-              child: SingleChildScrollView(
-                controller: _controller,
-                scrollDirection: Axis.horizontal,
-                // only the arrows move it
-                physics: const NeverScrollableScrollPhysics(),
-                child: row,
+            NotificationListener<ScrollEndNotification>(
+              onNotification: _rested,
+              child: ScrollConfiguration(
+                behavior: ScrollConfiguration.of(context).copyWith(
+                  scrollbars: false,
+                  // with a mouse only the arrows move it
+                  physics: touch
+                      ? _swiped
+                      : const NeverScrollableScrollPhysics(),
+                ),
+                child: SingleChildScrollView(
+                  controller: _controller,
+                  scrollDirection: Axis.horizontal,
+                  child: row,
+                ),
               ),
             ),
             if (first > 0)
@@ -205,7 +247,7 @@ class _PeekRowState extends State<PeekRow> {
                 top: arrowTop,
                 child: SolidIconButton(
                   icon: AppIcons.chevronLeft,
-                  label: 'Earlier titles',
+                  label: 'Earlier ${widget.items}',
                   onPressed: () => _go(_first - layout.whole),
                 ),
               ),
@@ -215,13 +257,49 @@ class _PeekRowState extends State<PeekRow> {
                 top: arrowTop,
                 child: SolidIconButton(
                   icon: AppIcons.chevronRight,
-                  label: 'Later titles',
+                  label: 'Later ${widget.items}',
                   onPressed: () => _go(_first + layout.whole),
                 ),
               ),
           ],
         );
       },
+    );
+  }
+}
+
+/// Lets a swipe run as far as it would, then on or back to the nearest whole
+/// item, [step] apart, so the sliver at the right is always the same.
+class _WholeItemPhysics extends ScrollPhysics {
+  const _WholeItemPhysics(this.step, {super.parent});
+
+  final double Function() step;
+
+  @override
+  _WholeItemPhysics applyTo(ScrollPhysics? ancestor) =>
+      _WholeItemPhysics(step, parent: buildParent(ancestor));
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    final free = super.createBallisticSimulation(position, velocity);
+    if (position.outOfRange) return free;
+    final from = position.pixels;
+    // where it has long stopped; asked for infinity it gives no number
+    final lands = free?.x(60) ?? from;
+    final to = ((lands / step()).round() * step())
+        .clamp(position.minScrollExtent, position.maxScrollExtent)
+        .toDouble();
+    final tolerance = toleranceFor(position);
+    if (free == null && (to - from).abs() < tolerance.distance) return null;
+    return ScrollSpringSimulation(
+      spring,
+      from,
+      to,
+      velocity,
+      tolerance: tolerance,
     );
   }
 }

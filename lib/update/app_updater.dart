@@ -89,6 +89,7 @@ class AppUpdater {
       final release = await _findNewer();
       final checkedAt = _now();
       if (release == null || release.version == _ready?.version) {
+        if (_ready == null) await _removeOthers();
         _settle(checkedAt);
         return;
       }
@@ -169,9 +170,10 @@ class AppUpdater {
   }
 
   // an installer that has run, and what a closed app left half done
-  Future<void> _removeOthers(File keep) async {
+  Future<void> _removeOthers([File? keep]) async {
+    if (!await folder.exists()) return;
     final ready = _ready;
-    final kept = {keep.path, if (ready != null) _fileOf(ready).path};
+    final kept = {?keep?.path, if (ready != null) _fileOf(ready).path};
     await for (final file in folder.list()) {
       if (file is! File || kept.contains(file.path)) continue;
       try {

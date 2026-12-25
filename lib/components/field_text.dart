@@ -12,6 +12,7 @@ class FieldText extends StatelessWidget {
     required this.controller,
     required this.focusNode,
     required this.hint,
+    this.label,
     required this.style,
     this.autofocus = false,
     this.multiline = false,
@@ -25,6 +26,10 @@ class FieldText extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final String hint;
+
+  /// What a screen reader calls it instead of the hint, which is gone once
+  /// there is text. Null where what is around it says so.
+  final String? label;
   final TextStyle style;
   final bool autofocus;
   final bool multiline;
@@ -49,12 +54,15 @@ class FieldText extends StatelessWidget {
         ListenableBuilder(
           listenable: controller,
           builder: (context, _) => controller.text.isEmpty
-              ? Text(
-                  hint,
-                  maxLines: multiline ? null : 1,
-                  softWrap: multiline,
-                  // soft ink: muted ink on the surface fill is under 4.5:1
-                  style: style.copyWith(color: Tokens.inkSoft),
+              ? ExcludeSemantics(
+                  excluding: label != null,
+                  child: Text(
+                    hint,
+                    maxLines: multiline ? null : 1,
+                    softWrap: multiline,
+                    // soft ink: muted ink on the surface fill is under 4.5:1
+                    style: style.copyWith(color: Tokens.inkSoft),
+                  ),
                 )
               : const SizedBox.shrink(),
         ),
@@ -79,8 +87,9 @@ class FieldText extends StatelessWidget {
         ),
       ],
     );
-    return drop == 0
+    final field = drop == 0
         ? stack
         : Transform.translate(offset: Offset(0, drop), child: stack);
+    return label == null ? field : Semantics(label: label, child: field);
   }
 }

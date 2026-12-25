@@ -4,9 +4,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/library_providers.dart';
+import 'package:konsou/components/find_field.dart';
 import 'package:konsou/components/page_dim.dart';
+import 'package:konsou/components/page_frame.dart';
 import 'package:konsou/components/panel_frame.dart';
+import 'package:konsou/components/panel_head.dart';
 import 'package:konsou/components/skeleton.dart';
+import 'package:konsou/components/text_action.dart';
 import 'package:konsou/components/touch_target.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/library_display.dart';
@@ -196,6 +200,30 @@ void main() {
       expect(hit.width, greaterThanOrEqualTo(Tokens.touchTarget - 1));
     }
   });
+
+  testWidgets('Find ends on the edge of the cards', (tester) async {
+    await pump(tester, _up);
+    libraryContainer(tester).read(libraryFindChoiceProvider.notifier).open();
+    await settle(tester);
+    final field = tester.getRect(find.byType(FindField));
+    expect(field.left, closeTo(PageFrame.edge, 0.5));
+    expect(field.right, closeTo(_up.width - PageFrame.edge, 0.5));
+  });
+
+  testWidgets(
+    'on its side the keys of the filters are level with the page\'s',
+    (tester) async {
+      await pump(tester, _side);
+      final page = tester.getCenter(find.byType(LibraryFilterKey)).dy;
+      await tester.tap(find.byType(LibraryFilterKey));
+      await settle(tester);
+      final keys = find.descendant(
+        of: find.byType(PanelHead),
+        matching: find.byType(TextAction),
+      );
+      expect(tester.getCenter(keys.first).dy, page);
+    },
+  );
 
   testWidgets('a name being typed stands over the keyboard on its side', (
     tester,

@@ -207,6 +207,8 @@ class _TypedCountState extends State<TypedCount> {
               LengthLimitingTextInputFormatter(_places + 1),
             ],
             onSubmitted: (_) => _finish(save: true),
+            // a finger's tap elsewhere leaves the focus where it is by itself
+            onTapOutside: (_) => _focus.unfocus(),
           ),
         ),
       ),

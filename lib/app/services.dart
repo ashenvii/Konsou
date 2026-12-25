@@ -32,6 +32,8 @@ class Services {
     required http.Client client,
     required TokenStore tokenStore,
     required this.openBrowser,
+    this.openOverApp,
+    this.shareText,
     this.fileWindows,
     this.updater,
     RequestGate? gate,
@@ -48,7 +50,7 @@ class Services {
         record: databases.record,
         drive: DriveClient(client: client, accessToken: signIn.accessToken),
         signIn: signIn,
-      );
+      )..merges.listen(_takeMerge);
       this.signIn = signIn;
     }
     if (keys.hasMal) {
@@ -117,6 +119,12 @@ class Services {
 
   /// Opens a page in the user's browser: sign-in, and a title's trailers.
   final Future<void> Function(Uri url) openBrowser;
+
+  /// Opens a page over Konsou, null where only the browser can.
+  final Future<void> Function(Uri url)? openOverApp;
+
+  /// Hands a text to the phone's share panel, null where there is none.
+  final Future<void> Function(String text)? shareText;
   GoogleSignIn? signIn;
   DriveSync? sync;
   DetailRequest? detailRequest;
@@ -142,6 +150,8 @@ class Services {
 
   Future<void> start() => _whileBusy(() async {
     await sync?.run();
+    // the load below fetches for what came in too
+    _loadAgain = false;
     notifyDataChanged();
     if (_stopped) return;
     await _loadAll(redoDetails: true, redoCovers: true);
@@ -151,6 +161,24 @@ class Services {
     log('scan', 'finished');
     notifyDataChanged();
   });
+
+  // every sync passes here, whoever started it
+  void _takeMerge(SyncReport report) {
+    if (!report.changed) return;
+    notifyScreenDataChanged();
+    if (report.cameIn > 0) unawaited(loadNewTitles());
+  }
+
+  /// When the window gets the focus, or a phone's app comes back: a sync if
+  /// the last one is not just done, and what loading had to skip.
+  Future<void> comeBack() async {
+    if (_stopped) return;
+    await Future.wait([?sync?.runOnReturn(), retryLeftBehind()]);
+  }
+
+  /// When a phone's app is left: Android may end it without a word, so what
+  /// is not on Drive yet goes up now.
+  Future<void> syncBeforeLeaving() async => sync?.runBeforeClose();
 
   RequestGate? _malGate;
   RequestGate? _coverGate;
@@ -247,9 +275,9 @@ class Services {
     _loadProgress.add(progress);
   }
 
-  /// Runs the trickles again for what their last run had to skip, when the
-  /// window comes back. Each title waits on the gate as usual, so this never
-  /// floods MAL while the connection is still down.
+  /// Runs the trickles again for what their last run had to skip. Each title
+  /// waits on the gate as usual, so this never floods MAL while the connection
+  /// is still down.
   Future<void> retryLeftBehind() async {
     if (_busy || _stopped) return;
     final details = trickle;
@@ -335,6 +363,7 @@ class Services {
     _stopped = true;
     trickle?.stop();
     coverTrickle?.stop();
+    await coverStore?.saveShown();
     await sync?.runBeforeClose();
     sync?.dispose();
     await _update();

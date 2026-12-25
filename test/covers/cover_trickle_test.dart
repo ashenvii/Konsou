@@ -24,12 +24,14 @@ void main() {
   late Databases databases;
   late List<String> asked;
   late Set<int> failing;
+  late Set<int> dead;
 
   setUp(() async {
     folder = Directory.systemTemp.createTempSync('konsou_cover_trickle');
     databases = await openDatabases(folder);
     asked = [];
     failing = {};
+    dead = {};
   });
 
   tearDown(() async {
@@ -50,6 +52,7 @@ void main() {
         RegExp(r'/(\d+)').firstMatch(request.url.path)!.group(1)!,
       );
       if (failing.contains(malId)) return http.Response('', 500);
+      if (dead.contains(malId)) return http.Response('', 404);
       return http.Response.bytes(
         [1, 2, 3],
         200,
@@ -113,6 +116,20 @@ void main() {
     failing = {1};
     await CoverTrickle(databases: databases, store: buildStore()).run();
     expect(asked, [_url(1), _url(2)]);
+  });
+
+  test('a dead address is asked once and leaves nothing behind', () async {
+    await addEntry('a', 1, changedAt: 20);
+    await addEntry('b', 2, changedAt: 10);
+    dead = {1};
+    final trickle = CoverTrickle(databases: databases, store: buildStore());
+    await trickle.run();
+    expect(asked, [_url(1), _url(2)]);
+    expect(trickle.leftBehind, isFalse);
+
+    failing = {1};
+    await trickle.run();
+    expect(trickle.leftBehind, isTrue);
   });
 
   test('stop ends the run', () async {

@@ -10,6 +10,7 @@ import 'package:konsou/design/timings.dart';
 import 'package:konsou/screens/library/library_filter_key.dart';
 import 'package:konsou/screens/library/display_panel.dart';
 import 'package:konsou/gallery/library_rows_section.dart';
+import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -75,6 +76,49 @@ void main() {
       }, skip: folder == null);
     }
   }
+
+  for (final layout in ['grid', 'wide', 'list']) {
+    for (final width in [960.0, 1920.0]) {
+      testWidgets('render $layout by name with a filter on, $width', (
+        tester,
+      ) async {
+        SharedPreferences.setMockInitialValues({
+          'library.layout': layout,
+          'library.sort': 'name',
+        });
+        final key = await pumpLibraryShot(
+          tester,
+          rows: Future.value(sampleRows),
+          size: Size(width, 860),
+        );
+        libraryContainer(tester)
+            .read(libraryFilterChoiceProvider.notifier)
+            .toggle(FilterField.type, 'TV');
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump(const Duration(milliseconds: 500));
+        await capturePng(
+          tester,
+          key,
+          '$folder/filtered_${layout}_${width.round()}.png',
+        );
+      }, skip: folder == null);
+    }
+  }
+
+  testWidgets('render short rows at twice the text size', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'library.layout': 'list',
+      'library.list.rowHeight': 'short',
+    });
+    final key = await pumpLibraryShot(
+      tester,
+      rows: Future.value(sampleRows),
+      textScale: 2,
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    await capturePng(tester, key, '$folder/short_large.png');
+  }, skip: folder == null);
 
   testWidgets('render the status menu and a row menu', (tester) async {
     final key = await pump(tester, rows: sampleRows, layout: 'list');

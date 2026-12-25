@@ -10,13 +10,18 @@ import 'package:konsou/app/providers.dart';
 import 'package:konsou/detail/title_entry.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
+import 'package:konsou/app/open_settings.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/settings_providers.dart';
 import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/app/sync_cloud_key.dart';
 import 'package:konsou/app/update_providers.dart';
+import 'package:konsou/screens/library/library_screen.dart';
 import 'package:konsou/screens/settings/settings_heading.dart';
+import 'package:konsou/screens/settings/settings_list.dart';
+import 'package:konsou/screens/settings/settings_parts.dart';
 import 'package:konsou/screens/settings/sync_row.dart';
+import 'package:konsou/screens/settings/version_row.dart';
 import 'package:konsou/main.dart';
 import 'package:konsou/shell/app_rail.dart';
 import 'package:go_router/go_router.dart';
@@ -143,6 +148,28 @@ void main() {
     await tester.tap(find.byType(SyncCloudKey));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(sync), top);
+  });
+
+  testWidgets('Settings opens at the part asked for, also from inside it', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final list = find.byType(SettingsList);
+    bool isActive(String part) {
+      final settings = tester.widget<SettingsList>(list);
+      return settings.items[settings.active!].label == part;
+    }
+
+    openSettings(tester.element(find.byType(LibraryScreen)), aboutPartLabel);
+    await tester.pumpAndSettle();
+    expect(isActive(aboutPartLabel), isTrue);
+    final foot = tester.getRect(find.byType(VersionRow));
+    expect(foot.bottom, lessThan(800));
+
+    openSettings(tester.element(list), dataPartLabel);
+    await tester.pumpAndSettle();
+    expect(isActive(dataPartLabel), isTrue);
+    expect(tester.getRect(find.byType(VersionRow)).top, greaterThan(foot.top));
   });
 
   testWidgets('the rail stays while the page changes', (tester) async {

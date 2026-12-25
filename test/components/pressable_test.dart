@@ -187,6 +187,41 @@ void main() {
     });
   });
 
+  for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+    testWidgets('a key that goes off under a held ${kind.name} is up again '
+        'when it comes back', (tester) async {
+      var left = 1;
+      var pressed = false;
+      late StateSetter redraw;
+      await pumpWidget(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) {
+            redraw = setState;
+            return Pressable(
+              onPressed: left > 0 ? () {} : null,
+              onRepeat: left > 0 ? (_) => setState(() => left--) : null,
+              builder: (_, state) {
+                pressed = state.pressed;
+                return const SizedBox(width: 40, height: 40);
+              },
+            );
+          },
+        ),
+      );
+      final hold = await tester.startGesture(const Offset(20, 20), kind: kind);
+      // the mouse steps at once, a finger once it holds
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      expect(left, 0);
+      await hold.up();
+      redraw(() => left = 1);
+      await tester.pump();
+      expect(pressed, isFalse);
+    });
+  }
+
   testWidgets('a key that steps while held is one node, its name with the '
       'focus and the tap', (tester) async {
     final handle = tester.ensureSemantics();

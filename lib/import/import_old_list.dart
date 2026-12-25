@@ -57,7 +57,7 @@ Future<ImportReport> importOldDatabase(
     await Isolate.run(() => _copyAndBringUp(oldFile, scratch));
     return await _importScratch(scratch, databases);
   } finally {
-    scratch.parent.deleteSync(recursive: true);
+    _deleteScratch(scratch);
   }
 }
 
@@ -106,13 +106,21 @@ Future<ImportReport> _importLists(
     );
     return await _importScratch(scratch, databases, skippedEarlier: skipped);
   } finally {
-    scratch.parent.deleteSync(recursive: true);
+    _deleteScratch(scratch);
   }
 }
 
 File _newScratchFile() {
   final folder = Directory.systemTemp.createTempSync('konsou_import');
   return File('${folder.path}${Platform.pathSeparator}old.db');
+}
+
+void _deleteScratch(File scratch) {
+  try {
+    scratch.parent.deleteSync(recursive: true);
+  } on FileSystemException {
+    // a virus scanner can hold the file; the import itself is over by then
+  }
 }
 
 void _copyAndBringUp(File oldFile, File copy) {
@@ -269,6 +277,16 @@ const _secondsBelow = 100000000000;
 String _milliseconds(String column) =>
     'CASE WHEN $column < $_secondsBelow THEN $column * 1000 ELSE $column END';
 
+const _dayInMilliseconds = 86400000;
+
+/// The old app kept a day it read from another list as midnight UTC, which is
+/// the day before anywhere west of it. Such a time becomes noon here.
+String _noonOfDay(String milliseconds) =>
+    '''
+CASE WHEN ($milliseconds) % $_dayInMilliseconds = 0
+     THEN strftime('%s', ($milliseconds) / 1000, 'unixepoch', '+12 hours', 'utc') * 1000
+     ELSE $milliseconds END''';
+
 /// Old rows that became entries, joined to the entry they became.
 const _imported =
     "entry JOIN old.anime_list ON entry_id = '$legacyIdPrefix' || anime_list.anilist_id";
@@ -315,7 +333,7 @@ List<String> _importStatements(String? language) => [
   SELECT '$legacyIdPrefix' || anilist_id, ${_pickName(language, 'anime_list')},
          CASE status WHEN 'not_interested' THEN 'dropped' ELSE status END,
          episodes_watched, CAST(ROUND(score) AS INTEGER), notes, plan_rank,
-         ${_milliseconds('added_at')}, ${_milliseconds('started_at')},
+         ${_milliseconds('added_at')}, ${_noonOfDay(_milliseconds('started_at'))},
          changed_at, changed_at, changed_at, changed_at
   FROM (SELECT *, ${_milliseconds('updated_at')} AS changed_at FROM old.anime_list)
        AS anime_list

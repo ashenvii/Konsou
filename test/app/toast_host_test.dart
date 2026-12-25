@@ -176,6 +176,44 @@ void main() {
     expect(missed, 3);
   });
 
+  toastTest('a message waits for the open review, and for what its answer '
+      'says', (tester) async {
+    var missed = 0;
+    host.show(
+      ToastMessage('Completed', review: _review, onMissed: () => missed++),
+    );
+    host.setReviewOpen(true);
+    host.show(ToastMessage('Older', onMissed: () => missed += 10));
+    host.show(ToastMessage('Sync has stopped'));
+    expect(state().shown?.text, 'Completed');
+    expect(state().reviewOpen, isTrue);
+    // only the newest is kept; the one it replaced is told
+    expect(missed, 10);
+    host.answerReview(ToastMessage('Marked 2 earlier', undo: () async {}));
+    expect(state().shown?.text, 'Marked 2 earlier');
+    await tester.pump(Tokens.toastActionTime);
+    expect(state().shown?.text, 'Sync has stopped');
+    await tester.pump(Tokens.toastMessageTime);
+    expect(state().shown, isNull);
+    expect(missed, 10);
+  });
+
+  toastTest('a message that waited comes after what Undo says', (tester) async {
+    host.show(
+      ToastMessage(
+        'Completed',
+        review: _review,
+        undo: () async => host.show(ToastMessage('Back to Watching')),
+      ),
+    );
+    host.setReviewOpen(true);
+    host.show(ToastMessage('Sync has stopped'));
+    await host.undoNewest();
+    expect(state().shown?.text, 'Back to Watching');
+    await tester.pump(Tokens.toastMessageTime);
+    expect(state().shown?.text, 'Sync has stopped');
+  });
+
   toastTest('any toast that goes without its Undo is told it was missed', (
     tester,
   ) async {

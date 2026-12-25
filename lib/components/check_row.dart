@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
+import '../library/count_format.dart';
 import 'app_checkbox.dart';
 import 'cap_centered_text.dart';
 import 'pressable.dart';
@@ -34,7 +35,7 @@ class CheckRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Pressable(
-      label: count == null ? label : '$label, $count',
+      label: count == null ? label : '$label, ${formatCount(count!)}',
       checked: checked,
       onPressed: onPressed,
       // the label above says it all, once
@@ -67,7 +68,7 @@ class CheckRow extends StatelessWidget {
                 if (count case final count?) ...[
                   const SizedBox(width: Tokens.space3),
                   CapCenteredText(
-                    '$count',
+                    formatCount(count),
                     style: AppText.tally(Tokens.inkMuted),
                   ),
                 ],

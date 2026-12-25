@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../components/app_menu.dart';
 import '../../components/heading_switcher.dart';
+import '../../components/touch_target.dart';
 import '../../library/count_format.dart';
 import '../../library/library_view.dart';
 
@@ -46,12 +47,14 @@ class LibraryStatusSwitcher extends StatelessWidget {
           onPressed: () => onSelect(tab),
         ),
     ];
-    const footnote = 'Alt + 1 to 6 switches without opening';
     return HeadingSwitcher(
       title: 'Library',
       current: _libraryTabLabel(selected),
       count: countOf(selected),
-      footnote: footnote,
+      // a phone has no keys to press, nor the height for the line
+      footnote: TouchTarget.active
+          ? null
+          : 'Alt + 1 to 6 switches without opening',
       entries: entries,
     );
   }

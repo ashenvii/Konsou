@@ -27,6 +27,9 @@ class TitleNamesRow extends ConsumerWidget {
       keys: [
         for (final language in TitleLanguage.values)
           ChoiceKey(
+            // new keys once it is read, so the picked one is just there and
+            // does not press itself in
+            key: ValueKey((language, picked == null)),
             label: language.label,
             on: language == picked,
             hugs: true,

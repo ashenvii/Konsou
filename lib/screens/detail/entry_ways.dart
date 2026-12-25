@@ -4,7 +4,7 @@ import '../../app/detail_providers.dart';
 import '../../app/entry_actions.dart';
 import '../../components/app_menu.dart';
 
-/// The entry's "Wrong title" row, shared by the entry bar's ... menu and the
+/// The entry's "Wrong title" row, shared by the page's ... menu and the
 /// Your entry sheet: it unlinks the entry from its page, looks for the right
 /// one, and runs [onUnlinked] as soon as the page is let go of. [then] wraps
 /// what the row does, as the sheet saves first. Null when nothing can be

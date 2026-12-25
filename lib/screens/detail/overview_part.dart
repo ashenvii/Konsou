@@ -22,7 +22,7 @@ class OverviewPart extends StatelessWidget {
 
   final TitleDetails details;
 
-  /// Streamer mode on an adult title: the synopsis is not shown.
+  /// Streamer mode on an adult title: MAL's texts are not shown.
   final bool hidden;
 
   /// The full details are on their way, so a missing part may still come.
@@ -63,7 +63,7 @@ class OverviewPart extends StatelessWidget {
           lines: lines,
           loading: true,
         ),
-      if (background != null) _Prose(background, Tokens.inkMuted),
+      if (background != null && !hidden) _Prose(background, Tokens.inkMuted),
       if (note != null && note.isNotEmpty) _YourNote(note),
     ];
     return DetailSection(

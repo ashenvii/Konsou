@@ -312,13 +312,6 @@ class _ShareBar extends StatelessWidget {
   }
 }
 
-/// A count's share of [total] in whole percent; a share too small to round
-/// to 1% still shows it is there.
-String formatShare(int count, int total) {
-  final percent = total == 0 ? 0.0 : count / total * 100;
-  return percent > 0 && percent < 1 ? '<1%' : '${percent.round()}%';
-}
-
 /// The ring of how the lists split: a dark track, then each status an arc in
 /// its colour from the top clockwise, a small gap between arcs, the user's
 /// own status thicker.

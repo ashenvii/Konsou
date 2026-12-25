@@ -28,6 +28,8 @@ Future<void> removeEverywhere(RecordDatabase record, DateTime now) =>
 /// Removes every title from this device and leaves no word of it for sync.
 /// Must run signed out: the next sync brings back what Drive holds.
 Future<void> removeHere(RecordDatabase record) => record.transaction(() async {
+  // the marks of removed titles go too: kept, they would take titles out of
+  // another account signed in here later
   await writeLocalRecord(record, SyncRecord());
   // else the next sign-in takes Drive's file as already read, and writes the
   // empty library over it

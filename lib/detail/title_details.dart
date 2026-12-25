@@ -82,7 +82,6 @@ class TitleDetails {
     this.genres = const [],
     this.synopsis,
     this.background,
-    this.nsfw,
     this.score,
     this.rank,
     this.popularity,
@@ -141,7 +140,6 @@ class TitleDetails {
   final List<String> genres;
   final String? synopsis;
   final String? background;
-  final String? nsfw;
   final double? score;
   final int? rank;
   final int? popularity;
@@ -263,7 +261,6 @@ TitleDetails _parseTitleDetails(Detail row, TitleLanguage language) {
     genres: _readNames(json['genres']),
     synopsis: _text(json['synopsis']),
     background: _text(json['background']),
-    nsfw: row.nsfw,
     score: (json['mean'] as num?)?.toDouble(),
     rank: _int(json['rank']),
     popularity: _int(json['popularity']),

@@ -9,8 +9,8 @@ import '../design/timings.dart';
 import '../components/touch_target.dart';
 import '../design/tokens.dart';
 import 'maximize_button_link.dart';
+import 'native_window.dart';
 import 'shell_scene.dart';
-import 'window_config.dart';
 import 'title_bar.dart';
 import 'window_memory.dart';
 
@@ -20,15 +20,16 @@ class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
     required this.child,
+    required this.openSupport,
     this.rail,
     this.overlay,
     this.beforeClose,
     this.onFocus,
-    this.openSupport,
     this.search,
     this.wordmark,
     this.cloud,
     this.scene,
+    this.readPlace = readWindowPlacement,
   });
 
   final Widget child;
@@ -43,8 +44,8 @@ class AppShell extends StatefulWidget {
   /// Runs each time the window comes to the front.
   final VoidCallback? onFocus;
 
-  /// Opens the support page from the heart. Null leaves the heart inert.
-  final Future<void> Function()? openSupport;
+  /// Opens the support page from the heart.
+  final VoidCallback openSupport;
 
   /// The title bar's search field; the closed one when null.
   final Widget? search;
@@ -58,12 +59,14 @@ class AppShell extends StatefulWidget {
   /// The picture behind the title bar and the rail; the lit one when null.
   final Widget? scene;
 
+  /// Asks Windows where the window is.
+  final WindowMemory? Function() readPlace;
+
   @override
   State<AppShell> createState() => _AppShellState();
 }
 
 class _AppShellState extends State<AppShell> with WindowListener {
-  // trust window events for maximized: asking during restore wipes the save
   bool _maximized = false;
   bool _restoring = true;
   bool _closing = false;
@@ -88,8 +91,6 @@ class _AppShellState extends State<AppShell> with WindowListener {
     WindowMemory.load().then((saved) {
       if (!mounted) return;
       setState(() => _maximized = saved?.maximized ?? false);
-      // first run: save the real size so restoring from maximized has one
-      if (saved == null) _save();
     });
     // ignore the resize and move events caused by restoring the window.
     _restoreWait.start(Timings.windowRestoreSettle);
@@ -117,21 +118,17 @@ class _AppShellState extends State<AppShell> with WindowListener {
   Future<void> _close() async {
     if (_closing) return;
     _closing = true;
+    // read while the window is still up, and always: Windows says nothing of
+    // a window moved by keys
+    _saveWait.cancel();
+    final saving = _save();
     // the window goes at once; the last save and sync finish out of sight
     try {
       await windowManager.hide();
     } catch (_) {
       // a window that will not hide still has to close
     }
-    // save a change made in the last moments before quitting.
-    if (_saveWait.running) {
-      _saveWait.cancel();
-      try {
-        await _save();
-      } catch (_) {
-        // losing the last window position must never stop the app closing.
-      }
-    }
+    await saving;
     try {
       await widget.beforeClose?.call();
     } catch (_) {
@@ -172,21 +169,11 @@ class _AppShellState extends State<AppShell> with WindowListener {
     // the window comes back to its place from before full screen, so that is
     // the one to keep
     if (_fullScreen) return;
-    final old = await WindowMemory.load();
-    if (_maximized) {
-      // keep the last normal size and position, only flip the flag.
-      await WindowMemory(
-        size: old?.size ?? WindowConfig.startSize,
-        position: old?.position ?? WindowConfig.startPosition,
-        maximized: true,
-      ).save();
-      return;
+    try {
+      await widget.readPlace()?.save();
+    } catch (_) {
+      // losing the window's place must never stop full screen or the close
     }
-    await WindowMemory(
-      size: await windowManager.getSize(),
-      position: await windowManager.getPosition(),
-      maximized: false,
-    ).save();
   }
 
   // F11 is heard here and not with the app's other keys: it moves the window,
@@ -204,8 +191,8 @@ class _AppShellState extends State<AppShell> with WindowListener {
     _switchingFullScreen = true;
     try {
       final full = !_fullScreen;
-      // a move or resize still waiting to be saved
-      if (full && _saveWait.running) {
+      // the last place that counts until it is back
+      if (full) {
         _saveWait.cancel();
         await _save();
       }
@@ -270,6 +257,7 @@ class _AppShellState extends State<AppShell> with WindowListener {
               children: [
                 TitleBar(
                   maximized: _maximized || _fullScreen,
+                  fullScreen: _fullScreen,
                   maximizeButton: _maximizeButton,
                   onMinimize: _minimize,
                   onToggleMaximize: _toggleMaximize,

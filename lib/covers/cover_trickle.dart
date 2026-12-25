@@ -25,14 +25,25 @@ class CoverTrickle {
   Future<void> run() async {
     _stopped = false;
     await store.forgetMissingFiles();
+    // asked once a run, but nothing to come back for
+    final gone = <int>{};
     final run = await drainQueue<int>(
       tag: 'covers',
       isStopped: () => _stopped,
-      next: _nextTitle,
+      next: (skip) => _nextTitle({...skip, ...gone}),
       // a failure or a title with no picture is left alone for this run
-      work: (malId) async =>
-          await store.fetchCover(malId, CoverSize.medium, lane: Lane.trickle) !=
-          CoverOutcome.fetched,
+      work: (malId) async {
+        final outcome = await store.fetchCover(
+          malId,
+          CoverSize.medium,
+          lane: Lane.trickle,
+        );
+        if (outcome == CoverOutcome.gone) {
+          gone.add(malId);
+          return false;
+        }
+        return outcome != CoverOutcome.fetched;
+      },
       onItem: onProgress,
     );
     leftBehind = run.leftBehind;

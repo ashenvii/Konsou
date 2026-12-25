@@ -109,6 +109,15 @@ void main() {
     expect(rewatch(12, 0).episodesWatched, 0);
   });
 
+  test('a silly rewatch count stops at 999', () {
+    final title = readOne({
+      'series_animedb_id': 1,
+      'my_status': 'Completed',
+      'my_times_watched': 999999999,
+    });
+    expect(title.rewatches, 999);
+  });
+
   test('titles it cannot use are counted, a repeated one is read once', () {
     final list = readMalList(
       buildFile([

@@ -4,6 +4,7 @@ import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../library/entry_status.dart';
 import '../library/typed_match.dart';
+import 'mal_score_line.dart';
 import 'tipped_text.dart';
 import 'one_line_text.dart';
 import 'row_small_line.dart';
@@ -45,6 +46,12 @@ class RowTitles extends StatelessWidget {
   /// [nameTrailing] after it, as a Franchise row shows a long title whole.
   final bool wrapName;
   final List<Widget> nameTrailing;
+
+  /// How tall the name and the small line are at this text size.
+  static double heightFor(TextScaler textScaler) =>
+      textScaler.scale(Tokens.text2) +
+      Tokens.space2 +
+      MalScoreLine.heightFor(textScaler);
 
   @override
   Widget build(BuildContext context) => Column(

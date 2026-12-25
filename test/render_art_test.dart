@@ -98,6 +98,7 @@ void main() {
     Offset? pointAt,
     int? press,
     ToastMessage? toast,
+    Set<int> hidden = const {},
   }) async {
     SharedPreferences.setMockInitialValues({'library.layout': layout});
     await loadAppFonts();
@@ -136,6 +137,7 @@ void main() {
               pictureLookProvider(file.path)
                   .overrideWith((ref) async => looks[file.path]),
             coverStoreProvider.overrideWithValue(null),
+            hiddenTitlesProvider.overrideWithBuild((ref, notifier) => hidden),
             pageLinkingProvider.overrideWithValue(null),
             libraryRowsProvider.overrideWith((ref) async => rows()),
             detailPageProvider(frierenId).overrideWithBuild(
@@ -200,6 +202,48 @@ void main() {
       ),
     );
   }, skip: off);
+
+  // every third title is an adult one
+  final adult = {for (var i = 0; i < 36; i += 3) 100 + i, frierenId, 2};
+  for (final (size, tag) in const [
+    (Size(1600, 860), '1600'),
+    (Size(438, 860), 'phone'),
+  ]) {
+    for (final layout in ['grid', 'wide', 'list']) {
+      testWidgets('render the $layout in Streamer mode, $tag', (tester) async {
+        await shoot(
+          tester,
+          name: 'streamer_${layout}_$tag',
+          size: size,
+          path: libraryPath,
+          layout: layout,
+          hidden: adult,
+        );
+      }, skip: off);
+    }
+    testWidgets('render the quick panel in Streamer mode, $tag', (
+      tester,
+    ) async {
+      await shoot(
+        tester,
+        name: 'streamer_panel_$tag',
+        size: size,
+        path: libraryPath,
+        pointAt: const Offset(100, 200),
+        press: kSecondaryButton,
+        hidden: adult,
+      );
+    }, skip: off);
+    testWidgets('render the title page in Streamer mode, $tag', (tester) async {
+      await shoot(
+        tester,
+        name: 'streamer_title_$tag',
+        size: Size(size.width, 2600),
+        path: buildTitlePath(frierenId),
+        hidden: adult,
+      );
+    }, skip: off);
+  }
 
   // what a row looks like under the pointer, and the panel a right click opens
   for (final (part, at) in const [

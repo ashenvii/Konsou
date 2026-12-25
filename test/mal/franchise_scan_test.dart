@@ -116,6 +116,18 @@ void main() {
     }
   });
 
+  test('a title answered without related titles is asked for once', () async {
+    final danmachi = buildMalAnswers('danmachi');
+    await addEntry(databases, 's1', malId: 28121, status: 'completed');
+    await saveDetail(danmachi, 28121);
+    final answers = {28121: danmachi[28121]!, 37347: '{"id": 37347}'};
+
+    await scanAnswering(answers).run().timeout(const Duration(seconds: 20));
+
+    expect(asked, [37347]);
+    expect((await readFranchiseLinks())['s1'], isNotNull);
+  });
+
   test('an extra on the list joins its franchise as an extra', () async {
     final danmachi = buildMalAnswers('danmachi');
     await addEntry(databases, 's1', malId: 28121, status: 'completed');

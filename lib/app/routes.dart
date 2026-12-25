@@ -12,10 +12,16 @@ import '../screens/detail/detail_screen.dart';
 import '../screens/library/library_screen.dart';
 import '../screens/settings/settings_parts.dart' show dataPartLabel;
 import '../screens/settings/settings_screen.dart';
+import '../screens/support/support_page.dart';
+import '../screens/support/support_panel.dart';
 import '../shell/app_rail.dart';
 import '../shell/app_shell.dart';
+import '../shell/support_scene.dart';
+import 'goodbye_place.dart';
 import 'library_providers.dart';
 import 'open_settings.dart';
+import 'open_support.dart';
+import 'panel_page.dart';
 import 'phone_frame.dart';
 import 'quick_search_bar.dart';
 import 'quick_search_layer.dart';
@@ -79,14 +85,12 @@ GoRouter buildRouter({
   Widget? wordmark,
   Widget? cloud,
   Widget? scene,
-  Future<void> Function()? openSupport,
 }) {
   Widget framed(String location, Widget page, {String? part}) => PhoneFrame(
     location: location,
     settingsPart: part,
     wordmark: wordmark,
     cloud: cloud,
-    openSupport: openSupport,
     child: page,
   );
   return GoRouter(
@@ -114,7 +118,7 @@ GoRouter buildRouter({
                 }
               },
               onFocus: onFocus,
-              openSupport: openSupport,
+              openSupport: () => openSupport(context),
               wordmark: wordmark,
               cloud: cloud,
               scene: scene,
@@ -130,6 +134,7 @@ GoRouter buildRouter({
                       _detailPath(malId: row.malId, entryId: row.entryId),
                     ),
                   ),
+                  const Positioned.fill(child: GoodbyePlace()),
                   _ToastPlace(leftInset: inset),
                 ],
               ),
@@ -180,6 +185,16 @@ GoRouter buildRouter({
                 ),
               ),
             ),
+          GoRoute(
+            path: supportPath,
+            pageBuilder: (context, state) => TouchTarget.active
+                ? PanelPage(key: state.pageKey, child: const _Support())
+                : QuietPage(
+                    key: state.pageKey,
+                    fades: true,
+                    child: const _Support(),
+                  ),
+          ),
           if (kDebugMode)
             GoRoute(
               path: _galleryPath,
@@ -215,6 +230,27 @@ class _ToastPlace extends ConsumerWidget {
           )
         : EdgeInsets.only(left: leftInset),
   );
+}
+
+// Support as this device shows it, on its picture
+class _Support extends StatelessWidget {
+  const _Support();
+
+  @override
+  Widget build(BuildContext context) {
+    if (!TouchTarget.active) {
+      return const SupportPage(
+        picture: SupportScene(shape: SupportSceneShape.wide),
+      );
+    }
+    final up = SupportPanel.isUp(context);
+    return SupportPanel(
+      up: up,
+      picture: SupportScene(
+        shape: up ? SupportSceneShape.up : SupportSceneShape.side,
+      ),
+    );
+  }
 }
 
 class _OpenGallery extends StatelessWidget {

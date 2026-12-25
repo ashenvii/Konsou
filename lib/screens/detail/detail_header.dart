@@ -2,9 +2,13 @@ import 'package:flutter/widgets.dart';
 
 import '../../components/cap_centered.dart';
 import '../../components/cap_centered_text.dart';
+import '../../components/hover_tip.dart';
+import '../../components/measure_text.dart';
+import '../../components/popover_placement.dart';
 import '../../components/score_tip.dart';
 import '../../components/tag.dart';
 import '../../components/tipped_text.dart';
+import '../../components/touch_target.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../detail/info_labels.dart';
@@ -55,16 +59,11 @@ class DetailHeader extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (tag != null) ...[tag!, const SizedBox(height: Tokens.space3)],
-        Text(
+        _Name(
           name,
-          maxLines: small ? 2 : 3,
-          overflow: TextOverflow.ellipsis,
-          textAlign: phone ? TextAlign.center : null,
-          style: AppText.label(
-            Tokens.ink,
-            bold: true,
-            size: small ? Tokens.text4 : Tokens.text6,
-          ).copyWith(height: Tokens.lineHeightTitle),
+          lines: small ? 2 : 3,
+          align: phone ? TextAlign.center : TextAlign.start,
+          size: small ? Tokens.text4 : Tokens.text6,
         ),
         if (otherNames != null) ...[
           SizedBox(height: small ? Tokens.space2 : Tokens.space3),
@@ -117,5 +116,73 @@ class DetailHeader extends StatelessWidget {
           child: TippedText(fact, style: words),
         ),
     ];
+  }
+}
+
+/// The title itself, the page's heading, on at most [lines] lines. One that is
+/// cut says itself whole in a tip; on a touch screen a tap opens it and folds
+/// it again.
+class _Name extends StatefulWidget {
+  const _Name(
+    this.name, {
+    required this.lines,
+    required this.align,
+    required this.size,
+  });
+
+  final String name;
+  final int lines;
+  final TextAlign align;
+  final double size;
+
+  @override
+  State<_Name> createState() => _NameState();
+}
+
+class _NameState extends State<_Name> {
+  var _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppText.label(
+      Tokens.ink,
+      bold: true,
+      size: widget.size,
+    ).copyWith(height: Tokens.lineHeightTitle);
+    return Semantics(
+      header: true,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final cut = measureText(
+            widget.name,
+            style,
+            textScaler: MediaQuery.textScalerOf(context),
+            maxLines: widget.lines,
+            maxWidth: constraints.maxWidth,
+          ).cut;
+          final text = Text(
+            widget.name,
+            maxLines: _open ? null : widget.lines,
+            overflow: _open ? null : TextOverflow.ellipsis,
+            textAlign: widget.align,
+            style: style,
+          );
+          if (TouchTarget.active) {
+            return GestureDetector(
+              // a screen reader reads it whole either way
+              excludeFromSemantics: true,
+              onTap: cut ? () => setState(() => _open = !_open) : null,
+              child: text,
+            );
+          }
+          return HoverTip(
+            label: widget.name,
+            place: placePopover,
+            enabled: cut,
+            child: text,
+          );
+        },
+      ),
+    );
   }
 }

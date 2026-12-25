@@ -1,7 +1,9 @@
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/solid_icon_button.dart';
 import 'package:konsou/components/peek_row.dart';
+import 'package:konsou/components/touch_target.dart';
 import 'package:konsou/design/tokens.dart';
 
 import '../support/pump_widget.dart';
@@ -99,6 +101,7 @@ void main() {
       count: count,
       startAt: startAt,
       minItemWidth: 112,
+      items: 'titles',
       arrowTop: (width) => 0,
       itemBuilder: (context, i, width) =>
           SizedBox(height: 40, child: Text('item $i')),
@@ -147,6 +150,76 @@ void main() {
       final x = tester.getTopLeft(find.text('item 15')).dx;
       expect(x, inInclusiveRange(left, left + 880));
       expect(arrow('Earlier titles'), findsOneWidget);
+    });
+
+    group('on a touch screen', () {
+      setUp(() => TouchTarget.debugForce = true);
+      tearDown(() => TouchTarget.debugForce = null);
+
+      final layout = PeekLayout.fit(
+        width: 300,
+        minItem: 112,
+        gap: Tokens.space3,
+        count: 6,
+      );
+      double leftOf(WidgetTester tester, int i) =>
+          tester.getTopLeft(find.text('item $i')).dx;
+
+      testWidgets('a swipe moves it and leaves a whole item first', (
+        tester,
+      ) async {
+        await pumpWidget(tester, SizedBox(width: 300, child: row(6)));
+        // most of the way to the next item, and slowly
+        await tester.timedDrag(
+          find.byType(PeekRow),
+          Offset(-layout.step * 0.7 - kTouchSlop, 0),
+          const Duration(seconds: 2),
+        );
+        await tester.pumpAndSettle();
+        expect(leftOf(tester, 1), closeTo(0, 0.5));
+        expect(arrow('Earlier titles'), findsOneWidget);
+        // the arrows go on from where the swipe ended
+        await tester.tap(arrow('Later titles'));
+        await tester.pumpAndSettle();
+        expect(leftOf(tester, 1 + layout.whole), closeTo(0, 0.5));
+      });
+
+      testWidgets('a fast swipe stops at the last page', (tester) async {
+        await pumpWidget(tester, SizedBox(width: 300, child: row(6)));
+        await tester.fling(find.byType(PeekRow), const Offset(-200, 0), 6000);
+        await tester.pumpAndSettle();
+        expect(leftOf(tester, layout.lastFirst), closeTo(0, 0.5));
+        expect(arrow('Later titles'), findsNothing);
+        expect(arrow('Earlier titles'), findsOneWidget);
+      });
+
+      testWidgets('its arrows stay level with the pictures', (tester) async {
+        await pumpWidget(
+          tester,
+          SizedBox(
+            width: 300,
+            child: PeekRow(
+              count: 6,
+              minItemWidth: 112,
+              items: 'pictures',
+              arrowTop: (width) => (200 - Tokens.controlHeight) / 2,
+              itemBuilder: (context, i, width) => const SizedBox(height: 200),
+            ),
+          ),
+        );
+        expect(
+          tester.getCenter(arrow('Later pictures')).dy,
+          tester.getCenter(find.byType(PeekRow)).dy,
+        );
+      });
+    });
+
+    testWidgets('with a mouse only the arrows move it', (tester) async {
+      await pumpWidget(tester, SizedBox(width: 300, child: row(6)));
+      final before = tester.getTopLeft(find.text('item 1'));
+      await tester.drag(find.byType(PeekRow), const Offset(-200, 0));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('item 1')), before);
     });
   });
 }

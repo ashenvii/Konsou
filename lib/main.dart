@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app/add_old_list.dart';
@@ -16,11 +15,13 @@ import 'app/build_updater.dart';
 import 'app/daily_copy.dart';
 import 'app/keys.dart';
 import 'app/load_wordmark.dart';
+import 'app/open_browser.dart';
 import 'app/providers.dart';
 import 'app/quick_search_providers.dart';
 import 'app/routes.dart';
 import 'app/secure_token_store.dart';
 import 'app/services.dart';
+import 'app/share_text.dart';
 import 'app/sync_account.dart';
 import 'app/sync_cloud_key.dart';
 import 'app/system_back.dart';
@@ -72,11 +73,12 @@ Future<void> main() async {
     keys: const Keys.fromBuild(),
     client: client,
     tokenStore: SecureTokenStore(),
-    openBrowser: (url) => launchUrl(url, mode: LaunchMode.externalApplication),
+    openBrowser: openBrowser,
+    openOverApp: Platform.isAndroid ? openBrowserSheet : null,
+    shareText: Platform.isAndroid ? shareText : null,
     fileWindows: buildFileWindows(),
     updater: buildUpdater(client, folder, package.version),
   );
-  final support = Uri.tryParse(services.keys.kofiUrl);
   final container = ProviderContainer(
     overrides: [servicesProvider.overrideWithValue(services)],
   );
@@ -86,7 +88,7 @@ Future<void> main() async {
       child: KonsouApp(
         router: buildRouter(
           beforeClose: services.stop,
-          onFocus: services.retryLeftBehind,
+          onFocus: services.comeBack,
           // built anew with a phone's page, so it starts at what loads now
           wordmark: Builder(
             builder: (_) => LoadWordmark(
@@ -99,9 +101,6 @@ Future<void> main() async {
             builder: (context, ref, _) =>
                 ShellScene(lit: ref.watch(sceneLitProvider)),
           ),
-          openSupport: support == null || !support.hasScheme
-              ? null
-              : () => services.openBrowser(support),
         ),
       ),
     ),
@@ -149,19 +148,20 @@ Future<void> _setUpWindow() async {
   // every way of closing goes through the shell, which saves and syncs first
   await windowManager.setPreventClose(true);
   await linkMaximizeButton();
-  if (saved == null) return;
-  // The window is still hidden. Give it its saved placement now and let the
-  // runner show it on the first drawn frame, so nothing flashes and Windows
-  // keeps it on a connected screen.
+  // a first start is centred, which can be too tall for a small screen, so it
+  // goes through the same fit
+  final place = saved ?? readWindowPlacement();
+  if (place == null) return;
+  // The window is still hidden. Give it its place now and let the runner show
+  // it on the first drawn frame, so nothing flashes and Windows keeps it on a
+  // connected screen.
   final placed = restoreWindowPlacement(
-    title: WindowConfig.title,
-    normal: saved.position & saved.size,
+    place,
     scale: windowManager.getDevicePixelRatio(),
-    maximized: saved.maximized,
   );
   if (!placed) {
-    await windowManager.setPosition(saved.position);
-    if (saved.maximized) await windowManager.maximize();
+    await windowManager.setPosition(place.position);
+    if (place.maximized) await windowManager.maximize();
   }
 }
 

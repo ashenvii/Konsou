@@ -134,7 +134,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             )
             .value ??
         GridDisplay.start(wide: wide);
-    final columns = ListColumns(listDisplay, phone);
+    final columns = ListColumns(
+      listDisplay,
+      phone,
+      MediaQuery.textScalerOf(context),
+    );
     // the list always has its header bar, but on a phone the Sort and Filter
     // keys do its work and the rows need its room
     final bar = !layout.isGrid && !phone;
@@ -179,6 +183,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             // the scrollbar runs the page's full height, so its thumb goes
             // under the top's scrim as the rows do (owner, 2026-12-11)
             child: LibraryContent(
+              found: found,
               all: all,
               loadedRows: loadedRows,
               failed: failed,

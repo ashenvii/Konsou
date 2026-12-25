@@ -5,6 +5,7 @@ import '../data/databases.dart';
 import '../data/edit_clock.dart';
 import '../data/generate_id.dart';
 import '../import/import_old_list.dart' show legacyIdPrefix;
+import '../sync/brought_back.dart';
 import '../sync/local_record.dart';
 import '../sync/merge_records.dart';
 import '../sync/sync_record.dart';
@@ -33,6 +34,9 @@ Future<void> restoreCopy(Databases databases, File copy, DateTime now) async {
       },
     );
     await saveSeenTime(record, restored.newestTime);
+    await saveBroughtBack(record, [
+      for (final entry in restored.entries) entry['entry_id']! as String,
+    ]);
   });
 }
 

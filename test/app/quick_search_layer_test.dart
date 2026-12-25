@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:konsou/app/providers.dart';
+import 'package:konsou/components/back_guard.dart';
 import 'package:konsou/app/quick_search_bar.dart';
 import 'package:konsou/app/quick_search_layer.dart';
 import 'package:konsou/design/tokens.dart';
@@ -193,6 +194,25 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
   }
+
+  testWidgets('Back closes an open panel, then the search, then is the '
+      "page's again", (tester) async {
+    await openPanel(tester);
+    final search = container.read(quickSearchProvider.notifier);
+    expect(search.menuOpen, isTrue);
+    expect(BackGuard.takeBack(), isTrue);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(search.menuOpen, isFalse);
+    expect(container.read(quickSearchProvider).open, isTrue);
+
+    expect(BackGuard.takeBack(), isTrue);
+    expect(container.read(quickSearchProvider).open, isFalse);
+    // the panel is still leaving
+    await tester.pump();
+    expect(BackGuard.takeBack(), isFalse);
+    await tester.pump(const Duration(seconds: 1));
+  });
 
   testWidgets('a title opened is in Recent next time, until Clear', (
     tester,

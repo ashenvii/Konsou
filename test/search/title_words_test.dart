@@ -17,6 +17,12 @@ void main() {
     expect(foldWords('  '), isEmpty);
   });
 
+  test('full width letters and marks of their own fold too', () {
+    expect(foldWords('ＮＡＲＵＴＯ　２'), ['naruto', '2']);
+    expect(foldWords('Poke\u0301mon'), ['pokemon']);
+    expect(isSameTitle('Sho\u0304nen', 'Shōnen'), isTrue);
+  });
+
   test('japanese and chinese stay whole between spaces and marks', () {
     expect(foldWords('葬送のフリーレン'), ['葬送のフリーレン']);
     expect(foldWords('劇場総集編 ぼっち・ざ・ろっく！'), ['劇場総集編', 'ぼっち', 'ざ', 'ろっく']);

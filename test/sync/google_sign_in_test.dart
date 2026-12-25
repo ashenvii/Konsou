@@ -101,6 +101,52 @@ void main() {
     expect(store.tokens!.refreshToken, 'refresh-1');
   });
 
+  test(
+    'a token Drive refused is refreshed, however long it says it lasts',
+    () async {
+      store.tokens = buildTokens(google);
+      final refused = store.tokens!.accessToken;
+      expect(await buildSignIn().accessToken(), refused);
+      expect(
+        await buildSignIn().accessToken(refused: refused),
+        'token-refreshed',
+      );
+      // the one it was replaced with is good
+      expect(
+        await buildSignIn().accessToken(refused: refused),
+        'token-refreshed',
+      );
+      expect(google.asked, hasLength(1));
+    },
+  );
+
+  test('signing out during a refresh stays signed out', () async {
+    store.tokens = GoogleTokens(
+      accessToken: 'old',
+      refreshToken: 'refresh-1',
+      expiresAt: 0,
+      email: 'owner@example.com',
+    );
+    final signIn = buildSignIn();
+    google.onRefresh = signIn.signOut;
+    await expectLater(signIn.accessToken(), throwsA(isA<SignInNeeded>()));
+    expect(store.tokens, isNull);
+  });
+
+  test('a refresh never writes over a sign-in finished meanwhile', () async {
+    store.tokens = GoogleTokens(
+      accessToken: 'old',
+      refreshToken: 'another account',
+      expiresAt: 0,
+      email: 'other@example.com',
+    );
+    final signIn = buildSignIn();
+    google.onRefresh = signIn.signIn;
+    await expectLater(signIn.accessToken(), throwsA(isA<SignInNeeded>()));
+    expect(store.tokens!.refreshToken, 'refresh-1');
+    expect(store.tokens!.email, 'owner@example.com');
+  });
+
   test('a revoked sign-in asks for sign-in again', () async {
     google.refreshAnswer = 400;
     store.tokens = GoogleTokens(

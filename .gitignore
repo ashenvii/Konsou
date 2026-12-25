@@ -28,7 +28,7 @@ legacy/src-tauri/gen/schemas
 .idea
 Thumbs.db
 
-# Env / secrets — never commit OAuth client IDs or Sentry tokens
+# Keys and secrets, never committed
 .env
 .env.*
 !.env.example

@@ -29,7 +29,7 @@ class DetailBand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final share = details.completedShare;
+    final finished = details.listCounts?.completed ?? 0;
     final scoredBy = details.scoredBy;
     final members = details.listUsers;
     final cells = [
@@ -60,7 +60,9 @@ class DetailBand extends StatelessWidget {
         load: load,
       ),
       _Cell(
-        share == null || share <= 0 ? null : '${(share * 100).round()}%',
+        finished == 0 || (members ?? 0) == 0
+            ? null
+            : formatShare(finished, members!),
         'Finish it',
         note: 'of those who list it',
         missing: explainNoFinish(details, load),

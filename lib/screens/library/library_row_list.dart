@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../app/score_fill.dart';
@@ -42,7 +43,7 @@ class LibraryRowList extends StatelessWidget {
     this.columns = const ListColumns(),
     this.gridDisplay = const GridDisplay(),
     this.showStatus = true,
-    this.topInset = 0,
+    this.topInset = const AlwaysStoppedAnimation(0),
     this.restart,
   });
 
@@ -56,7 +57,7 @@ class LibraryRowList extends StatelessWidget {
 
   final bool finding;
 
-  /// Filters are on, so an empty list says so and offers to clear them.
+  /// The filters are why it is empty, so it says so and offers to clear them.
   final bool filtered;
   final VoidCallback? onClearFilters;
 
@@ -77,8 +78,8 @@ class LibraryRowList extends StatelessWidget {
   final bool showStatus;
 
   /// Room above the first row for the page's top, which the rows scroll
-  /// under.
-  final double topInset;
+  /// under. It moves without the rows being built again.
+  final ValueListenable<double> topInset;
   final ValueChanged<LibraryRow> onOpen;
 
   @override
@@ -131,8 +132,6 @@ class LibraryRowList extends StatelessWidget {
   }
 
   Widget _plain() {
-    // rows a screen either side are built, so they load ahead of the view
-    const ahead = ScrollCacheExtent.viewport(1);
     return SmoothScroll(
       restart: restart,
       coveredTop: topInset,
@@ -149,18 +148,18 @@ class LibraryRowList extends StatelessWidget {
                   controller: controller,
                   coveredTop: topInset,
                   findPlace: (index) => (
-                    top: topInset + cards.findTop(index),
+                    top: topInset.value + cards.findTop(index),
                     height: cards.cardHeight,
                   ),
-                  child: GridView.builder(
-                    controller: controller,
-                    scrollCacheExtent: ahead,
-                    padding: PageFrame.getScrolled(context)
-                        .copyWith(top: topInset),
-                    gridDelegate: cards.delegate,
-                    itemCount: rows.length,
-                    itemBuilder: (context, index) =>
-                        _item(context, rows[index]),
+                  child: _scroll(
+                    controller,
+                    padding: PageFrame.getScrolled(context),
+                    sliver: SliverGrid.builder(
+                      gridDelegate: cards.delegate,
+                      itemCount: rows.length,
+                      itemBuilder: (context, index) =>
+                          _item(context, rows[index]),
+                    ),
                   ),
                 );
               },
@@ -170,24 +169,39 @@ class LibraryRowList extends StatelessWidget {
               controller: controller,
               coveredTop: topInset,
               findPlace: (index) => (
-                top: topInset + index * columns.rowExtent,
+                top: topInset.value + index * columns.rowExtent,
                 height: columns.rowExtent,
               ),
-              child: ListView.builder(
-                controller: controller,
-                scrollCacheExtent: ahead,
+              child: _scroll(
+                controller,
                 // only Name's letter strip takes room on the right
                 padding: columns.pagePadding.copyWith(
-                  top: topInset,
                   bottom: PageFrame.getScrolled(context).bottom,
                 ),
-                itemExtent: columns.rowExtent,
-                itemCount: rows.length,
-                itemBuilder: (context, index) => _item(context, rows[index]),
+                sliver: SliverFixedExtentList.builder(
+                  itemExtent: columns.rowExtent,
+                  itemCount: rows.length,
+                  itemBuilder: (context, index) => _item(context, rows[index]),
+                ),
               ),
             ),
     );
   }
+
+  Widget _scroll(
+    ScrollController controller, {
+    required EdgeInsets padding,
+    required Widget sliver,
+  }) => CustomScrollView(
+    controller: controller,
+    // rows a screen either side are built, so they load ahead of the view
+    scrollCacheExtent: const ScrollCacheExtent.viewport(1),
+    semanticChildCount: rows.length,
+    slivers: [
+      TopRoom(topInset),
+      SliverPadding(padding: padding, sliver: sliver),
+    ],
+  );
 
   Widget _item(BuildContext context, LibraryRow row) {
     final grid = layout.isGrid;

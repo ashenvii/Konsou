@@ -444,6 +444,18 @@ abstract final class AppIcons {
 
   static const close = IconDef(lines: [((3, 3), (13, 13)), ((13, 3), (3, 13))]);
 
+  // gives a link to somebody else
+  static const share = IconDef(
+    lines: [
+      ((8, 10), (8, 2)),
+      ((5, 5), (8, 2)),
+      ((8, 2), (11, 5)),
+      ((3, 8), (3, 14)),
+      ((3, 14), (13, 14)),
+      ((13, 14), (13, 8)),
+    ],
+  );
+
   static const bin = IconDef(
     lines: [
       // lid, handle, body, two slots
@@ -503,6 +515,7 @@ abstract final class AppIcons {
     'maximize': maximize,
     'restore': restore,
     'close': close,
+    'share': share,
     'sort': sort,
     'funnel': funnel,
   };

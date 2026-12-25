@@ -90,10 +90,10 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.konsou" "\0"
-            VALUE "FileDescription", "konsou" "\0"
+            VALUE "FileDescription", "Konsou" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "konsou" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.konsou. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 ashenvii. MIT license." "\0"
             VALUE "OriginalFilename", "konsou.exe" "\0"
             VALUE "ProductName", "konsou" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"

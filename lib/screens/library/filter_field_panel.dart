@@ -32,11 +32,14 @@ class FilterFieldPanel extends StatelessWidget {
           ),
           Flexible(
             child: PanelScroll(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Tokens.space4,
-                vertical: Tokens.space3,
-              ),
-              children: [control],
+              padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+              children: [
+                // inside the row, so a tap just past a slider still finds it
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Tokens.space3),
+                  child: control,
+                ),
+              ],
             ),
           ),
         ],

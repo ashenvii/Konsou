@@ -95,8 +95,12 @@ class _PressableState extends State<Pressable> {
   @override
   void didUpdateWidget(Pressable old) {
     super.didUpdateWidget(old);
-    // a key that goes off while held lets go
-    if (widget.onPressed == null) _hold.stop();
+    // a key that goes off while held lets go: nothing hears the button come up
+    if (widget.onPressed == null) {
+      _hold.stop();
+      _fingerDown = null;
+      _pressed = false;
+    }
   }
 
   @override

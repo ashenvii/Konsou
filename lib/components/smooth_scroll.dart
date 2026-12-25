@@ -44,7 +44,7 @@ class SmoothScrollController extends ScrollController {
 
   /// How much of the view's top the page lies over. What the keyboard moves
   /// to is brought out from under it.
-  double coveredTop = 0;
+  ValueListenable<double> coveredTop = const AlwaysStoppedAnimation(0);
 
   /// Give this to a [Listener]'s `onPointerSignal` around the list: the list
   /// itself ignores a wheel push at an end it rests on, so the end is told
@@ -73,7 +73,7 @@ class SmoothScrollController extends ScrollController {
     keepScrollOffset: keepScrollOffset,
     oldPosition: oldPosition,
     debugLabel: debugLabel,
-    coveredTop: () => coveredTop,
+    coveredTop: () => coveredTop.value,
   );
 }
 
@@ -387,7 +387,7 @@ class SmoothScroll extends StatefulWidget {
     super.key,
     required this.builder,
     this.restart,
-    this.coveredTop = 0,
+    this.coveredTop = const AlwaysStoppedAnimation(0),
   });
 
   final Widget Function(BuildContext context, ScrollController controller)
@@ -395,7 +395,7 @@ class SmoothScroll extends StatefulWidget {
   final Object? restart;
 
   /// See [SmoothScrollController.coveredTop].
-  final double coveredTop;
+  final ValueListenable<double> coveredTop;
 
   @override
   State<SmoothScroll> createState() => _SmoothScrollState();

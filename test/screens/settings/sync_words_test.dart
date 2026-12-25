@@ -28,5 +28,9 @@ void main() {
       say(SyncCue.stopped, reason: StopReason.signInAgain),
       'Sync has stopped, Google needs you to sign in again',
     );
+    expect(
+      say(SyncCue.stopped, reason: StopReason.driveFull),
+      'Sync has stopped, your Google storage is full',
+    );
   });
 }

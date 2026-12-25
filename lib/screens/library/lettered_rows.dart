@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,7 +31,7 @@ class LetteredRows extends ConsumerStatefulWidget {
     this.letters = letterHeadings,
     this.rowHeight = Tokens.listRowHeight + ListColumns.rowGap,
     this.gridDisplay = const GridDisplay(),
-    this.topInset = 0,
+    this.topInset = const AlwaysStoppedAnimation(0),
     this.restart,
   });
 
@@ -54,8 +55,8 @@ class LetteredRows extends ConsumerStatefulWidget {
   final GridDisplay gridDisplay;
 
   /// Room above the first heading for the page's top, which the rows scroll
-  /// under.
-  final double topInset;
+  /// under. It moves without the rows being built again.
+  final ValueListenable<double> topInset;
 
   @override
   ConsumerState<LetteredRows> createState() => _LetteredRowsState();
@@ -131,7 +132,7 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
               }
               return (
                 top:
-                    widget.topInset +
+                    widget.topInset.value +
                     _offsets[group.letter]! +
                     Tokens.controlHeight +
                     (grid ? layout.findTop(left) : left * widget.rowHeight),
@@ -153,9 +154,7 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
                   // rows a screen either side are built, so they load ahead
                   scrollCacheExtent: const ScrollCacheExtent.viewport(1),
                   slivers: [
-                    SliverToBoxAdapter(
-                      child: SizedBox(height: widget.topInset),
-                    ),
+                    TopRoom(widget.topInset),
                     for (final group in groups)
                       SliverPadding(
                         // room on the right for the letter strip
@@ -203,14 +202,19 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
                   ],
                 ),
               ),
-              Positioned(
-                top: widget.topInset,
-                // over the search key; on its side the key stands clear of it
-                bottom: isPhoneOnSide(context)
-                    ? Tokens.space2
-                    : max(Tokens.space2, FootRoom.of(context)),
-                // left of the scrollbar, which sits against the window edge
-                right: Tokens.scrollbarWidth + Tokens.space1,
+              ValueListenableBuilder(
+                valueListenable: widget.topInset,
+                builder: (context, top, strip) => Positioned(
+                  top: top,
+                  // over the search key; on its side the key stands clear of
+                  // it
+                  bottom: isPhoneOnSide(context)
+                      ? Tokens.space2
+                      : max(Tokens.space2, FootRoom.of(context)),
+                  // left of the scrollbar, which sits against the window edge
+                  right: Tokens.scrollbarWidth + Tokens.space1,
+                  child: strip!,
+                ),
                 child: LayoutBuilder(
                   builder: (context, room) => Align(
                     alignment: Alignment.centerRight,
@@ -238,6 +242,22 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
   }
 }
 
+/// The room over the first row of a Library scroll view, which only takes its
+/// own height again as [height] moves.
+class TopRoom extends StatelessWidget {
+  const TopRoom(this.height, {super.key});
+
+  final ValueListenable<double> height;
+
+  @override
+  Widget build(BuildContext context) => SliverToBoxAdapter(
+    child: ValueListenableBuilder(
+      valueListenable: height,
+      builder: (context, height, _) => SizedBox(height: height),
+    ),
+  );
+}
+
 class _Heading extends StatelessWidget {
   const _Heading(this.letter);
 
@@ -249,10 +269,13 @@ class _Heading extends StatelessWidget {
       height: Tokens.controlHeight,
       child: Align(
         alignment: Alignment.centerLeft,
-        child: Text(
-          letter,
-          semanticsLabel: formatLetterLabel(letter),
-          style: AppText.heading,
+        child: Semantics(
+          header: true,
+          child: Text(
+            letter,
+            semanticsLabel: formatLetterLabel(letter),
+            style: AppText.heading,
+          ),
         ),
       ),
     );

@@ -78,6 +78,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     });
   }
 
+  // a part asked for while the page is open, as a message's key does
+  @override
+  void didUpdateWidget(SettingsScreen old) {
+    super.didUpdateWidget(old);
+    final startAt = widget.startAt;
+    if (startAt == null || startAt == old.startAt) return;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      final index = _labels.indexOf(startAt);
+      if (mounted && index >= 0) _pick(index);
+    });
+  }
+
   @override
   void dispose() {
     _scroll.dispose();

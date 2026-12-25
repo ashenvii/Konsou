@@ -5,7 +5,8 @@ import '../components/cover_image.dart';
 import '../covers/cover_size.dart';
 import 'providers.dart';
 
-/// A title's cover by MAL id, read from disk or fetched in [lane].
+/// A title's cover by MAL id, read from disk or fetched in [lane]. Blank for a
+/// title Streamer mode hides.
 class CoverView extends ConsumerWidget {
   const CoverView({
     super.key,
@@ -32,6 +33,14 @@ class CoverView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final id = malId;
     if (id == null) return CoverImage(width: width);
+    final hidden = HiddenTitles.watchFor(ref, id);
+    if (hidden ?? true) {
+      return CoverImage(
+        key: ValueKey(id),
+        width: width,
+        loading: loading && hidden == null,
+      );
+    }
     final size = chooseCoverSize(
       drawnWidth: width,
       pixelRatio: MediaQuery.devicePixelRatioOf(context),
@@ -41,6 +50,7 @@ class CoverView extends ConsumerWidget {
       keptCoversProvider.select((covers) => covers.value?[(id, size)]),
     );
     if (kept != null) {
+      ref.read(keptCoversProvider.notifier).noteShown(id, size);
       return CoverImage(key: ValueKey(id), width: width, file: kept);
     }
     final listRead = ref.watch(

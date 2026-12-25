@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/app_button.dart';
 import 'package:konsou/components/date_field.dart';
+import 'package:konsou/components/floating_panel.dart';
 import 'package:konsou/design/text_styles.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/info_labels.dart';
@@ -9,6 +10,7 @@ import 'package:konsou/detail/title_details.dart';
 import 'package:konsou/gallery/detail_parts_section.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/row_labels.dart';
+import 'package:konsou/screens/detail/detail_header.dart';
 import 'package:konsou/screens/detail/entry_controls.dart';
 import 'package:konsou/screens/detail/jump_bar.dart';
 import 'package:konsou/screens/detail/overview_part.dart';
@@ -59,6 +61,23 @@ void main() {
       startDate: '2016-08-26',
     );
     expect(listTopFacts(film), ['Movie', '2016', '1 hr 46 min']);
+  });
+
+  test('a clip under a minute says its length in seconds', () {
+    List<String> length(int seconds, {int episodes = 1}) => listTopFacts(
+      TitleDetails(
+        malId: 1,
+        name: 'A',
+        isFull: true,
+        fetchedAt: 0,
+        episodes: episodes,
+        secondsPerEpisode: seconds,
+      ),
+    );
+    expect(length(15), ['15 sec']);
+    expect(length(59), ['59 sec']);
+    expect(length(60), ['1 min']);
+    expect(length(3600), ['1 hr']);
   });
 
   // a watching entry at 4 of 12, in a 900 wide row
@@ -139,6 +158,46 @@ void main() {
     expect(find.text('Add to list'), findsOneWidget);
   });
 
+  testWidgets('the name is a heading, and one that is cut has a tip', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    const name =
+        'A name that runs on for a good while past the end of its line, on and '
+        'on, until three lines of it are full and there is still more to come';
+    await pumpInOverlay(
+      tester,
+      const SizedBox(width: 480, child: DetailHeader(name: name)),
+    );
+    expect(
+      tester.getSemantics(find.text(name)),
+      isSemantics(label: name, isHeader: true),
+    );
+    final mouse = await hoverMouse(tester);
+    await mouse.moveTo(tester.getCenter(find.text(name)));
+    await tester.pump(Tokens.tipDelay);
+    await tester.pumpAndSettle();
+    expect(find.text(name), findsNWidgets(2));
+    handle.dispose();
+  });
+
+  testWidgets('the calendar keeps its size with a mouse', (tester) async {
+    await pumpInOverlay(
+      tester,
+      DateField(value: DateTime(2023, 10, 6), onChanged: (_) {}),
+    );
+    await tester.tap(find.byType(DateField));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(find.bySemanticsLabel('6 Oct 2023').last),
+      const Size.square(Tokens.controlHeight),
+    );
+    expect(
+      tester.getSize(find.byType(FloatingPanel)).width,
+      7 * Tokens.controlHeight + 2 * Tokens.space2,
+    );
+  });
+
   testWidgets('the date field picks a day and clears it', (tester) async {
     DateTime? value = DateTime(2023, 10, 6);
     await pumpInOverlay(
@@ -155,12 +214,42 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('15'));
     await tester.pump();
-    expect(value, DateTime(2023, 10, 15));
+    // noon, so a move between time zones keeps the day
+    expect(value, DateTime(2023, 10, 15, 12));
     await tester.tap(find.text('15 Oct 2023'));
     await tester.pump();
     await tester.tap(find.text('Clear'));
     await tester.pump();
     expect(value, isNull);
+  });
+
+  testWidgets('today can be picked in the morning', (tester) async {
+    final now = DateTime.now();
+    final morning = DateTime(now.year, now.month, now.day, 0, 1);
+    DateTime? value;
+    await pumpInOverlay(
+      tester,
+      DateField(value: null, latest: morning, onChanged: (v) => value = v),
+    );
+    await tester.tap(find.byType(DateField));
+    await tester.pump();
+    await tester.tap(find.text('${now.day}'));
+    expect(value, DateTime(now.year, now.month, now.day, 12));
+  });
+
+  testWidgets('picking the day already set keeps its saved time', (
+    tester,
+  ) async {
+    final saved = DateTime(2023, 10, 6, 21, 30);
+    DateTime? value;
+    await pumpInOverlay(
+      tester,
+      DateField(value: saved, onChanged: (v) => value = v),
+    );
+    await tester.tap(find.byType(DateField));
+    await tester.pump();
+    await tester.tap(find.text('6'));
+    expect(value, saved);
   });
 
   testWidgets('the calendar keeps its height from month to month', (

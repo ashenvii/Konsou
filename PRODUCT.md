@@ -20,7 +20,7 @@ Own your record: the list is the user's, kept locally, backed up to their own Dr
 
 ## Positioning
 
-A calm, fast, local tool, not a social network and not a storefront. Titles, covers and scores come from MyAnimeList, with credit, and nothing sits behind a payment.
+A calm, fast, local tool, not a social network and not a storefront. Titles, covers and scores come from MyAnimeList, with credit, and nothing sits behind a payment. A Support page asks for a once-off donation, made on Ko-fi in the browser; it unlocks nothing, and Konsou never sees the payment.
 
 ## Operating Context
 
@@ -46,14 +46,14 @@ Screenshots of the previous app in `notes/design/`, the old code in `legacy/` (r
 ## Product Principles
 
 - The record outlives the app. Never write anything that could cost the user their list.
-- Quiet by default. Color is rare and means something; motion shows state, nothing else.
-- Desktop speed: every common action has a key, and keys are user-changeable.
+- Quiet by default. Color is rare and means something; motion shows state, nothing else. The Support page is the one place that plays.
+- Desktop speed: every common action has a key. Letting people change the keys comes later.
 - A second hand-built copy of a visual device is a bug. Build once, reuse everywhere.
 
 ## Accessibility & Inclusion
 
 - Nothing carries meaning by color alone. Every status or state has a shape, text or position cue too.
-- Text 4.5:1 or better on its own fill. Muted ink is for text on the ground only until it is lifted.
+- Text 4.5:1 or better on its own fill, muted ink included.
 - Touch targets at least 48 by 48 on Android, with a visible focus ring everywhere.
 - Text follows the system font scale without clipping.
 - Reduce motion is honored: state still changes, the animation does not.

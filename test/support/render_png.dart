@@ -67,6 +67,16 @@ Widget shotFrame(
   ),
 );
 
+/// Shows [child] in the app's fonts at [size], inside a [shotFrame] whose key
+/// is returned, ready for [capturePng].
+Future<GlobalKey> pumpShot(WidgetTester tester, Size size, Widget child) async {
+  await loadAppFonts();
+  setWindow(tester, size);
+  final key = GlobalKey();
+  await tester.pumpWidget(shotFrame(key, child));
+  return key;
+}
+
 /// Saves what the repaint boundary under [key] shows as a PNG at [path].
 Future<void> capturePng(WidgetTester tester, GlobalKey key, String path) async {
   await tester.runAsync(() async {

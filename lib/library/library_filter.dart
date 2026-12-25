@@ -258,13 +258,17 @@ bool _matchesFilter(
   return true;
 }
 
-/// The rows that pass every filter.
-List<LibraryRow> filterRows(List<LibraryRow> rows, LibraryFilter filter) {
+/// The rows that pass every filter, plus any kept in view.
+List<LibraryRow> filterRows(
+  List<LibraryRow> rows,
+  LibraryFilter filter, {
+  Set<String> keep = const {},
+}) {
   final on = _listOn(filter);
   if (on.isEmpty) return rows;
   return [
     for (final row in rows)
-      if (_matchesFilter(row, filter, on)) row,
+      if (keep.contains(row.entryId) || _matchesFilter(row, filter, on)) row,
   ];
 }
 
@@ -376,6 +380,8 @@ num? holdFilterNumber(
 }) {
   final low = from ? reach.min : other ?? reach.min;
   final high = from ? other ?? reach.max : reach.max;
+  // the other end was set on a tab whose values reach further
+  if (low > high) return null;
   final held = snapFilterNumber(field, value.clamp(low, high));
   if (from ? held <= reach.min : held >= reach.max) return null;
   return held;

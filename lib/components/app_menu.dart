@@ -12,6 +12,7 @@ import '../icons/app_icons.dart';
 import 'hover_tip.dart';
 import 'key_cap.dart';
 import 'motion.dart';
+import 'panel_frame.dart';
 import 'pressable.dart';
 
 /// One row of an [AppMenu]: label, action, shortcut and look.
@@ -145,9 +146,11 @@ class AppMenu extends StatelessWidget {
       // a row's wash has room around it
       child: IntrinsicWidth(
         child: FloatingPanel(
-          child: Padding(
+          // it scrolls where the window is too low for it
+          child: PanelScroll(
+            still: true,
             padding: const EdgeInsets.all(Tokens.space1),
-            child: rows,
+            children: [rows],
           ),
         ),
       ),

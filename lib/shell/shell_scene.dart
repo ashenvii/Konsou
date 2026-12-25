@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
+import 'old_house.dart';
 import 'scene_shapes.dart';
 
 /// The still picture behind the title bar and the rail: the Nekomimi's pole
@@ -53,23 +54,12 @@ const _bar = Tokens.barHeight;
 // what everything in the bar stands on
 const _floor = _bar - 3;
 
-Paint _fill(Color color) => Paint()..color = color;
-
-Paint _line(Color color, double width) => Paint()
-  ..color = color
-  ..style = PaintingStyle.stroke
-  ..strokeWidth = width
-  ..strokeCap = StrokeCap.round;
-
-final _roof = _fill(Tokens.sceneRoof);
-final _roofEdge = _fill(Tokens.sceneRoofLine);
-final _roofLine = _line(Tokens.sceneRoofLine, 0.8);
-final _wall = _fill(Tokens.sceneWall);
-final _beam = _fill(Tokens.sceneBeam);
-final _dark = _fill(Tokens.sceneDark);
-final _pole = _fill(Tokens.scenePole);
-final _wire = _line(Tokens.sceneWire, 1);
-final _wood = _fill(Tokens.sceneWood);
+final _roof = buildFill(Tokens.sceneRoof);
+final _beam = buildFill(Tokens.sceneBeam);
+final _dark = buildFill(Tokens.sceneDark);
+final _pole = buildFill(Tokens.scenePole);
+final _wire = buildLine(Tokens.sceneWire, 1);
+final _wood = buildFill(Tokens.sceneWood);
 
 const _lampY = _bar + 106;
 
@@ -111,65 +101,11 @@ abstract class _SceneParts extends CustomPainter {
     buildBranch(const [Offset(32, 7), Offset(42, 12), Offset(47, 17)], 2, 1),
   ];
 
-  static final _leanRoof = buildPath('M64,-12L85,-7.6V-5.8H64Z');
-  static final _front = buildPath('M7,-13.5H65V0H7Z');
-  static final _curtain = buildPath(
-    'M42,-11.5H53V-7.2L50.3,-7.8L47.5,-7.2L44.7,-7.8L42,-7.2Z',
-  );
-  static final _mainRoof = buildPath(
-    'M-1,-14.8C8,-16.5 15,-23 19,-31H53C57,-23 64,-16.5 73,-14.8V-12.8H-1Z',
-  );
-  static final _ridge = buildPath(
-    'M16,-33.4H56V-30.6H16Z'
-    'M16,-33.4L13.5,-36L19,-33.4ZM56,-33.4L58.5,-36L53,-33.4Z',
-  );
-
   void _paintBranch(Canvas canvas) {
     for (final branch in _branch) {
       canvas.drawPath(branch, _wood);
     }
     drawBlossoms(canvas, _blossoms);
-  }
-
-  void _paintHouse(Canvas canvas) {
-    void box(double x, double y, double width, double height, Paint paint) =>
-        canvas.drawRect(Rect.fromLTWH(x, y, width, height), paint);
-
-    canvas.drawPath(_leanRoof, _roof);
-    box(81, -6, 1.7, 6, _beam);
-    box(66, -5.8, 14, 5.8, _dark);
-    canvas.drawPath(_front, _wall);
-    box(12, -11, 26, 8.6, lit ? _fill(Tokens.sceneLit) : _dark);
-    if (lit) {
-      for (final x in const [18.2, 24.6, 31.0]) {
-        box(x, -11, 1.1, 8.6, _wall);
-      }
-      box(12, -7, 26, 0.9, _wall);
-    }
-    box(43, -11, 9, 11, _dark);
-    canvas.drawPath(_curtain, _roofEdge);
-    box(56, -10, 5.5, 5, _dark);
-    canvas.drawPath(_mainRoof, _roof);
-    for (final (a, b) in const [
-      (25.0, 17.0),
-      (31.0, 26.5),
-      (37.0, 36.0),
-      (43.0, 45.5),
-      (49.0, 55.0),
-    ]) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(a, -30)
-          ..cubicTo(a - 1, -23, b + 2, -18, b, -15.2),
-        _roofLine,
-      );
-    }
-    canvas.drawPath(_ridge, _roofEdge);
-    box(3, -2.4, 66, 1.7, _beam);
-    for (final x in const [8.0, 39.5, 63.0]) {
-      box(x, -13, 1.5, 13, _beam);
-    }
-    box(-1, -1, 3, 1.5, _beam);
   }
 }
 
@@ -181,7 +117,7 @@ class _ScenePainter extends _SceneParts {
     final width = size.width;
     final bar = Rect.fromLTWH(0, 0, width, _bar);
     final rail = Rect.fromLTWH(0, _bar, Tokens.railWidth, size.height - _bar);
-    final ground = _fill(Tokens.railFill);
+    final ground = buildFill(Tokens.railFill);
     canvas
       ..drawRect(bar, ground)
       ..drawRect(rail, ground)
@@ -201,7 +137,7 @@ class _ScenePainter extends _SceneParts {
     canvas
       ..drawRect(Rect.fromLTWH(pole - 1.2, 4, 2.4, _floor - 3), _pole)
       ..drawRect(Rect.fromLTWH(pole - 7, 6.6, 14, 1.7), _pole);
-    drawAt(canvas, house, _floor, () => _paintHouse(canvas));
+    drawAt(canvas, house, _floor, () => drawOldHouse(canvas, lit: lit));
     drawAt(canvas, Tokens.sceneBranchLeft, 0, () => _paintBranch(canvas));
     _paintRail(canvas, size.height);
     canvas.restore();
@@ -229,7 +165,7 @@ class _ScenePainter extends _SceneParts {
       ..drawRect(const Rect.fromLTWH(0, _seat, 47, 2.8), _pole)
       ..drawPath(_lampArm, _pole)
       ..drawPath(_lampShade, _roof)
-      ..drawPath(_bulb, lit ? _fill(Tokens.sceneLit) : _dark)
+      ..drawPath(_bulb, lit ? buildFill(Tokens.sceneLit) : _dark)
       ..drawRect(Rect.fromLTWH(0, foot, Tokens.railWidth, 1.6), _beam);
   }
 
@@ -254,14 +190,16 @@ class _PhoneScenePainter extends _SceneParts {
     canvas
       ..save()
       ..clipRect(Offset.zero & size)
-      ..drawRect(Offset.zero & size, _fill(Tokens.railFill));
+      ..drawRect(Offset.zero & size, buildFill(Tokens.railFill));
     _paintWire(
       canvas,
       const Offset(14, 3),
       house ? Offset(left + 19, floor - 33) : Offset(size.width + 6, 14),
       house ? 10 : 12,
     );
-    if (house) drawAt(canvas, left, floor, () => _paintHouse(canvas));
+    if (house) {
+      drawAt(canvas, left, floor, () => drawOldHouse(canvas, lit: lit));
+    }
     // in a short row the keys stand where it would hang
     if (house || size.width >= 2 * branch) {
       drawAt(canvas, branch, -3, () => _paintBranch(canvas));

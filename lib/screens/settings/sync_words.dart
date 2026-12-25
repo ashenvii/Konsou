@@ -43,11 +43,13 @@ String formatSyncCue(SyncCue cue, SyncStatus? status, DateTime now) =>
       SyncCue.stopped => switch (status?.stopReason) {
         StopReason.updateKonsou =>
           'Sync has stopped, update Konsou to sync again',
+        StopReason.driveFull => 'Sync has stopped, your Google storage is full',
         _ => 'Sync has stopped, Google needs you to sign in again',
       },
     };
 
-const _syncWords = 'sync google drive cloud account log in devices';
+const _syncWords =
+    'sync google drive cloud account log in login sign in devices';
 
 /// Where sync stands and what happens next. Null is a build with no Google
 /// sign-in.
@@ -93,6 +95,9 @@ SettingText describeSync(SyncAccountState? account, DateTime now) {
       SyncPhase.stopped => switch (status.stopReason) {
         StopReason.updateKonsou =>
           'Another device has a newer Konsou. Update this one to sync again. '
+              'Nothing is lost: $since.',
+        StopReason.driveFull =>
+          'Your Google storage is full. Free up space there, then try again. '
               'Nothing is lost: $since.',
         _ => 'Google needs you to sign in again. Nothing is lost: $since.',
       },

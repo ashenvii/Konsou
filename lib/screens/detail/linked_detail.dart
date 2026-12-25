@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/detail_providers.dart';
 import '../../app/library_providers.dart';
+import '../../app/providers.dart';
 import '../../components/message.dart';
 import '../../components/held_lines.dart';
 import '../../components/phone_window.dart';
@@ -86,6 +87,8 @@ class LinkedDetail extends ConsumerWidget {
     }
 
     final details = data.details;
+    // Streamer mode on an adult title; the page is read long after that is
+    final hidden = HiddenTitles.watchFor(ref, malId) ?? false;
     // a removal waiting on its toast is off the list here at once, as in the
     // Library; Undo brings the entry back
     final removing = ref.watch(libraryRemovingProvider);
@@ -120,7 +123,7 @@ class LinkedDetail extends ConsumerWidget {
     final note = load == DetailsLoad.loaded ? _savedNote(data.fetch) : null;
     final empty = shown == null
         ? null
-        : describeEmptySections(shown, load, hidden: data.isHidden);
+        : describeEmptySections(shown, load, hidden: hidden);
     // with no name either, a phone on its side has it in the top itself: that
     // fills the screen, and the word would be under it
     final missingOnTop =
@@ -135,7 +138,7 @@ class LinkedDetail extends ConsumerWidget {
           (watchOrder.hasValue || watchOrder.hasError) &&
           (recommendations.hasValue || recommendations.hasError) &&
           (reminders == null || reminders.hasValue || reminders.hasError),
-      hideCover: data.isHidden,
+      hideCover: hidden,
       status: hasControls
           ? LiveEntryControls(entry: entry, details: details, statusOnly: true)
           : null,
@@ -151,7 +154,7 @@ class LinkedDetail extends ConsumerWidget {
           DetailTop(
             malId: malId,
             entryId: entryId,
-            hidden: data.isHidden,
+            hidden: hidden,
             fills: shown != null || missingOnTop,
             header: name.isEmpty
                 ? (fetching
@@ -220,7 +223,7 @@ class LinkedDetail extends ConsumerWidget {
             'About',
             OverviewPart(
               details: shown,
-              hidden: data.isHidden,
+              hidden: hidden,
               fetching: loading,
               note: entry?.notes,
             ),
@@ -240,17 +243,17 @@ class LinkedDetail extends ConsumerWidget {
                     ),
             ),
           ),
-        if (details != null && details.videos.isNotEmpty)
+        if (details != null && details.videos.isNotEmpty && !hidden)
           DetailPart(
             'Trailers',
             TrailersPart(malId: malId, videos: details.videos),
           ),
-        if (details != null && details.pictures.isNotEmpty && !data.isHidden)
+        if (details != null && details.pictures.isNotEmpty && !hidden)
           DetailPart(
             'Pictures',
             PicturesPart(malId: malId, pictures: details.pictures),
           )
-        else if (loading && !data.isHidden)
+        else if (loading && !hidden)
           const DetailPart('Pictures', _WaitingSection('Pictures')),
         if (details != null && MusicPart.hasAny(details))
           DetailPart('Music', MusicPart(details: details)),

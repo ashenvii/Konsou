@@ -38,7 +38,7 @@ final _rules = <String, (RegExp, Set<String>)>{
   ),
   'a hand-built group heading, use GroupHeading': (
     RegExp(
-      r'\bText\([^;]*?\),\s*const SizedBox\(width: Tokens\.space3\),\s*const Expanded\(child: Hairline\(\)\)',
+      r'\b(?:Text|CapCenteredText)\([^;]*?\),\s*(?:\],\s*)?const SizedBox\(width: Tokens\.space3\),\s*const Expanded\(child: Hairline\(\)\)',
     ),
     {'lib/components/group_heading.dart'},
   ),
@@ -88,6 +88,16 @@ void main() {
       expect(hits, isEmpty);
     });
   }
+
+  // a rule that no longer sees its own component misses a copy of it too
+  test('the group heading rule still sees GroupHeading', () {
+    final (pattern, homes) =
+        _rules['a hand-built group heading, use GroupHeading']!;
+    expect(
+      pattern.hasMatch(File(homes.single).readAsStringSync()),
+      isTrue,
+    );
+  });
 
   test('the rules match what they should', () {
     final oneLine = _rules.values.first.$1;

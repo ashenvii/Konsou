@@ -7,6 +7,7 @@ import '../../components/heading_row.dart';
 import '../../components/page_frame.dart';
 import '../../components/phone_window.dart';
 import '../../components/room_between.dart';
+import '../../components/tap_room.dart';
 import '../../components/touch_target.dart';
 import '../../design/tokens.dart';
 import '../../library/library_display.dart';
@@ -57,9 +58,6 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
   // the same row whichever way a phone is held, so turning it is noticed by
   // the filters, which are a sheet one way and beside the page the other
   final _rowKey = GlobalKey();
-
-  // how far a finger's key is hit past its drawn edge
-  static const double _over = (Tokens.touchTarget - Tokens.controlHeight) / 2;
 
   // the cards' Display, told how many cards go across now, as the grid lays
   // them out (Name's letter strip takes its room)
@@ -148,20 +146,21 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
         choice: sortChoice,
       ),
     );
+    final over = TouchTarget.overhang;
+    // Find with the row to itself ends on the page's edge
+    final overEnd = alone ? 0.0 : over;
     if (HeadingGround.maybeOf(context) case final shared?) {
       return HeadingRow(
         shared: shared,
         alone: alone,
-        end: PageFrame.edge - _over,
+        end: PageFrame.edge - overEnd,
         child: row,
       );
     }
     return Padding(
       // a finger's keys are larger than drawn: they take it from the room
       // round them, so nothing moves and nothing is shrunk
-      padding: TouchTarget.active
-          ? PageFrame.top - const EdgeInsets.fromLTRB(0, _over, _over, _over)
-          : PageFrame.top,
+      padding: PageFrame.top - EdgeInsets.fromLTRB(0, over, overEnd, over),
       child: row,
     );
   }
@@ -186,10 +185,12 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
         onSelect: ref.read(libraryTabChoiceProvider.notifier).select,
       ),
     ),
-    middle: LayoutBuilder(
-      builder: (context, room) => LibraryFind(
-        room: room.maxWidth,
-        width: alone ? room.maxWidth : Tokens.findFieldWidth,
+    middle: TapRoom.around(
+      child: LayoutBuilder(
+        builder: (context, room) => LibraryFind(
+          room: room.maxWidth,
+          width: alone ? room.maxWidth : Tokens.findFieldWidth,
+        ),
       ),
     ),
     end: FittedBox(

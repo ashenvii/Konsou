@@ -27,6 +27,8 @@ const _mayBlockPage = {
   'lib/app/toast_layer.dart',
   // over its page in a Stack, see phone_frame_test
   'lib/shell/side_menu.dart',
+  // a route of its own over the page, see support_screen_test
+  'lib/app/panel_page.dart',
   // drawn only through a FadingPortal with ownLayer, see _needOwnLayer
   'lib/components/sheet_layer.dart',
   'lib/components/picture_overlay.dart',

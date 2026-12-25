@@ -13,9 +13,9 @@ import 'scene_shapes.dart';
 /// Support in the title bar: a heart that hangs from the tree's branch and
 /// opens into a flower of five hearts under the pointer or the focus.
 class SupportKey extends StatelessWidget {
-  const SupportKey({super.key, this.onPressed});
+  const SupportKey({super.key, required this.onPressed});
 
-  final VoidCallback? onPressed;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) => HoverTip(
@@ -23,7 +23,7 @@ class SupportKey extends StatelessWidget {
     place: placePopover,
     child: Pressable(
       label: 'Support',
-      onPressed: onPressed ?? () {},
+      onPressed: onPressed,
       ring: false,
       builder: (context, state) => BarKey(
         // the flower is the hover, so the key keeps no wash of its own

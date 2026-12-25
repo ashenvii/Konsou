@@ -1,6 +1,7 @@
 import '../data/databases.dart';
 import '../data/edit_clock.dart';
 import '../data/generate_id.dart';
+import '../sync/brought_back.dart';
 import '../sync/local_record.dart';
 import '../sync/merge_records.dart';
 import '../sync/sync_record.dart';
@@ -17,8 +18,13 @@ Future<AddCounts> countList(Databases databases, ListFile file) async {
 }
 
 /// Adds the titles of [file] that are not in the library, with their finished
-/// watches. A title already there is not touched.
-Future<AddCounts> addList(Databases databases, ListFile file) {
+/// watches. A title already there is not touched. [asked] is whether the user
+/// chose the file, so its titles stay even where another device removed them.
+Future<AddCounts> addList(
+  Databases databases,
+  ListFile file, {
+  bool asked = true,
+}) {
   final record = databases.record;
   return record.transaction(() async {
     final present = await readLocalRecord(record);
@@ -58,6 +64,7 @@ Future<AddCounts> addList(Databases databases, ListFile file) {
     };
     await writeLocalRecord(record, merged, names: names);
     await saveSeenTime(record, merged.newestTime);
+    if (asked) await saveBroughtBack(record, newIds.values);
     return _count(file, found);
   });
 }

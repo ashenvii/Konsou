@@ -51,4 +51,18 @@ void main() {
     expect(at(tester, 'aside').top, greaterThanOrEqualTo(name.bottom));
     expect(at(tester, 'aside').left, 0);
   });
+
+  testWidgets('the count goes under a name it has no room beside', (
+    tester,
+  ) async {
+    await pumpSection(tester);
+    final oneLine = tester.getRect(find.text('Songs'));
+    expect(tester.getRect(find.text('4 songs')).left, oneLine.right + 12);
+
+    await pumpSection(tester, width: oneLine.width + 20);
+    final name = tester.getRect(find.text('Songs'));
+    expect(name.height, oneLine.height);
+    expect(tester.getRect(find.text('4 songs')).top, greaterThan(name.top));
+    expect(tester.getRect(find.text('4 songs')).left, name.left);
+  });
 }

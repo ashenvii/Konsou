@@ -8,25 +8,25 @@ part of 'settings_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// A setting that is on or off, kept in the record under [key]. Off until it
-/// is read, and when it was never set.
+/// A setting that is on or off, kept in the record under [key]. Null until it
+/// is read, off when it was never set. It never syncs, so one read is enough.
 
 @ProviderFor(SwitchSetting)
 final switchSettingProvider = SwitchSettingFamily._();
 
-/// A setting that is on or off, kept in the record under [key]. Off until it
-/// is read, and when it was never set.
+/// A setting that is on or off, kept in the record under [key]. Null until it
+/// is read, off when it was never set. It never syncs, so one read is enough.
 final class SwitchSettingProvider
-    extends $NotifierProvider<SwitchSetting, bool> {
-  /// A setting that is on or off, kept in the record under [key]. Off until it
-  /// is read, and when it was never set.
+    extends $NotifierProvider<SwitchSetting, bool?> {
+  /// A setting that is on or off, kept in the record under [key]. Null until it
+  /// is read, off when it was never set. It never syncs, so one read is enough.
   SwitchSettingProvider._({
     required SwitchSettingFamily super.from,
     required String super.argument,
   }) : super(
          retry: null,
          name: r'switchSettingProvider',
-         isAutoDispose: true,
+         isAutoDispose: false,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
@@ -46,10 +46,10 @@ final class SwitchSettingProvider
   SwitchSetting create() => SwitchSetting();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
+  Override overrideWithValue(bool? value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
+      providerOverride: $SyncValueProvider<bool?>(value),
     );
   }
 
@@ -64,24 +64,24 @@ final class SwitchSettingProvider
   }
 }
 
-String _$switchSettingHash() => r'81256f905b6cd70161cc107539de6c6c4adf793f';
+String _$switchSettingHash() => r'1fab4cef8235a434c18419bec1b25028de6f5712';
 
-/// A setting that is on or off, kept in the record under [key]. Off until it
-/// is read, and when it was never set.
+/// A setting that is on or off, kept in the record under [key]. Null until it
+/// is read, off when it was never set. It never syncs, so one read is enough.
 
 final class SwitchSettingFamily extends $Family
-    with $ClassFamilyOverride<SwitchSetting, bool, bool, bool, String> {
+    with $ClassFamilyOverride<SwitchSetting, bool?, bool?, bool?, String> {
   SwitchSettingFamily._()
     : super(
         retry: null,
         name: r'switchSettingProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
-        isAutoDispose: true,
+        isAutoDispose: false,
       );
 
-  /// A setting that is on or off, kept in the record under [key]. Off until it
-  /// is read, and when it was never set.
+  /// A setting that is on or off, kept in the record under [key]. Null until it
+  /// is read, off when it was never set. It never syncs, so one read is enough.
 
   SwitchSettingProvider call(String key) =>
       SwitchSettingProvider._(argument: key, from: this);
@@ -90,23 +90,23 @@ final class SwitchSettingFamily extends $Family
   String toString() => r'switchSettingProvider';
 }
 
-/// A setting that is on or off, kept in the record under [key]. Off until it
-/// is read, and when it was never set.
+/// A setting that is on or off, kept in the record under [key]. Null until it
+/// is read, off when it was never set. It never syncs, so one read is enough.
 
-abstract class _$SwitchSetting extends $Notifier<bool> {
+abstract class _$SwitchSetting extends $Notifier<bool?> {
   late final _$args = ref.$arg as String;
   String get key => _$args;
 
-  bool build(String key);
+  bool? build(String key);
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<bool, bool>;
+    final ref = this.ref as $Ref<bool?, bool?>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
+              AnyNotifier<bool?, bool?>,
+              bool?,
               Object?,
               Object?
             >;
@@ -114,22 +114,25 @@ abstract class _$SwitchSetting extends $Notifier<bool> {
   }
 }
 
-/// Which title name every page shows, Romaji until it is read.
+/// Which title name every page shows, null until it is read. A pick on another
+/// device comes in with a sync.
 
 @ProviderFor(TitleNames)
 final titleNamesProvider = TitleNamesProvider._();
 
-/// Which title name every page shows, Romaji until it is read.
+/// Which title name every page shows, null until it is read. A pick on another
+/// device comes in with a sync.
 final class TitleNamesProvider
-    extends $NotifierProvider<TitleNames, TitleLanguage> {
-  /// Which title name every page shows, Romaji until it is read.
+    extends $NotifierProvider<TitleNames, TitleLanguage?> {
+  /// Which title name every page shows, null until it is read. A pick on another
+  /// device comes in with a sync.
   TitleNamesProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'titleNamesProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -142,29 +145,30 @@ final class TitleNamesProvider
   TitleNames create() => TitleNames();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(TitleLanguage value) {
+  Override overrideWithValue(TitleLanguage? value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<TitleLanguage>(value),
+      providerOverride: $SyncValueProvider<TitleLanguage?>(value),
     );
   }
 }
 
-String _$titleNamesHash() => r'7cc546ee171ea39eda71ad9c3c8d10602687c21f';
+String _$titleNamesHash() => r'67d2fde86c1f35ea2c3022d94c12be94764c99f4';
 
-/// Which title name every page shows, Romaji until it is read.
+/// Which title name every page shows, null until it is read. A pick on another
+/// device comes in with a sync.
 
-abstract class _$TitleNames extends $Notifier<TitleLanguage> {
-  TitleLanguage build();
+abstract class _$TitleNames extends $Notifier<TitleLanguage?> {
+  TitleLanguage? build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<TitleLanguage, TitleLanguage>;
+    final ref = this.ref as $Ref<TitleLanguage?, TitleLanguage?>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<TitleLanguage, TitleLanguage>,
-              TitleLanguage,
+              AnyNotifier<TitleLanguage?, TitleLanguage?>,
+              TitleLanguage?,
               Object?,
               Object?
             >;
@@ -340,12 +344,14 @@ final class CoversSizeProvider
 
 String _$coversSizeHash() => r'55c0bdc47a3f08e1f008e7c72718dfbf9134a8e0';
 
-/// Deletes every kept cover and picture.
+/// Deletes every kept cover and picture. Kept alive: nothing watches it, and it
+/// still has the covers read again once they are gone.
 
 @ProviderFor(clearCovers)
 final clearCoversProvider = ClearCoversProvider._();
 
-/// Deletes every kept cover and picture.
+/// Deletes every kept cover and picture. Kept alive: nothing watches it, and it
+/// still has the covers read again once they are gone.
 
 final class ClearCoversProvider
     extends
@@ -355,14 +361,15 @@ final class ClearCoversProvider
           Future<void> Function()
         >
     with $Provider<Future<void> Function()> {
-  /// Deletes every kept cover and picture.
+  /// Deletes every kept cover and picture. Kept alive: nothing watches it, and it
+  /// still has the covers read again once they are gone.
   ClearCoversProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'clearCoversProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -390,7 +397,7 @@ final class ClearCoversProvider
   }
 }
 
-String _$clearCoversHash() => r'5a3496e9f54420ddc913af4c052803a872ceb9a3';
+String _$clearCoversHash() => r'30bbf4023ca54bfe6f2cd7e44eaec5ab33e3e667';
 
 /// The app's version, "1.0.0".
 

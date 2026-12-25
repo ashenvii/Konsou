@@ -219,6 +219,7 @@ class _QuickSearchFieldState extends State<QuickSearchField> {
                                               controller: _text,
                                               focusNode: _focus,
                                               hint: 'Type a title',
+                                              label: 'Type a title',
                                               style: AppText.label(
                                                 Tokens.ink,
                                                 size: Tokens.text2,

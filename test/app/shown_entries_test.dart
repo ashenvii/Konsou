@@ -18,6 +18,7 @@ import 'package:konsou/library/earlier_titles.dart';
 import 'package:konsou/library/entry_copies.dart';
 import 'package:konsou/library/entry_edits.dart';
 import 'package:konsou/library/entry_status.dart';
+import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:konsou/library/quick_search.dart';
 import 'package:konsou/sync/local_record.dart';
@@ -604,15 +605,21 @@ void main() {
   });
 
   group('through the entry actions', () {
-    test('Undo keeps a row in view where it is, and brings none into a tab '
-        'it does not belong to', () async {
-      await addEntry(databases, 'e1', watched: 3);
+    // with the Library on screen, its rows and its kept ones followed
+    Future<ProviderContainer> buildListening() async {
       final container = buildContainer();
       container
         ..listen(libraryShownRowsProvider, (_, _) {})
         ..listen(libraryKeptProvider, (_, _) {});
       await container.read(libraryRowsProvider.future);
       await container.read(shownEntryProvider.future);
+      return container;
+    }
+
+    test('Undo keeps a row in view where it is, and brings none into a tab '
+        'it does not belong to', () async {
+      await addEntry(databases, 'e1', watched: 3);
+      final container = await buildListening();
       final actions = container.read(entryActionsProvider);
       final tab = container.read(libraryTabChoiceProvider.notifier);
       Set<String> kept() => container.read(libraryKeptProvider);
@@ -627,6 +634,23 @@ void main() {
       await actions.redoLast();
       expect(kept(), {'e1'});
       expect(entryIn(container, 'e1')?.status, EntryStatus.onHold);
+    });
+
+    test('Undo brings no row past a filter it does not pass', () async {
+      await addEntry(databases, 'e1', watched: 3, score: 7);
+      final container = await buildListening();
+      final actions = container.read(entryActionsProvider);
+      container
+          .read(libraryFilterChoiceProvider.notifier)
+          .setRange(FilterField.yourScore, const FilterRange(unrated: true));
+
+      await actions.setStatus('e1', EntryStatus.onHold);
+      await actions.undoLast();
+      expect(container.read(libraryKeptProvider), isEmpty);
+
+      container.read(libraryFilterChoiceProvider.notifier).clearAll();
+      await actions.redoLast();
+      expect(container.read(libraryKeptProvider), {'e1'});
     });
 
     test('a press shows at once, and its save writes it through', () async {

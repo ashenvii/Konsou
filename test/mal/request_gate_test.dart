@@ -116,6 +116,32 @@ void main() {
     expect(time.starts, [0, 5000, 15000, 15500, 16000, 21000]);
   });
 
+  test('a 403 slows the gate like a 429', () async {
+    await gate.send(Lane.trickle, () => time.respond(403));
+    expect(gate.backingOff, isTrue);
+    await gate.send(Lane.trickle, () => time.respond(200));
+    expect(time.starts, [0, 5000]);
+  });
+
+  group('the clock set back an hour', () {
+    test('holds the next request no longer than the gap', () async {
+      await gate.send(Lane.trickle, () => time.respond(200));
+      time.now = time.now.subtract(const Duration(hours: 1));
+      final before = time.now;
+      await gate.send(Lane.page, () => time.respond(200));
+      expect(time.now.difference(before), NetTimings.requestGap);
+    });
+
+    test('does not turn the screen away past the backoff', () async {
+      await gate.send(Lane.trickle, () => time.respond(500));
+      await gate.send(Lane.trickle, () => time.respond(500));
+      time.now = time.now.subtract(const Duration(hours: 1));
+      expect(gate.isBackingOffLong, isTrue);
+      time.now = time.now.add(const Duration(seconds: 6));
+      expect(gate.isBackingOffLong, isFalse);
+    });
+  });
+
   test('the wait stops growing at 10 minutes', () async {
     for (var i = 0; i < 9; i++) {
       await gate.send(Lane.trickle, () => time.respond(500));

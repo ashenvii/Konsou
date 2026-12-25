@@ -5,11 +5,15 @@ import 'package:http/http.dart' as http;
 import 'package:konsou/app/keys.dart';
 import 'package:konsou/app/load_progress.dart';
 import 'package:konsou/app/services.dart';
+import 'package:konsou/covers/cover_size.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/mal/request_gate.dart';
+import 'package:konsou/sync/sync_record.dart';
 
 import '../support/fake_google.dart';
 import '../support/detail_rows.dart';
+import '../support/sync_rows.dart';
+import '../support/test_services.dart' show until;
 
 const _allKeys = Keys(
   malClientId: 'mal',
@@ -223,6 +227,61 @@ void main() {
     asked.clear();
     await services.retryLeftBehind();
     expect(asked, isEmpty);
+  });
+
+  test('a title that comes in while Konsou is open gets its details', () async {
+    signIn();
+    final services = build(_allKeys);
+    await services.start();
+    var pings = 0;
+    services.screenDataChanged.listen((_) => pings++);
+    asked.clear();
+
+    // another device adds a title, and the user comes back to this one
+    google.files.clear();
+    google.addFile(
+      'record.json',
+      SyncRecord(entries: [buildEntry('phone', malId: 7)]).toJson(),
+    );
+    // whoever starts the sync, here an edit's timer
+    await services.sync!.run();
+    await until(() => asked.contains('mal 7'));
+    expect(pings, 1);
+  });
+
+  test('coming back to the app tries a lost sync again', () async {
+    signIn();
+    google.driveFailure = 503;
+    final services = build(_allKeys);
+    await services.start();
+    expect(google.file('record.json'), isNull);
+    google.driveFailure = null;
+    await services.comeBack();
+    expect(google.file('record.json'), isNotNull);
+  });
+
+  test('leaving a phone sends up what is not on Drive yet', () async {
+    signIn();
+    final services = build(_allKeys);
+    await services.start();
+    await services.syncBeforeLeaving();
+    expect(google.uploads, 1);
+    await addEntry(databases, 'late');
+    await services.syncBeforeLeaving();
+    expect(google.file('record.json')!.content, contains('late'));
+  });
+
+  test('stop saves which covers were on show', () async {
+    await addEntry(databases, 'a', malId: 1);
+    await addDetailWithCover(1);
+    final services = build(_allKeys);
+    await services.start();
+    final details = databases.details;
+    await details.customStatement('UPDATE cover SET shown_at = 1');
+    services.coverStore!.noteShown(1, CoverSize.medium);
+    await services.stop();
+    final cover = await details.select(details.cover).getSingle();
+    expect(cover.shownAt, greaterThan(1));
   });
 
   test('stop ends the chain and runs the close sync', () async {

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../library/entry_status.dart';
 import 'list_file_refused.dart';
 import 'read_xml.dart';
@@ -45,6 +47,9 @@ const _statusWords = {
   EntryStatus.dropped: 'Dropped',
   EntryStatus.planned: 'Plan to Watch',
 };
+
+// each one becomes a row, so a mistyped count must not fill the memory
+const _mostRewatches = 999;
 
 /// Reads the list file MyAnimeList exports. A title with no page number or a
 /// status MAL does not have is counted, not guessed.
@@ -111,7 +116,7 @@ MalTitle? _readTitle(Map<String, String> fields) {
     startedAt: _readDate(text('my_start_date'))?.date,
     finishedAt: finished?.date,
     finishIsExact: finished?.isExact ?? false,
-    rewatches: number('my_times_watched'),
+    rewatches: min(number('my_times_watched'), _mostRewatches),
     notes: notes.isEmpty ? null : notes,
   );
 }

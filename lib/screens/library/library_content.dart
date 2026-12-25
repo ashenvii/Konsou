@@ -22,6 +22,7 @@ import 'list_columns.dart';
 class LibraryContent extends ConsumerStatefulWidget {
   const LibraryContent({
     super.key,
+    required this.found,
     required this.all,
     required this.loadedRows,
     required this.failed,
@@ -39,6 +40,9 @@ class LibraryContent extends ConsumerStatefulWidget {
     required this.onOpen,
     this.onImport,
   });
+
+  /// The rows after find, before the filters; null while loading.
+  final List<LibraryRow>? found;
 
   /// The rows after find and the filters; null while loading.
   final List<LibraryRow>? all;
@@ -140,6 +144,24 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
 
   final _sorted = KeptResult<List<LibraryRow>>();
 
+  // the room over the first row, told to the scroll view by itself: it moves
+  // as the line of filters slides, and the rows are not built again for it
+  late final _topRoom = ValueNotifier<double>(widget.rest);
+
+  @override
+  void didUpdateWidget(LibraryContent old) {
+    super.didUpdateWidget(old);
+    _topRoom.value = widget.rest;
+    // the new view starts at its top and does not say so by a scroll
+    if (old.viewKey != widget.viewKey) _pixels = 0;
+  }
+
+  @override
+  void dispose() {
+    _topRoom.dispose();
+    super.dispose();
+  }
+
   // the same list widget when nothing it shows has changed, so a rebuild
   // above it (a quick panel or a title's page opening or closing) does not
   // build every row on screen again
@@ -184,10 +206,17 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
   Widget _rows(List<LibraryRow> all) {
     final settled = _settled;
     if (settled) _settle();
+    final found = widget.found!;
+    // a new filter lets go of the rows an edit left in view
+    final kept = settled ? const <String>{} : widget.kept;
     final sorted = _sorted.read(
-      (all, widget.tab, widget.kept, widget.sort),
+      (found, all, widget.tab, kept, widget.sort),
       () => sortRows(
-        filterRowsByTab(all, widget.tab, keep: widget.kept),
+        filterRowsByTab(
+          kept.isEmpty ? all : filterRows(found, widget.filter, keep: kept),
+          widget.tab,
+          keep: kept,
+        ),
         widget.sort,
       ),
     );
@@ -216,19 +245,26 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
             final rows = held.rows.rows!;
             final message = widget.loadedRows!.isEmpty || rows.isEmpty;
             final clearFilters = ref.read(libraryFilterChoiceProvider.notifier);
+            // the filters are why it is empty only if the tab has rows
+            // without them
+            final filtered =
+                rows.isEmpty &&
+                !widget.filter.isEmpty &&
+                filterRowsByTab(widget.found!, widget.tab).isNotEmpty;
             final inputs = (
               held.rows,
               held.kept,
               widget.loadedRows!.isEmpty,
               widget.finding,
+              filtered,
               widget.filter,
               clearFilters,
               widget.layout,
               widget.sort,
               widget.columns.display,
+              widget.columns.rowHeight,
               widget.gridDisplay,
               widget.tab == LibraryTab.all,
-              message ? 0.0 : widget.rest,
             );
             final list = _list.read(
               inputs,
@@ -236,7 +272,7 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
                 rows: rows,
                 libraryIsEmpty: widget.loadedRows!.isEmpty,
                 finding: widget.finding,
-                filtered: !widget.filter.isEmpty,
+                filtered: filtered,
                 onClearFilters: clearFilters.clearAll,
                 onImport: widget.onImport,
                 restart: widget.filter,
@@ -245,7 +281,7 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
                 columns: widget.columns,
                 gridDisplay: widget.gridDisplay,
                 showStatus: widget.tab == LibraryTab.all,
-                topInset: message ? 0 : widget.rest,
+                topInset: _topRoom,
                 onOpen: _open,
               ),
             );

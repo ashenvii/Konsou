@@ -40,8 +40,15 @@ class YourEntrySheet extends ConsumerStatefulWidget {
 }
 
 class _YourEntrySheetState extends ConsumerState<YourEntrySheet> {
-  late final _note = TextEditingController(text: widget.entry.notes ?? '');
-  late DateTime? _started = _startedOf(widget.entry);
+  // what the fields held before anything was changed in them here
+  late String _savedNote = _noteOf(widget.entry);
+  late DateTime? _savedStart = _startedOf(widget.entry);
+
+  late final _note = TextEditingController(text: _savedNote);
+  late DateTime? _started = _savedStart;
+  var _saving = false;
+
+  static String _noteOf(TitleEntry entry) => entry.notes ?? '';
 
   static DateTime? _startedOf(TitleEntry entry) => switch (entry.startedAt) {
     final at? => DateTime.fromMillisecondsSinceEpoch(at),
@@ -50,27 +57,54 @@ class _YourEntrySheetState extends ConsumerState<YourEntrySheet> {
 
   String get _id => widget.entry.entryId;
 
-  bool get _noteChanged => _note.text != (widget.entry.notes ?? '');
-  bool get _startedChanged => _started != _startedOf(widget.entry);
+  bool get _noteChanged => _note.text != _savedNote;
+  bool get _startedChanged => _started != _savedStart;
   bool _changed() => _noteChanged || _startedChanged;
+
+  // a sync can bring a newer note or date while the sheet is open: a field
+  // nobody touched shows it, one that was changed keeps what was put in
+  @override
+  void didUpdateWidget(YourEntrySheet old) {
+    super.didUpdateWidget(old);
+    final note = _noteOf(widget.entry);
+    if (note != _noteOf(old.entry) && !_noteChanged) {
+      _note.text = _savedNote = note;
+    }
+    final started = _startedOf(widget.entry);
+    if (started != _startedOf(old.entry) && !_startedChanged) {
+      _started = _savedStart = started;
+    }
+  }
 
   EntryActions get _actions => ref.read(entryActionsProvider);
 
-  void _save() {
-    if (_startedChanged) _actions.setStartedDate(_id, _started);
-    if (_noteChanged) _actions.setNotes(_id, _note.text);
+  // false when something could not be saved
+  Future<bool> _save() async {
+    // read first: the note is saved even if the sheet goes meanwhile
+    final (actions, id, started, note) = (_actions, _id, _started, _note.text);
+    final noteChanged = _noteChanged;
+    if (_startedChanged) {
+      if (!await actions.setStartedDate(id, started)) return false;
+      _savedStart = started;
+    }
+    if (noteChanged) {
+      if (!await actions.setNotes(id, note)) return false;
+      _savedNote = note;
+    }
+    return true;
   }
 
-  void _done() {
-    _save();
+  // the sheet has the only copy of what was typed, so it stays until that is
+  // saved. Rewatch and Wrong title keep it too; Remove has nothing to keep
+  Future<void> _saveAndClose([VoidCallback? then]) async {
+    if (_saving) return;
+    _saving = true;
+    final saved = await _save();
+    _saving = false;
+    // typed on while it was saved: not closed over that either
+    if (!mounted || !saved || _changed()) return;
     widget.onClose();
-  }
-
-  // Rewatch and Wrong title keep what was typed; Remove has nothing to keep
-  void _saveAndClose(VoidCallback then) {
-    _save();
-    widget.onClose();
-    then();
+    then?.call();
   }
 
   @override
@@ -110,7 +144,7 @@ class _YourEntrySheetState extends ConsumerState<YourEntrySheet> {
       title: 'Your entry',
       changed: _changed,
       onCancel: widget.onClose,
-      onDone: _done,
+      onDone: _saveAndClose,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

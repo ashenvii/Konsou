@@ -12,6 +12,17 @@ class PixelRect {
   int get width => right - left;
   int get height => bottom - top;
 
+  PixelRect shift(int x, int y) =>
+      PixelRect(left + x, top + y, right + x, bottom + y);
+
+  /// The same corner with the size times [by].
+  PixelRect resize(double by) => PixelRect(
+    left,
+    top,
+    left + (width * by).round(),
+    top + (height * by).round(),
+  );
+
   @override
   bool operator ==(Object other) =>
       other is PixelRect &&

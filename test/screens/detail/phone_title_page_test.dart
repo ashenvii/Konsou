@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/detail_providers.dart';
@@ -8,6 +9,7 @@ import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/score_key.dart';
 import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/components/app_button.dart';
+import 'package:konsou/components/date_field.dart';
 import 'package:konsou/components/episode_control.dart';
 import 'package:konsou/components/pressable.dart';
 import 'package:konsou/components/star_rating.dart';
@@ -429,6 +431,127 @@ void main() {
         await scrollTo(tester, offset);
         expect(tester.takeException(), isNull);
       }
+    });
+  }
+
+  const longName =
+      'Tensei shitara Ken deshita to Omottara, Isekai no Yasashii Machi de '
+      'Nonbiri Kurasu Hanashi ni Natte Shimatta Ken: The Second Winter';
+
+  bool isCut(WidgetTester tester, String text) => tester
+      .renderObject<RenderParagraph>(find.text(text).first)
+      .didExceedMaxLines;
+
+  for (final size in const [upright, onSide]) {
+    testWidgets('a tap opens a name that is cut, and folds it, at $size', (
+      tester,
+    ) async {
+      final page = DetailPageData(
+        details: frierenDetails(name: longName),
+        entry: frierenEntry,
+      );
+      await pump(tester, size, page: page);
+      expect(isCut(tester, longName), isTrue);
+      await tester.tap(find.text(longName).first);
+      await settle(tester);
+      expect(isCut(tester, longName), isFalse);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text(longName).first);
+      await settle(tester);
+      expect(isCut(tester, longName), isTrue);
+    });
+  }
+
+  Future<void> openSheet(WidgetTester tester) async {
+    await tester.tap(find.byType(EntryMoreKey).hitTestable());
+    await settle(tester);
+    await tester.tap(find.text('Edit entry'));
+    await settle(tester);
+  }
+
+  for (final size in const [upright, Size(320, 568), onSide]) {
+    testWidgets(
+      'the sheet keeps its keys whole at $size, text twice the size',
+      (tester) async {
+        await pump(tester, size, textScale: 2);
+        await openSheet(tester);
+        for (final word in const ['Cancel', 'Your entry', 'Done']) {
+          expect(isCut(tester, word), isFalse, reason: word);
+        }
+        final title = tester.getRect(find.text('Your entry'));
+        expect(title.overlaps(tester.getRect(find.text('Cancel'))), isFalse);
+        expect(title.overlaps(tester.getRect(find.text('Done'))), isFalse);
+      },
+    );
+  }
+
+  for (final (size, scale) in const [
+    (upright, 1.0),
+    (Size(320, 568), 1.0),
+    (Size(640, 320), 1.0),
+    (onSide, 1.0),
+    (Size(320, 568), 2.0),
+    (onSide, 2.0),
+  ]) {
+    testWidgets('every day can be picked at $size, text at $scale', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        size,
+        textScale: scale,
+        page: DetailPageData(
+          details: frierenDetails(),
+          entry: TitleEntry(
+            entryId: 'a',
+            status: EntryStatus.watching,
+            episodesWatched: 4,
+            malId: frierenId,
+            // on the last of the six weeks of its month
+            startedAt: DateTime(2023, 10, 31).millisecondsSinceEpoch,
+            finishedWatches: const [],
+          ),
+        ),
+      );
+      await openSheet(tester);
+      await tester.tap(find.byType(DateField));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+
+      Finder day(int n) => find.bySemanticsLabel('$n Oct 2023');
+      final screen = Offset.zero & size;
+      // it opens on the day that is set
+      final set = tester.getRect(day(31));
+      expect(set.intersect(screen), set);
+      expect(day(31).hitTestable(), findsOneWidget);
+
+      final wide = size.width < 7 * 48 ? size.width / 7 : 48.0;
+      for (var n = 1; n <= 31; n++) {
+        await tester.ensureVisible(day(n));
+        await settle(tester);
+        expect(day(n).hitTestable(), findsOneWidget, reason: 'day $n');
+        final rect = tester.getRect(day(n));
+        expect(rect.width, moreOrLessEquals(wide));
+        expect(rect.height, 48);
+        expect(rect.left, greaterThanOrEqualTo(-0.01));
+        expect(rect.right, lessThanOrEqualTo(size.width + 0.01));
+        // under the name of its weekday
+        const names = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+        final name = names[DateTime(2023, 10, n).weekday - 1];
+        expect(
+          rect.center.dx,
+          moreOrLessEquals(tester.getCenter(find.text(name)).dx, epsilon: 0.5),
+        );
+      }
+      await tester.ensureVisible(find.text('Clear'));
+      await settle(tester);
+      expect(find.text('Clear').hitTestable(), findsOneWidget);
+      // clear of the bars above and below
+      final month = tester.getRect(find.bySemanticsLabel('Previous month'));
+      expect(month.top, greaterThanOrEqualTo(24));
+      final clear = tester.getRect(find.text('Clear'));
+      expect(clear.bottom, lessThanOrEqualTo(size.height - 16));
+      expect(tester.takeException(), isNull);
     });
   }
 }

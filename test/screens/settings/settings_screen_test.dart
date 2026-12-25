@@ -8,13 +8,18 @@ import 'package:konsou/app/list_files.dart';
 import 'package:konsou/app/settings_providers.dart';
 import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/components/app_button.dart';
+import 'package:konsou/components/app_switch.dart';
 import 'package:konsou/components/choice_key.dart';
 import 'package:konsou/components/confirm_sheet.dart';
 import 'package:konsou/components/key_cap.dart';
 import 'package:konsou/components/pressable.dart';
+import 'package:konsou/design/tokens.dart';
+import 'package:konsou/screens/settings/backup_row.dart';
+import 'package:konsou/screens/settings/export_row.dart';
 import 'package:konsou/screens/settings/settings_list.dart';
 import 'package:konsou/screens/settings/settings_part_list.dart';
 import 'package:konsou/screens/settings/settings_press_row.dart';
+import 'package:konsou/screens/settings/settings_switch_row.dart';
 import 'package:konsou/screens/settings/settings_screen.dart';
 import 'package:konsou/screens/settings/settings_section.dart';
 import 'package:konsou/sync/sync_record.dart';
@@ -56,16 +61,15 @@ void main() {
     matching: find.text(label),
   );
 
-  final copies = [
-    (
-      file: File('none'),
-      savedAt: DateTime(2025, 3, 4),
-      isExtra: false,
-      before: null,
-      titles: 12,
-      since: (added: 1, removed: 0, watched: 24, changed: 0),
-    ),
-  ];
+  LocalCopy copyOf(CopyChanges? since) => (
+    file: File('none'),
+    savedAt: DateTime(2025, 3, 4),
+    isExtra: false,
+    before: null,
+    titles: 12,
+    since: since,
+  );
+  final copies = [copyOf((added: 1, removed: 0, watched: 24, changed: 0))];
 
   testWidgets('the list goes to a part and stays put itself', (tester) async {
     await pumpSettings(tester, size: _pc, lessMotion: true);
@@ -115,6 +119,25 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a switch is not drawn before it is read', (tester) async {
+    await pumpSettings(tester, size: _pc, streamer: null);
+    final row = find.widgetWithText(SettingsSwitchRow, 'Streamer mode');
+    expect(row, findsOneWidget);
+    final drawn = find.descendant(of: row, matching: find.byType(AppSwitch));
+    expect(drawn, findsNothing);
+
+    final streamer = switchSettingProvider(streamerModeKey);
+    final container = ProviderScope.containerOf(tester.element(row));
+    await container.read(streamer.notifier).set(on: true);
+    await tester.pump();
+    // there from its first frame, not on its way over
+    final knob = find.descendant(of: drawn, matching: find.byType(Transform));
+    final place = tester.getTopLeft(knob);
+    await tester.pump(Tokens.motionSlide);
+    expect(tester.getTopLeft(knob), place);
+    await close(tester);
+  });
+
   testWidgets('a switch is pressed anywhere on its row and says its state', (
     tester,
   ) async {
@@ -149,6 +172,12 @@ void main() {
       'Sync has stopped',
       'Sign in again',
       'sign in',
+    ),
+    (
+      _at(SyncPhase.stopped, reason: StopReason.driveFull),
+      'Sync has stopped',
+      'Try now',
+      'sync',
     ),
   ]) {
     testWidgets('sync says "$words" and offers "$key"', (tester) async {
@@ -211,9 +240,13 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('without a save window there is nothing to save', (tester) async {
+  testWidgets('without a save window saving is greyed out', (tester) async {
     await pumpSettings(tester, size: _pc, canSave: false);
-    expect(find.textContaining('Save '), findsNothing);
+    expect(find.byType(ExportRow), findsNothing);
+    expect(find.byType(BackupRow), findsNothing);
+    expect(find.text(ExportRow.text.name), findsOneWidget);
+    expect(find.text(BackupRow.text.name), findsOneWidget);
+    expect(find.text('Desktop only'), findsNWidgets(2));
     expect(find.text('Import file...'), findsOneWidget);
     await close(tester);
   });
@@ -241,6 +274,21 @@ void main() {
       find.text('Since then: 1 title added, 24 episodes watched'),
       findsOneWidget,
     );
+    await close(tester);
+  });
+
+  testWidgets('a version nothing can be compared with says nothing about '
+      'changes', (tester) async {
+    await pumpSettings(
+      tester,
+      size: const Size(1232, 2400),
+      copies: [copyOf(null)],
+      lessMotion: true,
+    );
+    await tester.tap(find.text('Show'));
+    await tester.pump();
+    expect(find.text('12 titles'), findsOneWidget);
+    expect(find.textContaining('since'), findsNothing);
     await close(tester);
   });
 

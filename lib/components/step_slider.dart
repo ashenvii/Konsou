@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'slider_track.dart';
+import 'tap_room.dart';
+import 'touch_target.dart';
 
 /// A slider over a few stops, such as Display's Across, drawn as a
 /// [SliderTrack] filled up to its thumb. A tap or a drag lands on the
@@ -46,60 +48,66 @@ class _StepSliderState extends State<StepSlider> {
   Widget build(BuildContext context) {
     final index = widget.index;
     final on = widget.onChanged != null;
-    return Semantics(
-      slider: true,
-      enabled: on,
-      label: widget.label,
-      value: widget.stops[index],
-      increasedValue: on && index < _last ? widget.stops[index + 1] : null,
-      decreasedValue: on && index > 0 ? widget.stops[index - 1] : null,
-      onIncrease: on && index < _last ? () => _pick(index + 1) : null,
-      onDecrease: on && index > 0 ? () => _pick(index - 1) : null,
-      child: FocusableActionDetector(
+    return TapRoom(
+      child: Semantics(
+        slider: true,
         enabled: on,
-        mouseCursor: on ? SystemMouseCursors.click : MouseCursor.defer,
-        onShowFocusHighlight: (on) => setState(() => _focused = on),
-        shortcuts: const {
-          SingleActivator(LogicalKeyboardKey.arrowLeft): _StepIntent(-1),
-          SingleActivator(LogicalKeyboardKey.arrowDown): _StepIntent(-1),
-          SingleActivator(LogicalKeyboardKey.arrowRight): _StepIntent(1),
-          SingleActivator(LogicalKeyboardKey.arrowUp): _StepIntent(1),
-        },
-        actions: {
-          _StepIntent: CallbackAction<_StepIntent>(
-            onInvoke: (intent) {
-              _pick(widget.index + intent.by);
-              return null;
+        label: widget.label,
+        value: widget.stops[index],
+        increasedValue: on && index < _last ? widget.stops[index + 1] : null,
+        decreasedValue: on && index > 0 ? widget.stops[index - 1] : null,
+        onIncrease: on && index < _last ? () => _pick(index + 1) : null,
+        onDecrease: on && index > 0 ? () => _pick(index - 1) : null,
+        child: FocusableActionDetector(
+          enabled: on,
+          mouseCursor: on ? SystemMouseCursors.click : MouseCursor.defer,
+          onShowFocusHighlight: (on) => setState(() => _focused = on),
+          shortcuts: const {
+            SingleActivator(LogicalKeyboardKey.arrowLeft): _StepIntent(-1),
+            SingleActivator(LogicalKeyboardKey.arrowDown): _StepIntent(-1),
+            SingleActivator(LogicalKeyboardKey.arrowRight): _StepIntent(1),
+            SingleActivator(LogicalKeyboardKey.arrowUp): _StepIntent(1),
+          },
+          actions: {
+            _StepIntent: CallbackAction<_StepIntent>(
+              onInvoke: (intent) {
+                _pick(widget.index + intent.by);
+                return null;
+              },
+            ),
+          },
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              final share = _last == 0 ? 0.0 : index / _last;
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                // the slider's own increase and decrease stand for these
+                excludeFromSemantics: true,
+                onHorizontalDragDown: on
+                    ? (_) => setState(() => _held = true)
+                    : null,
+                onHorizontalDragEnd: (_) => setState(() => _held = false),
+                onHorizontalDragCancel: () => setState(() => _held = false),
+                // a finger resting on it may be about to scroll the panel
+                onTapDown: on && !TouchTarget.active
+                    ? (details) => _pickAt(details.localPosition.dx, width)
+                    : null,
+                onTapUp: on && TouchTarget.active
+                    ? (details) => _pickAt(details.localPosition.dx, width)
+                    : null,
+                onHorizontalDragUpdate: on
+                    ? (details) => _pickAt(details.localPosition.dx, width)
+                    : null,
+                child: SliderTrack(
+                  thumbs: [share],
+                  held: on && _held ? 0 : null,
+                  focused: on && _focused,
+                  off: !on,
+                ),
+              );
             },
           ),
-        },
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            final share = _last == 0 ? 0.0 : index / _last;
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              // the slider's own increase and decrease stand for these
-              excludeFromSemantics: true,
-              onHorizontalDragDown: on
-                  ? (_) => setState(() => _held = true)
-                  : null,
-              onHorizontalDragEnd: (_) => setState(() => _held = false),
-              onHorizontalDragCancel: () => setState(() => _held = false),
-              onTapDown: on
-                  ? (details) => _pickAt(details.localPosition.dx, width)
-                  : null,
-              onHorizontalDragUpdate: on
-                  ? (details) => _pickAt(details.localPosition.dx, width)
-                  : null,
-              child: SliderTrack(
-                thumbs: [share],
-                held: on && _held ? 0 : null,
-                focused: on && _focused,
-                off: !on,
-              ),
-            );
-          },
         ),
       ),
     );

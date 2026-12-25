@@ -1,10 +1,11 @@
 import 'dart:ffi';
 import 'dart:io';
-import 'dart:ui';
+import 'dart:math';
 
 import 'package:ffi/ffi.dart';
 
 import 'placement.dart';
+import 'window_memory.dart';
 
 final class _Point extends Struct {
   @Int32()
@@ -47,148 +48,207 @@ final class _MonitorInfo extends Struct {
 }
 
 const _nearestMonitor = 2;
-const _primaryMonitor = 1;
 const _runnerClass = 'FLUTTER_RUNNER_WIN32_WINDOW';
 const _hidden = 0;
+const _minimized = 2;
+const _maximized = 3;
+const _restoresToMaximized = 2;
 const _styleIndex = -16;
 const _maximizeStyle = 0x01000000;
+const _plainDpi = 96;
 
-/// Gives the still hidden window its saved placement, the way Windows does:
-/// [normal] is the size and position it has when not maximized, and it is
-/// moved onto a connected screen if the saved spot is off screen. When
-/// [maximized] is true the window is marked maximized, so the runner shows it
-/// maximized on its first frame. Nothing is shown here, so nothing flashes.
-///
-/// [normal] is in logical pixels, [scale] is the device pixel ratio. Saved
-/// positions from a screen with a different scale than the primary one are not
-/// handled yet.
-/// Returns false when this process's window could not be found.
-bool restoreWindowPlacement({
-  required String title,
-  required Rect normal,
-  required double scale,
-  required bool maximized,
-}) {
-  if (!Platform.isWindows) return false;
-  final user32 = DynamicLibrary.open('user32.dll');
-  final kernel32 = DynamicLibrary.open('kernel32.dll');
-  final findWindowEx = user32
-      .lookupFunction<
-        IntPtr Function(IntPtr, IntPtr, Pointer<Utf16>, Pointer<Utf16>),
-        int Function(int, int, Pointer<Utf16>, Pointer<Utf16>)
-      >('FindWindowExW');
-  final windowProcess = user32
-      .lookupFunction<
-        Uint32 Function(IntPtr, Pointer<Uint32>),
-        int Function(int, Pointer<Uint32>)
-      >('GetWindowThreadProcessId');
-  final currentProcess = kernel32
-      .lookupFunction<Uint32 Function(), int Function()>('GetCurrentProcessId');
-  final setPlacement = user32
-      .lookupFunction<
-        Int32 Function(IntPtr, Pointer<_Placement>),
-        int Function(int, Pointer<_Placement>)
-      >('SetWindowPlacement');
-  final getStyle = user32
-      .lookupFunction<IntPtr Function(IntPtr, Int32), int Function(int, int)>(
-        'GetWindowLongPtrW',
-      );
-  final setStyle = user32
-      .lookupFunction<
-        IntPtr Function(IntPtr, Int32, IntPtr),
-        int Function(int, int, int)
-      >('SetWindowLongPtrW');
-  final monitorFromPoint = user32
-      .lookupFunction<
-        IntPtr Function(_Point, Uint32),
-        int Function(_Point, int)
-      >('MonitorFromPoint');
-  final monitorFromRect = user32
-      .lookupFunction<
-        IntPtr Function(Pointer<_Rect>, Uint32),
-        int Function(Pointer<_Rect>, int)
-      >('MonitorFromRect');
-  final getMonitorInfo = user32
-      .lookupFunction<
-        Int32 Function(IntPtr, Pointer<_MonitorInfo>),
-        int Function(int, Pointer<_MonitorInfo>)
-      >('GetMonitorInfoW');
+final _user32 = DynamicLibrary.open('user32.dll');
 
-  final cls = _runnerClass.toNativeUtf16();
-  final name = title.toNativeUtf16();
-  final pid = calloc<Uint32>();
-  final placement = calloc<_Placement>();
-  final primary = calloc<_MonitorInfo>();
-  final target = calloc<_MonitorInfo>();
-  final want = calloc<_Rect>();
-  final origin = calloc<_Point>();
-  try {
-    // Only this process's window: another Konsou must never be touched.
-    var hwnd = 0;
-    while (true) {
-      hwnd = findWindowEx(0, hwnd, cls, name);
-      if (hwnd == 0) return false;
-      windowProcess(hwnd, pid);
-      if (pid.value == currentProcess()) break;
-    }
-
-    // Placement coordinates start at the primary monitor's work area, not at
-    // the screen corner, so a taskbar or dock on the top or left shifts them.
-    primary.ref.size = sizeOf<_MonitorInfo>();
-    var shiftX = 0;
-    var shiftY = 0;
-    if (getMonitorInfo(
-          monitorFromPoint(origin.ref, _primaryMonitor),
-          primary,
-        ) !=
-        0) {
-      shiftX = primary.ref.work.left - primary.ref.monitor.left;
-      shiftY = primary.ref.work.top - primary.ref.monitor.top;
-    }
-
-    // Where the window wants to be, in screen pixels, moved onto the nearest
-    // monitor if it is off screen.
-    var fitted = PixelRect(
-      (normal.left * scale).round(),
-      (normal.top * scale).round(),
-      (normal.right * scale).round(),
-      (normal.bottom * scale).round(),
+final _findWindowEx = _user32
+    .lookupFunction<
+      IntPtr Function(IntPtr, IntPtr, Pointer<Utf16>, Pointer<Utf16>),
+      int Function(int, int, Pointer<Utf16>, Pointer<Utf16>)
+    >('FindWindowExW');
+final _windowProcess = _user32
+    .lookupFunction<
+      Uint32 Function(IntPtr, Pointer<Uint32>),
+      int Function(int, Pointer<Uint32>)
+    >('GetWindowThreadProcessId');
+final _getPlacement = _user32
+    .lookupFunction<
+      Int32 Function(IntPtr, Pointer<_Placement>),
+      int Function(int, Pointer<_Placement>)
+    >('GetWindowPlacement');
+final _setPlacement = _user32
+    .lookupFunction<
+      Int32 Function(IntPtr, Pointer<_Placement>),
+      int Function(int, Pointer<_Placement>)
+    >('SetWindowPlacement');
+final _getWindowRect = _user32
+    .lookupFunction<
+      Int32 Function(IntPtr, Pointer<_Rect>),
+      int Function(int, Pointer<_Rect>)
+    >('GetWindowRect');
+final _getStyle = _user32
+    .lookupFunction<IntPtr Function(IntPtr, Int32), int Function(int, int)>(
+      'GetWindowLongPtrW',
     );
-    want.ref
-      ..left = fitted.left
-      ..top = fitted.top
-      ..right = fitted.right
-      ..bottom = fitted.bottom;
-    target.ref.size = sizeOf<_MonitorInfo>();
-    if (getMonitorInfo(monitorFromRect(want, _nearestMonitor), target) != 0) {
-      final work = target.ref.work;
-      fitted = fitIntoWorkArea(
-        fitted,
-        PixelRect(work.left, work.top, work.right, work.bottom),
-      );
+final _setStyle = _user32
+    .lookupFunction<
+      IntPtr Function(IntPtr, Int32, IntPtr),
+      int Function(int, int, int)
+    >('SetWindowLongPtrW');
+final _monitorFromWindow = _user32
+    .lookupFunction<IntPtr Function(IntPtr, Uint32), int Function(int, int)>(
+      'MonitorFromWindow',
+    );
+final _monitorFromRect = _user32
+    .lookupFunction<
+      IntPtr Function(Pointer<_Rect>, Uint32),
+      int Function(Pointer<_Rect>, int)
+    >('MonitorFromRect');
+final _getMonitorInfo = _user32
+    .lookupFunction<
+      Int32 Function(IntPtr, Pointer<_MonitorInfo>),
+      int Function(int, Pointer<_MonitorInfo>)
+    >('GetMonitorInfoW');
+final _getMonitorDpi = DynamicLibrary.open('shcore.dll')
+    .lookupFunction<
+      Int32 Function(IntPtr, Int32, Pointer<Uint32>, Pointer<Uint32>),
+      int Function(int, int, Pointer<Uint32>, Pointer<Uint32>)
+    >('GetDpiForMonitor');
+
+// [work] is the part no taskbar covers. A placement counts from its corner and
+// not from the screen's, which is [inset] away
+typedef _Screen = ({PixelRect work, Point<int> inset, double scale});
+
+PixelRect _read(_Rect rect) =>
+    PixelRect(rect.left, rect.top, rect.right, rect.bottom);
+
+void _write(_Rect target, PixelRect rect) => target
+  ..left = rect.left
+  ..top = rect.top
+  ..right = rect.right
+  ..bottom = rect.bottom;
+
+// 0 when there is none. Only this process's window: another Konsou must never
+// be touched
+int _findOwnWindow(Arena arena) {
+  final cls = _runnerClass.toNativeUtf16(allocator: arena);
+  final process = arena<Uint32>();
+  var window = 0;
+  while (true) {
+    window = _findWindowEx(0, window, cls, nullptr);
+    if (window == 0) return 0;
+    _windowProcess(window, process);
+    if (process.value == pid) return window;
+  }
+}
+
+_Screen? _readScreen(Arena arena, int monitor) {
+  final info = arena<_MonitorInfo>()..ref.size = sizeOf<_MonitorInfo>();
+  if (_getMonitorInfo(monitor, info) == 0) return null;
+  final dpiX = arena<Uint32>()..value = _plainDpi;
+  final dpiY = arena<Uint32>()..value = _plainDpi;
+  _getMonitorDpi(monitor, 0, dpiX, dpiY);
+  final work = _read(info.ref.work);
+  return (
+    work: work,
+    inset: Point(
+      work.left - info.ref.monitor.left,
+      work.top - info.ref.monitor.top,
+    ),
+    scale: dpiX.value / _plainDpi,
+  );
+}
+
+_Screen? _findScreen(Arena arena, PixelRect rect) {
+  final native = arena<_Rect>();
+  _write(native.ref, rect);
+  return _readScreen(arena, _monitorFromRect(native, _nearestMonitor));
+}
+
+/// Where this window is, to be saved. A maximized or minimized one gives the
+/// place it goes back to. Null when this process has no window.
+WindowMemory? readWindowPlacement() {
+  if (!Platform.isWindows) return null;
+  return using((arena) {
+    final window = _findOwnWindow(arena);
+    if (window == 0) return null;
+    final placement = arena<_Placement>()..ref.length = sizeOf<_Placement>();
+    if (_getPlacement(window, placement) == 0) return null;
+    final minimized = placement.ref.showCmd == _minimized;
+    final maximized =
+        placement.ref.showCmd == _maximized ||
+        minimized && placement.ref.flags & _restoresToMaximized != 0;
+
+    if (!minimized && !maximized) {
+      // the placement of a snapped window is the one from before the snap
+      final native = arena<_Rect>();
+      if (_getWindowRect(window, native) == 0) return null;
+      final rect = _read(native.ref);
+      final screen = _findScreen(arena, rect);
+      if (screen == null) return null;
+      return WindowMemory.ofPixels(rect, screen.scale, maximized: false);
     }
 
+    var rect = _read(placement.ref.normalPosition);
+    var screen = _findScreen(arena, rect);
+    if (screen == null) return null;
+    rect = rect.shift(screen.inset.x, screen.inset.y);
+    final here = _readScreen(
+      arena,
+      _monitorFromWindow(window, _nearestMonitor),
+    );
+    // maximized on another screen than it goes back to: it opens on this one
+    if (here != null && here.work != screen.work) {
+      rect = rect
+          .shift(
+            here.work.left - screen.work.left,
+            here.work.top - screen.work.top,
+          )
+          .resize(here.scale / screen.scale);
+      screen = here;
+    }
+    return WindowMemory.ofPixels(rect, screen.scale, maximized: maximized);
+  });
+}
+
+/// Gives the still hidden window its [place], the way Windows does: moved onto
+/// a connected screen if the spot is off screen, and as large as it looked
+/// where the scaling is another. A maximized one is only marked so, and the
+/// runner shows it maximized on its first frame. Nothing is shown here, so
+/// nothing flashes.
+///
+/// [scale] is for a place saved without the scaling of its screen.
+/// Returns false when this process has no window.
+bool restoreWindowPlacement(WindowMemory place, {required double scale}) {
+  if (!Platform.isWindows) return false;
+  return using((arena) {
+    final window = _findOwnWindow(arena);
+    if (window == 0) return false;
+    final saved = place.toPixels(scale);
+    final screen = _findScreen(arena, saved);
+    if (screen == null) return false;
+    final fitted = fitIntoWorkArea(
+      saved.resize(screen.scale / (place.scale ?? scale)),
+      screen.work,
+    );
+    final placement = arena<_Placement>();
     placement.ref
       ..length = sizeOf<_Placement>()
       ..showCmd = _hidden;
-    placement.ref.normalPosition
-      ..left = fitted.left - shiftX
-      ..top = fitted.top - shiftY
-      ..right = fitted.right - shiftX
-      ..bottom = fitted.bottom - shiftY;
-    if (setPlacement(hwnd, placement) == 0) return false;
-    if (maximized) {
-      setStyle(hwnd, _styleIndex, getStyle(hwnd, _styleIndex) | _maximizeStyle);
+    _write(
+      placement.ref.normalPosition,
+      fitted.shift(-screen.inset.x, -screen.inset.y),
+    );
+    // twice: Windows resizes a window that comes onto a screen with another
+    // scaling, and leaves it alone when it is there already
+    for (var i = 0; i < 2; i++) {
+      if (_setPlacement(window, placement) == 0) return false;
+    }
+    if (place.maximized) {
+      _setStyle(
+        window,
+        _styleIndex,
+        _getStyle(window, _styleIndex) | _maximizeStyle,
+      );
     }
     return true;
-  } finally {
-    calloc.free(cls);
-    calloc.free(name);
-    calloc.free(pid);
-    calloc.free(placement);
-    calloc.free(primary);
-    calloc.free(target);
-    calloc.free(want);
-    calloc.free(origin);
-  }
+  });
 }

@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
@@ -11,6 +13,7 @@ import 'cap_centered_text.dart';
 import 'pressable.dart';
 import 'text_action.dart';
 import 'icon_square_button.dart';
+import 'touch_target.dart';
 import '../icons/app_icons.dart';
 import '../library/row_labels.dart';
 
@@ -34,6 +37,8 @@ class DateField extends StatelessWidget {
 
   /// The field's color; the ground when it sits on a filled plate.
   final Color fill;
+
+  /// Gets the picked day at noon, so a move between time zones keeps it.
   final ValueChanged<DateTime?> onChanged;
 
   /// The last day that can be picked. Null allows any day.
@@ -74,55 +79,69 @@ class DateField extends StatelessWidget {
           ),
         ),
       ),
-      popoverBuilder: (context, handle) => FloatingPanel(
-        child: IntrinsicWidth(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _MonthGrid(
-                selected: value,
-                latest: latest,
-                onPicked: (date) {
-                  onChanged(date);
-                  handle.close();
-                },
-              ),
-              const Hairline.inPanel(),
-              Container(
-                padding: const EdgeInsets.all(Tokens.space2),
-                alignment: Alignment.centerLeft,
-                child: IntrinsicWidth(
-                  child: TextAction(
-                    label: 'Clear',
-                    onPressed: value == null
-                        ? null
-                        : () {
-                            onChanged(null);
-                            handle.close();
-                          },
-                  ),
-                ),
-              ),
-            ],
-          ),
+      popoverBuilder: (context, handle) => _CalendarPanel(
+        builder: (days) => _MonthGrid(
+          days: days,
+          selected: value,
+          latest: latest,
+          onPicked: (date) {
+            onChanged(date);
+            handle.close();
+          },
         ),
       ),
     );
   }
 }
 
-/// One month of days, Monday first, with arrows to move between months.
+/// The room of one day in the calendar, and what is left at the panel's sides.
+typedef _DayRoom = ({double width, double height, double side});
+
+/// The calendar's panel, given how big a day is in the window's room: as tall
+/// as a finger needs on a touch screen, and as wide where seven fit, else a
+/// seventh of the room.
+class _CalendarPanel extends StatelessWidget {
+  const _CalendarPanel({required this.builder});
+
+  final Widget Function(_DayRoom days) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final height = TouchTarget.active
+        ? Tokens.touchTarget
+        : Tokens.controlHeight;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final room = constraints.maxWidth;
+        final width = min(height, room / DateTime.daysPerWeek);
+        final week = width * DateTime.daysPerWeek;
+        final side = min(Tokens.space2, (room - week) / 2);
+        return SizedBox(
+          width: week + side * 2,
+          child: FloatingPanel(
+            child: builder((width: width, height: height, side: side)),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// One month of days, Monday first, with arrows to move between months, and
+/// Clear under it. In a window too low for all of it the weeks and Clear
+/// scroll under the month's name.
 class _MonthGrid extends StatefulWidget {
   const _MonthGrid({
+    required this.days,
     required this.selected,
     required this.onPicked,
     this.latest,
   });
 
+  final _DayRoom days;
   final DateTime? selected;
   final DateTime? latest;
-  final ValueChanged<DateTime> onPicked;
+  final ValueChanged<DateTime?> onPicked;
 
   @override
   State<_MonthGrid> createState() => _MonthGridState();
@@ -133,14 +152,31 @@ class _MonthGridState extends State<_MonthGrid> {
     widget.selected ?? widget.latest ?? DateTime.now(),
   );
 
+  // the day it opens on: the one set, else the last that can be picked
+  final _openedOn = GlobalKey();
+
   static DateTime _firstOf(DateTime d) => DateTime(d.year, d.month);
+
+  @override
+  void initState() {
+    super.initState();
+    // on a phone's side the last weeks start under the panel's foot
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final day = _openedOn.currentContext;
+      if (day == null) return;
+      Scrollable.of(day).position.ensureVisible(
+        day.findRenderObject()!,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
+  }
 
   void _move(int by) =>
       setState(() => _month = DateTime(_month.year, _month.month + by));
 
   @override
   Widget build(BuildContext context) {
-    const cell = Tokens.controlHeight;
+    final cell = widget.days.width;
     final days = DateTime(_month.year, _month.month + 1, 0).day;
     // DateTime.weekday is 1 for Monday
     final lead = _month.weekday - 1;
@@ -150,62 +186,105 @@ class _MonthGridState extends State<_MonthGrid> {
     final isLastMonth = latest != null && !_month.isBefore(_firstOf(latest));
     bool same(DateTime a, DateTime b) =>
         a.year == b.year && a.month == b.month && a.day == b.day;
-    return Padding(
-      padding: const EdgeInsets.all(Tokens.space2),
-      child: SizedBox(
-        width: cell * 7,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                IconSquareButton(
-                  icon: AppIcons.chevronLeft,
-                  label: 'Previous month',
-                  onPressed: () => _move(-1),
-                ),
-                Expanded(
+    final sides = EdgeInsets.symmetric(horizontal: widget.days.side);
+    final head = Padding(
+      padding: sides.copyWith(top: Tokens.space2),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              IconSquareButton(
+                icon: AppIcons.chevronLeft,
+                label: 'Previous month',
+                onPressed: () => _move(-1),
+              ),
+              Expanded(
+                // smaller rather than on two lines when the text is large
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
                   child: Text(
                     '${formatMonth(_month.month)} ${_month.year}',
-                    textAlign: TextAlign.center,
                     style: AppText.label(Tokens.ink, bold: true),
                   ),
                 ),
-                IconSquareButton(
-                  icon: AppIcons.chevronRight,
-                  label: 'Next month',
-                  onPressed: isLastMonth ? null : () => _move(1),
+              ),
+              IconSquareButton(
+                icon: AppIcons.chevronRight,
+                label: 'Next month',
+                onPressed: isLastMonth ? null : () => _move(1),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              for (final day in _weekdays)
+                SizedBox(
+                  width: cell,
+                  height: Tokens.controlHeight,
+                  child: Center(
+                    child: Text(day, style: AppText.caption(Tokens.inkSoft)),
+                  ),
                 ),
-              ],
-            ),
+            ],
+          ),
+        ],
+      ),
+    );
+    final weeks = Padding(
+      padding: sides.copyWith(bottom: Tokens.space2),
+      child: Column(
+        children: [
+          for (var week = 0; week < _weeks; week++)
             Row(
               children: [
-                for (final day in _weekdays)
-                  SizedBox(
-                    width: cell,
-                    height: cell,
-                    child: Center(
-                      child: Text(day, style: AppText.caption(Tokens.inkSoft)),
-                    ),
+                for (var col = 0; col < 7; col++)
+                  _cellFor(
+                    week * 7 + col - lead + 1,
+                    days,
+                    today,
+                    selected,
+                    same,
                   ),
               ],
             ),
-            for (var week = 0; week < _weeks; week++)
-              Row(
+        ],
+      ),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        head,
+        Flexible(
+          child: ScrollConfiguration(
+            // still while all of it fits
+            behavior: ScrollConfiguration.of(context).copyWith(
+              scrollbars: false,
+              physics: const BouncingScrollPhysics(),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (var col = 0; col < 7; col++)
-                    _cellFor(
-                      week * 7 + col - lead + 1,
-                      days,
-                      today,
-                      selected,
-                      same,
+                  weeks,
+                  const Hairline.inPanel(),
+                  Container(
+                    padding: const EdgeInsets.all(Tokens.space2),
+                    alignment: Alignment.centerLeft,
+                    child: IntrinsicWidth(
+                      child: TextAction(
+                        label: 'Clear',
+                        onPressed: selected == null
+                            ? null
+                            : () => widget.onPicked(null),
+                      ),
                     ),
+                  ),
                 ],
               ),
-          ],
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -216,23 +295,32 @@ class _MonthGridState extends State<_MonthGrid> {
     DateTime? selected,
     bool Function(DateTime, DateTime) same,
   ) {
-    const cell = Tokens.controlHeight;
-    if (day < 1 || day > days) return const SizedBox(width: cell, height: cell);
+    final width = widget.days.width;
+    final height = widget.days.height;
+    if (day < 1 || day > days) return SizedBox(width: width, height: height);
     final date = DateTime(_month.year, _month.month, day);
     final isSelected = selected != null && same(date, selected);
     final isToday = same(date, today);
     final latest = widget.latest;
     final allowed = latest == null || !date.isAfter(latest);
-    return Pressable(
+    final openedOn = selected ?? latest ?? today;
+    final cell = Pressable(
       label: formatDate(date),
       selected: isSelected,
-      onPressed: allowed ? () => widget.onPicked(date) : null,
+      // the day already set keeps the time it was saved with
+      onPressed: allowed
+          ? () => widget.onPicked(
+              isSelected
+                  ? selected
+                  : DateTime(_month.year, _month.month, day, 12),
+            )
+          : null,
       builder: (context, state) => HoverMark(
         on: state.hovered && !isSelected,
         corners: Tokens.keyCorners,
         child: Container(
-          width: cell,
-          height: cell,
+          width: Tokens.controlHeight,
+          height: Tokens.controlHeight,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: isSelected ? Tokens.popFill : null,
@@ -253,6 +341,12 @@ class _MonthGridState extends State<_MonthGrid> {
           ),
         ),
       ),
+    );
+    return SizedBox(
+      key: same(date, openedOn) ? _openedOn : null,
+      width: width,
+      height: height,
+      child: cell,
     );
   }
 }

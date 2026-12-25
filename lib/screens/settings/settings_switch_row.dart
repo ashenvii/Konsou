@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/settings_providers.dart';
 import '../../components/app_switch.dart';
+import '../../design/tokens.dart';
 import 'setting_text.dart';
 import 'settings_press_row.dart';
 
@@ -24,8 +25,16 @@ class SettingsSwitchRow extends ConsumerWidget {
     return SettingsPressRow(
       text: text,
       toggled: on,
-      onPressed: () => ref.read(setting.notifier).set(on: !on),
-      end: (lit) => AppSwitch(on: on, lit: lit),
+      onPressed: on == null
+          ? null
+          : () => ref.read(setting.notifier).set(on: !on),
+      // nothing until it is read, so it never slides over from the wrong side
+      end: (lit) => on == null
+          ? const SizedBox(
+              width: Tokens.switchWidth,
+              height: Tokens.switchHeight,
+            )
+          : AppSwitch(on: on, lit: lit),
     );
   }
 }

@@ -8,22 +8,25 @@ import 'smooth_scroll.dart';
 
 /// [children] one under another, scrolling only when the room they are given
 /// is too short: Display, a filter and the Sort key's menu, each in a
-/// [PanelFrame].
+/// [PanelFrame]. With [still], a drag does nothing while all of them fit.
 class PanelScroll extends StatelessWidget {
   const PanelScroll({
     super.key,
     required this.children,
     this.padding = EdgeInsets.zero,
+    this.still = false,
   });
 
   final List<Widget> children;
   final EdgeInsetsGeometry padding;
+  final bool still;
 
   @override
   Widget build(BuildContext context) {
     return SmoothScroll(
       builder: (context, controller) => SingleChildScrollView(
         controller: controller,
+        physics: still ? const _OnlyPastItsRoom() : null,
         padding: padding,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -35,10 +38,22 @@ class PanelScroll extends StatelessWidget {
   }
 }
 
+class _OnlyPastItsRoom extends ScrollPhysics {
+  const _OnlyPastItsRoom({super.parent});
+
+  @override
+  _OnlyPastItsRoom applyTo(ScrollPhysics? ancestor) =>
+      _OnlyPastItsRoom(parent: buildParent(ancestor));
+
+  @override
+  bool shouldAcceptUserOffset(ScrollMetrics position) =>
+      position.maxScrollExtent > position.minScrollExtent;
+}
+
 /// A floating panel [width] wide, or on a [sheet] as wide as the
 /// window with its foot above the system bar. [maxHeight] caps its height;
 /// with [liftForKeyboard] a sheet also rises over the keyboard, for a panel
-/// where a name is typed.
+/// where something is typed.
 class PanelFrame extends StatelessWidget {
   const PanelFrame({
     super.key,

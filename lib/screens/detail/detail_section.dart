@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../components/measure_text.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 
@@ -40,20 +41,7 @@ class DetailSection extends StatelessWidget {
       header: true,
       child: Text(title, style: AppText.heading.wrapped),
     );
-    // the name and its count share a baseline and give way under very large
-    // text in a narrow column
-    final named = Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Flexible(child: heading),
-        if (count != null) ...[
-          const SizedBox(width: Tokens.space3),
-          Flexible(child: Text(count, style: AppText.caption(Tokens.inkMuted))),
-        ],
-      ],
-    );
+    final named = count == null ? heading : _besideOrUnder(heading, count);
     return Padding(
       padding: EdgeInsets.only(bottom: last ? 0 : gap),
       child: Column(
@@ -72,4 +60,42 @@ class DetailSection extends StatelessWidget {
       ),
     );
   }
+
+  // the name and its count share a baseline. Under very large text in a narrow
+  // column the count goes under the name, so neither breaks inside a word
+  Widget _besideOrUnder(Widget heading, String count) => LayoutBuilder(
+    builder: (context, constraints) {
+      final style = AppText.caption(Tokens.inkMuted);
+      double widthOf(String text, TextStyle style) => measureText(
+        text,
+        style,
+        textScaler: MediaQuery.textScalerOf(context),
+      ).width;
+      final beside =
+          widthOf(title, AppText.heading) +
+              Tokens.space3 +
+              widthOf(count, style) <=
+          constraints.maxWidth;
+      if (!beside) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            heading,
+            const SizedBox(height: Tokens.space1),
+            Text(count, style: style),
+          ],
+        );
+      }
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          heading,
+          const SizedBox(width: Tokens.space3),
+          Text(count, style: style),
+        ],
+      );
+    },
+  );
 }

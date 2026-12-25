@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../components/measure_text.dart';
 import '../../components/page_frame.dart';
+import '../../components/row_titles.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../library/library_display.dart';
@@ -15,7 +16,14 @@ import 'caption_funnel.dart';
 /// columns one at a time, in [dropOrder], until the name has that room; each
 /// one dropped joins the small line under the name.
 class ListColumns {
-  const ListColumns([this.display = const ListDisplay(), this.phone = false]);
+  const ListColumns([
+    this.display = const ListDisplay(),
+    this.phone = false,
+    this.textScaler = TextScaler.noScaling,
+  ]);
+
+  /// The text size the rows are made tall enough for.
+  final TextScaler textScaler;
 
   /// On a phone: the rows run to the window's edges, so the checkbox and the
   /// key at the end stand on the page's edges and are hit out to the
@@ -28,11 +36,12 @@ class ListColumns {
 
   Set<TitleProperty> get _shown => {...listProperties.where(shows)};
 
-  double get rowHeight => switch (display.rowHeight) {
+  /// Display's row height, or more where larger text needs it.
+  double get rowHeight => max(switch (display.rowHeight) {
     RowHeight.short => Tokens.listRowShort,
     RowHeight.medium => Tokens.listRowHeight,
     RowHeight.tall => Tokens.listRowTall,
-  };
+  }, (RowTitles.heightFor(textScaler) + Tokens.space1).ceilToDouble());
 
   /// The room round the rows; a [phone]'s rows keep the sides themselves.
   EdgeInsets get pagePadding => phone

@@ -9,12 +9,15 @@ import 'package:konsou/app/settings_providers.dart';
 import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/app/toast_words.dart';
 import 'package:konsou/data/databases.dart';
+import 'package:konsou/data/local_copies.dart' show saveDailyCopy;
+import 'package:konsou/library/entry_edits.dart';
 import 'package:konsou/sync/local_record.dart';
 import 'package:konsou/sync/sync_record.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/detail_rows.dart';
 import '../support/fake_google.dart';
+import '../support/sync_rows.dart';
 import '../support/test_services.dart';
 
 /// A device with its own databases, on the one fake Drive.
@@ -145,6 +148,43 @@ void main() {
       },
     );
   }
+
+  test('a title removed before still comes back from a copy', () async {
+    final device = await open();
+    await addEntry(device.databases, 'a', malId: 1);
+    await addEntry(device.databases, 'b', malId: 2);
+    await saveDailyCopy(device.services.dataFolder, DateTime.now());
+    await EntryEdits(databases: device.databases).remove(['a']);
+    await delete(device, everywhere: false);
+
+    final copies = await device.container.read(localCopiesProvider.future);
+    await device.container
+        .read(listFilesProvider.notifier)
+        .goBackTo(copies.firstWhere((copy) => copy.titles == 2));
+    expect(await titles(device), hasLength(2));
+    device.store.tokens = buildTokens(google);
+    await device.services.sync!.run();
+    expect(await titles(device), hasLength(2));
+  });
+
+  test('here only: another account signed in later keeps its titles', () async {
+    final device = await open();
+    await addEntry(device.databases, 'legacy-7', malId: 7);
+    await EntryEdits(databases: device.databases).remove(['legacy-7']);
+    await delete(device, everywhere: false);
+    expect(await titles(device), isEmpty);
+
+    // the same old list was brought into the other account
+    google.files.clear();
+    google.addFile(
+      'record.json',
+      SyncRecord(entries: [buildEntry('legacy-7', malId: 7)]).toJson(),
+    );
+    device.store.tokens = buildTokens(google);
+    await device.services.sync!.run();
+    expect(await titles(device), ['legacy-7']);
+    expect(onDrive(), ['legacy-7']);
+  });
 
   test('with Google away the library still goes', () async {
     final device = await open();

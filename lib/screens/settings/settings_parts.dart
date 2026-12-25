@@ -118,10 +118,18 @@ List<SettingsPart> listSettingsParts({
     icon: AppIcons.data,
     rows: [
       (text: ImportRow.text, row: ImportRow(phone: phone)),
-      if (canSave) ...[
-        (text: ExportRow.text, row: ExportRow(phone: phone)),
-        (text: BackupRow.text, row: const BackupRow()),
-      ],
+      (
+        text: ExportRow.text,
+        row: canSave
+            ? ExportRow(phone: phone)
+            : const OtherDeviceRow.desktop(ExportRow.text),
+      ),
+      (
+        text: BackupRow.text,
+        row: canSave
+            ? const BackupRow()
+            : const OtherDeviceRow.desktop(BackupRow.text),
+      ),
       (text: CopiesRow.text, row: CopiesRow(phone: phone)),
       if (keepsCovers) (text: CoversRow.text, row: const CoversRow()),
       (text: DeleteRow.text, row: const DeleteRow()),

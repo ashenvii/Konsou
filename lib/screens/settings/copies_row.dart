@@ -28,7 +28,7 @@ class CopiesRow extends ConsumerStatefulWidget {
         'Something went wrong? Put your library back to how it was. Konsou '
         'saves a version each day you use it and before every large change.',
     words:
-        'go back daily copies undo backup recover rollback roll back save '
+        'go back daily copy copies undo backup recover rollback roll back save '
         'point history previous',
   );
 

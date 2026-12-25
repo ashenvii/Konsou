@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/library_providers.dart';
+import 'package:konsou/app/sync_account.dart' show StopReason;
 import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/app/toast_layer.dart';
 import 'package:konsou/app/toast_words.dart';
@@ -118,7 +119,7 @@ void main() {
       (
         'sync',
         ToastMessage.of(
-          formatSyncStopped(needsUpdate: false),
+          formatSyncStopped(StopReason.signInAgain),
           settingsPart: syncPartLabel,
         ),
       ),

@@ -14,7 +14,7 @@ import 'providers.dart';
 /// A title's cover at the right edge of its box, lighting what is beside it
 /// in its own colours ([ArtLight]). It has no edge: it fades into its light at
 /// the left and into the ground at the foot. The Detail top and the quick
-/// panel's top are drawn with it.
+/// panel's top are drawn with it. Nothing for a title Streamer mode hides.
 class LitCover extends ConsumerWidget {
   const LitCover({
     super.key,
@@ -42,11 +42,15 @@ class LitCover extends ConsumerWidget {
 
   /// The title's cover as it is drawn here; null until there is one.
   static PictureLook? watchLook(WidgetRef ref, int malId) {
+    if (_isHidden(ref, malId)) return null;
     final cover = ref.watch(largeCoverProvider(malId)).value;
     return cover == null
         ? null
         : ref.watch(pictureLookProvider(cover.path)).value;
   }
+
+  static bool _isHidden(WidgetRef ref, int malId) =>
+      HiddenTitles.watchFor(ref, malId) ?? true;
 
   // how much of the picture its left edge fades over
   static const _edgeFade = 0.72;
@@ -80,6 +84,8 @@ class LitCover extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // gone at once, not faded out
+    if (_isHidden(ref, malId)) return const SizedBox.expand();
     final look = watchLook(ref, malId);
     final light = look == null || !lit
         ? null

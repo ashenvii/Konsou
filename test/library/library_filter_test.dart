@@ -300,6 +300,30 @@ void main() {
     );
   });
 
+  test('past the other end and the reach, a typed end means no limit', () {
+    // the other end was set on a tab whose values reach further
+    expect(
+      holdFilterNumber(
+        FilterField.year,
+        2010,
+        (min: 2004, max: 2015),
+        from: false,
+        other: 2020,
+      ),
+      isNull,
+    );
+    expect(
+      holdFilterNumber(
+        FilterField.year,
+        2018,
+        (min: 2016, max: 2025),
+        from: true,
+        other: 2010,
+      ),
+      isNull,
+    );
+  });
+
   test('every filter stands in one group', () {
     expect(filterGroups.expand((group) => group.fields), hasLength(11));
     expect(

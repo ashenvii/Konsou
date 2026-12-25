@@ -22,6 +22,7 @@ import 'package:konsou/components/toast_view.dart';
 import 'package:konsou/components/tag.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/title_details.dart';
+import 'package:konsou/detail/title_entry.dart';
 import 'package:konsou/detail/watch_order.dart';
 
 import 'package:konsou/gallery/detail_parts_section.dart';
@@ -44,6 +45,8 @@ import 'package:konsou/screens/detail/missing_panel.dart';
 import 'package:konsou/screens/detail/overview_part.dart';
 import 'package:konsou/screens/detail/page_picker.dart';
 import 'package:konsou/screens/detail/picture_viewer.dart';
+import 'package:konsou/screens/detail/pictures_part.dart';
+import 'package:konsou/screens/detail/trailers_part.dart';
 import 'package:konsou/screens/detail/franchise_section.dart';
 import 'package:konsou/screens/detail/your_entry_sheet.dart';
 import 'package:konsou/shell/app_shell.dart';
@@ -57,13 +60,20 @@ import '../../support/pump_widget.dart';
 class SheetActions implements EntryActions {
   final calls = <String>[];
 
-  @override
-  Future<void> setNotes(String entryId, String text) async =>
-      calls.add('notes $entryId $text');
+  /// Whether a note or a date can be saved.
+  var saves = true;
 
   @override
-  Future<void> setStartedDate(String entryId, DateTime? date) async =>
-      calls.add('started $entryId $date');
+  Future<bool> setNotes(String entryId, String text) async {
+    calls.add('notes $entryId $text');
+    return saves;
+  }
+
+  @override
+  Future<bool> setStartedDate(String entryId, DateTime? date) async {
+    calls.add('started $entryId $date');
+    return saves;
+  }
 
   @override
   Future<void> dropReminder(String entryId) async =>
@@ -96,6 +106,7 @@ void main() {
     EntryActions? actions,
     File? cover,
     List<EarlierTitle> reminders = const [],
+    bool hidden = false,
   }) async {
     tester.view
       ..physicalSize = size
@@ -117,6 +128,7 @@ void main() {
         order: order,
         actions: actions,
         reminders: reminders,
+        hidden: hidden,
         cover: cover,
         coverLook: cover == null
             ? null
@@ -280,6 +292,82 @@ void main() {
     await tester.pumpAndSettle();
     expect(actions.calls, ['notes a Sub this time.']);
     expect(find.byType(YourEntrySheet), findsNothing);
+  });
+
+  testWidgets('a note that cannot be saved stays in the open sheet', (
+    tester,
+  ) async {
+    final actions = SheetActions()..saves = false;
+    await open(tester, page: onList, actions: actions);
+    await openSheet(tester);
+    await typeNote(tester, 'Sub this time.');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.byType(YourEntrySheet), findsOneWidget);
+    expect(find.text('Sub this time.'), findsOneWidget);
+
+    actions.saves = true;
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.byType(YourEntrySheet), findsNothing);
+    expect(actions.calls, ['notes a Sub this time.', 'notes a Sub this time.']);
+  });
+
+  group('a sync changes the entry while the sheet is open', () {
+    // the note and the start date as another device left them
+    Future<void> bringIn(WidgetTester tester) async {
+      ProviderScope.containerOf(tester.element(find.byType(DetailFrame)))
+          .read(detailPageProvider(frierenId).notifier)
+          .state = AsyncData(
+        DetailPageData(
+          details: frierenDetails(),
+          entry: TitleEntry(
+            entryId: 'a',
+            status: frierenEntry.status,
+            episodesWatched: 4,
+            malId: frierenId,
+            notes: 'From the phone.',
+            startedAt: DateTime(2023, 11, 2).millisecondsSinceEpoch,
+            finishedWatches: const [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Finder inSheet(String text) => find.descendant(
+      of: find.byType(YourEntrySheet),
+      matching: find.text(text),
+    );
+
+    testWidgets('what was not touched follows it, and Done saves nothing', (
+      tester,
+    ) async {
+      final actions = SheetActions();
+      await open(tester, page: onList, actions: actions);
+      await openSheet(tester);
+      await bringIn(tester);
+      expect(inSheet('From the phone.'), findsOneWidget);
+      expect(inSheet('2 Nov 2023'), findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(actions.calls, isEmpty);
+    });
+
+    testWidgets('a note being written stays, and only it is saved', (
+      tester,
+    ) async {
+      final actions = SheetActions();
+      await open(tester, page: onList, actions: actions);
+      await openSheet(tester);
+      await typeNote(tester, 'Sub this time.');
+      await bringIn(tester);
+      expect(inSheet('Sub this time.'), findsOneWidget);
+      expect(inSheet('2 Nov 2023'), findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(actions.calls, ['notes a Sub this time.']);
+    });
   });
 
   testWidgets('Back with a change asks before the sheet goes', (tester) async {
@@ -647,20 +735,37 @@ void main() {
     }
   });
 
-  testWidgets('an adult title in Streamer mode hides its synopsis', (
-    tester,
-  ) async {
-    await open(
-      tester,
-      page: DetailPageData(
-        details: frierenDetails(nsfw: 'black'),
-        isHidden: true,
-      ),
-    );
+  for (final hidden in [false, true]) {
+    testWidgets('an adult title ${hidden ? 'hides' : 'has'} its texts and '
+        'pictures with Streamer mode ${hidden ? 'on' : 'off'}', (tester) async {
+      await open(
+        tester,
+        // the whole page at once
+        size: const Size(1200, 6000),
+        hidden: hidden,
+        page: DetailPageData(
+          details: frierenDetails(
+            videos: [
+              TitleVideo(
+                title: 'Trailer 1',
+                url: Uri.parse('https://youtu.be/1'),
+              ),
+            ],
+          ),
+        ),
+      );
 
-    expect(find.text('Synopsis hidden in Streamer mode'), findsOneWidget);
-    expect(find.textContaining('Demon King'), findsNothing);
-  });
+      final shown = hidden ? findsNothing : findsOneWidget;
+      expect(find.textContaining('Demon King'), shown);
+      expect(find.textContaining('released on Blu-ray'), shown);
+      expect(find.byType(TrailersPart), shown);
+      expect(find.byType(PicturesPart), shown);
+      expect(
+        find.text('Synopsis hidden in Streamer mode'),
+        hidden ? findsOneWidget : findsNothing,
+      );
+    });
+  }
 
   testWidgets('a not-linked entry shows the page picker and its controls', (
     tester,

@@ -47,8 +47,9 @@ typedef PhoneApp = ({
 });
 
 /// The whole app on a phone's screen of [size] with system [bars] at its
-/// edges, over [rows]. [onSupport] stands in for the support page. Title 7 has
-/// a page, unless [titlePages] answers for others.
+/// edges, over [rows]. Title 7 has a page, unless [titlePages] answers for
+/// others. [more] goes over the rest. Without
+/// [touch] it is the PC's window instead.
 Future<PhoneApp> pumpPhoneApp(
   WidgetTester tester, {
   required Size size,
@@ -59,11 +60,12 @@ Future<PhoneApp> pumpPhoneApp(
   int titles = 1284,
   Map<String, Object> saved = const {},
   double textScale = 1,
-  VoidCallback? onSupport,
+  bool touch = true,
   List<Override>? titlePages,
+  List<Override> more = const [],
 }) async {
   await loadAppFonts();
-  TouchTarget.debugForce = true;
+  TouchTarget.debugForce = touch;
   addTearDown(() => TouchTarget.debugForce = null);
   SharedPreferences.setMockInitialValues(saved);
   mockWindowBounds(size);
@@ -79,7 +81,6 @@ Future<PhoneApp> pumpPhoneApp(
   addTearDown(tester.platformDispatcher.clearAllTestValues);
   final router = buildRouter(
     cloud: SyncCloud(cue: SyncCue.synced, label: 'Synced', onPressed: () {}),
-    openSupport: () async => onSupport?.call(),
   );
   addTearDown(router.dispose);
   final shot = GlobalKey();
@@ -95,7 +96,7 @@ Future<PhoneApp> pumpPhoneApp(
             copies: const [],
             covers: 155189248,
             titles: titles,
-            canSave: true,
+            canSave: false,
             streamer: false,
             update: null,
           ),
@@ -105,6 +106,7 @@ Future<PhoneApp> pumpPhoneApp(
           syncCloudStateProvider.overrideWithValue(SyncCue.synced),
           quickSearchProvider.overrideWith(() => FakeQuickSearch(recent)),
           ...titlePages ?? buildTitlePageOverrides(),
+          ...more,
         ],
         child: KonsouApp(router: router),
       ),

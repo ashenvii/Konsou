@@ -1,6 +1,10 @@
 package com.konsou.app
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     // Back on the first page puts the app in the background, as other apps do,
@@ -8,5 +12,31 @@ class MainActivity : FlutterActivity() {
     override fun popSystemNavigator(): Boolean {
         moveTaskToBack(true)
         return true
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        // the other end is lib/app/share_text.dart
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "konsou/share")
+            .setMethodCallHandler { call, result ->
+                val text = call.arguments as? String
+                when {
+                    call.method != "shareText" -> result.notImplemented()
+                    text == null -> result.error("no_text", null, null)
+                    else -> shareText(text, result)
+                }
+            }
+    }
+
+    private fun shareText(text: String, result: MethodChannel.Result) {
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, text)
+        try {
+            startActivity(Intent.createChooser(send, null))
+            result.success(null)
+        } catch (error: ActivityNotFoundException) {
+            result.error("no_app", error.message, null)
+        }
     }
 }

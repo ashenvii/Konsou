@@ -34,6 +34,7 @@ class TrailersPart extends StatelessWidget {
       child: PeekRow(
         count: videos.length,
         minItemWidth: Tokens.videoMinWidth,
+        items: 'videos',
         arrowTop: (width) => (pictureHeight(width) - Tokens.controlHeight) / 2,
         itemBuilder: (context, i, width) =>
             _Trailer(malId: malId, video: videos[i], width: width),

@@ -81,6 +81,33 @@ abstract final class Tokens {
   static const double scenePhoneBranchLeft = 96;
   static const double sceneSideBranchLeft = 320;
 
+  // the old house at night behind the Support page (owner, 2026-12-25)
+  static const Color nightSkyTop = Color(0xFF0B0B10);
+  static const Color nightSkyMiddle = Color(0xFF1C161F);
+  static const Color nightSkyLow = Color(0xFF4A2735);
+  static const Color nightMoon = Color(0xFFE6D6CB);
+  static const Color nightMoonMark = Color(0xFFCDB8AE);
+  static const Color nightMoonGlow = Color(0x57E9D3C4);
+  static const Color nightMoonHaze = Color(0x1FB8798A);
+  static const Color nightMoonEdge = Color(0x00B8798A);
+  static const Color nightHillFar = Color(0xFF2A1D28);
+  static const Color nightHillMiddle = Color(0xFF1F1820);
+  static const Color nightHillNear = Color(0xFF161319);
+  static const Color nightGround = Color(0xFF0F0E13);
+  static const Color nightGlow = Color(0x99F0B26A);
+  static const Color nightGlowHaze = Color(0x33D88A4E);
+  static const Color nightGlowEdge = Color(0x00D88A4E);
+  static const Color nightWindowTop = Color(0xFFFFD89A);
+  static const Color nightWindowLow = Color(0xFFE39A55);
+  static const Color nightWood = Color(0xFF262127);
+  static const Color nightPetalLight = Color(0xFFC08A98);
+  static const Color nightPetal = Color(0xFFA8707F);
+  static const Color nightPetalDark = Color(0xFF8A5A68);
+  // Ko-fi's own colors, for its logo only
+  static const Color kofiInk = Color(0xFF202020);
+  static const Color kofiPaper = Color(0xFFFFFFFF);
+  static const Color kofiHeart = Color(0xFFFF5A16);
+
   static const Color wellFill = Color(0xFF0A0A0C);
   static const Color popSelect = Color(0xFF8A2537);
   static const Color lampOff = Color(0xFF2A282D);
@@ -261,6 +288,29 @@ abstract final class Tokens {
   static const double wideCardNarrowMinWidth = 300;
   static const double titlePanelTopLow = 112;
 
+  // the Support page and its panel (owner, 2026-12-25, round 8): the words'
+  // two inks and their ground at night, their own text sizes between the
+  // app's, how wide the words, the foot and the key stand, and where the words
+  // begin under the picture
+  static const Color supportGround = Color(0xFF0D0C11);
+  static const Color supportInk = Color(0xFFE4DFE1);
+  static const Color supportInkSoft = Color(0xFFB9B1B5);
+  static const double supportHeadingWide = 36;
+  static const double supportHeadingUp = 26;
+  static const double supportText = 14;
+  static const double supportNote = 13;
+  static const double supportWordsWide = 620;
+  static const double supportWordsSide = 460;
+  static const double supportFootSide = 540;
+  static const double supportKeyWide = 300;
+  static const double supportKeySide = 184;
+  static const double supportKeyHeight = 52;
+  static const double supportLogo = 26;
+  static const double supportLogoSide = 22;
+  static const double supportWordsTop = 236;
+  static const double panelPullHeight = 120;
+  static const double panelGripWidth = 36;
+
   // the quick panel's place and the page under it (DECISIONS "Library fixes
   // and quick panel, round 10", owner, 2026-11-26): the gap between a card and
   // its panel, and Quick search's dim, shared by both
@@ -318,6 +368,14 @@ abstract final class Tokens {
   static const double peekSize = 26;
   static const double peekHeight = 20;
   static const double peekRoom = 24;
+  // the Nekomimi on the Support page (owner, 2026-12-25, round 8): how wide
+  // his room on the Donate key is, and on a phone held on its side; the one
+  // who waves goodbye and how far he is from the right edge; the red light
+  static const double nekomimiWidth = 84;
+  static const double nekomimiWidthLow = 62;
+  static const Size nekomimiBye = Size(112, 84);
+  static const double nekomimiByeRight = 36;
+  static const Color laser = Color(0xFFFF5A78);
   // fields and floating panels (owner, 2026-12-03, field B and menu B): a
   // filled field a step over the page, lighter under the pointer, a garnet
   // ring at fieldFocusAlpha while typing in it; panels lifted above the bar
@@ -468,6 +526,15 @@ abstract final class Tokens {
   // one full turn of the sync cloud's arrows (owner, 2026-12-24)
   static const Duration cloudTurn = Duration(milliseconds: 1600);
 
+  // the Support picture: how long it moves in, how long the house waits
+  // before its lights come on, and how long they flicker
+  static const Duration nightOpen = Duration(milliseconds: 3200);
+  static const Duration nightLampWait = Duration(milliseconds: 700);
+  static const Duration nightLampTime = Duration(milliseconds: 1500);
+  // the page coming back after a long scene, and the wave goodbye
+  static const Duration motionPageBack = Duration(milliseconds: 450);
+  static const Duration motionGoodbye = Duration(milliseconds: 2500);
+
   // timings of things that run on their own, not of a slide or a fade
   // (owner, 2026-11-30, moved here from the files that held them): a sweep
   // across a button or a skeleton, how long a hover waits, how long a key is
@@ -478,6 +545,10 @@ abstract final class Tokens {
   static const Duration skeletonWait = Duration(milliseconds: 150);
   // rows that replace a skeleton rise into place, the top row first
   static const Duration arriveStagger = Duration(milliseconds: 30);
+  // the lines of the Support page come up slower and from further down
+  static const double supportRise = 14;
+  static const Duration supportRiseWait = Duration(milliseconds: 350);
+  static const Duration supportRiseStagger = Duration(milliseconds: 150);
   static const Duration buttonSweep = Duration(milliseconds: 720);
   static const Duration buttonSweepFirst = Duration(milliseconds: 600);
   static const Duration buttonSweepGap = Duration(seconds: 6);

@@ -28,8 +28,9 @@ File? findOldList() {
 /// say about it, null when there is nothing to say.
 Future<ToastWords?> addOldList(Databases databases, File? oldList) async {
   if (oldList == null) return null;
-  final preferences = await SharedPreferences.getInstance();
+  SharedPreferences? preferences;
   try {
+    preferences = await SharedPreferences.getInstance();
     if (preferences.getBool(_doneKey) ?? false) return null;
     ToastWords? words;
     try {
@@ -50,6 +51,8 @@ Future<ToastWords?> addOldList(Databases databases, File? oldList) async {
     return words;
   } catch (error, stack) {
     logError('data', 'the old list was not brought over', error, stack);
+    // a damaged preferences file cannot say if the list came over before
+    if (preferences == null) return null;
     await preferences.setBool(_failedKey, true);
     return oldListFailedToast;
   }
@@ -57,7 +60,11 @@ Future<ToastWords?> addOldList(Databases databases, File? oldList) async {
 
 Future<ToastWords?> _joinOldList(Databases databases, File oldList) async {
   try {
-    final counts = await addList(databases, await readOldDatabase(oldList));
+    final counts = await addList(
+      databases,
+      await readOldDatabase(oldList),
+      asked: false,
+    );
     log('data', 'old list added: ${counts.added} new, ${counts.kept} kept');
     return counts.added == 0 ? null : formatOldListAdded(counts.added);
   } on ListFileRefused {

@@ -61,10 +61,10 @@ class FakeListFiles extends ListFiles {
 class FakeSwitch extends SwitchSetting {
   FakeSwitch({this.on = false});
 
-  final bool on;
+  final bool? on;
 
   @override
-  bool build(String key) => on;
+  bool? build(String key) => on;
 
   @override
   Future<void> set({required bool on}) async => state = on;
@@ -108,7 +108,7 @@ List<Override> buildSettingsOverrides({
   required int? covers,
   required int titles,
   required bool canSave,
-  required bool streamer,
+  required bool? streamer,
   required UpdateStatus? update,
 }) {
   return [
@@ -139,7 +139,7 @@ Future<({List<String> calls, GlobalKey shot})> pumpSettings(
   int? covers = 155189248,
   int titles = 1241,
   bool canSave = true,
-  bool streamer = false,
+  bool? streamer = false,
   UpdateStatus? update,
   double textScale = 1,
   bool lessMotion = false,

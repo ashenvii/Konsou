@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,8 +8,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/open_settings.dart';
+import 'package:konsou/app/providers.dart';
+import 'package:konsou/app/services.dart';
+import 'package:konsou/app/sync_account.dart' show StopReason;
 import 'package:konsou/app/system_back.dart';
+import 'package:konsou/covers/cover_store.dart';
+import 'package:konsou/components/app_menu.dart';
 import 'package:konsou/components/back_guard.dart';
+import 'package:konsou/components/heading_switcher.dart';
 import 'package:konsou/components/picture_overlay.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/quick_search_providers.dart';
@@ -42,6 +49,21 @@ class _FakeActions implements EntryActions {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeServices extends Fake implements Services {
+  _FakeServices(this.calls);
+
+  final List<String> calls;
+
+  @override
+  CoverStore? get coverStore => null;
+
+  @override
+  Future<void> syncBeforeLeaving() async => calls.add('sync');
+
+  @override
+  Future<void> comeBack() async => calls.add('back');
 }
 
 void main() {
@@ -242,7 +264,7 @@ void main() {
           .read(toastHostProvider.notifier)
           .show(
             ToastMessage.of(
-              formatSyncStopped(needsUpdate: false),
+              formatSyncStopped(StopReason.signInAgain),
               settingsPart: 'Sync',
             ),
           );
@@ -398,6 +420,36 @@ void main() {
     }
   });
 
+  testWidgets('a menu too tall for a phone on its side keeps clear of the bars '
+      'and scrolls to its foot', (tester) async {
+    const small = Size(568, 320);
+    final room = bars.deflateRect(Offset.zero & small);
+    void expectInRoom(Rect panel) {
+      expect(panel.top, greaterThanOrEqualTo(room.top));
+      expect(panel.bottom, lessThanOrEqualTo(room.bottom));
+    }
+
+    await pump(tester, size: small, count: 3);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Sort')));
+    await tester.pumpAndSettle();
+    expectInRoom(tester.getRect(find.byType(PanelFrame)));
+    await tester.drag(find.byType(PanelFrame), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expectInRoom(tester.getRect(find.text('Oldest first')));
+    await back(tester);
+
+    await tester.tap(find.byType(HeadingSwitcher));
+    await tester.pumpAndSettle();
+    final menu = find.byType(AppMenu);
+    expectInRoom(tester.getRect(menu));
+    await tester.drag(menu, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expectInRoom(
+      tester.getRect(find.descendant(of: menu, matching: find.text('Dropped'))),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('large text fits the frame and the menu', (tester) async {
     for (final size in [upright, onSide, const Size(320, 568)]) {
       await pump(tester, size: size, textScale: 2);
@@ -405,6 +457,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: '$size');
       await back(tester);
+    }
+  });
+
+  testWidgets('large text is never cut in the menu', (tester) async {
+    await pump(tester, textScale: 2);
+    await tester.tap(find.bySemanticsLabel('Menu'));
+    await tester.pumpAndSettle();
+    final words = find.descendant(
+      of: find.byType(SideMenu),
+      matching: find.byType(RichText),
+    );
+    expect(words, findsAtLeast(4));
+    for (final text in tester.renderObjectList<RenderParagraph>(words)) {
+      expect(text.didExceedMaxLines, isFalse, reason: text.text.toPlainText());
     }
   });
 
@@ -428,7 +494,10 @@ void main() {
     await pumpWidget(
       tester,
       ProviderScope(
-        overrides: [entryActionsProvider.overrideWithValue(actions)],
+        overrides: [
+          entryActionsProvider.overrideWithValue(actions),
+          servicesProvider.overrideWithValue(_FakeServices(actions.calls)),
+        ],
         child: Router.withConfig(
           config: GoRouter(
             routes: [
@@ -450,10 +519,11 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pump();
-    expect(actions.calls, ['edits', 'removals']);
+    expect(actions.calls, ['back', 'edits', 'removals', 'sync']);
     tester.binding
       ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
       ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    expect(actions.calls.last, 'back');
   });
 
   testWidgets('Back from Discover goes to the Library', (tester) async {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,7 +24,7 @@ class ScrollToLit extends ConsumerStatefulWidget {
   final ScrollController controller;
 
   /// How much of the view's top the page lies over.
-  final double coveredTop;
+  final ValueListenable<double> coveredTop;
 
   /// Where the row at an index starts in the scroll view, and its height.
   final ({double top, double height}) Function(int index) findPlace;
@@ -68,12 +69,13 @@ class _ScrollToLitState extends ConsumerState<ScrollToLit> {
     if (OpenLayer.isAnyOpen || position.isScrollingNotifier.value) return;
     final (:top, :height) = widget.findPlace(index);
     final view = position.viewportDimension;
-    if (top >= position.pixels + widget.coveredTop &&
+    final covered = widget.coveredTop.value;
+    if (top >= position.pixels + covered &&
         top + height <= position.pixels + view) {
       return;
     }
     // to the middle of what the page's top leaves free
-    final target = (top - (view + widget.coveredTop - height) / 2).clamp(
+    final target = (top - (view + covered - height) / 2).clamp(
       position.minScrollExtent,
       position.maxScrollExtent,
     );

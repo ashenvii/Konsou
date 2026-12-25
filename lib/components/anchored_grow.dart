@@ -10,13 +10,15 @@ import 'popover_placement.dart';
 /// up from [Tokens.popoverGrowScale] about the point of its edge nearest the
 /// anchor, and fades in over the first [Tokens.popoverFadeShare] of the way.
 /// Leaving runs the same path back. Only the layer moves and fades; nothing
-/// is laid out or painted again per frame.
+/// is laid out or painted again per frame. It keeps clear of [bars] at the
+/// area's edges and is never taller than what they leave.
 class AnchoredGrow extends SingleChildRenderObjectWidget {
   const AnchoredGrow({
     super.key,
     required this.anchor,
     required this.gap,
     required this.place,
+    this.bars = EdgeInsets.zero,
     required this.shown,
     required super.child,
   });
@@ -24,13 +26,20 @@ class AnchoredGrow extends SingleChildRenderObjectWidget {
   final Rect anchor;
   final double gap;
   final Placer place;
+  final EdgeInsets bars;
 
   /// 0 gone, 1 shown; a spring, so it can run a little past either end.
   final Animation<double> shown;
 
   @override
   RenderAnchoredGrow createRenderObject(BuildContext context) =>
-      RenderAnchoredGrow(anchor: anchor, gap: gap, place: place, shown: shown);
+      RenderAnchoredGrow(
+        anchor: anchor,
+        gap: gap,
+        place: place,
+        bars: bars,
+        shown: shown,
+      );
 
   @override
   void updateRenderObject(
@@ -41,6 +50,7 @@ class AnchoredGrow extends SingleChildRenderObjectWidget {
       ..anchor = anchor
       ..gap = gap
       ..place = place
+      ..bars = bars
       ..shown = shown;
   }
 }
@@ -51,6 +61,7 @@ class RenderAnchoredGrow extends RenderShiftedBox {
     required this._anchor,
     required this._gap,
     required this._place,
+    required this._bars,
     required this._shown,
   }) : super(null);
 
@@ -72,6 +83,13 @@ class RenderAnchoredGrow extends RenderShiftedBox {
   set place(Placer value) {
     if (value == _place) return;
     _place = value;
+    markNeedsLayout();
+  }
+
+  EdgeInsets _bars;
+  set bars(EdgeInsets value) {
+    if (value == _bars) return;
+    _bars = value;
     markNeedsLayout();
   }
 
@@ -119,8 +137,11 @@ class RenderAnchoredGrow extends RenderShiftedBox {
     size = constraints.biggest;
     final child = this.child;
     if (child == null) return;
-    child.layout(constraints.loosen(), parentUsesSize: true);
-    final spot = _place(
+    child.layout(
+      BoxConstraints.loose(_bars.deflateSize(size)),
+      parentUsesSize: true,
+    );
+    final spot = placeWithin(_bars, _place)(
       anchor: _anchor,
       child: child.size,
       area: size,

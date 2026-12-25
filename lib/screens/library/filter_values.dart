@@ -5,6 +5,7 @@ import '../../components/one_line_text.dart';
 import '../../components/toggle_chip.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
+import '../../library/count_format.dart';
 
 /// A filter's handful of values as chips, in [values]' order, each with how
 /// many titles it would show. One that would show none is off, unless it is on.
@@ -33,7 +34,7 @@ class FilterValues extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final countWidth = measureText(
-      '$most',
+      formatCount(most),
       _count,
       textScaler: MediaQuery.textScalerOf(context),
     ).width.ceilToDouble();
@@ -44,7 +45,7 @@ class FilterValues extends StatelessWidget {
         for (final (:value, :count) in values)
           ToggleChip(
             label: value,
-            spokenLabel: '$value, $count',
+            spokenLabel: '$value, ${formatCount(count)}',
             on: picked.contains(value),
             onPressed: canToggle(count, on: picked.contains(value))
                 ? () => onToggle(value)
@@ -52,7 +53,7 @@ class FilterValues extends StatelessWidget {
             trailing: (color) => SizedBox(
               width: countWidth,
               child: OneLineText(
-                '$count',
+                formatCount(count),
                 align: TextAlign.end,
                 style: _count.copyWith(color: color),
               ),

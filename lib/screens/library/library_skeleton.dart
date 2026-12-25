@@ -29,7 +29,7 @@ class LibrarySkeleton extends StatelessWidget {
   final ListColumns columns;
   final GridDisplay gridDisplay;
 
-  /// Sorted by name: room for the letter strip, and over cards for the first
+  /// Sorted by name: room for the letter strip and over the rows for the first
   /// letter.
   final bool lettered;
 
@@ -37,7 +37,7 @@ class LibrarySkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(
-        top: lettered && layout.isGrid ? Tokens.controlHeight : 0,
+        top: lettered ? Tokens.controlHeight : 0,
         right: lettered ? LetteredRows.stripGutter : 0,
       ),
       child: layout.isGrid

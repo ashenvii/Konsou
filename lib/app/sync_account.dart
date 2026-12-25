@@ -8,7 +8,6 @@ import '../shell/sync_cloud.dart';
 import '../sync/drive_sync.dart';
 import '../sync/google_sign_in.dart';
 import '../sync/sync_errors.dart';
-import 'library_providers.dart';
 import 'providers.dart';
 import 'toast_host.dart';
 import 'toast_words.dart';
@@ -54,9 +53,7 @@ class SyncAccount extends _$SyncAccount {
         .read(toastHostProvider.notifier)
         .show(
           ToastMessage.of(
-            formatSyncStopped(
-              needsUpdate: status.stopReason == StopReason.updateKonsou,
-            ),
+            formatSyncStopped(status.stopReason),
             settingsPart: syncPartLabel,
           ),
         );
@@ -107,14 +104,7 @@ class SyncAccount extends _$SyncAccount {
     if (phase == SyncPhase.waiting) _say(googleAwayToast);
   }
 
-  Future<SyncReport?> _sync() async {
-    final services = ref.read(servicesProvider);
-    final report = await services.sync?.run();
-    if (report == null) return null;
-    ref.invalidate(libraryRowsProvider);
-    if (report.cameIn > 0) unawaited(services.loadNewTitles());
-    return report;
-  }
+  Future<SyncReport?> _sync() async => ref.read(servicesProvider).sync?.run();
 
   /// Forgets the sign-in. The library here and the file in Drive both stay.
   Future<void> signOut() async {

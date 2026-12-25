@@ -196,6 +196,7 @@ void main() {
         onMinimize: () {},
         onToggleMaximize: () {},
         onClose: () {},
+        onSupport: () {},
         wordmark: LoadWordmark(progress: _details, updates: updates.stream),
       ),
     );

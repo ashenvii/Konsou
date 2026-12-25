@@ -15,6 +15,7 @@ import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/title_language.dart';
 
 import '../support/detail_rows.dart';
+import '../support/test_services.dart' show until;
 
 void main() {
   late Directory folder;
@@ -54,6 +55,14 @@ void main() {
     '2020-01-01',
     entryId: 'e$malId',
     status: 'plan_to_watch',
+  );
+
+  Future<void> addWatching(int malId) => addTitle(
+    databases,
+    malId,
+    '2020-01-01',
+    entryId: 'e$malId',
+    status: 'watching',
   );
 
   // titles 1 and 2 in a chain, neither on the list
@@ -188,13 +197,7 @@ void main() {
 
     test('an Add that finds the title already at that status still puts it '
         'on the screens', () async {
-      await addTitle(
-        databases,
-        5,
-        '2020-01-01',
-        entryId: 'e5',
-        status: 'watching',
-      );
+      await addWatching(5);
 
       await early.add(
         const EarlierTitle(malId: 5, name: 'Title 5', isExtra: false),
@@ -570,7 +573,7 @@ void main() {
         expect(await reminded(), isEmpty);
         final record = databases.record;
         expect(await record.select(record.alert).get(), isEmpty);
-        await shown.single.undo!();
+        await answered.single.undo!();
         expect(await reminded(), [1]);
         await shown.last.redo!();
         expect(await record.select(record.alert).get(), isEmpty);
@@ -1104,6 +1107,92 @@ void main() {
     expect(shown, hasLength(4));
   });
 
+  group('a review nobody answered when the app closes', () {
+    Future<List<Alert>> kept() =>
+        databases.record.select(databases.record.alert).get();
+
+    Future<ToastMessage> finish() async {
+      await addPair(s1OnList: false);
+      await actions.setStatus('e2', EntryStatus.completed);
+      return shown.single;
+    }
+
+    test('is kept for later, once', () async {
+      final toast = await finish();
+      await actions.finishEdits();
+      expect((await kept()).single.relatedProviderId, 1);
+      // on a phone the toast is still up, and can run out later
+      toast.onMissed!();
+      await actions.finishEdits();
+      expect(await kept(), hasLength(1));
+    });
+
+    test('is kept when the finish was still waiting to be saved', () async {
+      await addPair(s1OnList: false);
+      unawaited(actions.addEpisode('e2'));
+      await actions.finishEdits();
+      expect((await readEntry('e2')).status, 'completed');
+      expect((await kept()).single.relatedProviderId, 1);
+    });
+
+    test('goes again when the finish is taken back after all', () async {
+      final toast = await finish();
+      await actions.finishEdits();
+      await toast.undo!();
+      expect((await readEntry('e2')).status, isNot('completed'));
+      expect(await kept(), isEmpty);
+      await actions.finishEdits();
+      expect(await kept(), isEmpty);
+    });
+
+    test('goes again when it is answered with Mark after all', () async {
+      final toast = await finish();
+      await actions.finishEdits();
+      await actions.acceptReview(toast.review!, toast.review!.titles);
+      expect(await kept(), isEmpty);
+      await actions.finishEdits();
+      expect(await kept(), isEmpty);
+    });
+
+    test('Undo on Not now still leaves no reminder behind', () async {
+      final toast = await finish();
+      await actions.finishEdits();
+      await actions.notNow(toast.review!);
+      expect(await kept(), hasLength(1));
+      await answered.single.undo!();
+      expect(await kept(), isEmpty);
+    });
+  });
+
+  group('a title that cannot be read', () {
+    test('says so, and the next press reads it again', () async {
+      await expectLater(actions.addEpisode('e5'), throwsStateError);
+      await until(() => shown.isNotEmpty);
+      expect(shown.single.text, saveFailedText);
+      await addWatching(5);
+      expect(await actions.addEpisode('e5'), EditResult.done);
+      expect((await readEntry('e5')).episodesWatched, 1);
+    });
+
+    test('does not keep the rest from being saved at close', () async {
+      await addWatching(5);
+      final gone = expectLater(actions.addEpisode('gone'), throwsStateError);
+      unawaited(actions.addEpisode('e5'));
+      await actions.finishEdits();
+      await gone;
+      expect((await readEntry('e5')).episodesWatched, 1);
+    });
+
+    test('a status on it says so too', () async {
+      await expectLater(
+        actions.setStatus('gone', EntryStatus.onHold),
+        throwsStateError,
+      );
+      await until(() => shown.isNotEmpty);
+      expect(shown.single.text, saveFailedText);
+    });
+  });
+
   group('an answer or a removal that cannot be saved', () {
     // no entry can change any more
     Future<void> lock() => databases.record.customStatement(
@@ -1120,6 +1209,39 @@ void main() {
       expect(answered.single.text, saveFailedText);
       expect(answered.single.failed, isTrue);
       expect(answered.single.review, same(offer));
+    });
+
+    test('an Add says so, with the title', () async {
+      await databases.record.customStatement(
+        "CREATE TRIGGER full BEFORE INSERT ON entry BEGIN "
+        "SELECT RAISE(ABORT, 'disk full'); END",
+      );
+      await actions.add(
+        const EarlierTitle(malId: 5, name: 'Frieren', isExtra: false),
+        EntryStatus.planned,
+      );
+      expect(shown.single.text, saveFailedText);
+      expect(shown.single.failed, isTrue);
+      expect(shown.single.subject?.name, 'Frieren');
+    });
+
+    test('a note or a start date says so', () async {
+      await addPlanned(5);
+      expect(await actions.setNotes('e5', 'good'), isTrue);
+      expect(shown, isEmpty);
+      await lock();
+      expect(await actions.setNotes('e5', 'better'), isFalse);
+      expect(await actions.setStartedDate('e5', DateTime(2024)), isFalse);
+      expect(
+        [for (final toast in shown) toast.text],
+        [saveFailedText, saveFailedText],
+      );
+      expect((await readEntry('e5')).notes, 'good');
+    });
+
+    test('a note on a title that is gone says so', () async {
+      expect(await actions.setNotes('gone', 'good'), isFalse);
+      expect(shown.single.text, saveFailedText);
     });
 
     test('says which title stays', () async {

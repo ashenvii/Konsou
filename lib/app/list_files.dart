@@ -80,7 +80,7 @@ class ListFiles extends _$ListFiles {
       _say(formatRefusedFile(refused.reason));
     } catch (error, stack) {
       logError('list', '${job.name} failed', error, stack);
-      _say(failed);
+      _say(error is FileNameTaken ? nameTakenToast : failed);
       after = (job: null, chosen: before.chosen, saved: before.saved);
     } finally {
       state = after;

@@ -56,7 +56,7 @@ class QuickPanel extends StatelessWidget {
   /// too, so a pick in one is not a click outside.
   final Object? insideRegion;
 
-  /// Unlinks the title from its page, as the Detail entry bar's Wrong title
+  /// Unlinks the title from its page, as the Detail page's Wrong title
   /// does; set only on the page's own title, which shows it over Remove.
   final VoidCallback? onWrongTitle;
 
@@ -138,6 +138,7 @@ class QuickPanel extends StatelessWidget {
         sheet: sheet,
         width: Tokens.titlePanelWidth,
         maxHeight: sheet ? getFootSheetHeight(context) : null,
+        liftForKeyboard: true,
         child: PanelScroll(
           children: [
             details,

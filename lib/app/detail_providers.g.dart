@@ -53,7 +53,7 @@ final class DetailPageProvider
   }
 }
 
-String _$detailPageHash() => r'ace4bdea0cd2d429a75dcb269177e0b70820799d';
+String _$detailPageHash() => r'0c1992e797ccd6152125781de1fe3a86a600f39b';
 
 /// A title page's data, refetched from MAL when stale and reloaded on edits.
 
@@ -486,7 +486,7 @@ final class NotLinkedPageProvider
   }
 }
 
-String _$notLinkedPageHash() => r'c141e0663475bf324f1fa7ce1a6bff24e18d8853';
+String _$notLinkedPageHash() => r'3178b147c0b42ce541b1df7aba2b9fcf05e6abf8';
 
 /// A not linked entry and its suggested pages, reloaded when either changes.
 

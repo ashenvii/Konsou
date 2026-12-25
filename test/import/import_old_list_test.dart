@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,18 @@ import 'package:sqlite3/sqlite3.dart' as raw;
 
 import '../support/test_list.dart';
 import '../support/detail_rows.dart';
+
+/// A folder another program holds a file of.
+class _HeldFolder extends Fake implements Directory {
+  _HeldFolder(this.path);
+
+  @override
+  final String path;
+
+  @override
+  void deleteSync({bool recursive = false}) =>
+      throw FileSystemException('Deletion failed', path);
+}
 
 void main() {
   late Directory folder;
@@ -226,6 +239,43 @@ void main() {
         ),
         1,
       );
+    });
+
+    test('a start day kept as midnight UTC keeps its day here', () async {
+      final day = DateTime.utc(2024, 1, 5).millisecondsSinceEpoch;
+      final moment = DateTime.utc(2024, 7, 5, 21, 30).millisecondsSinceEpoch;
+      await importExportJson('''
+[
+  {"anilist_id": 1, "title_romaji": "Day", "status": "watching",
+   "added_at": 1700000000000, "updated_at": 1700000000000, "started_at": $day},
+  {"anilist_id": 2, "title_romaji": "Seconds", "status": "watching",
+   "added_at": 1700000000000, "updated_at": 1700000000000,
+   "started_at": ${day ~/ 1000}},
+  {"anilist_id": 3, "title_romaji": "Moment", "status": "watching",
+   "added_at": 1700000000000, "updated_at": 1700000000000,
+   "started_at": $moment},
+  {"anilist_id": 4, "title_romaji": "None", "status": "watching",
+   "added_at": 1700000000000, "updated_at": 1700000000000, "started_at": null}
+]''', databases);
+      final rows = await databases.record
+          .customSelect('SELECT started_at FROM entry ORDER BY entry_id')
+          .get();
+      final noon = DateTime(2024, 1, 5, 12).millisecondsSinceEpoch;
+      expect(
+        [for (final row in rows) row.read<int?>('started_at')],
+        [noon, noon, moment, null],
+      );
+    });
+
+    test('an import whose folder cannot be deleted still worked', () async {
+      final report = await IOOverrides.runZoned(
+        () => importExportJson(export, databases),
+        createDirectory: (path) => path.contains('konsou_import')
+            ? _HeldFolder(path)
+            : Zone.root.run(() => Directory(path)),
+      );
+      expect(report.entries, 2);
+      expect(await count('SELECT count(*) FROM entry'), 2);
     });
 
     test('a Not interested title comes in as Dropped', () async {

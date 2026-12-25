@@ -19,6 +19,10 @@ class TouchTarget extends StatelessWidget {
   static bool get active =>
       debugForce ?? (Platform.isAndroid || Platform.isIOS);
 
+  /// How far a [Tokens.controlHeight] key is hit past its drawn edge.
+  static double get overhang =>
+      active ? (Tokens.touchTarget - Tokens.controlHeight) / 2 : 0;
+
   @override
   Widget build(BuildContext context) {
     if (!active) return child;

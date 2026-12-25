@@ -1,9 +1,12 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/library_providers.dart';
+import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/library/library_view.dart';
+import 'package:konsou/screens/library/filters_on_line.dart';
 import 'package:konsou/screens/library/library_grid_card.dart';
 import 'package:konsou/screens/library/library_list_row.dart';
 import 'package:konsou/screens/library/library_screen.dart';
@@ -21,6 +24,19 @@ void main() {
 
   bool isRow(Widget widget) =>
       widget is LibraryListRow || widget is LibraryGridCard;
+
+  Future<ProviderContainer> pumpTwelve(
+    WidgetTester tester,
+    LibraryLayout layout,
+  ) async {
+    await pumpLibraryScreen(tester, [
+      for (var i = 0; i < 12; i++)
+        listedRow('$i', 'watching', name: 'Title $i'),
+    ], edits);
+    final container = libraryContainer(tester);
+    await container.read(libraryLayoutChoiceProvider.notifier).select(layout);
+    return container;
+  }
 
   // A title's page opening and closing hands the Library's route a new screen
   // widget with a new callback, which sorted and built every row again.
@@ -61,18 +77,44 @@ void main() {
     expect(opened, ['Title 3']);
   });
 
+  // The line's height went into the list's own room at its top, so each frame
+  // of the slide built every row again: 180 builds for 12 rows.
+  for (final layout in LibraryLayout.values) {
+    testWidgets('the line of filters slides without building the rows on each '
+        'frame, in $layout', (tester) async {
+      final container = await pumpTwelve(tester, layout);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final rows = find.byWidgetPredicate(isRow);
+      final top = tester.getTopLeft(rows.first).dy;
+      var rebuilt = 0;
+      debugOnRebuildDirtyWidget = (element, builtOnce) {
+        if (isRow(element.widget)) rebuilt++;
+      };
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+      container
+          .read(libraryFilterChoiceProvider.notifier)
+          .toggle(FilterField.type, 'TV');
+      final tops = <double>[];
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        tops.add(tester.getTopLeft(rows.first).dy);
+      }
+      // once each, for the new filter
+      expect(rebuilt, 12);
+      expect(tops.last, top + FiltersOnLine.height);
+      // it still slides down, not jumps
+      expect(tops.toSet().length, greaterThan(5));
+    });
+  }
+
   // The probe showed every visible row built again in the first frame of the
   // quick panel opening and closing (22 rows, up to 18 ms of layout), though
   // no row had changed.
   for (final layout in LibraryLayout.values) {
     testWidgets('opening and closing the quick panel does not build the other '
         'rows again, in $layout', (tester) async {
-      await pumpLibraryScreen(tester, [
-        for (var i = 0; i < 12; i++)
-          listedRow('$i', 'watching', name: 'Title $i'),
-      ], edits);
-      final container = libraryContainer(tester);
-      await container.read(libraryLayoutChoiceProvider.notifier).select(layout);
+      await pumpTwelve(tester, layout);
       await tester.pump();
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));

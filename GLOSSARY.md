@@ -33,7 +33,7 @@ Moving the record to and from the user's Drive. Never used for the provider.
 _Avoid_: Backup (for the act), upload
 
 **Sync stopped**:
-Sync has paused until the user acts: Konsou needs updating to read the Drive copy, or Google sign-in has to be done again. Nothing on either side is overwritten while stopped.
+Sync has paused until the user acts: Konsou needs updating to read the Drive copy, Google sign-in has to be done again, or the Google storage is full. Nothing on either side is overwritten while stopped.
 _Avoid_: List conflict, sync error
 
 **Duplicate**:
@@ -137,7 +137,7 @@ The Library's box that narrows the list to entries with a typed title. It is not
 _Avoid_: Filter, search (for this box)
 
 **Skeleton**:
-The stand-in drawn where something is still loading, with a light band sweeping left to right. Text loads as bars of three lengths only: long, short and full (a paragraph's lines).
+The stand-in drawn where something is still loading. It breathes: it dims and brightens in place. Text loads as bars of three lengths only: long, short and full (a paragraph's lines).
 _Avoid_: Placeholder, shimmer (for the component)
 
 **Card**:
@@ -205,19 +205,19 @@ A reusable piece of interface with fixed spacing, size and type. A new need gets
 _Avoid_: Widget, element
 
 **Nekomimi**:
-The mascot, a square cat head. It sits beside the Konsou wordmark.
+The mascot, a square cat head. It sits beside the Konsou wordmark, and a small one hangs on the Donate key of the Support page.
 _Avoid_: Logo cat, cat icon
 
-**Status section**:
-The small icons beside the wordmark that report sync, connection, a waiting update and sync stopped. Each says its state when hovered.
-_Avoid_: Status bar, banners
+**Sync cloud**:
+The cloud beside the wordmark that says how sync stands: in step, syncing, connection lost, stopped or no account. It says so in words when hovered, and a press opens Settings at Sync.
+_Avoid_: Status section, status bar, banners
 
-**Wordmark menu**:
-The dropdown that opens from the Nekomimi and Konsou button. It holds what's new and the app restart.
-_Avoid_: Logo menu
+**Loading list**:
+What a click on the wordmark opens while details or covers load: each job with its count.
+_Avoid_: Wordmark menu, logo menu
 
 **Detail page**:
-The full page for one title: its top, the jump bar to its sections (About, Watch order, Trailers, Pictures, Music, What people think, If you liked this, Manga, each shown when it has something; the empty ones are named in one missing panel) and the entry bar. For a not-linked entry it shows the page picker instead of the sections.
+The full page for one title: its top with the entry controls, the jump bar to its sections (About, Watch order, Trailers, Pictures, Music, What people think, If you liked this, Manga, each shown when it has something; the empty ones are named in one missing panel). For a not-linked entry it shows the page picker instead of the sections.
 _Avoid_: Anime page, details view
 
 **Your entry**:
@@ -232,12 +232,12 @@ _Avoid_: Watch order tab, related, series order, timeline
 Where the user picks a provider page for a not-linked entry: the suggestions, "None of these", and a search.
 _Avoid_: Link dialog, match screen
 
-**Entry bar**:
-The bar fixed to the bottom of the detail page. For a title on the list it shows the status and steps the episode count; for one not on the list it holds Add to list.
-_Avoid_: Footer, mini player
+**Entry controls**:
+The row of keys at the top of the Detail page: the status, the episode count, your score and ⋯. For a title not on the list it is Add to list alone. The status stays in the jump bar as the page scrolls.
+_Avoid_: Entry bar, footer, mini player
 
 **Streamer mode**:
-A setting, off by default, that hides adult titles, covers and synopses everywhere while streaming.
+A setting, off by default, that hides the covers and descriptions of adult titles everywhere. Their names stay.
 _Avoid_: Safe mode, adult filter
 
 **Rewatch**:
@@ -271,6 +271,14 @@ _Avoid_: Input box, text box
 **Toast**:
 A short message at the bottom of the screen with an optional action, such as Undo. It never closes while the pointer is on it or while a review is open.
 _Avoid_: Snackbar, notification
+
+**Support page**:
+Where the heart in the title bar and the menu's Support row lead: a message from the developer, the Donate key to Ko-fi, Share with friends and Star. A page on Windows, a panel from the foot on a phone.
+_Avoid_: Donate page, tip jar, about
+
+**Once-off donation**:
+Money given one time, any amount, on Ko-fi's own page. Konsou never sees it and nothing is unlocked by it.
+_Avoid_: Tip, one-off, monthly support
 
 **Sweep button**:
 A button that is only its text at rest. Every so often one live-color sweep crosses it to say it can be clicked, and on hover its button shape appears. For Screenshot in Quick search and Surprise in Discover, neither built yet.

@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../data/databases.dart';
 import 'detail_request.dart';
 import 'franchise_grouping.dart';
+import 'franchise_members.dart';
 import 'request_gate.dart';
 import 'saved_titles.dart';
 
@@ -64,7 +65,8 @@ class FranchiseScan {
   }
 
   Future<_ScanState> _walk() async {
-    final failed = <int>{};
+    // once each, even if MAL sent no related titles for one
+    final asked = <int>{};
     while (true) {
       final state = await _load();
       final onList = state.malIdsByEntry.values.toSet();
@@ -81,17 +83,13 @@ class FranchiseScan {
             (malId) =>
                 state.titles.containsKey(malId) ||
                 state.gone.contains(malId) ||
-                failed.contains(malId),
+                asked.contains(malId),
           );
       if (missing.isEmpty) return state;
       for (final malId in missing) {
         if (detailRequest.gate.isBackingOffLong) return state;
-        final outcome = await detailRequest.fetch(
-          malId,
-          lane: Lane.trickle,
-          full: false,
-        );
-        if (outcome.didFail) failed.add(malId);
+        asked.add(malId);
+        await detailRequest.fetch(malId, lane: Lane.trickle, full: false);
       }
     }
   }
@@ -214,7 +212,7 @@ class FranchiseScan {
 
   Future<_ScanState> _load() async {
     final record = databases.record;
-    final titles = await readSavedTitles(record);
+    final (:saved, :places) = await readSavedFranchises(record);
     final malIdsByEntry = <String, int>{};
     final idleIds = <int>{};
     for (final row in await record.customSelect('''
@@ -228,8 +226,8 @@ class FranchiseScan {
     }
     final gone = await readGonePages(record, _now());
     return _ScanState(
-      titles: titles,
-      places: groupFranchises(titles.values.map((saved) => saved.title)),
+      titles: saved,
+      places: places,
       malIdsByEntry: malIdsByEntry,
       idleIds: idleIds,
       gone: gone,

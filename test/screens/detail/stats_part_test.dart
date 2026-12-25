@@ -57,16 +57,37 @@ Future<void> _pump(
 }
 
 void main() {
-  test('a share in whole percent, a tiny one as <1%', () {
-    expect(formatShare(1, 4), '25%');
-    expect(formatShare(1, 1000), '<1%');
-    expect(formatShare(0, 10), '0%');
-  });
-
   test('rewatching counts as watching, off the list as none', () {
     expect(StatsPart.countedAs(EntryStatus.rewatching), EntryStatus.watching);
     expect(StatsPart.countedAs(EntryStatus.dropped), EntryStatus.dropped);
     expect(StatsPart.countedAs(null), isNull);
+  });
+
+  testWidgets('a share under one percent reads <1% in the band too', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      1600,
+      details: const TitleDetails(
+        malId: 1,
+        name: 'A Title',
+        isFull: true,
+        fetchedAt: 0,
+        listUsers: 100000,
+        listCounts: ListCounts(
+          watching: 99700,
+          completed: 300,
+          onHold: 0,
+          dropped: 0,
+          planned: 0,
+        ),
+      ),
+    );
+    expect(
+      find.descendant(of: find.byType(DetailBand), matching: find.text('<1%')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the numbers sit over the ring', (tester) async {

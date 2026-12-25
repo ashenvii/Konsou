@@ -35,6 +35,9 @@ class EditHistory {
   final _done = <HistoryStep>[];
   final _undone = <HistoryStep>[];
 
+  // the id each entry came back under, by the one it had
+  final _newIds = <String, String>{};
+
   HistoryStep? get lastDone => _done.lastOrNull;
   HistoryStep? get lastUndone => _undone.lastOrNull;
 
@@ -64,9 +67,20 @@ class EditHistory {
     return true;
   }
 
+  /// The id the entry goes by now, for a page opened under the one it had
+  /// before it was removed and came back.
+  String findCurrentId(String entryId) {
+    var id = entryId;
+    for (String? next = id; next != null; next = _newIds[next]) {
+      id = next;
+    }
+    return id;
+  }
+
   /// Every step follows an entry that came back under a new id.
   void rename(Map<String, String> ids) {
     if (ids.isEmpty) return;
+    _newIds.addAll(ids);
     EntryCopies? follow(EntryCopies? copies) => copies == null
         ? null
         : {

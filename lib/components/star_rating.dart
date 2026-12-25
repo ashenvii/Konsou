@@ -42,21 +42,20 @@ class _StarRatingState extends State<StarRating> {
   Widget _star(int score, int lit) => _cell(
     MouseRegion(
       onEnter: (_) => setState(() => _hover = score),
-      child: Semantics(
+      child: Pressable(
         label: widget.labelFor(score),
-        child: Pressable(
-          onPressed: widget.onChanged == null
-              ? null
-              : () => widget.onChanged!(score == widget.value ? null : score),
-          builder: (context, state) => Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Tokens.space1,
-              vertical: Tokens.space2,
-            ),
-            child: ScoreStar(
-              size: Tokens.iconSize,
-              color: score <= lit ? Tokens.pop : Tokens.inkMuted,
-            ),
+        selected: score == widget.value,
+        onPressed: widget.onChanged == null
+            ? null
+            : () => widget.onChanged!(score == widget.value ? null : score),
+        builder: (context, state) => Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Tokens.space1,
+            vertical: Tokens.space2,
+          ),
+          child: ScoreStar(
+            size: Tokens.iconSize,
+            color: score <= lit ? Tokens.pop : Tokens.inkMuted,
           ),
         ),
       ),

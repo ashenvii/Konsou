@@ -3,8 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/backup/add_list.dart';
+import 'package:konsou/backup/restore_copy.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/edit_clock.dart';
+import 'package:konsou/data/local_copies.dart';
 import 'package:konsou/library/entry_edits.dart';
 import 'package:konsou/net/net_timings.dart';
 import 'package:konsou/sync/drive_client.dart';
@@ -20,8 +23,9 @@ final _now = DateTime.utc(2026, 11, 8, 12);
 
 /// One device: its own databases and tokens, talking to the shared fake Drive.
 class FakeDevice {
-  FakeDevice(this.databases, this.sync, this.timers);
+  FakeDevice(this.folder, this.databases, this.sync, this.timers);
 
+  final Directory folder;
   final Databases databases;
   final DriveSync sync;
   final List<(Duration, void Function())> timers;
@@ -36,6 +40,7 @@ void main() {
   late FakeGoogle google;
   final folders = <Directory>[];
   final devices = <FakeDevice>[];
+  var clock = _now;
 
   Future<FakeDevice> buildDevice({
     bool signedIn = true,
@@ -64,6 +69,7 @@ void main() {
     );
     final timers = <(Duration, void Function())>[];
     final device = FakeDevice(
+      folder,
       databases,
       DriveSync(
         record: databases.record,
@@ -72,7 +78,7 @@ void main() {
           accessToken: signIn.accessToken,
         ),
         signIn: signIn,
-        now: () => _now,
+        now: () => clock,
         startTimer: (delay, callback) {
           timers.add((delay, callback));
           return Timer(const Duration(days: 1), () {});
@@ -84,7 +90,10 @@ void main() {
     return device;
   }
 
-  setUp(() => google = FakeGoogle());
+  setUp(() {
+    google = FakeGoogle();
+    clock = _now;
+  });
 
   tearDown(() async {
     for (final device in devices) {
@@ -356,6 +365,230 @@ void main() {
     expect(pc.sync.status.phase, SyncPhase.off);
     expect(pc.sync.status.isKnown, isTrue);
     expect(google.asked, isEmpty);
+  });
+
+  test('coming back syncs again, but not right after a sync', () async {
+    final pc = await buildDevice();
+    // the start's own sync comes first
+    await pc.sync.runOnReturn();
+    expect(google.asked, isEmpty);
+
+    await pc.sync.run();
+    google.asked.clear();
+    clock = _now.add(const Duration(seconds: 59));
+    await pc.sync.runOnReturn();
+    expect(google.asked, isEmpty);
+
+    google.addFile(
+      recordFileName,
+      SyncRecord(entries: [buildEntry('phone', malId: 9)]).toJson(),
+    );
+    google.files.remove('id-1');
+    clock = _now.add(const Duration(minutes: 1));
+    await pc.sync.runOnReturn();
+    expect((await pc.readRecord()).entries.single['entry_id'], 'phone');
+  });
+
+  test('coming back tries a lost connection again at once', () async {
+    final pc = await buildDevice();
+    google.driveFailure = 503;
+    await pc.sync.run();
+    google.driveFailure = null;
+    await pc.sync.runOnReturn();
+    expect(pc.sync.status.phase, SyncPhase.synced);
+  });
+
+  test(
+    'a full Google storage stops sync, and coming back tries again',
+    () async {
+      final pc = await buildDevice();
+      await pc.save(SyncRecord(entries: [buildEntry('a', malId: 1)]));
+      google
+        ..uploadFailure = 403
+        ..failureBody =
+            '{"error": {"errors": [{"domain": "global", '
+            '"reason": "storageQuotaExceeded"}], "code": 403}}';
+      await pc.sync.run();
+      expect(pc.sync.status.phase, SyncPhase.stopped);
+      expect(pc.sync.status.stopReason, StopReason.driveFull);
+      expect(pc.timers, isEmpty);
+
+      google.uploadFailure = null;
+      final tries = <SyncStatus>[];
+      pc.sync.statuses.listen(tries.add);
+      await pc.sync.runOnReturn();
+      await pumpEventQueue();
+      // the try still says why sync had stopped
+      expect(tries.first.phase, SyncPhase.syncing);
+      expect(tries.first.stopReason, StopReason.driveFull);
+      expect(tries.last.phase, SyncPhase.synced);
+      expect(tries.last.stopReason, isNull);
+    },
+  );
+
+  test('any other refusal waits', () async {
+    final pc = await buildDevice();
+    google.uploadFailure = 403;
+    for (final body in [
+      '',
+      '<html>',
+      '{"error": {"errors": [{"reason": "userRateLimitExceeded"}]}}',
+    ]) {
+      google.failureBody = body;
+      await pc.sync.run();
+      expect(pc.sync.status.phase, SyncPhase.waiting);
+    }
+  });
+
+  test('a dead token that looks good is refreshed once', () async {
+    final pc = await buildDevice();
+    google.validToken = 'only-after-refresh';
+    await pc.sync.run();
+    expect(pc.sync.status.phase, SyncPhase.synced);
+    expect(google.asked.where((line) => line.contains('oauth2')), hasLength(1));
+  });
+
+  test('signing out during a sync is off, not stopped', () async {
+    final pc = await buildDevice();
+    google
+      ..validToken = 'only-after-refresh'
+      ..onRefresh = pc.sync.signIn.signOut;
+    final seen = <SyncPhase>[];
+    pc.sync.statuses.listen((status) => seen.add(status.phase));
+    await pc.sync.run();
+    await pumpEventQueue();
+    expect(seen, [SyncPhase.syncing, SyncPhase.off]);
+    expect(await pc.sync.signIn.isSignedIn(), isFalse);
+  });
+
+  test('what came in is told even when nothing can go up', () async {
+    google.addFile(
+      recordFileName,
+      SyncRecord(entries: [buildEntry('b', malId: 2)]).toJson(),
+    );
+    google.uploadFailure = 503;
+    final pc = await buildDevice();
+    await pc.save(SyncRecord(entries: [buildEntry('a', malId: 1)]));
+    final merges = <SyncReport>[];
+    pc.sync.merges.listen(merges.add);
+    // a screen's own read of the entries hears of it too
+    final record = pc.databases.record;
+    final counts = <int>[];
+    final reader = record
+        .select(record.entry)
+        .watch()
+        .listen((entries) => counts.add(entries.length));
+    addTearDown(reader.cancel);
+
+    await pc.sync.run();
+    await pc.sync.run();
+    await pumpEventQueue();
+    expect(merges.map((report) => (report.cameIn, report.changed)), [
+      (1, true),
+      (0, false),
+    ]);
+    expect(counts.last, 2);
+  });
+
+  group('a title brought back before this device heard of its removal', () {
+    late FakeDevice other;
+
+    // Drive holds what is left after the other device removed three titles
+    setUp(() async {
+      other = await buildDevice();
+      await other.save(
+        SyncRecord(
+          entries: [
+            buildEntry('gone', malId: 1, score: 8, scoreAt: 5),
+            buildEntry('legacy-2', malId: 2),
+            buildEntry('left', malId: 3),
+          ],
+          completions: [buildCompletion('gone', 0, 7)],
+          alerts: [buildAlert('gone', 9)],
+        ),
+      );
+      await other.sync.run();
+    });
+    Future<void> remove(List<String> ids) async {
+      await EntryEdits(
+        databases: other.databases,
+        now: () => clock,
+      ).remove(ids);
+      await other.sync.run();
+    }
+
+    Future<List<Object?>> pages(FakeDevice device) async => [
+      for (final entry in (await device.readRecord()).entries)
+        ((entry['references']! as List).single as Map)['provider_id'],
+    ]..sort();
+
+    test('by a backup file, ahead of the sign-in', () async {
+      final backup = await other.readRecord();
+      await remove(['gone', 'legacy-2']);
+      final pc = await buildDevice();
+      await addList(pc.databases, (
+        record: backup,
+        names: const {'gone': 'Alpha'},
+        unread: 0,
+      ));
+
+      await pc.sync.run();
+      expect(await pages(pc), [1, 2, 3]);
+      final here = await pc.readRecord();
+      final back = here.entries.firstWhere((entry) => entry['score'] == 8);
+      expect(back['entry_id'], isNot('gone'));
+      expect(here.completions.single['entry_id'], back['entry_id']);
+      expect(here.alerts.single['entry_id'], back['entry_id']);
+      expect(
+        (await readEntryNames(pc.databases.record))[back['entry_id']],
+        'Alpha',
+      );
+      // and stays, on both
+      await other.sync.run();
+      await pc.sync.run();
+      expect(await pages(other), [1, 2, 3]);
+      expect((await pc.readRecord()).toJson(), here.toJson());
+    });
+
+    test('but not by the old list the app adds by itself', () async {
+      final oldList = await other.readRecord();
+      await remove(['legacy-2']);
+      final pc = await buildDevice();
+      await addList(pc.databases, (
+        record: oldList,
+        names: const {},
+        unread: 0,
+      ), asked: false);
+      await pc.sync.run();
+      expect(await pages(pc), [1, 3]);
+    });
+
+    test('by going back to a copy while offline', () async {
+      final pc = await buildDevice();
+      await pc.sync.run();
+      await saveDailyCopy(pc.folder, _now);
+      await remove(['gone', 'legacy-2']);
+      google.driveFailure = 503;
+      final copy = (await listLocalCopies(pc.folder)).single;
+      await restoreCopy(pc.databases, copy.file, _now);
+      await pc.sync.run();
+      expect(pc.sync.status.phase, SyncPhase.waiting);
+
+      google.driveFailure = null;
+      await pc.sync.run();
+      expect(await pages(pc), [1, 2, 3]);
+
+      // a removal after that is final again
+      final gone =
+          (await pc.readRecord()).entries.firstWhere(
+                (entry) => entry['score'] == 8,
+              )['entry_id']!
+              as String;
+      await other.sync.run();
+      await remove([gone]);
+      await pc.sync.run();
+      expect(await pages(pc), [2, 3]);
+    });
   });
 
   test('a change syncs 30 seconds after the last one', () async {

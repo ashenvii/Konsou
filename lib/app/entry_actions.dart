@@ -131,11 +131,15 @@ class EntryActions {
   // if the app closes
   final _waiting = <Future<void> Function(), HistoryStep>{};
 
+  // reviews offered and not answered yet, each with what was already kept of
+  // it for later
+  final _offers = <ReviewOffer, UndoEdit?>{};
+
   /// Sets the status. The screens show it at once; it is saved behind any
   /// episode presses already waiting.
   Future<EditResult> setStatus(String entryId, EntryStatus target) async {
     await _flush(entryId);
-    final facts = await _inTurn(() => edits.readFacts(entryId));
+    final facts = await _readFacts(entryId);
     final plan = planStatus(facts, target);
     final changes =
         plan.result == EditResult.done &&
@@ -168,12 +172,27 @@ class EntryActions {
   final _live = <String, _Burst>{};
 
   Future<_Burst> _burstFor(String entryId) =>
-      _bursts[entryId] ??= _inTurn(() => edits.readFacts(entryId))
-          .then((facts) {
-            final burst = _Burst(entryId, facts);
-            _live[entryId] = burst;
-            return burst;
-          });
+      _bursts[entryId] ??= _startBurst(entryId);
+
+  Future<_Burst> _startBurst(String entryId) async {
+    try {
+      final facts = await _readFacts(entryId);
+      return _live[entryId] = _Burst(entryId, facts);
+    } catch (_) {
+      // kept, it would fail every later press and the save at close
+      _bursts.remove(entryId);
+      rethrow;
+    }
+  }
+
+  Future<EntryFacts> _readFacts(String entryId) async {
+    try {
+      return await _inTurn(() => edits.readFacts(entryId));
+    } catch (_) {
+      unawaited(_explainFailure(entryId));
+      rethrow;
+    }
+  }
 
   Future<EditResult> _press(
     String entryId,
@@ -356,10 +375,18 @@ class EntryActions {
     }
   }
 
-  /// Saves every press still waiting, as the app closes.
+  /// Saves every press still waiting and keeps every review not answered for
+  /// later, as the app closes. One that fails does not stop the rest.
   Future<void> finishEdits() async {
     for (final entryId in [..._bursts.keys]) {
-      await _flush(entryId);
+      try {
+        await _flush(entryId);
+      } catch (error, stack) {
+        logError('entries', 'waiting presses not saved', error, stack);
+      }
+    }
+    for (final offer in [..._offers.keys]) {
+      await _keepOffer(offer);
     }
   }
 
@@ -380,11 +407,20 @@ class EntryActions {
     String? airing,
   }) => _inTurn(() async {
     if (_refusedOnAdd(status, airing)) return;
-    final mark = await edits.markEarlier(
-      [title],
-      status: status,
-      withName: true,
-    );
+    final EarlierMark mark;
+    try {
+      mark = await edits.markEarlier([title], status: status, withName: true);
+    } catch (error, stack) {
+      logError('entries', 'add failed', error, stack);
+      show(
+        ToastMessage(
+          saveFailedText,
+          failed: true,
+          subject: (name: title.name, malId: title.malId),
+        ),
+      );
+      return;
+    }
     // an entry still waiting on its removal's toast is added back, not lost
     // when the toast ends, and the toast says so
     final kept = [
@@ -435,13 +471,28 @@ class EntryActions {
         : await add(title, status, airing: airing);
   }
 
-  // notes and dates change nothing the Library shows, so it is not told
-  Future<void> setNotes(String entryId, String text) =>
-      _inTurn(() => _recorded(entryId, () => edits.setNotes(entryId, text)));
+  /// False when it could not be saved, which the toast says.
+  Future<bool> setNotes(String entryId, String text) =>
+      _saveField(entryId, () => edits.setNotes(entryId, text));
 
-  Future<void> setStartedDate(String entryId, DateTime? date) => _inTurn(
-    () => _recorded(entryId, () => edits.setStartedDate(entryId, date)),
-  );
+  /// False when it could not be saved, which the toast says.
+  Future<bool> setStartedDate(String entryId, DateTime? date) =>
+      _saveField(entryId, () => edits.setStartedDate(entryId, date));
+
+  // notes and dates change nothing the Library shows, so it is not told
+  Future<bool> _saveField(String entryId, Future<void> Function() edit) =>
+      _inTurn(() async {
+        try {
+          // an edit to an entry that is gone does nothing and says nothing
+          if (await _entry(entryId) == null) throw StateError('entry is gone');
+          await _recorded(entryId, edit);
+          return true;
+        } catch (error, stack) {
+          logError('entries', 'note or date save failed', error, stack);
+          await _explainFailure(entryId);
+          return false;
+        }
+      });
 
   // [edit] on one entry, kept in the history
   Future<HistoryStep?> _recorded(
@@ -615,6 +666,7 @@ class EntryActions {
     onEdited?.call();
     final step = await _record(mark.before, whole: true);
     if (offer.isReminder) return _sayReminderMarked(offer, mark, step, status);
+    await _dropKept(offer);
     answerReview(
       ToastMessage(
         formatReviewMarked(mark.applied, status),
@@ -646,7 +698,7 @@ class EntryActions {
         logError('entries', 'reminder not dropped', error, stack);
       }
     }
-    show(
+    answerReview(
       ToastMessage(
         formatReviewMarked(mark.applied, status),
         undo: step == null || mark.applied == 0 ? null : _undoOf(step),
@@ -677,17 +729,48 @@ class EntryActions {
 
   // only a title off the list is kept for later: one on it has its answer
   Future<UndoEdit?> _saveReminder(ReviewOffer offer) async {
+    if (_offers[offer] case final kept?) return kept;
     final titles = [
       for (final title in offer.titles)
         if (title.status == null) title,
     ];
-    return titles.isEmpty
-        ? null
-        : await edits.saveEarlierUnmarked(offer.entryId, titles);
+    if (titles.isEmpty) return null;
+    Future<UndoEdit> save() => edits.saveEarlierUnmarked(offer.entryId, titles);
+    final first = await save();
+    var saved = first;
+    // a finish taken back has nothing to remind of
+    offer.finish?.along = ({required back}) async =>
+        back ? await saved.run() : saved = await save();
+    return first;
+  }
+
+  // keeps a review nobody answered for later; [over] once its toast is gone
+  Future<void> _keepOffer(ReviewOffer offer, {bool over = false}) =>
+      _inTurn(() async {
+        // answered or taken back meanwhile
+        if (!_offers.containsKey(offer)) return;
+        try {
+          _offers[offer] = await _saveReminder(offer);
+          if (over) _offers.remove(offer);
+        } catch (error, stack) {
+          logError('entries', 'review not kept for later', error, stack);
+        }
+      });
+
+  // a review answered with Mark leaves no reminder
+  Future<void> _dropKept(ReviewOffer offer) async {
+    final kept = _offers.remove(offer);
+    offer.finish?.along = null;
+    try {
+      await kept?.run();
+    } catch (error, stack) {
+      logError('entries', 'reminder not dropped', error, stack);
+    }
   }
 
   Future<void> notNow(ReviewOffer offer) => _answer(offer, () async {
     final saved = await _saveReminder(offer);
+    _offers.remove(offer);
     answerReview(
       ToastMessage(
         saved == null ? reviewLeftText : reviewSavedForLater,
@@ -713,7 +796,7 @@ class EntryActions {
               .catchError((Object _) => null);
           if (offer.isReminder) {
             // it is still on the page to open again
-            return show(
+            return answerReview(
               ToastMessage(saveFailedText, failed: true, subject: subject),
             );
           }
@@ -749,6 +832,7 @@ class EntryActions {
     int? rating,
     ToastSubject? subject,
   }) {
+    _offers.putIfAbsent(offer, () => null);
     return ToastMessage(
       text ?? EntryStatus.completed.label,
       failed: failed,
@@ -758,7 +842,7 @@ class EntryActions {
       review: offer,
       rateEntryId: offer.entryId,
       rating: rating,
-      onMissed: () => _inTurn(() => _saveReminder(offer)),
+      onMissed: () => _keepOffer(offer, over: true),
     );
   }
 
@@ -1088,6 +1172,8 @@ class EntryActions {
     } catch (error, stack) {
       logError('entries', 'reminder not followed', error, stack);
     }
+    // its review went with the finish
+    if (back) _offers.removeWhere((offer, _) => offer.finish == step);
     onEdited?.call();
     if (done.removed.isNotEmpty) pending?.settleRemoved(done.removed);
     for (final (:entry, :malId) in done.saved) {

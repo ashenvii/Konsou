@@ -66,6 +66,7 @@ class RequestGate {
 
   bool get backingOff => _backingOff;
   DateTime? _nextStart;
+  var _lastWait = Duration.zero;
   final _backoff = Backoff();
 
   Future<http.Response> send(
@@ -97,16 +98,18 @@ class RequestGate {
     while (_page.isNotEmpty || _screen.isNotEmpty || _trickle.isNotEmpty) {
       final nextStart = _nextStart;
       if (nextStart != null) {
-        final untilNext = nextStart.difference(_now());
+        final untilNext = _timeUntil(nextStart);
         if (untilNext > Duration.zero) await _wait(untilNext);
       }
       // picked after the wait, so a page or screen request that arrived meanwhile wins
       final job = _next();
       if (job == null) continue;
-      _nextStart = _now().add(gap);
+      _startIn(gap);
       try {
         final response = await _start(job).timeout(timeout);
-        if (response.statusCode == 429 || response.statusCode >= 500) {
+        // MAL answers 403 when it is asked too often
+        if (const {403, 429}.contains(response.statusCode) ||
+            response.statusCode >= 500) {
           log(name, 'status ${response.statusCode}');
           _slowDown();
         } else {
@@ -153,7 +156,7 @@ class RequestGate {
   void _slowDown() {
     _backingOff = true;
     final wait = _backoff.next();
-    _nextStart = _now().add(wait);
+    _startIn(wait);
     log(name, 'backing off ${wait.inSeconds} s');
     if (!isBackingOffLong) return;
     for (final queue in [_page, _screen]) {
@@ -169,7 +172,21 @@ class RequestGate {
     final nextStart = _nextStart;
     return _backingOff &&
         nextStart != null &&
-        nextStart.difference(_now()) > NetTimings.backoffFirst;
+        _timeUntil(nextStart) > NetTimings.backoffFirst;
+  }
+
+  void _startIn(Duration wait) {
+    _lastWait = wait;
+    _nextStart = _now().add(wait);
+  }
+
+  // a clock set back would leave the next start far off: the wait counts
+  // from now again then
+  Duration _timeUntil(DateTime nextStart) {
+    final left = nextStart.difference(_now());
+    if (left <= _lastWait) return left;
+    _startIn(_lastWait);
+    return _lastWait;
   }
 }
 

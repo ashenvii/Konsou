@@ -9,6 +9,7 @@ import 'field_box.dart';
 import 'field_text.dart';
 import 'flat_key.dart';
 import 'pressable.dart';
+import 'tap_room.dart';
 
 /// The small Find text field with its close key.
 class FindField extends StatefulWidget {
@@ -91,66 +92,73 @@ class _FindFieldState extends State<FindField> {
 
   @override
   Widget build(BuildContext context) {
-    return CloseOnEscape(
-      onClose: _escape,
-      // lighter under the pointer, as Quick search's box is
-      child: MouseRegion(
-        cursor: SystemMouseCursors.text,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: FieldBox(
-          fill: widget.fill,
-          width: widget.width,
-          height: Tokens.controlHeight,
-          // the mark and the words stand where a list's under it do, and the
-          // clear key has the same room on its three sides
-          padding: const EdgeInsets.only(
-            left: Tokens.space3,
-            right: Tokens.space1,
-          ),
-          hovered: _hovered && !_focus.hasFocus,
-          focused: _focus.hasFocus,
-          child: Row(
-            children: [
-              const AppIcon(
-                AppIcons.search,
-                size: Tokens.iconSize,
-                color: Tokens.inkSoft,
-              ),
-              const SizedBox(width: Tokens.space3),
-              Expanded(
-                child: FieldText(
-                  controller: _controller,
-                  focusNode: _focus,
-                  hint: widget.hint,
-                  style: AppText.label(Tokens.ink),
-                  onChanged: (text) {
-                    setState(() {});
-                    widget.onChanged(text);
-                  },
+    return TapRoom.around(
+      child: CloseOnEscape(
+        onClose: _escape,
+        // lighter under the pointer, as Quick search's box is
+        child: MouseRegion(
+          cursor: SystemMouseCursors.text,
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: FieldBox(
+            fill: widget.fill,
+            width: widget.width,
+            height: Tokens.controlHeight,
+            // the mark and the words stand where a list's under it do, and the
+            // clear key has the same room on its three sides
+            padding: const EdgeInsets.only(
+              left: Tokens.space3,
+              right: Tokens.space1,
+            ),
+            hovered: _hovered && !_focus.hasFocus,
+            focused: _focus.hasFocus,
+            child: Row(
+              children: [
+                const AppIcon(
+                  AppIcons.search,
+                  size: Tokens.iconSize,
+                  color: Tokens.inkSoft,
                 ),
-              ),
-              // the clear key, as a search field has, once there is text
-              if (_controller.text.isNotEmpty)
-                Pressable(
-                  label: 'Clear',
-                  onPressed: _clear,
-                  builder: (context, state) => FlatKey(
-                    lit: state.hovered || state.focused,
-                    sunk: state.pressed,
-                    child: SizedBox.square(
-                      dimension: FindField.clearSize,
-                      child: Center(
-                        child: AppIcon(
-                          AppIcons.close,
-                          size: Tokens.iconSize,
-                          color: state.hovered ? Tokens.ink : Tokens.inkMuted,
+                const SizedBox(width: Tokens.space3),
+                Expanded(
+                  child: FieldText(
+                    controller: _controller,
+                    focusNode: _focus,
+                    hint: widget.hint,
+                    label: widget.hint,
+                    style: AppText.label(Tokens.ink),
+                    onChanged: (text) {
+                      setState(() {});
+                      widget.onChanged(text);
+                    },
+                  ),
+                ),
+                // the clear key, as a search field has, once there is text
+                if (_controller.text.isNotEmpty)
+                  TapRoom(
+                    child: Pressable(
+                      label: 'Clear',
+                      onPressed: _clear,
+                      builder: (context, state) => FlatKey(
+                        lit: state.hovered || state.focused,
+                        sunk: state.pressed,
+                        child: SizedBox.square(
+                          dimension: FindField.clearSize,
+                          child: Center(
+                            child: AppIcon(
+                              AppIcons.close,
+                              size: Tokens.iconSize,
+                              color: state.hovered
+                                  ? Tokens.ink
+                                  : Tokens.inkMuted,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

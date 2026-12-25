@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../net/net_timings.dart';
 import 'send_to_google.dart';
 import 'sync_errors.dart';
 
@@ -23,7 +24,7 @@ class DriveClient {
   DriveClient({required this._client, required this._accessToken});
 
   final http.Client _client;
-  final Future<String> Function() _accessToken;
+  final Future<String> Function({String? refused}) _accessToken;
 
   Future<DriveFile?> findFile(String name) async {
     final url = Uri.parse(_files).replace(
@@ -36,19 +37,17 @@ class DriveClient {
         'orderBy': 'createdTime',
       },
     );
-    final reply = await sendForMap(
-      await _authorize(http.Request('GET', url)),
-      signInStatuses: const {401},
-    );
+    final reply = await _send(() => http.Request('GET', url), sendForMap);
     if (reply['files'] case final List files) {
       return files.isEmpty ? null : _parseFile(files.first);
     }
     throw DriveUnavailable();
   }
 
-  Future<String> downloadFile(String id) async => sendToGoogle(
-    await _authorize(http.Request('GET', Uri.parse('$_files/$id?alt=media'))),
-    signInStatuses: const {401},
+  Future<String> downloadFile(String id) => _send(
+    () => http.Request('GET', Uri.parse('$_files/$id?alt=media')),
+    sendToGoogle,
+    limit: NetTimings.driveFileTimeout,
   );
 
   Future<DriveFile> createFile(String name, String content) async {
@@ -57,32 +56,28 @@ class DriveClient {
       'name': name,
       'parents': ['appDataFolder'],
     });
-    final request = http.Request(
-      'POST',
-      Uri.parse('$_uploads?uploadType=multipart&fields=id,version'),
-    );
-    request.headers['Content-Type'] = 'multipart/related; boundary=$boundary';
-    request.body =
-        '--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'
-        '$fileInfo\r\n--$boundary\r\nContent-Type: application/json\r\n\r\n'
-        '$content\r\n--$boundary--';
-    final reply = await sendForMap(
-      await _authorize(request),
-      signInStatuses: const {401},
+    final url = Uri.parse('$_uploads?uploadType=multipart&fields=id,version');
+    final reply = await _send(
+      () => http.Request('POST', url)
+        ..headers['Content-Type'] = 'multipart/related; boundary=$boundary'
+        ..body =
+            '--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'
+            '$fileInfo\r\n--$boundary\r\nContent-Type: application/json\r\n\r\n'
+            '$content\r\n--$boundary--',
+      sendForMap,
+      limit: NetTimings.driveFileTimeout,
     );
     return _parseFile(reply);
   }
 
   Future<DriveFile> updateFile(String id, String content) async {
-    final request = http.Request(
-      'PATCH',
-      Uri.parse('$_uploads/$id?uploadType=media&fields=id,version'),
-    );
-    request.headers['Content-Type'] = 'application/json';
-    request.body = content;
-    final reply = await sendForMap(
-      await _authorize(request),
-      signInStatuses: const {401},
+    final url = Uri.parse('$_uploads/$id?uploadType=media&fields=id,version');
+    final reply = await _send(
+      () => http.Request('PATCH', url)
+        ..headers['Content-Type'] = 'application/json'
+        ..body = content,
+      sendForMap,
+      limit: NetTimings.driveFileTimeout,
     );
     return _parseFile(reply);
   }
@@ -95,11 +90,31 @@ class DriveClient {
     _ => throw DriveUnavailable(),
   };
 
-  // the token is read before sending, so a refresh never eats the timeout
-  Future<Future<http.Response> Function()> _authorize(
-    http.Request request,
-  ) async {
-    request.headers['Authorization'] = 'Bearer ${await _accessToken()}';
-    return () async => http.Response.fromStream(await _client.send(request));
+  // the token is read before sending, so a refresh never eats the timeout. A
+  // refused one is refreshed once, since a clock that was wrong when it was
+  // saved makes a dead token look good
+  Future<T> _send<T>(
+    http.Request Function() build,
+    Future<T> Function(
+      Future<http.Response> Function() request, {
+      Set<int> signInStatuses,
+      Duration limit,
+    })
+    send, {
+    Duration limit = NetTimings.requestTimeout,
+  }) async {
+    Future<T> sendWith(String token) => send(
+      () async => http.Response.fromStream(
+        await _client.send(build()..headers['Authorization'] = 'Bearer $token'),
+      ),
+      signInStatuses: const {401},
+      limit: limit,
+    );
+    final token = await _accessToken();
+    try {
+      return await sendWith(token);
+    } on SignInNeeded {
+      return sendWith(await _accessToken(refused: token));
+    }
   }
 }

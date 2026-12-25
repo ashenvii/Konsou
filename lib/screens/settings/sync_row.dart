@@ -39,6 +39,8 @@ class _SyncRowState extends ConsumerState<SyncRow> with AgoRefresh {
           () => ref.read(openLinkProvider)(Links.releases),
           true,
         ),
+      SyncStatus(phase: SyncPhase.stopped, stopReason: StopReason.driveFull) =>
+        ('Try now', actions.syncNow, true),
       SyncStatus(phase: SyncPhase.stopped) => (
         'Sign in again',
         actions.signIn,

@@ -6,6 +6,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/app/cover_view.dart';
+import 'package:konsou/components/skeleton.dart';
+import 'package:konsou/screens/library/edit_entry.dart';
+import 'package:konsou/screens/library/library_row_list.dart';
 import 'package:konsou/screens/library/row_marker.dart';
 import 'package:konsou/components/is_typing.dart';
 import 'package:konsou/components/layer_fade.dart';
@@ -1887,6 +1891,37 @@ void main() {
     expect(edits.calls.length, 2);
   });
 
+  testWidgets('a row that went from under a still pointer takes no key', (
+    tester,
+  ) async {
+    await pumpScreen(tester, [
+      listedRow('a', 'watching', name: 'Alpha', addedAt: 2),
+      listedRow('b', 'plan_to_watch', name: 'Bravo', addedAt: 1),
+    ], keys: true);
+    await hoverOver(tester, find.text('Alpha'));
+    final container = libraryContainer(tester);
+    expect(container.read(libraryHoveredRowProvider), 'a');
+    container
+        .read(libraryTabChoiceProvider.notifier)
+        .select(LibraryTab.dropped);
+    await tester.pump();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit3);
+    await tester.pump();
+    expect(edits.calls, isEmpty);
+    // the same row drawn anew under it does
+    container.read(libraryTabChoiceProvider.notifier).select(LibraryTab.all);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(container.read(libraryHoveredRowProvider), 'a');
+    container
+        .read(libraryTabChoiceProvider.notifier)
+        .select(LibraryTab.watching);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(container.read(libraryHoveredRowProvider), 'a');
+  });
+
   testWidgets('typing digits into Find does not set a status', (tester) async {
     await pumpScreen(tester, sample, keys: true);
     await tester.tap(find.bySemanticsLabel('Find'));
@@ -2149,6 +2184,19 @@ void main() {
     expect(find.text('Alpha'), findsOneWidget);
   });
 
+  testWidgets('each letter over the rows is a heading to a screen reader', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpScreen(tester, sample, size: const Size(1100, 700));
+    await pickName(tester);
+    expect(
+      tester.getSemantics(find.text('A').first),
+      isSemantics(isHeader: true, label: 'A'),
+    );
+    handle.dispose();
+  });
+
   testWidgets('dragging along the strip scrubs, with a bubble on the letter', (
     tester,
   ) async {
@@ -2200,6 +2248,55 @@ void main() {
     await choose(tester, 'Completed');
     expect(find.text('Nothing here.'), findsOneWidget);
     expect(find.text('Your library is empty.'), findsNothing);
+  });
+
+  testWidgets('an empty tab does not blame the filters', (tester) async {
+    await pumpScreen(tester, sample);
+    final container = libraryContainer(tester);
+    container
+        .read(libraryFilterChoiceProvider.notifier)
+        .toggle(FilterField.type, 'Movie');
+    await tester.pump();
+    expect(find.text('Clear filters'), findsOneWidget);
+    container
+        .read(libraryTabChoiceProvider.notifier)
+        .select(LibraryTab.dropped);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Clear filters'), findsNothing);
+    expect(find.text('Nothing here.'), findsOneWidget);
+  });
+
+  testWidgets('by name a list loads with its first row where it will be', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'library.sort': 'name',
+      'library.layout': 'list',
+    });
+    final loading = Completer<List<LibraryRow>>();
+    await pumpLibraryShot(tester, rows: loading.future);
+    await tester.pump(const Duration(seconds: 1));
+    final cover = find.byWidgetPredicate(
+      (widget) => widget is Skeleton && widget.width == Tokens.listCoverWidth,
+    );
+    final before = tester.getTopLeft(cover.first);
+    loading.complete(sample);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.getTopLeft(find.byType(CoverView).first), before);
+  });
+
+  testWidgets('text at twice its size fits a short row', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'library.layout': 'list',
+      'library.list.rowHeight': 'short',
+    });
+    await pumpScreen(tester, sample, textScale: 2);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(LibraryListRow), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('while loading it shows neither rows nor a message', (
@@ -2456,6 +2553,70 @@ void main() {
     await choose(tester, 'All');
     await tester.pump(const Duration(milliseconds: 300));
     expect(top('Charlie') < top('Alpha'), isTrue);
+  });
+
+  testWidgets('an edited row stays though a filter no longer takes it, until '
+      'the filter changes', (tester) async {
+    var rows = [
+      listedRow('a', 'watching', name: 'Alpha'),
+      listedRow('b', 'watching', name: 'Bravo'),
+    ];
+    await pumpScreen(tester, null, live: () => rows);
+    final container = libraryContainer(tester);
+    final filters = container.read(libraryFilterChoiceProvider.notifier);
+    filters.setRange(FilterField.yourScore, const FilterRange(unrated: true));
+    await tester.pump(const Duration(seconds: 1));
+    expect(order(tester), hasLength(2));
+
+    rows = [rows.first, listedRow('b', 'watching', name: 'Bravo', score: 8)];
+    await editEntry(container.read, 'b', (actions) => actions.addEpisode('b'));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Bravo'), findsOneWidget);
+    // the count goes by the filter
+    expect(
+      find.descendant(of: heading, matching: find.text('1')),
+      findsOneWidget,
+    );
+
+    filters.toggle(FilterField.type, 'TV');
+    await tester.pump();
+    expect(find.text('Bravo'), findsNothing);
+    expect(find.text('Alpha'), findsOneWidget);
+  });
+
+  testWidgets('a row edited after a switch from far down a list leaves only a '
+      'screen away', (tester) async {
+    await pumpScreen(tester, [
+      for (var i = 0; i < 60; i++)
+        listedRow('r$i', 'watching', name: 'Title $i', addedAt: 60 - i),
+    ]);
+    await showList(tester);
+    Future<void> scroll(double by) async {
+      await tester.drag(find.byType(LibraryRowList), Offset(0, -by));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await scroll(2000);
+    final container = libraryContainer(tester);
+    container
+        .read(libraryTabChoiceProvider.notifier)
+        .select(LibraryTab.watching);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await editEntry(
+      container.read,
+      'r0',
+      (actions) => actions.addEpisode('r0'),
+    );
+    await tester.pump();
+    await tester.pump();
+    await scroll(60);
+    expect(container.read(libraryKeptProvider), {'r0'});
+    await scroll(900);
+    expect(container.read(libraryKeptProvider), isEmpty);
   });
 
   testWidgets('the box completes, and unticking puts it back', (tester) async {

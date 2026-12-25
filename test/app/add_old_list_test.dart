@@ -6,6 +6,10 @@ import 'package:konsou/app/toast_words.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/import/old_migrations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/types.dart';
 import 'package:sqlite3/sqlite3.dart' as raw;
 
 import '../support/detail_rows.dart';
@@ -34,6 +38,15 @@ import '../support/temp_databases.dart';
     );
   }
   return (file: file, open: db);
+}
+
+class _DamagedStore extends InMemorySharedPreferencesStore {
+  _DamagedStore() : super.empty();
+
+  @override
+  Future<Map<String, Object>> getAllWithParameters(
+    GetAllParameters parameters,
+  ) async => throw const FormatException('Unexpected end of input');
 }
 
 void main() {
@@ -94,6 +107,18 @@ void main() {
     expect(await count(), 3);
     expect(await addOldList(databases, old.file), isNull);
   });
+
+  test(
+    'damaged preferences leave the list for later and say nothing',
+    () async {
+      final old = _writeOldList(folder)..open.close();
+      SharedPreferencesStorePlatform.instance = _DamagedStore();
+      expect(await addOldList(databases, old.file), isNull);
+      expect(await count(), 0);
+      SharedPreferences.setMockInitialValues({});
+      expect(await addOldList(databases, old.file), formatOldListAdded(2));
+    },
+  );
 
   test('a failure says so and is tried again at the next start', () async {
     final missing = File('${folder.path}/gone/konsou.db');

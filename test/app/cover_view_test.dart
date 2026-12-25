@@ -7,6 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:konsou/app/cover_view.dart';
+import 'package:konsou/app/lit_cover.dart';
+import 'package:konsou/components/picture_crop.dart';
+import 'package:konsou/components/picture_fade.dart';
 import 'package:konsou/components/skeleton.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/covers/cover_size.dart';
@@ -89,6 +92,42 @@ void main() {
       expect(asked, isEmpty);
     });
 
+    test('a cover the pool drops is fetched again when shown', () async {
+      Future<void> keepLarge() async {
+        await store.fetchCover(1, CoverSize.large, lane: Lane.screen);
+      }
+
+      await keepLarge();
+      final container = containerWith(store);
+      container.listen(largeCoverProvider(1), (_, _) {});
+      final kept = await container.read(largeCoverProvider(1).future);
+      expect(kept!.existsSync(), isTrue);
+      expect(asked, hasLength(1));
+
+      kept.deleteSync();
+      await store.forgetMissingFiles();
+      await pumpEventQueue();
+      expect(
+        container.read(keptCoversProvider).value,
+        isNot(contains((1, CoverSize.large))),
+      );
+      final again = await container.read(largeCoverProvider(1).future);
+      expect(again!.existsSync(), isTrue);
+      expect(asked, hasLength(2));
+    });
+
+    test('a kept large cover on show is noted for the pool', () async {
+      await store.fetchCover(1, CoverSize.large, lane: Lane.screen);
+      final details = databases.details;
+      await details.customStatement('UPDATE cover SET shown_at = 1');
+      final container = containerWith(store);
+      container.listen(largeCoverProvider(1), (_, _) {});
+      await container.read(largeCoverProvider(1).future);
+      await store.saveShown();
+      final row = await details.select(details.cover).getSingle();
+      expect(row.shownAt, greaterThan(1));
+    });
+
     test('without a store there is no cover', () async {
       final container = containerWith(null);
       expect(
@@ -99,17 +138,17 @@ void main() {
   });
 
   group('the view', () {
-    Widget app(ProviderContainer container, int? malId) =>
+    Widget around(ProviderContainer container, Widget child) =>
         UncontrolledProviderScope(
           container: container,
           child: Directionality(
             textDirection: TextDirection.ltr,
-            child: MediaQuery(
-              data: const MediaQueryData(),
-              child: CoverView(malId: malId, width: 40),
-            ),
+            child: MediaQuery(data: const MediaQueryData(), child: child),
           ),
         );
+
+    Widget app(ProviderContainer container, int? malId) =>
+        around(container, CoverView(malId: malId, width: 40));
 
     testWidgets('shows the cover once it has come in', (tester) async {
       final folder = Directory.systemTemp.createTempSync('konsou_cover_view');
@@ -139,9 +178,10 @@ void main() {
       addTearDown(() => folder.deleteSync(recursive: true));
       final file = File('${folder.path}/1.webp')..writeAsBytesSync([1, 2, 3]);
       var fetched = 0;
+      final notes = _Kept(file);
       final container = ProviderContainer(
         overrides: [
-          keptCoversProvider.overrideWith(() => _Kept(file)),
+          keptCoversProvider.overrideWith(() => notes),
           coverFileProvider(1, CoverSize.medium).overrideWith((ref) async {
             fetched++;
             return null;
@@ -154,6 +194,7 @@ void main() {
       expect(find.byType(Image), findsOneWidget);
       expect(find.byType(Skeleton), findsNothing);
       expect(fetched, 0);
+      expect(notes.shown, {(1, CoverSize.medium)});
     });
 
     testWidgets('a cover with no address looks again when details come in', (
@@ -190,6 +231,79 @@ void main() {
       expect(find.byType(Image), findsOneWidget);
     });
 
+    testWidgets('Streamer mode blanks an adult title at once, and only that', (
+      tester,
+    ) async {
+      final folder = Directory.systemTemp.createTempSync('konsou_cover_view');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final file = File('${folder.path}/1.webp')..writeAsBytesSync([1, 2, 3]);
+      final look = PictureLook(file: file, width: 2, height: 3, rows: const []);
+      final container = ProviderContainer(
+        overrides: [
+          hiddenTitlesProvider.overrideWith(_Hidden.new),
+          keptCoversProvider.overrideWith(() => _Kept(file)),
+          largeCoverProvider(1).overrideWith((ref) async => file),
+          pictureLookProvider(file.path).overrideWith((ref) async => look),
+          artLightProvider(file.path).overrideWith((ref) async => null),
+        ],
+      );
+      addTearDown(container.dispose);
+      final hidden = container.read(hiddenTitlesProvider.notifier) as _Hidden;
+      // [live] is off for a page that another one covers
+      Future<void> pump({bool live = true}) => tester.pumpWidget(
+        around(
+          container,
+          TickerMode(
+            enabled: live,
+            child: const Row(
+              children: [
+                CoverView(malId: 1, width: 40),
+                SizedBox(
+                  width: 200,
+                  height: 100,
+                  child: LitCover(malId: 1, artWidth: 60, lit: false),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final cover = find.descendant(
+        of: find.byType(CoverView),
+        matching: find.byType(Image),
+      );
+      final lit = find.byType(PictureFade);
+
+      await pump();
+      await tester.pump();
+      expect(cover, findsOneWidget);
+      expect(lit, findsOneWidget);
+
+      hidden.show({2});
+      await tester.pump();
+      expect(cover, findsOneWidget);
+      expect(lit, findsOneWidget);
+
+      hidden.show({1});
+      await tester.pump();
+      expect(cover, findsNothing);
+      expect(find.byType(Skeleton), findsNothing);
+      expect(lit, findsNothing);
+
+      hidden.show({});
+      await tester.pump();
+      expect(cover, findsOneWidget);
+
+      // back from Settings it is gone in the first frame
+      await pump(live: false);
+      hidden.show({1});
+      await tester.pump();
+      await pump();
+      expect(cover, findsNothing);
+      expect(lit, findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
     testWidgets('an entry not linked yet shows the blank cover', (
       tester,
     ) async {
@@ -205,11 +319,22 @@ class _Kept extends KeptCovers {
   _Kept(this.file);
 
   final File file;
+  final shown = <(int, CoverSize)>{};
+
+  @override
+  void noteShown(int malId, CoverSize size) => shown.add((malId, size));
 
   @override
   Future<Map<(int, CoverSize), File>> build() async => {
     (1, CoverSize.medium): file,
   };
+}
+
+class _Hidden extends HiddenTitles {
+  @override
+  Future<Set<int>> build() async => {};
+
+  void show(Set<int> hidden) => state = AsyncData(hidden);
 }
 
 class _Empty extends KeptCovers {

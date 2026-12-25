@@ -22,6 +22,10 @@ class FakeGoogle {
   var refreshAnswer = 200;
   int? driveFailure;
   int? uploadFailure;
+  var failureBody = '';
+
+  /// Runs when a new token is asked for, before it is given.
+  Future<void> Function()? onRefresh;
   var uploads = 0;
   var _nextId = 1;
 
@@ -70,7 +74,7 @@ class FakeGoogle {
       );
     }
     final failedUpload = uploadFailure;
-    if (failedUpload != null) return http.Response('', failedUpload);
+    if (failedUpload != null) return http.Response(failureBody, failedUpload);
     if (request.method == 'POST') {
       final parts = request.body.split('\r\n\r\n');
       final metadata = jsonDecode(parts[1].split('\r\n').first) as Map;
@@ -87,9 +91,10 @@ class FakeGoogle {
     return _json({'id': segments.last, 'version': '${file.version}'});
   }
 
-  http.Response _token(http.Request request) {
+  Future<http.Response> _token(http.Request request) async {
     final fields = request.bodyFields;
     if (fields['grant_type'] == 'refresh_token') {
+      await onRefresh?.call();
       if (refreshAnswer != 200) {
         return http.Response('{"error":"invalid_grant"}', refreshAnswer);
       }

@@ -3,7 +3,7 @@ import 'dart:math' show min;
 import 'package:flutter/widgets.dart';
 
 import '../components/back_guard.dart';
-import '../components/cap_centered_text.dart';
+import '../components/cap_centered.dart';
 import '../components/close_on_escape.dart';
 import '../components/flat_key.dart';
 import '../components/hairline.dart';
@@ -33,8 +33,8 @@ class SideMenu extends StatelessWidget {
     required this.onClose,
     required this.scene,
     required this.count,
+    required this.onSupport,
     required this.items,
-    this.onSupport,
   });
 
   /// Off while it leaves.
@@ -42,10 +42,8 @@ class SideMenu extends StatelessWidget {
   final VoidCallback onClose;
   final Widget scene;
   final String count;
+  final VoidCallback onSupport;
   final List<SideMenuItem> items;
-
-  /// Null leaves Support out, in a build with no page for it.
-  final VoidCallback? onSupport;
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +135,7 @@ class SideMenu extends StatelessWidget {
             Tokens.space4,
             Tokens.space2,
           ),
-          child: onSupport == null ? null : _support(),
+          child: _support(),
         ),
         for (final (index, item) in items.indexed) ...[
           if (index > 0)
@@ -182,8 +180,9 @@ class SideMenu extends StatelessWidget {
       face: true,
       lit: state.hovered || state.focused,
       sunk: state.pressed,
-      child: SizedBox(
-        height: Tokens.sideMenuRow,
+      child: _held(
+        left: Tokens.space2,
+        right: Tokens.space2,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -193,9 +192,9 @@ class SideMenu extends StatelessWidget {
             ),
             const SizedBox(width: Tokens.space2),
             Flexible(
-              child: CapCenteredText(
+              child: _words(
                 'Support Konsou',
-                style: AppText.label(Tokens.ink, bold: true),
+                AppText.label(Tokens.ink, bold: true),
               ),
             ),
           ],
@@ -211,27 +210,35 @@ class SideMenu extends StatelessWidget {
       sunk: state.pressed,
       shrink: false,
       corners: BorderRadius.zero,
-      child: SizedBox(
-        height: Tokens.sideMenuRow,
-        child: Padding(
-          padding: EdgeInsets.only(
-            left: left + Tokens.space4,
-            right: Tokens.space4,
-          ),
-          child: Row(
-            children: [
-              AppIcon(item.icon, size: Tokens.iconSize, color: Tokens.inkSoft),
-              const SizedBox(width: Tokens.space4),
-              Expanded(
-                child: CapCenteredText(
-                  item.label,
-                  style: AppText.label(Tokens.ink),
-                ),
-              ),
-            ],
-          ),
+      child: _held(
+        left: left + Tokens.space4,
+        right: Tokens.space4,
+        child: Row(
+          children: [
+            AppIcon(item.icon, size: Tokens.iconSize, color: Tokens.inkSoft),
+            const SizedBox(width: Tokens.space4),
+            Expanded(child: _words(item.label, AppText.label(Tokens.ink))),
+          ],
         ),
       ),
     ),
+  );
+
+  // a row's height, or more for words that take two lines at a large size
+  static Widget _held({
+    required double left,
+    required double right,
+    required Widget child,
+  }) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: Tokens.sideMenuRow),
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(left, Tokens.space2, right, Tokens.space2),
+      child: child,
+    ),
+  );
+
+  static Widget _words(String text, TextStyle style) => CapCentered(
+    style: style,
+    child: Text(text, style: style.wrapped),
   );
 }

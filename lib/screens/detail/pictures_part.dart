@@ -46,6 +46,7 @@ class _PicturesPartState extends State<PicturesPart>
         child: PeekRow(
           count: pictures.length,
           minItemWidth: Tokens.gridCardMinWidth,
+          items: 'pictures',
           arrowTop: (width) =>
               (CoverImage.heightFor(width) - Tokens.controlHeight) / 2,
           itemBuilder: (context, i, width) => Pressable(

@@ -3,6 +3,8 @@ import '../library/count_format.dart';
 import '../library/entry_copies.dart';
 import '../library/entry_edits.dart';
 import '../library/entry_status.dart';
+import '../sync/drive_sync.dart' show StopReason;
+import 'links.dart';
 
 /// What a toast says: what happened in [text], what follows from it in
 /// [detail], and whether something [failed].
@@ -172,13 +174,14 @@ const ToastWords googleAwayToast = (
   failed: true,
 );
 
-/// Sync stopped, because this Konsou is too old ([needsUpdate]) or the
-/// sign-in ran out.
-ToastWords formatSyncStopped({required bool needsUpdate}) => (
+/// Sync stopped, and why.
+ToastWords formatSyncStopped(StopReason? reason) => (
   text: 'Sync has stopped',
-  detail: needsUpdate
-      ? 'Another device has a newer Konsou.'
-      : 'Google needs you to sign in again.',
+  detail: switch (reason) {
+    StopReason.updateKonsou => 'Another device has a newer Konsou.',
+    StopReason.driveFull => 'Your Google storage is full.',
+    _ => 'Google needs you to sign in again.',
+  },
   failed: true,
 );
 
@@ -263,6 +266,13 @@ const ToastWords fileFailedToast = (
   failed: true,
 );
 
+/// A name typed without its ending belongs to a file that is there already.
+const ToastWords nameTakenToast = (
+  text: "Couldn't save the file",
+  detail: 'One with that name is there already. Try another name.',
+  failed: true,
+);
+
 /// After a full backup.
 const ToastWords backupSavedToast = (
   text: 'Backup saved',
@@ -335,6 +345,25 @@ const ToastWords logCopiedToast = (
   text: 'Log copied',
   detail: 'Paste it into your report.',
   failed: false,
+);
+
+/// What is shared about Konsou, with the link to its page.
+final shareLine =
+    'Konsou, a free anime tracker that keeps your list on your own device: '
+    '${Links.repository}';
+
+/// After copying the link to Konsou's page.
+const ToastWords linkCopiedToast = (
+  text: 'Link copied',
+  detail: null,
+  failed: false,
+);
+
+/// [page] would not open. Its address is there to type.
+ToastWords formatPageNotOpened(Uri page) => (
+  text: "Couldn't open your browser",
+  detail: 'The page is ${Links.formatAddress(page)}',
+  failed: true,
 );
 
 /// There is no log to copy.

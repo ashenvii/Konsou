@@ -35,6 +35,7 @@ class RecommendationsPart extends StatelessWidget {
       child: PeekRow(
         count: titles.length,
         minItemWidth: Tokens.peekItemMinWidth,
+        items: 'titles',
         arrowTop: StripCard.arrowTop,
         itemBuilder: (context, i, width) => _Recommended(
           key: ValueKey(titles[i].title.malId),

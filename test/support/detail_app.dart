@@ -55,9 +55,10 @@ const sampleSynopsis =
 TitleDetails frierenDetails({
   String? name,
   String? otherName,
-  String? nsfw,
   String? airingStatus,
   String? startDate,
+  List<TitleVideo> videos = const [],
+  List<LinkedTitle> recommendations = const [],
 }) => TitleDetails(
   malId: frierenId,
   name: name ?? sampleDetails.name,
@@ -85,7 +86,6 @@ TitleDetails frierenDetails({
   background:
       'Sousou no Frieren was released on Blu-ray and DVD in seven '
       'volumes from January 24, 2024, to July 17, 2024.',
-  nsfw: nsfw,
   score: sampleDetails.score,
   rank: sampleDetails.rank,
   popularity: sampleDetails.popularity,
@@ -95,6 +95,8 @@ TitleDetails frierenDetails({
   openings: sampleDetails.openings,
   endings: sampleDetails.endings,
   pictures: sampleDetails.pictures,
+  videos: videos,
+  recommendations: recommendations,
 );
 
 final frierenEntry = TitleEntry(
@@ -121,7 +123,7 @@ const notLinkedEntry = TitleEntry(
 /// and the entry `n` is not linked. [order], a future while it is read, is
 /// the franchise. Entry edits go to [actions] when given;
 /// [cover], a large cover file read as [coverLook], lights the top. The
-/// Library under it lists [rows].
+/// Library under it lists [rows]. [hidden] is Streamer mode on an adult title.
 Widget detailApp(
   GoRouter router, {
   FutureOr<DetailPageData>? page,
@@ -131,6 +133,7 @@ Widget detailApp(
   PictureLook? coverLook,
   List<LibraryRow> rows = const [],
   List<EarlierTitle> reminders = const [],
+  bool hidden = false,
 }) => ProviderScope(
   overrides: [
     ...buildDetailOverrides(
@@ -140,6 +143,7 @@ Widget detailApp(
       cover: cover,
       coverLook: coverLook,
       reminders: reminders,
+      hidden: hidden,
     ),
     libraryRowsProvider.overrideWith((ref) async => rows),
     coverStoreProvider.overrideWithValue(null),
@@ -147,7 +151,8 @@ Widget detailApp(
   child: KonsouApp(router: router),
 );
 
-/// The Detail page's providers as [detailApp] answers them.
+/// The Detail page's providers as [detailApp] answers them. [recommended] is
+/// what stands under "If you liked this".
 List<Override> buildDetailOverrides({
   FutureOr<DetailPageData>? page,
   FutureOr<WatchOrder> order = const WatchOrder([]),
@@ -155,7 +160,12 @@ List<Override> buildDetailOverrides({
   File? cover,
   PictureLook? coverLook,
   List<EarlierTitle> reminders = const [],
+  List<RecommendedTitle> recommended = const [],
+  bool hidden = false,
 }) => [
+  hiddenTitlesProvider.overrideWithBuild(
+    (ref, notifier) => {if (hidden) frierenId},
+  ),
   if (cover != null) ...[
     largeCoverProvider(frierenId).overrideWith((ref) async => cover),
     pictureLookProvider(cover.path).overrideWith((ref) async => coverLook),
@@ -170,8 +180,7 @@ List<Override> buildDetailOverrides({
     (ref, notifier) => page ?? DetailPageData(details: frierenDetails()),
   ),
   watchOrderProvider(frierenId).overrideWith((ref) async => order),
-  recommendedTitlesProvider(frierenId)
-      .overrideWith((ref) async => const <RecommendedTitle>[]),
+  recommendedTitlesProvider(frierenId).overrideWith((ref) async => recommended),
   earlierRemindersProvider(frierenEntry.entryId)
       .overrideWith((ref) async => reminders),
   notLinkedPageProvider('n').overrideWith(

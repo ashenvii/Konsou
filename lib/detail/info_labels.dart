@@ -30,18 +30,21 @@ String? _formatBroadcast(TitleDetails details) {
   return time == null || time.isEmpty ? plural : '$plural at $time JST';
 }
 
-/// "24 min per episode".
+/// "24 min per episode", or "15 sec" for a clip under a minute.
 String? _formatDuration(TitleDetails details) {
   final seconds = details.secondsPerEpisode;
   if (seconds == null) return null;
   final minutes = (seconds / 60).round();
-  if (minutes >= 60) {
-    final hours = minutes ~/ 60;
-    final rest = minutes % 60;
-    final text = rest == 0 ? '$hours hr' : '$hours hr $rest min';
-    return details.episodes == 1 ? text : '$text per episode';
-  }
-  return details.episodes == 1 ? '$minutes min' : '$minutes min per episode';
+  final hours = minutes ~/ 60;
+  final rest = minutes % 60;
+  final text = seconds < 60
+      ? '$seconds sec'
+      : hours == 0
+      ? '$minutes min'
+      : rest == 0
+      ? '$hours hr'
+      : '$hours hr $rest min';
+  return details.episodes == 1 ? text : '$text per episode';
 }
 
 const _ratings = {

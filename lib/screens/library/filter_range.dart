@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../components/number_field.dart';
 import '../../components/range_slider.dart';
+import '../../components/tap_room.dart';
 import '../../design/tokens.dart';
 import '../../library/library_filter.dart';
 
@@ -72,26 +73,28 @@ class FilterRangeControl extends StatelessWidget {
       );
     }
 
-    return Row(
-      children: [
-        box(from: true),
-        const SizedBox(width: Tokens.space3),
-        Expanded(
-          child: RangeStepSlider(
-            stops: last + 1,
-            from: range.from == null ? 0 : stopOf(range.from!),
-            to: range.to == null ? last : stopOf(range.to!),
-            onChanged: (from, to) => onChanged(
-              FilterRange(
-                from: from == 0 ? null : valueAt(from),
-                to: to == last ? null : valueAt(to),
+    return TapRoom.around(
+      child: Row(
+        children: [
+          box(from: true),
+          const SizedBox(width: Tokens.space3),
+          Expanded(
+            child: RangeStepSlider(
+              stops: last + 1,
+              from: range.from == null ? 0 : stopOf(range.from!),
+              to: range.to == null ? last : stopOf(range.to!),
+              onChanged: (from, to) => onChanged(
+                FilterRange(
+                  from: from == 0 ? null : valueAt(from),
+                  to: to == last ? null : valueAt(to),
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(width: Tokens.space3),
-        box(from: false),
-      ],
+          const SizedBox(width: Tokens.space3),
+          box(from: false),
+        ],
+      ),
     );
   }
 }

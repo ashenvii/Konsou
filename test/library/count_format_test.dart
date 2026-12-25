@@ -16,4 +16,10 @@ void main() {
     expect(formatCountOf(2, 'episode'), '2 episodes');
     expect(formatCountOf(1200, 'user'), '1,200 users');
   });
+
+  test('a share in whole percent, a tiny one as <1%', () {
+    expect(formatShare(1, 4), '25%');
+    expect(formatShare(1, 1000), '<1%');
+    expect(formatShare(0, 10), '0%');
+  });
 }

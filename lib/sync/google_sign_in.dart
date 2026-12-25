@@ -82,6 +82,11 @@ class GoogleSignIn {
   final TokenStore _store;
   final Future<void> Function(Uri url) _openBrowser;
   final DateTime Function() _now;
+  var _session = 0;
+
+  /// Goes up with every sign-in and sign-out, so work begun under one sign-in
+  /// can tell that it is over.
+  int get session => _session;
 
   Future<bool> isSignedIn() async => await _store.read() != null;
 
@@ -136,6 +141,7 @@ class GoogleSignIn {
       final refreshToken = tokens.refreshToken;
       if (refreshToken == null) throw SignInCancelled();
       final email = await _readEmail(tokens.accessToken);
+      _session++;
       await _store.write(
         GoogleTokens(
           accessToken: tokens.accessToken,
@@ -154,16 +160,22 @@ class GoogleSignIn {
     }
   }
 
-  /// A working access token, refreshed when it ends within a minute.
-  Future<String> accessToken() async {
+  /// A working access token, refreshed when it ends within a minute or when it
+  /// is the one Drive [refused].
+  Future<String> accessToken({String? refused}) async {
+    final session = _session;
     final tokens = await _store.read();
     if (tokens == null) throw SignInNeeded();
     final soon = _now().add(const Duration(minutes: 1)).millisecondsSinceEpoch;
-    if (tokens.expiresAt > soon) return tokens.accessToken;
+    if (tokens.expiresAt > soon && tokens.accessToken != refused) {
+      return tokens.accessToken;
+    }
     final refreshed = await _postToken({
       'refresh_token': tokens.refreshToken,
       'grant_type': 'refresh_token',
     });
+    // signed out meanwhile, or in to another account: these tokens are over
+    if (session != _session) throw SignInNeeded();
     await _store.write(
       GoogleTokens(
         accessToken: refreshed.accessToken,
@@ -176,7 +188,10 @@ class GoogleSignIn {
   }
 
   /// Forgets the tokens. The list on this device and the Drive copy stay.
-  Future<void> signOut() => _store.clear();
+  Future<void> signOut() {
+    _session++;
+    return _store.clear();
+  }
 
   Future<({String accessToken, String? refreshToken, int expiresAt})>
   _postToken(Map<String, String> fields) async {
