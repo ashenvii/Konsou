@@ -14,6 +14,7 @@ import 'open_layer.dart';
 import 'presence.dart';
 import 'safe_room.dart';
 import 'scroll_through_popovers.dart';
+import 'text_tools.dart';
 
 /// Opens and closes a popover from its anchor or its panel.
 abstract interface class PopoverHandle {
@@ -426,8 +427,8 @@ class _PopoverLayer extends StatelessWidget {
         // registered until the next layout, which Flutter asserts against
         : TapRegion(
             groupId: tapGroup,
-            onTapOutside: (_) {
-              if (open) onClose();
+            onTapOutside: (press) {
+              if (open && !isOnTextTools(press)) onClose();
             },
             child: scope == null
                 ? layer

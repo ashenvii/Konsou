@@ -204,7 +204,8 @@ class KonsouApp extends StatelessWidget {
             fontSize: Tokens.text2,
             color: Tokens.ink,
           ),
-          child: child!,
+          // tells a field that the page scrolls, so its tools leave meanwhile
+          child: ScrollNotificationObserver(child: child!),
         ),
       ),
     );

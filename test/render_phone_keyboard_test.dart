@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/app/routes.dart';
+import 'package:konsou/app/score_key.dart';
 import 'package:konsou/components/notes_field.dart';
 import 'package:konsou/components/typed_count.dart';
 import 'package:konsou/gallery/detail_parts_section.dart';
@@ -18,9 +19,10 @@ import 'support/phone_app.dart';
 import 'support/render_png.dart';
 
 /// Renders what is typed in on a phone with its keyboard up, upright and on
-/// its side, the Library's status menu, and a note kept from the last time. The keyboard is a bare strip at
-/// the foot. Does nothing in `check`. Set KONSOU_SHOTS to an output folder and
-/// run this file.
+/// its side, a word of it held with the tools over it, the Library's status
+/// menu, the ten stars, and a note kept from the last time. The keyboard is a
+/// bare strip at the foot. Does nothing in `check`. Set KONSOU_SHOTS to an
+/// output folder and run this file.
 void main() {
   final folder = Platform.environment['KONSOU_SHOTS'];
 
@@ -49,6 +51,21 @@ void main() {
       rows: sampleRows,
       saved: saved,
     );
+    await settle(tester);
+    return app;
+  }
+
+  Future<PhoneApp> openTitle(WidgetTester tester, Size size) async {
+    final app = await pumpPhoneApp(
+      tester,
+      size: size,
+      bars: bars,
+      titlePages: buildDetailOverrides(
+        page: DetailPageData(details: frierenDetails(), entry: frierenEntry),
+        order: sampleWatchOrder,
+      ),
+    );
+    unawaited(app.router.push(buildTitlePath(frierenId)));
     await settle(tester);
     return app;
   }
@@ -94,17 +111,7 @@ void main() {
     testWidgets('render the note typed in the entry sheet $way', (
       tester,
     ) async {
-      final app = await pumpPhoneApp(
-        tester,
-        size: size,
-        bars: bars,
-        titlePages: buildDetailOverrides(
-          page: DetailPageData(details: frierenDetails(), entry: frierenEntry),
-          order: sampleWatchOrder,
-        ),
-      );
-      unawaited(app.router.push(buildTitlePath(frierenId)));
-      await settle(tester);
+      final app = await openTitle(tester, size);
       await tester.tap(find.byType(EntryMoreKey).hitTestable().last);
       await settle(tester);
       await tester.tap(find.text('Edit entry'));
@@ -116,6 +123,17 @@ void main() {
         'and is worth it.\nAsk about the manga.',
       );
       await capturePng(tester, app.shot, '$folder/keyboard_note_$way.png');
+      final note = tester.getTopLeft(find.byType(EditableText).last);
+      await tester.longPressAt(note + const Offset(120, 34));
+      await settle(tester);
+      await capturePng(tester, app.shot, '$folder/keyboard_held_$way.png');
+    }, skip: folder == null);
+
+    testWidgets('render the ten stars $way', (tester) async {
+      final app = await openTitle(tester, size);
+      await tester.tap(find.byType(ScoreKey).hitTestable());
+      await settle(tester);
+      await capturePng(tester, app.shot, '$folder/stars_$way.png');
     }, skip: folder == null);
 
     // a title with no MyAnimeList page, its note half written the last time

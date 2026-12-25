@@ -10,7 +10,7 @@ abstract final class Tokens {
   static const Color ground = Color(0xFF111113);
   static const Color ink = Color(0xFFF6F4F5);
   static const Color inkSoft = Color(0xFFCFC9CC);
-  static const Color inkMuted = Color(0xFF9A9296);
+  static const Color inkMuted = Color(0xFFA59DA1);
   // garnet as text, icons and lines: hover, your score, a focus ring
   static const Color pop = Color(0xFFE0526A);
   // garnet as a fill: a button that is on, the main action, a badge. Stronger
@@ -320,6 +320,12 @@ abstract final class Tokens {
   // the Library top's Display panel (DECISIONS "Library top, locked", owner,
   // 2026-11-29): an on or off chip, as Properties are
   static const double chipHeight = 28;
+  // a filter that is on, under a finger (owner, 2026-12-25, A of the phone
+  // touch page): taller, its words between the app's sizes, and a faint line
+  // before its X
+  static const double chipTouchHeight = 40;
+  static const double chipTouchText = 14;
+  static const double chipLineAlpha = 0.25;
 
   // the Library top's scrim (owner, 2026-12-10, F3 of the shell scratch page):
   // solid chassis over the heading, fading out topFadeHeight below it, and

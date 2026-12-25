@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/components/touch_target.dart';
 import 'package:konsou/gallery/library_rows_section.dart';
+import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:konsou/screens/library/library_display_key.dart';
 import 'package:konsou/screens/library/library_filter_key.dart';
@@ -69,6 +70,15 @@ void main() {
           .read(librarySortChoiceProvider.notifier)
           .pickSort(SortBy.name);
       await shoot(tester, key, 'name_$way');
+    }, skip: folder == null);
+
+    testWidgets('render the filters that are on $way', (tester) async {
+      final key = await pump(tester, size, {'library.layout': 'list'});
+      libraryContainer(tester).read(libraryFilterChoiceProvider.notifier)
+        ..toggle(FilterField.type, 'TV')
+        ..setRange(FilterField.year, const FilterRange(from: 2000, to: 2026))
+        ..setRange(FilterField.yourScore, const FilterRange(from: 1));
+      await shoot(tester, key, 'on_$way');
     }, skip: folder == null);
 
     for (final (name, type) in [

@@ -8,7 +8,7 @@ colors:
   line: "#3A383B"
   ink: "#F6F4F5"
   ink-soft: "#CFC9CC"
-  ink-muted: "#9A9296"
+  ink-muted: "#A59DA1"
   pop: "#E0526A"
   pop-fill: "#C8324F"
   on-pop: "#FFFFFF"
@@ -120,13 +120,13 @@ A neutral near-black ground with warm-white inks and one garnet pop. Black and g
 - **Panel Slate** (#18181B): the rail, the title bar under its picture, settings frames, skeletons.
 - **Panel Fill** (#1B1A1E) with a **Panel Edge** (#2A282D): menus and popovers, lifted a step above the bar. **Field Fill** (#1C1B1F), **Field Hover** (#242328): every text field and the top search.
 - **Divider Slate** (#3A383B): the hairline on the page. Lines inside panels, menus and frames are Panel Edge. Decoration only.
-- **Ink** (#F6F4F5), **Soft Ink** (#CFC9CC), **Muted Ink** (#9A9296): main, secondary and meta text. Soft and Muted are Ink stepped toward the ground.
+- **Ink** (#F6F4F5), **Soft Ink** (#CFC9CC), **Muted Ink** (#A59DA1): main, secondary and meta text. Soft and Muted are Ink stepped toward the ground.
 - **Grey Fill** (#3A383D): the status chip and Planned in Stats. **Cap Face** (#2C2B2E) and **Cap Slab** (#222124): the two steps of a key cap. **Well Edge** (#151517): the top cut of a sunk well.
 
 ### Named Rules
 **The Rare Color Rule.** Pop and red together cover a small part of any screen. If a screen needs a second place to look, it is wrong.
 **The No Color Alone Rule.** Every state has a shape, word or position as well as its color. The Completed check is a check mark as well as green.
-**The Muted Ink Rule.** Muted Ink (#9A9296) is 6.6:1 on the ground, 6.1:1 on Panel Slate and 5.7:1 on Panel Fill, so it passes 4.5:1 on every fill. Check any new fill before putting meta text on it.
+**The Muted Ink Rule.** Muted Ink (#A59DA1) is 7.1:1 on the ground, 6.7:1 on Panel Slate and 6.5:1 on Panel Fill, so it passes 4.5:1 on every fill. Check any new fill before putting meta text on it.
 
 ## Typography
 

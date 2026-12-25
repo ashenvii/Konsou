@@ -31,6 +31,25 @@ Offset placePopover({
   return Offset(x, y);
 }
 
+/// Over the middle of the anchor, else under it, kept inside the area: the row
+/// of tools over the text held in a field.
+Offset placeOverText({
+  required Rect anchor,
+  required Size child,
+  required Size area,
+  double gap = 0,
+}) {
+  final over = anchor.top - gap - child.height;
+  final y = over >= 0 ? over : anchor.bottom + gap;
+  return Offset(
+    (anchor.center.dx - child.width / 2).clamp(
+      0.0,
+      max(0.0, area.width - child.width),
+    ),
+    min(y, max(0.0, area.height - child.height)),
+  );
+}
+
 /// Along the foot of the area, its full width: a sheet up from the bottom
 /// of a phone. The anchor is not used.
 Offset placeAtFoot({

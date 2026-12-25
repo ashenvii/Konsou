@@ -153,7 +153,7 @@ void main() {
   testWidgets("a finger just under a field hits its clear key", (tester) async {
     TouchTarget.debugForce = true;
     final typed = <String>[];
-    Future<void> pump() => pumpWidget(
+    Future<void> pump() => pumpInOverlay(
       tester,
       Padding(
         padding: const EdgeInsets.all(20),

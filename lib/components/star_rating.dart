@@ -5,10 +5,13 @@ import '../design/tokens.dart';
 import '../icons/score_star.dart';
 import 'phone_window.dart';
 import 'pressable.dart';
+import 'touch_target.dart';
 
 /// Ten stars to rate 1 to 10, with a clear action. A phone has no room for
 /// ten a finger can hit side by side, so there they go in two rows of five,
 /// but for [spread] ones on its side: a toast has the width and not the height.
+/// Pointing at a star says its number at the end of the row; a finger does not
+/// point, so on a touch screen each has its number under it.
 class StarRating extends StatefulWidget {
   const StarRating({
     super.key,
@@ -48,17 +51,41 @@ class _StarRatingState extends State<StarRating> {
         onPressed: widget.onChanged == null
             ? null
             : () => widget.onChanged!(score == widget.value ? null : score),
-        builder: (context, state) => Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Tokens.space1,
-            vertical: Tokens.space2,
-          ),
-          child: ScoreStar(
+        builder: (context, state) {
+          final star = ScoreStar(
             size: Tokens.iconSize,
             color: score <= lit ? Tokens.pop : Tokens.inkMuted,
+          );
+          return TouchTarget.active
+              ? _numbered(star, score, on: score <= lit)
+              : Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Tokens.space1,
+                    vertical: Tokens.space2,
+                  ),
+                  child: star,
+                );
+        },
+      ),
+    ),
+  );
+
+  // nearer its own star than the row under it
+  Widget _numbered(Widget star, int score, {required bool on}) => Padding(
+    padding: const EdgeInsets.only(top: Tokens.space1, bottom: Tokens.space2),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        star,
+        const SizedBox(height: Tokens.space1),
+        // the star is named already
+        ExcludeSemantics(
+          child: Text(
+            '$score',
+            style: AppText.tally(on ? Tokens.ink : Tokens.inkMuted),
           ),
         ),
-      ),
+      ],
     ),
   );
 
@@ -99,24 +126,26 @@ class _StarRatingState extends State<StarRating> {
               children: [
                 for (var score = 1; score <= StarRating.count; score++)
                   _star(score, lit),
-                const SizedBox(width: Tokens.space2),
-                // every caption sits in the stack, so the width never moves under the pointer
-                Stack(
-                  alignment: Alignment.centerLeft,
-                  children: [
-                    for (final text in [widget.clearLabel, '10'])
-                      Opacity(
-                        opacity: 0,
-                        child: Text(text, style: AppText.label(Tokens.ink)),
+                if (!TouchTarget.active) ...[
+                  const SizedBox(width: Tokens.space2),
+                  // every caption sits in the stack, so the width never moves under the pointer
+                  Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [
+                      for (final text in [widget.clearLabel, '10'])
+                        Opacity(
+                          opacity: 0,
+                          child: Text(text, style: AppText.label(Tokens.ink)),
+                        ),
+                      Text(
+                        caption,
+                        style: AppText.label(
+                          hover != null ? Tokens.pop : Tokens.inkSoft,
+                        ),
                       ),
-                    Text(
-                      caption,
-                      style: AppText.label(
-                        hover != null ? Tokens.pop : Tokens.inkSoft,
-                      ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
             ),
     );

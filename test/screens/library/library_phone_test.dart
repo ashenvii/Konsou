@@ -14,7 +14,9 @@ import 'package:konsou/components/text_action.dart';
 import 'package:konsou/components/touch_target.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/library_display.dart';
+import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/library/library_row.dart';
+import 'package:konsou/screens/library/filters_on_line.dart';
 import 'package:konsou/screens/library/grid_layout.dart';
 import 'package:konsou/screens/library/library_display_key.dart';
 import 'package:konsou/screens/library/library_filter_key.dart';
@@ -198,6 +200,28 @@ void main() {
       final hit = tester.getRect(find.byType(key));
       expect(hit.height, greaterThanOrEqualTo(Tokens.touchTarget - 1));
       expect(hit.width, greaterThanOrEqualTo(Tokens.touchTarget - 1));
+    }
+  });
+
+  testWidgets('a filter that is on comes off under a finger', (tester) async {
+    await pump(tester, _up);
+    final first = find.byType(LibraryGridCard).first;
+    final top = tester.getTopLeft(first).dy;
+    final filters = libraryContainer(tester)
+        .read(libraryFilterChoiceProvider.notifier);
+    for (final away in const [Offset(0, -3), Offset(0, 3)]) {
+      filters.setRange(FilterField.yourScore, const FilterRange(from: 3));
+      await settle(tester);
+      expect(tester.getTopLeft(first).dy, top + FiltersOnLine.height);
+      final cross = find.bySemanticsLabel('Remove Your score');
+      final room = tester.getRect(cross);
+      expect(room.size, const Size(Tokens.touchTarget, Tokens.chipTouchHeight));
+      // just over and just under what is drawn
+      await tester.tapAt(
+        (away.dy < 0 ? room.topCenter : room.bottomCenter) + away,
+      );
+      await settle(tester);
+      expect(find.byType(FiltersOnLine), findsNothing);
     }
   });
 
