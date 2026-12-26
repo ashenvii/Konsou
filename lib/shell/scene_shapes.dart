@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import '../components/build_path.dart';
 import '../design/tokens.dart';
+import 'season_tones.dart';
 
 export '../components/build_path.dart';
 
@@ -34,6 +35,15 @@ class Blossom {
   final (double, double)? stem;
   final (double, double)? bend;
 }
+
+/// A maple leaf, its stem down, one across from its middle to its tips.
+final mapleLeaf = buildPath(
+  'M0,.55L-.08,.1L-.55,.25L-.42,-.02L-1,-.3L-.62,-.38L-.72,-.85L-.32,-.62'
+  'L0,-1.25L.32,-.62L.72,-.85L.62,-.38L1,-.3L.42,-.02L.55,.25L.08,.1Z',
+);
+final _greenLeaf = buildPath(
+  'M0,.1C-.55,-.25 -.5,-.95 0,-1.5C.5,-.95 .55,-.25 0,.1Z',
+);
 
 /// A flat fill of [color].
 Paint buildFill(Color color) => Paint()..color = color;
@@ -89,6 +99,7 @@ const _fifths = [0.0, 72.0, 144.0, 216.0, 288.0];
 
 final _core = buildFill(Tokens.sceneCore);
 final _stem = buildLine(Tokens.sceneCore, 0.9);
+final _greenStem = buildLine(Tokens.sceneStemSummer, 0.9);
 final _thread = Paint()
   ..color = Tokens.sceneCore
   ..style = PaintingStyle.stroke
@@ -118,19 +129,8 @@ void drawAt(
 }
 
 /// Draws [blossoms], every stem under every flower.
-void drawBlossoms(Canvas canvas, Iterable<Blossom> blossoms) {
-  for (final blossom in blossoms) {
-    if (blossom.stem case (final x, final y)) {
-      final (bendX, bendY) =
-          blossom.bend ?? ((x + blossom.x) / 2 + 1.5, (y + blossom.y) / 2 - 1);
-      canvas.drawPath(
-        Path()
-          ..moveTo(x, y)
-          ..quadraticBezierTo(bendX, bendY, blossom.x, blossom.y),
-        _stem,
-      );
-    }
-  }
+void _drawBlossoms(Canvas canvas, Iterable<Blossom> blossoms) {
+  _drawStems(canvas, blossoms, _stem);
   for (final blossom in blossoms) {
     final tone = Paint()..color = blossom.tone;
     void shape(Path path) => canvas
@@ -174,5 +174,71 @@ void drawBlossoms(Canvas canvas, Iterable<Blossom> blossoms) {
         }
       },
     );
+  }
+}
+
+void _drawStems(Canvas canvas, Iterable<Blossom> blossoms, Paint stem) {
+  for (final blossom in blossoms) {
+    if (blossom.stem case (final x, final y)) {
+      final (bendX, bendY) =
+          blossom.bend ?? ((x + blossom.x) / 2 + 1.5, (y + blossom.y) / 2 - 1);
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, y)
+          ..quadraticBezierTo(bendX, bendY, blossom.x, blossom.y),
+        stem,
+      );
+    }
+  }
+}
+
+/// Draws what hangs from a branch in [season]: [blossoms] in spring, and in
+/// their places leaves in the tones of [green] or [red]. Bare in winter.
+void drawSeasonBranch(
+  Canvas canvas,
+  SceneSeason season,
+  Iterable<Blossom> blossoms, {
+  required List<Color> green,
+  required List<Color> red,
+}) => switch (season) {
+  SceneSeason.winter => null,
+  SceneSeason.spring => _drawBlossoms(canvas, blossoms),
+  SceneSeason.summer => _drawLeaves(canvas, blossoms, green, maple: false),
+  SceneSeason.fall => _drawLeaves(canvas, blossoms, red, maple: true),
+};
+
+// one maple leaf to a blossom, or three green ones, in turn in each tone
+void _drawLeaves(
+  Canvas canvas,
+  Iterable<Blossom> blossoms,
+  List<Color> tones, {
+  required bool maple,
+}) {
+  _drawStems(canvas, blossoms, maple ? _stem : _greenStem);
+  for (final (i, blossom) in blossoms.indexed) {
+    // a side blossom and a bud are drawn from their stem, a leaf is not
+    final turn = blossom.turn > 90 ? blossom.turn - 120 : blossom.turn;
+    void leaf(Path path, double turn, double scale, Color tone) => drawAt(
+      canvas,
+      blossom.x,
+      blossom.y,
+      turn: turn,
+      scale: scale,
+      () => canvas
+        ..drawPath(path, buildFill(tone))
+        ..drawPath(path, _gap),
+    );
+    if (maple) {
+      leaf(mapleLeaf, 160 + turn, blossom.size * 1.15, tones[i % tones.length]);
+      continue;
+    }
+    for (final (j, lean) in const [-62.0, -8.0, 48.0].indexed) {
+      leaf(
+        _greenLeaf,
+        180 + lean + turn / 2,
+        blossom.size * 0.95,
+        tones[(i + j) % tones.length],
+      );
+    }
   }
 }

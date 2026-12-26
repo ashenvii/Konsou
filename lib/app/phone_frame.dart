@@ -28,6 +28,7 @@ import 'quick_search_providers.dart';
 import 'saved_choice.dart';
 import 'settings_providers.dart';
 import 'shortcuts.dart';
+import 'scene_look.dart';
 import 'sync_account.dart';
 
 part 'phone_frame.g.dart';
@@ -135,7 +136,7 @@ class PhoneFrame extends ConsumerWidget {
         child: FloatingSearch(onPressed: search, side: side, child: child),
       );
     }
-    final lit = ref.watch(sceneLitProvider);
+    final look = ref.watch(sceneLookProvider);
     // the filters beside the Library reach down to where the key floats
     final filtering =
         location == libraryPath &&
@@ -146,11 +147,11 @@ class PhoneFrame extends ConsumerWidget {
       onSelect: (path) => context.go(path),
       onSearch: filtering ? null : search,
       searchSide: side,
-      lit: lit,
+      look: look,
       wordmark: wordmark,
       cloud: cloud,
       menu: ({required open, required close}) =>
-          _Menu(open: open, onClose: close, lit: lit),
+          _Menu(open: open, onClose: close, look: look),
       child: child,
     );
   }
@@ -182,11 +183,11 @@ class _SettingsTitle extends ConsumerWidget {
 // the side menu fed by the app. What it opens is pushed over the page, so
 // Back finds the menu as it was left
 class _Menu extends ConsumerWidget {
-  const _Menu({required this.open, required this.onClose, required this.lit});
+  const _Menu({required this.open, required this.onClose, required this.look});
 
   final bool open;
   final VoidCallback onClose;
-  final bool lit;
+  final SceneLook look;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -196,7 +197,7 @@ class _Menu extends ConsumerWidget {
     return SideMenu(
       open: open,
       onClose: onClose,
-      scene: PhoneScene(lit: lit),
+      scene: PhoneScene(look: look),
       count: [
         if (titles != null) formatCountOf(titles, 'title'),
         if (isSignedIn(account)) formatSyncPhase(account?.status.phase),

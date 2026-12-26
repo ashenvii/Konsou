@@ -114,7 +114,7 @@ void main() {
     await pushInApp(
       tester,
       path,
-      scene: const ShellScene(lit: true),
+      scene: const ShellScene(),
       (router) => RepaintBoundary(
         key: key,
         child: ProviderScope(

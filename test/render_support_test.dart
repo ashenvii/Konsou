@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/app/scene_look.dart';
 import 'package:konsou/app/open_support.dart';
 import 'package:konsou/gallery/library_rows_section.dart';
 import 'package:konsou/screens/support/nekomimi_acts.dart';
@@ -29,6 +30,8 @@ void main() {
     EdgeInsets bars = EdgeInsets.zero,
     bool touch = true,
     double textScale = 1,
+    // null for the one of today
+    SceneSeason? season,
     // where the words are scrolled to
     double scrolled = 0,
     // in the page, after it opened
@@ -42,7 +45,10 @@ void main() {
       textScale: textScale,
       rows: sampleRows,
       saved: const {'library.layout': 'grid'},
-      more: [nekomimiLuckProvider.overrideWithValue(SetLuck())],
+      more: [
+        nekomimiLuckProvider.overrideWithValue(SetLuck()),
+        if (season != null) sceneSeasonProvider.overrideWithValue(season),
+      ],
     );
     unawaited(app.router.push(supportPath));
     await wait(tester, 45);
@@ -84,6 +90,12 @@ void main() {
   shot('pc2560', const Size(2560, 1440), touch: false);
   shot('pc_large', const Size(1280, 800), touch: false, textScale: 2);
   shot('pc960_large', const Size(960, 600), touch: false, textScale: 2);
+
+  // the brightest under the words
+  const winter = SceneSeason.winter;
+  shot('up_winter', const Size(360, 780), bars: upBars, season: winter);
+  shot('side_winter', const Size(780, 360), bars: sideBars, season: winter);
+  shot('pc_winter', const Size(1280, 800), touch: false, season: winter);
 
   Future<void> leave(WidgetTester tester, PhoneApp app) async {
     app.router.pop();

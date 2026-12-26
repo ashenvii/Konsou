@@ -33,7 +33,7 @@ class PhonePage extends StatefulWidget {
     required this.searchSide,
     required this.menu,
     required this.child,
-    this.lit = true,
+    this.look = const SceneLook(),
     this.wordmark,
     this.cloud,
   });
@@ -47,8 +47,8 @@ class PhonePage extends StatefulWidget {
   final SideMenuBuilder menu;
   final Widget child;
 
-  /// Whether the picture behind the heading has its lights on.
-  final bool lit;
+  /// How the picture behind the heading looks.
+  final SceneLook look;
   final Widget? wordmark;
   final Widget? cloud;
 
@@ -91,7 +91,7 @@ class _PhonePageState extends State<PhonePage> {
             right: 0,
             top: 0,
             height: bars.top + top,
-            child: PhoneScene(lit: widget.lit),
+            child: PhoneScene(look: widget.look),
           ),
           Positioned(
             left: 0,
@@ -190,7 +190,7 @@ class _PhonePageState extends State<PhonePage> {
   Widget _heading(bool upright, Widget brand) => HeadingGround(
     brand: upright ? null : brand,
     ground: PhoneScene(
-      lit: widget.lit,
+      look: widget.look,
       house: false,
       branch: Tokens.sceneSideBranchLeft,
     ),

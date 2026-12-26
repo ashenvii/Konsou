@@ -73,4 +73,7 @@ abstract final class Timings {
 
   // how long nobody touches the Support page before one long scene plays
   static const Duration nekomimiAlone = Duration(seconds: 60);
+
+  // how often what falls through the bar's picture takes its next small step
+  static const Duration seasonAirStep = Duration(milliseconds: 50);
 }

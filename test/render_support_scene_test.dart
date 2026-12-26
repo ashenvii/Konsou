@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/kofi_logo.dart';
 import 'package:konsou/design/tokens.dart';
+import 'package:konsou/shell/season_tones.dart';
 import 'package:konsou/shell/support_scene.dart';
 
 import 'support/pump_widget.dart';
@@ -19,12 +20,13 @@ void main() {
     SupportSceneShape shape,
     Size size, {
     required bool still,
+    SceneSeason season = SceneSeason.spring,
   }) => pumpShot(
     tester,
     size,
     MediaQuery(
       data: MediaQueryData(size: size, disableAnimations: still),
-      child: SupportScene(shape: shape),
+      child: SupportScene(shape: shape, season: season),
     ),
   );
 
@@ -53,6 +55,26 @@ void main() {
       testWidgets('render the still picture, $name', (tester) async {
         final key = await pumpScene(tester, shape, size, still: true);
         await capturePng(tester, key, '$folder/scene_$name.png');
+      }, skip: folder == null);
+    }
+
+    for (final season in SceneSeason.values) {
+      testWidgets('render ${shape.name} in ${season.name}', (tester) async {
+        final key = await pumpScene(
+          tester,
+          shape,
+          sizes[1],
+          still: false,
+          season: season,
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(seconds: 4));
+        await capturePng(
+          tester,
+          key,
+          '$folder/season_${shape.name}_${season.name}.png',
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
       }, skip: folder == null);
     }
 

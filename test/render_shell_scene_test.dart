@@ -28,6 +28,8 @@ void main() {
     Size size, {
     required bool lit,
     LoadProgress progress = const LoadProgress(),
+    SceneSeason season = SceneSeason.spring,
+    bool moves = false,
     SyncCue cue = SyncCue.synced,
   }) async {
     await loadAppFonts();
@@ -43,7 +45,9 @@ void main() {
               OverlayEntry(
                 builder: (_) => AppShell(
                   openSupport: () {},
-                  scene: ShellScene(lit: lit),
+                  scene: ShellScene(
+                    look: SceneLook(season: season, lit: lit, moves: moves),
+                  ),
                   wordmark: LoadWordmark(
                     progress: progress,
                     updates: const Stream.empty(),
@@ -84,6 +88,46 @@ void main() {
       final key = await pumpShell(tester, size, lit: lit);
       await capturePng(tester, key, '$folder/shell_$name.png');
     }, skip: folder == null);
+  }
+
+  for (final season in SceneSeason.values) {
+    testWidgets('render the bar in ${season.name}', (tester) async {
+      final key = await pumpShell(
+        tester,
+        const Size(1280, 300),
+        lit: true,
+        season: season,
+        moves: true,
+      );
+      await capturePng(tester, key, '$folder/season_pc_${season.name}.png');
+    }, skip: folder == null);
+
+    for (final (name, size, house) in const [
+      ('up', Size(360, 80), true),
+      ('side', Size(740, 48), false),
+    ]) {
+      testWidgets('render the heading $name in ${season.name}', (tester) async {
+        final key = await pumpShot(
+          tester,
+          size,
+          MediaQuery(
+            data: MediaQueryData(size: size),
+            child: PhoneScene(
+              look: SceneLook(season: season, moves: true),
+              house: house,
+              branch: house
+                  ? Tokens.scenePhoneBranchLeft
+                  : Tokens.sceneSideBranchLeft,
+            ),
+          ),
+        );
+        await capturePng(
+          tester,
+          key,
+          '$folder/season_phone_${name}_${season.name}.png',
+        );
+      }, skip: folder == null);
+    }
   }
 
   testWidgets('render the shell while it loads', (tester) async {

@@ -69,8 +69,6 @@ abstract final class Tokens {
   static const Color sceneWall = Color(0xFF27262A);
   static const Color sceneBeam = Color(0xFF3A393D);
   static const Color sceneDark = Color(0xFF171619);
-  static const Color sceneWire = Color(0xFF3A393D);
-  static const Color scenePole = Color(0xFF323135);
   static const Color sceneWood = Color(0xFF363337);
   static const Color scenePetalLight = Color(0xFF81636C);
   static const Color scenePetal = Color(0xFF6C4C56);
@@ -80,6 +78,48 @@ abstract final class Tokens {
   static const double sceneBranchLeft = 176;
   static const double scenePhoneBranchLeft = 96;
   static const double sceneSideBranchLeft = 320;
+
+  // the same picture in the other seasons (owner, 2026-12-26, look C); the
+  // colors above are its spring. In order: roof, the lines on it, wall, beams
+  // and wires, branch, light
+  static const List<Color> sceneSummer = [
+    Color(0xFF2C3536),
+    Color(0xFF222A2B),
+    Color(0xFF232A2B),
+    Color(0xFF344041),
+    Color(0xFF30383A),
+    Color(0xFFB39A5C),
+  ];
+  static const List<Color> sceneFall = [
+    Color(0xFF383230),
+    Color(0xFF2C2725),
+    Color(0xFF2B2624),
+    Color(0xFF423A36),
+    Color(0xFF3D3430),
+    Color(0xFFC08A4C),
+  ];
+  static const List<Color> sceneWinter = [
+    Color(0xFF31353B),
+    Color(0xFF262A30),
+    Color(0xFF262A2F),
+    Color(0xFF3A4048),
+    Color(0xFF353A41),
+    Color(0xFFC0935F),
+  ];
+  // what the branch carries, and the snow on the branch, the roof and the lamp
+  static const List<Color> sceneLeafSummer = [
+    Color(0xFF41614E),
+    Color(0xFF50745D),
+    Color(0xFF385543),
+  ];
+  static const List<Color> sceneLeafFall = [
+    Color(0xFF8A4433),
+    Color(0xFF9A6238),
+    Color(0xFF783530),
+  ];
+  static const Color sceneStemSummer = Color(0xFF33463A);
+  static const Color sceneSnow = Color(0xFFA9B3BF);
+  static const Color sceneBranchSnow = Color(0xFF8F99A5);
 
   // the old house at night behind the Support page (owner, 2026-12-25)
   static const Color nightSkyTop = Color(0xFF0B0B10);
@@ -103,6 +143,83 @@ abstract final class Tokens {
   static const Color nightPetalLight = Color(0xFFC08A98);
   static const Color nightPetal = Color(0xFFA8707F);
   static const Color nightPetalDark = Color(0xFF8A5A68);
+
+  // the night in the other seasons; the colors above are its spring. In order:
+  // the sky from the top down (3), the hills from far to near (3), the ground,
+  // the moon, its marks, its glow from the middle out (3), the window from the
+  // top down (2), and the house's glow from the middle out (3)
+  static const List<Color> nightSummer = [
+    Color(0xFF070C12),
+    Color(0xFF0E1D26),
+    Color(0xFF1D4A4E),
+    Color(0xFF14312F),
+    Color(0xFF0F2423),
+    Color(0xFF0B1817),
+    Color(0xFF090F0F),
+    Color(0xFFDFE6D2),
+    Color(0xFFC4CAB9),
+    Color(0x57DFE6D2),
+    Color(0x215FA59A),
+    Color(0x005FA59A),
+    Color(0xFFFFE6A0),
+    Color(0xFFE0B45A),
+    Color(0x99E8CF7A),
+    Color(0x33E0B45A),
+    Color(0x00E0B45A),
+  ];
+  static const List<Color> nightFall = [
+    Color(0xFF0D0A0D),
+    Color(0xFF271519),
+    Color(0xFF7A3A22),
+    Color(0xFF3D1F1C),
+    Color(0xFF2A1716),
+    Color(0xFF1A1112),
+    Color(0xFF120D0D),
+    Color(0xFFF3CF9F),
+    Color(0xFFD6B68C),
+    Color(0x57F3CF9F),
+    Color(0x21D07F48),
+    Color(0x00D07F48),
+    Color(0xFFFFC978),
+    Color(0xFFDC7F36),
+    Color(0x99F09A4A),
+    Color(0x33DC7F36),
+    Color(0x00DC7F36),
+  ];
+  static const List<Color> nightWinter = [
+    Color(0xFF080B12),
+    Color(0xFF141C2B),
+    Color(0xFF3B506C),
+    Color(0xFF283547),
+    Color(0xFF1D2736),
+    Color(0xFF151C28),
+    Color(0xFF10151E),
+    Color(0xFFEEF3F8),
+    Color(0xFFD1D6DA),
+    Color(0x57EEF3F8),
+    Color(0x218AA6C6),
+    Color(0x008AA6C6),
+    Color(0xFFFFD9A0),
+    Color(0xFFEBA35C),
+    Color(0x99F3B878),
+    Color(0x33EBA35C),
+    Color(0x00EBA35C),
+  ];
+  static const List<Color> nightLeafSummer = [
+    Color(0xFF4F8A62),
+    Color(0xFF6AA377),
+    Color(0xFF3F7453),
+  ];
+  static const List<Color> nightLeafFall = [
+    Color(0xFFC2502F),
+    Color(0xFFD9803A),
+    Color(0xFFA83A30),
+  ];
+  static const Color nightSnow = Color(0xFFD5DEE8);
+  static const Color nightBranchSnow = Color(0xFFC9D5E2);
+  static const Color nightFirSnow = Color(0x8CA9B9CC);
+  static const Color airSnow = Color(0xFFEEF3F8);
+  static const Color airFirefly = Color(0xFFE6F29A);
   // Ko-fi's own colors, for its logo only
   static const Color kofiInk = Color(0xFF202020);
   static const Color kofiPaper = Color(0xFFFFFFFF);

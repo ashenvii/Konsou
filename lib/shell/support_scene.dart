@@ -7,18 +7,25 @@ import 'package:flutter/widgets.dart';
 import '../design/tokens.dart';
 import 'old_house.dart';
 import 'scene_shapes.dart';
+import 'season_air.dart';
+import 'season_tones.dart';
 
 /// Where the Support picture is shown: a phone's panel, the panel of a phone on
 /// its side, or the page on a PC.
 enum SupportSceneShape { up, side, wide }
 
 /// The picture behind the Support page: the old house at night under the moon.
-/// It moves in slowly while the lights flicker on, then only petals fall. With
-/// animations off it is still, lit, and without petals.
+/// It moves in slowly while the lights flicker on, then only what the season has
+/// in the air moves. With animations off it is still, lit, and the air is empty.
 class SupportScene extends StatefulWidget {
-  const SupportScene({super.key, required this.shape});
+  const SupportScene({
+    super.key,
+    required this.shape,
+    this.season = SceneSeason.spring,
+  });
 
   final SupportSceneShape shape;
+  final SceneSeason season;
 
   @override
   State<SupportScene> createState() => _SupportSceneState();
@@ -41,7 +48,7 @@ class _SupportSceneState extends State<SupportScene>
         _start + elapsed.inMicroseconds / Duration.microsecondsPerSecond,
   );
   late final _seconds = ValueNotifier(_start);
-  // the petals are somewhere else on every visit
+  // the air is somewhere else on every visit
   final _start = Random().nextDouble() * 1000;
 
   // what the lights do once their wait is over
@@ -96,6 +103,7 @@ class _SupportSceneState extends State<SupportScene>
   @override
   Widget build(BuildContext context) {
     final layout = _layouts[widget.shape]!;
+    final season = widget.season;
     return ClipRect(
       child: Stack(
         fit: StackFit.expand,
@@ -110,13 +118,13 @@ class _SupportSceneState extends State<SupportScene>
                 RepaintBoundary(
                   child: CustomPaint(
                     isComplex: true,
-                    painter: _NightPainter(layout),
+                    painter: _NightPainter(layout, season),
                   ),
                 ),
                 RepaintBoundary(
                   child: CustomPaint(
                     isComplex: true,
-                    painter: _HousePainter(layout, _light),
+                    painter: _HousePainter(layout, season, _light),
                   ),
                 ),
               ],
@@ -124,7 +132,9 @@ class _SupportSceneState extends State<SupportScene>
           ),
           if (!MediaQuery.disableAnimationsOf(context))
             RepaintBoundary(
-              child: CustomPaint(painter: _PetalPainter(layout, _seconds)),
+              child: CustomPaint(
+                painter: _AirPainter(layout, season, _seconds),
+              ),
             ),
         ],
       ),
@@ -144,7 +154,7 @@ class _Layout {
     required this.house,
     required this.houseScale,
     required this.branchScale,
-    required this.petals,
+    required this.pieces,
     this.fall,
   });
 
@@ -156,9 +166,11 @@ class _Layout {
   final double house;
   final double houseScale;
   final double branchScale;
-  final int petals;
 
-  /// How far down the petals go when that is not the whole picture. Such a
+  /// How many petals, leaves, flakes or fireflies are in the air.
+  final int pieces;
+
+  /// How far down the air goes when that is not the whole picture. Such a
   /// picture has its words under it, so it is never scaled and its ground
   /// stays where they begin.
   final double? fall;
@@ -200,7 +212,7 @@ const _layouts = {
     house: 96,
     houseScale: 2.3,
     branchScale: 1.25,
-    petals: 12,
+    pieces: 12,
     fall: 420,
   ),
   // drawn 336 high, but a phone 360 high shows 316 of it under its top
@@ -213,7 +225,7 @@ const _layouts = {
     house: 530,
     houseScale: 2.6,
     branchScale: 1,
-    petals: 14,
+    pieces: 14,
   ),
   SupportSceneShape.wide: _Layout(
     wide: 1232,
@@ -224,15 +236,9 @@ const _layouts = {
     house: 700,
     houseScale: 5.4,
     branchScale: 2.6,
-    petals: 22,
+    pieces: 22,
   ),
 };
-
-/// The same number from 0 to 1 for the same [n], every time.
-double _luck(double n) {
-  final value = sin(n * 127.1) * 43758.5;
-  return value - value.floor();
-}
 
 const _haze = [0.0, 0.45, 1.0];
 const _unit = Rect.fromLTWH(0, 0, 1, 1);
@@ -241,31 +247,58 @@ const _unit = Rect.fromLTWH(0, 0, 1, 1);
 Paint _unitGlow(List<Color> colors, List<double> stops) =>
     Paint()..shader = ui.Gradient.radial(Offset.zero, 1, colors, stops);
 
-final _sky = Paint()
-  ..shader = ui.Gradient.linear(
-    Offset.zero,
-    const Offset(0, 1),
-    const [Tokens.nightSkyTop, Tokens.nightSkyMiddle, Tokens.nightSkyLow],
-    const [0, 0.55, 1],
-  );
-final _moonGlow = _unitGlow(const [
-  Tokens.nightMoonGlow,
-  Tokens.nightMoonHaze,
-  Tokens.nightMoonEdge,
-], _haze);
-final _moon = buildFill(Tokens.nightMoon);
-final _moonMark = buildFill(Tokens.nightMoonMark);
-final _ground = buildFill(Tokens.nightGround);
+// the paints of one season's night, built once
+class _NightPaints {
+  _NightPaints._(this.tones);
+
+  factory _NightPaints.of(SceneSeason season) => _all[season]!;
+
+  static final _all = {
+    for (final season in SceneSeason.values)
+      season: _NightPaints._(NightTones.of(season)),
+  };
+
+  final NightTones tones;
+
+  late final sky = Paint()
+    ..shader = ui.Gradient.linear(
+      Offset.zero,
+      const Offset(0, 1),
+      tones.sky,
+      const [0, 0.55, 1],
+    );
+  late final moonGlow = _unitGlow(tones.moonGlow, _haze);
+  late final houseGlow = _unitGlow(tones.glow, const [0, 0.4, 1]);
+  late final windowLight = Paint()
+    ..shader = ui.Gradient.linear(
+      const Offset(0, -11),
+      const Offset(0, -2.4),
+      tones.window,
+    );
+}
+
+// snow on the ground, bright at its edge and gone a little under it
+final _snowGround = Paint()
+  ..shader = ui.Gradient.linear(Offset.zero, const Offset(0, 1), [
+    Tokens.nightFirSnow,
+    Tokens.nightFirSnow.withValues(alpha: 0),
+  ]);
 
 /// Sky, stars, moon, hills and ground.
 class _NightPainter extends CustomPainter {
-  const _NightPainter(this.layout);
+  const _NightPainter(this.layout, this.season);
 
   final _Layout layout;
+  final SceneSeason season;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
+    final paints = _NightPaints.of(season);
+    final tones = paints.tones;
+    final moonFill = buildFill(tones.moon);
+    final moonMark = buildFill(tones.moonMark);
+    final groundFill = buildFill(tones.ground);
     final place = layout.placeIn(size);
     final (:scale, size: Size(:width, :height), :moon, :ground, house: _) =
         place;
@@ -274,13 +307,13 @@ class _NightPainter extends CustomPainter {
       ..scale(scale)
       ..save()
       ..scale(width, ground + 40)
-      ..drawRect(_unit, _sky)
+      ..drawRect(_unit, paints.sky)
       ..restore();
     for (var i = 0; i < (width * ground / 5200).round(); i++) {
       canvas.drawCircle(
-        Offset(_luck(i + 1) * width, _luck(i + 99) * ground * 0.8),
-        0.4 + _luck(i + 7) * 0.9,
-        buildFill(Tokens.ink.withValues(alpha: 0.2 + _luck(i + 31) * 0.6)),
+        Offset(readLuck(i + 1) * width, readLuck(i + 99) * ground * 0.8),
+        0.4 + readLuck(i + 7) * 0.9,
+        buildFill(Tokens.ink.withValues(alpha: 0.2 + readLuck(i + 31) * 0.6)),
       );
     }
 
@@ -288,19 +321,39 @@ class _NightPainter extends CustomPainter {
       canvas
         ..save()
         ..scale(4)
-        ..drawCircle(Offset.zero, 1, _moonGlow)
+        ..drawCircle(Offset.zero, 1, paints.moonGlow)
         ..restore()
-        ..drawCircle(Offset.zero, 1, _moon)
-        ..drawCircle(const Offset(-0.35, -0.2), 0.2, _moonMark)
-        ..drawCircle(const Offset(0.25, 0.35), 0.28, _moonMark)
-        ..drawCircle(const Offset(0.3, -0.45), 0.12, _moonMark);
+        ..drawCircle(Offset.zero, 1, moonFill)
+        ..drawCircle(const Offset(-0.35, -0.2), 0.2, moonMark)
+        ..drawCircle(const Offset(0.25, 0.35), 0.28, moonMark)
+        ..drawCircle(const Offset(0.3, -0.45), 0.12, moonMark);
     });
 
-    _paintHill(canvas, place, 16, 7, width / 7, Tokens.nightHillFar);
-    _paintHill(canvas, place, 6, 4, width / 11, Tokens.nightHillMiddle, 7);
-    _paintHill(canvas, place, 1, 1.5, width / 9, Tokens.nightHillNear, 11);
+    _paintHill(canvas, place, 16, 7, width / 7, tones.hills[0]);
+    _paintHill(canvas, place, 6, 4, width / 11, tones.hills[1], 7);
+    _paintHill(canvas, place, 1, 1.5, width / 9, tones.hills[2], 11);
+    canvas.drawRect(Rect.fromLTRB(0, ground - 2, width, height), groundFill);
+    if (season == SceneSeason.winter) _paintSnow(canvas, place);
+    canvas.restore();
+  }
+
+  // it rolls a little over the ground's line, and is gone before the words
+  // that stand on the ground
+  void _paintSnow(Canvas canvas, _Place place) {
+    final deep = 9 * layout.houseScale;
+    final width = place.size.width;
+    final edge = Path()..moveTo(0, 1);
+    for (var x = 0.0; x <= width + 20; x += 20) {
+      edge.lineTo(x / width, 0.12 + 0.1 * sin(x / 95));
+    }
+    edge
+      ..lineTo(1 + 20 / width, 1)
+      ..close();
     canvas
-      ..drawRect(Rect.fromLTRB(0, ground - 2, width, height), _ground)
+      ..save()
+      ..translate(0, place.ground - deep * 0.3)
+      ..scale(width, deep)
+      ..drawPath(edge, _snowGround)
       ..restore();
   }
 
@@ -323,13 +376,14 @@ class _NightPainter extends CustomPainter {
     final seed = layout.ground - step * rise;
     final hill = Path()..moveTo(0, place.ground);
     final firs = Path();
+    final snow = Path();
     for (var x = 0.0; x <= width + 20; x += 10) {
       final y =
           top -
           step * swell * (sin(x / length) + 0.5 * sin(x / length * 2.3 + 1));
       hill.lineTo(x, y);
-      if (trees == 0 || _luck(x + seed) <= 0.35) continue;
-      final fir = step * trees * (0.6 + _luck(x * 3 + seed) * 0.9);
+      if (trees == 0 || readLuck(x + seed) <= 0.35) continue;
+      final fir = step * trees * (0.6 + readLuck(x * 3 + seed) * 0.9);
       for (var i = 0; i < 3; i++) {
         final half = fir * (0.32 - 0.06 * i);
         final foot = y + 2 - fir * i * 0.42;
@@ -338,29 +392,29 @@ class _NightPainter extends CustomPainter {
           ..lineTo(x, y - fir * (0.85 + i * 0.38))
           ..lineTo(x + half, foot)
           ..close();
+        if (season != SceneSeason.winter) continue;
+        final low = y - fir * (0.5 + i * 0.38);
+        snow
+          ..moveTo(x - fir * 0.13, low)
+          ..lineTo(x, y - fir * (0.85 + i * 0.38))
+          ..lineTo(x + fir * 0.13, low)
+          ..close();
       }
     }
     hill
       ..lineTo(width + 20, place.ground)
       ..close()
       ..addPath(firs, Offset.zero);
-    canvas.drawPath(hill, buildFill(color));
+    canvas
+      ..drawPath(hill, buildFill(color))
+      ..drawPath(snow, buildFill(Tokens.nightFirSnow));
   }
 
   @override
-  bool shouldRepaint(_NightPainter old) => old.layout != layout;
+  bool shouldRepaint(_NightPainter old) =>
+      old.layout != layout || old.season != season;
 }
 
-final _houseGlow = _unitGlow(
-  const [Tokens.nightGlow, Tokens.nightGlowHaze, Tokens.nightGlowEdge],
-  const [0, 0.4, 1],
-);
-final _windowLight = Paint()
-  ..shader = ui.Gradient.linear(
-    const Offset(0, -11),
-    const Offset(0, -2.4),
-    const [Tokens.nightWindowTop, Tokens.nightWindowLow],
-  );
 // between the bars of the large window, and the small one
 final _panes = buildPath(
   'M12,-11H18.2V-7H12ZM19.3,-11H24.6V-7H19.3ZM25.7,-11H31V-7H25.7Z'
@@ -372,6 +426,12 @@ final _limbs = buildPath(
   'M52,11C66.667,18.333 80,27.333 92,38',
 );
 final _wood = buildLine(Tokens.nightWood, 4.5);
+// a little over the limbs' middle
+final _limbSnow = buildPath(
+  'M-6,-6C18,-0.67 38.67,5 56,11C73.33,17 94,18.33 118,15'
+  'M54,10C68,16.67 80.67,25.33 92,36',
+);
+final _snowLine = buildLine(Tokens.nightBranchSnow, 2.2);
 
 const _light = Tokens.nightPetalLight;
 const _petal = Tokens.nightPetal;
@@ -389,23 +449,26 @@ const _blossoms = [
 
 /// The house, its light on the ground and in the windows, and the branch.
 class _HousePainter extends CustomPainter {
-  const _HousePainter(this.layout, this.light) : super(repaint: light);
+  const _HousePainter(this.layout, this.season, this.light)
+    : super(repaint: light);
 
   final _Layout layout;
+  final SceneSeason season;
   final Animation<double> light;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     final place = layout.placeIn(size);
+    final paints = _NightPaints.of(season);
     final strength = Tokens.ink.withValues(alpha: light.value);
-    _houseGlow.color = strength;
-    _windowLight.color = strength;
+    paints.houseGlow.color = strength;
+    paints.windowLight.color = strength;
     void glow(double x, double y, double across, double down) => canvas
       ..save()
       ..translate(x, y)
       ..scale(across, down)
-      ..drawCircle(Offset.zero, 1, _houseGlow)
+      ..drawCircle(Offset.zero, 1, paints.houseGlow)
       ..restore();
 
     canvas
@@ -414,86 +477,57 @@ class _HousePainter extends CustomPainter {
     drawAt(canvas, place.house, place.ground, scale: layout.houseScale, () {
       glow(28.8, -7, 75, 46);
       glow(25.92, 4, 46, 7);
-      drawOldHouse(canvas, lit: false, near: true);
-      canvas.drawPath(_panes, _windowLight);
+      drawOldHouse(canvas, season: season, lit: false, near: true);
+      canvas.drawPath(_panes, paints.windowLight);
     });
     drawAt(canvas, 0, 0, scale: layout.branchScale, () {
       canvas.drawPath(_limbs, _wood);
-      drawBlossoms(canvas, _blossoms);
+      if (season == SceneSeason.winter) {
+        canvas.drawPath(_limbSnow, _snowLine);
+      }
+      drawSeasonBranch(
+        canvas,
+        season,
+        _blossoms,
+        green: Tokens.nightLeafSummer,
+        red: Tokens.nightLeafFall,
+      );
     });
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_HousePainter old) =>
-      old.layout != layout || old.light != light;
+      old.layout != layout || old.season != season || old.light != light;
 }
 
-// rounded like a petal: pointed at one corner, nearly so at the next
-final _petalShape = RRect.fromLTRBAndCorners(
-  -4.5,
-  -4.5,
-  4.5,
-  4.5,
-  topLeft: const Radius.circular(7.2),
-  bottomRight: const Radius.circular(7.2),
-  bottomLeft: const Radius.circular(1.8),
-);
-final _sway = TweenSequence([
-  for (final (from, to) in const [
-    (0.0, 26.0),
-    (26.0, -8.0),
-    (-8.0, 34.0),
-    (34.0, 0.0),
-  ])
-    TweenSequenceItem(
-      tween: Tween(begin: from, end: to),
-      weight: 1,
-    ),
-]);
-
-/// The petals in the air at this moment.
-class _PetalPainter extends CustomPainter {
-  const _PetalPainter(this.layout, this.seconds) : super(repaint: seconds);
+/// What is in the air at this moment.
+class _AirPainter extends CustomPainter {
+  const _AirPainter(this.layout, this.season, this.seconds)
+    : super(repaint: seconds);
 
   final _Layout layout;
+  final SceneSeason season;
   final ValueListenable<double> seconds;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     final place = layout.placeIn(size);
-    final bottom = (layout.fall ?? place.size.height) + 40;
-    final paint = Paint();
     canvas
       ..save()
       ..scale(place.scale);
-    for (var i = 0; i < layout.petals; i++) {
-      final time = 9 + _luck(i + 11) * 8;
-      final way = (seconds.value + _luck(i + 13) * 16) / time % 1;
-      final scale = 0.6 + _luck(i + 8) * 0.8;
-      final left = _luck(i + 3) * place.size.width * 0.9;
-      // a small one ends its way over the ground, so it fades there
-      final alpha = 0.75 * min(1, (1 - way) / 0.12);
-      drawAt(
-        canvas,
-        left +
-            4.5 +
-            _sway.transform(way) +
-            (60 + _luck(i + 5) * 120) * way * scale,
-        4.5 + (-40 + (bottom + 40) * way) * scale,
-        turn: 560 * way,
-        scale: scale,
-        () => canvas.drawRRect(
-          _petalShape,
-          paint..color = Tokens.nightPetal.withValues(alpha: alpha),
-        ),
-      );
-    }
+    drawAir(
+      canvas,
+      season,
+      Size(place.size.width, layout.fall ?? place.size.height),
+      seconds.value,
+      pieces: layout.pieces,
+    );
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_PetalPainter old) =>
-      old.layout != layout || old.seconds != seconds;
+  bool shouldRepaint(_AirPainter old) =>
+      old.layout != layout || old.season != season || old.seconds != seconds;
 }

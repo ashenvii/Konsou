@@ -1,18 +1,23 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/shell/season_tones.dart';
 import 'package:konsou/shell/support_scene.dart';
 
 import '../support/pump_widget.dart';
 
 void main() {
-  Widget host({bool still = false, bool shown = true, SupportSceneShape? of}) =>
-      MediaQuery(
-        data: MediaQueryData(disableAnimations: still),
-        child: TickerMode(
-          enabled: shown,
-          child: SupportScene(shape: of ?? SupportSceneShape.up),
-        ),
-      );
+  Widget host({
+    bool still = false,
+    bool shown = true,
+    SupportSceneShape? of,
+    SceneSeason season = SceneSeason.spring,
+  }) => MediaQuery(
+    data: MediaQueryData(disableAnimations: still),
+    child: TickerMode(
+      enabled: shown,
+      child: SupportScene(shape: of ?? SupportSceneShape.up, season: season),
+    ),
+  );
 
   // the night, the house, and the petals while there are any
   Finder layers() => find.descendant(
@@ -57,18 +62,22 @@ void main() {
     expect(tester.binding.transientCallbackCount, 0);
   });
 
-  testWidgets('it paints at every size, none at all too', (tester) async {
+  testWidgets('it paints in every season and size, none at all too', (
+    tester,
+  ) async {
     for (final shape in SupportSceneShape.values) {
       for (final size in const [Size.zero, Size(320, 200), Size(2512, 1396)]) {
         setWindow(tester, size.isEmpty ? const Size(400, 400) : size);
-        await pumpWidget(
-          tester,
-          SizedBox.fromSize(
-            size: size,
-            child: host(of: shape),
-          ),
-        );
-        expect(tester.takeException(), isNull);
+        for (final season in SceneSeason.values) {
+          await pumpWidget(
+            tester,
+            SizedBox.fromSize(
+              size: size,
+              child: host(of: shape, season: season),
+            ),
+          );
+          expect(tester.takeException(), isNull);
+        }
       }
     }
   });

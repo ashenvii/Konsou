@@ -26,6 +26,7 @@ import 'phone_frame.dart';
 import 'quick_search_bar.dart';
 import 'quick_search_layer.dart';
 import 'quiet_page.dart';
+import 'scene_look.dart';
 import 'shortcuts.dart';
 import 'system_back.dart';
 import 'title_page.dart';
@@ -234,14 +235,15 @@ class _ToastPlace extends ConsumerWidget {
 }
 
 // Support as this device shows it, on its picture
-class _Support extends StatelessWidget {
+class _Support extends ConsumerWidget {
   const _Support();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final season = ref.watch(sceneSeasonProvider);
     if (!TouchTarget.active) {
-      return const SupportPage(
-        picture: SupportScene(shape: SupportSceneShape.wide),
+      return SupportPage(
+        picture: SupportScene(shape: SupportSceneShape.wide, season: season),
       );
     }
     final up = SupportPanel.isUp(context);
@@ -249,6 +251,7 @@ class _Support extends StatelessWidget {
       up: up,
       picture: SupportScene(
         shape: up ? SupportSceneShape.up : SupportSceneShape.side,
+        season: season,
       ),
     );
   }

@@ -20,9 +20,9 @@ import 'app/providers.dart';
 import 'app/quick_search_providers.dart';
 import 'app/routes.dart';
 import 'app/secure_token_store.dart';
+import 'app/scene_look.dart';
 import 'app/services.dart';
 import 'app/share_text.dart';
-import 'app/sync_account.dart';
 import 'app/sync_cloud_key.dart';
 import 'app/system_back.dart';
 import 'app/system_file_windows.dart';
@@ -113,7 +113,7 @@ Future<void> main() async {
           cloud: const SyncCloudKey(),
           scene: Consumer(
             builder: (context, ref, _) =>
-                ShellScene(lit: ref.watch(sceneLitProvider)),
+                ShellScene(look: ref.watch(sceneLookProvider)),
           ),
         ),
       ),
