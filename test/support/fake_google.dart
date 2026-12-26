@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:konsou/sync/google_sign_in.dart';
@@ -20,6 +23,16 @@ class FakeGoogle {
   final asked = <String>[];
   var validToken = 'token-1';
   var refreshAnswer = 200;
+
+  /// How many of the next asks for a token or the account find no answer, as
+  /// on a phone whose app is not in front.
+  var deafFor = 0;
+
+  /// What the user allowed on Google's page, null for an answer without it.
+  String? scope;
+
+  /// Damages what is sent up, as it is kept.
+  String Function(String content)? spoil;
   int? driveFailure;
   int? uploadFailure;
   var failureBody = '';
@@ -45,6 +58,10 @@ class FakeGoogle {
   Future<http.Response> _answer(http.Request request) async {
     final url = request.url;
     asked.add('${request.method} ${url.host}${url.path}');
+    if (deafFor > 0 && url.path != '/drive/v3/files') {
+      deafFor--;
+      throw http.ClientException('no answer');
+    }
     if (url.host == 'oauth2.googleapis.com') return _token(request);
     if (url.path == '/oauth2/v2/userinfo') {
       return _json({'email': 'owner@example.com'});
@@ -79,17 +96,23 @@ class FakeGoogle {
       final parts = request.body.split('\r\n\r\n');
       final metadata = jsonDecode(parts[1].split('\r\n').first) as Map;
       final content = parts[2].split('\r\n--').first;
-      addFile(metadata['name'] as String, content);
+      addFile(metadata['name'] as String, spoil?.call(content) ?? content);
       uploads++;
-      return _json({'id': files.keys.last, 'version': '1'});
+      return _uploaded(files.keys.last);
     }
     final file = files[segments.last]!;
     file
-      ..content = request.body
+      ..content = spoil?.call(request.body) ?? request.body
       ..version += 1;
     uploads++;
-    return _json({'id': segments.last, 'version': '${file.version}'});
+    return _uploaded(segments.last);
   }
+
+  http.Response _uploaded(String id) => _json({
+    'id': id,
+    'version': '${files[id]!.version}',
+    'md5Checksum': '${md5.convert(utf8.encode(files[id]!.content))}',
+  });
 
   Future<http.Response> _token(http.Request request) async {
     final fields = request.bodyFields;
@@ -105,6 +128,7 @@ class FakeGoogle {
       'access_token': validToken,
       'refresh_token': 'refresh-1',
       'expires_in': 3600,
+      'scope': ?scope,
     });
   }
 
@@ -124,6 +148,23 @@ GoogleTokens buildTokens(FakeGoogle google) => GoogleTokens(
       .millisecondsSinceEpoch,
   email: 'owner@example.com',
 );
+
+/// Plays the browser: the user says yes at once, and Google sends it back to
+/// the port Konsou listens on.
+Future<void> sayYesInBrowser(Uri url) async {
+  final back = Uri.parse(url.queryParameters['redirect_uri']!).replace(
+    queryParameters: {
+      'code': 'code-1',
+      'state': url.queryParameters['state']!,
+    },
+  );
+  unawaited(() async {
+    final client = HttpClient();
+    final request = await client.getUrl(back);
+    await (await request.close()).drain<void>();
+    client.close();
+  }());
+}
 
 class MemoryTokenStore implements TokenStore {
   GoogleTokens? tokens;

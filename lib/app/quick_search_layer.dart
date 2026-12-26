@@ -482,8 +482,8 @@ class _RowFrame extends StatefulWidget {
   final VoidCallback onFocus;
   final VoidCallback onTap;
 
-  /// A right click, told where.
-  final ValueChanged<Offset>? onContextMenu;
+  /// A right click, or a finger that holds.
+  final VoidCallback? onContextMenu;
   final List<Widget> children;
 
   @override
@@ -509,9 +509,8 @@ class _RowFrameState extends State<_RowFrame> with _KeepsInView<_RowFrame> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
-          onSecondaryTapUp: widget.onContextMenu == null
-              ? null
-              : (details) => widget.onContextMenu!(details.globalPosition),
+          onSecondaryTap: widget.onContextMenu,
+          onLongPress: widget.onContextMenu,
           child: RowGlide(
             on: widget.focused,
             child: SizedBox(
@@ -652,7 +651,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
       focused: widget.focused,
       onFocus: widget.onFocus,
       onTap: widget.onOpen,
-      onContextMenu: handle == null ? null : (_) => _openPanel(),
+      onContextMenu: handle == null ? null : _openPanel,
       children: [
         CloseOnlyGuard(
           child: AppCheckbox(

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show ProviderListenableSelect;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../net/log.dart';
@@ -8,17 +10,65 @@ import '../shell/sync_cloud.dart';
 import '../sync/drive_sync.dart';
 import '../sync/google_sign_in.dart';
 import '../sync/sync_errors.dart';
+import '../sync/sync_record.dart' show NewerFormat;
+import 'library_providers.dart';
 import 'providers.dart';
 import 'toast_host.dart';
 import 'toast_words.dart';
 
 export '../shell/sync_cloud.dart' show SyncCue;
-export '../sync/drive_sync.dart' show StopReason, SyncPhase, SyncStatus;
+export '../sync/drive_sync.dart'
+    show ListsMet, StopReason, SyncPhase, SyncStatus;
 
 part 'sync_account.g.dart';
 
 /// Where sync stands, and whether a sign-in is open in the browser.
 typedef SyncAccountState = ({SyncStatus status, bool signingIn});
+
+/// The question a sign-in stops at when this device and Drive both hold titles
+/// the other lacks: how the two lists meet. Null while there is none.
+@Riverpod(keepAlive: true)
+class JoinQuestion extends _$JoinQuestion {
+  Completer<JoinAnswer>? _asked;
+
+  @override
+  ListsMet? build() => null;
+
+  /// Asks, and is done with the user's [answer].
+  Future<JoinAnswer> ask(ListsMet lists) {
+    // a newer sign-in takes over from one still asking
+    answer(JoinAnswer.cancel);
+    final asked = _asked = Completer<JoinAnswer>();
+    state = lists;
+    return asked.future;
+  }
+
+  void answer(JoinAnswer answer) {
+    final asked = _asked;
+    _asked = null;
+    state = null;
+    asked?.complete(answer);
+  }
+}
+
+/// What becomes of the list on this device at a sign-in: put [together] with
+/// Drive's, or Drive's takes its place ([takeDrives]).
+enum JoinAnswer { together, takeDrives, cancel }
+
+/// The email of the account signed in to, null when there is none.
+@riverpod
+Future<String?> accountEmail(Ref ref) async {
+  // read again when a sign-in begins or ends, not at every sync
+  ref.watch(
+    syncAccountProvider.select(
+      (account) => switch (account?.status.phase) {
+        null || SyncPhase.off => false,
+        _ => true,
+      },
+    ),
+  );
+  return ref.watch(servicesProvider).signIn?.readEmail();
+}
 
 /// Sync and its Google sign-in as Settings shows them. Null in a build with no
 /// Google sign-in.
@@ -70,19 +120,47 @@ class SyncAccount extends _$SyncAccount {
   void _say(ToastWords words) =>
       ref.read(toastHostProvider.notifier).show(ToastMessage.of(words));
 
-  /// Opens Google's page in the browser, then syncs.
+  /// Opens Google's page in the browser, then syncs. An account whose list
+  /// this device does not share yet is looked at first, and the user says how
+  /// the two lists meet when either could lose something. Nothing is kept,
+  /// here or in Drive, before that.
   Future<void> signIn() async {
-    final signIn = ref.read(servicesProvider).signIn;
-    if (signIn == null) return;
+    final services = ref.read(servicesProvider);
+    final signIn = services.signIn;
+    final sync = services.sync;
+    if (signIn == null || sync == null) return;
     final attempt = ++_attempt;
     _showSigningIn(true);
     ToastWords? trouble;
+    var answer = JoinAnswer.together;
     try {
-      await signIn.signIn();
+      final email = await signIn.signIn();
+      // asked to sign in again to the same account: the lists are one already
+      final isNew = await _readKeptEmail(signIn) != email;
+      if (isNew) {
+        // presses and removals still waiting count as this device's list
+        final actions = ref.read(entryActionsProvider);
+        await actions.finishEdits();
+        await actions.finishRemovals();
+        final lists = await sync.compareLists();
+        if (attempt != _attempt) return;
+        if (lists.here > lists.onBoth && lists.onDrive > 0) {
+          answer = await ref.read(joinQuestionProvider.notifier).ask(lists);
+        }
+        if (attempt != _attempt) return;
+        if (answer == JoinAnswer.cancel) throw SignInCancelled();
+        if (lists.here > 0) await services.saveJoinCopy();
+      }
+      if (attempt != _attempt) return;
+      await signIn.keep();
     } on SignInCancelled {
       trouble = signInCancelledToast;
+    } on DriveNotAllowed {
+      trouble = driveNotAllowedToast;
     } on DriveUnavailable {
-      trouble = googleAwayToast;
+      trouble = signInAwayToast;
+    } on NewerFormat {
+      trouble = formatSyncStopped(StopReason.updateKonsou);
     } catch (error, stack) {
       logError('sync', 'sign-in failed', error, stack);
       trouble = signInFailedToast;
@@ -90,18 +168,33 @@ class SyncAccount extends _$SyncAccount {
     if (attempt == _attempt) _showSigningIn(false);
     // a newer sign-in is open; this one is no news
     if (trouble != null && attempt != _attempt) return;
-    if (trouble != null) return _say(trouble);
-    final report = await _sync();
-    if (report != null) _say(formatSignedIn(report.cameIn));
+    if (trouble != null) {
+      signIn.dropUnkept();
+      return _say(trouble);
+    }
+    final report = await sync.join(
+      takeDrives: answer == JoinAnswer.takeDrives,
+    );
+    if (report != null) _say(formatSignedIn(sync.status.titles ?? 0));
+  }
+
+  // a key store that cannot be read holds no account to compare with
+  Future<String?> _readKeptEmail(GoogleSignIn signIn) async {
+    try {
+      return await signIn.readEmail();
+    } catch (error) {
+      log('sync', 'account not read: ${error.runtimeType}');
+      return null;
+    }
   }
 
   /// Syncs now and says how it went.
   Future<void> syncNow() async {
     final report = await _sync();
-    if (report != null) return _say(syncedToast);
     // asked of sync itself: its news reaches the state a moment later
-    final phase = ref.read(servicesProvider).sync?.status.phase;
-    if (phase == SyncPhase.waiting) _say(googleAwayToast);
+    final status = ref.read(servicesProvider).sync?.status;
+    if (report != null) return _say(formatSynced(status?.titles ?? 0));
+    if (status?.phase == SyncPhase.waiting) _say(googleAwayToast);
   }
 
   Future<SyncReport?> _sync() async => ref.read(servicesProvider).sync?.run();
@@ -116,6 +209,7 @@ class SyncAccount extends _$SyncAccount {
   Future<void> endSignIn() async {
     final services = ref.read(servicesProvider);
     _attempt++;
+    ref.read(joinQuestionProvider.notifier).answer(JoinAnswer.cancel);
     await services.signIn?.signOut();
     // with no sign-in a run only says that sync is off
     await services.sync?.run();

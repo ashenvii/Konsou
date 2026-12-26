@@ -9,7 +9,8 @@ import 'popover_placement.dart';
 /// does, and grows it out of the anchor as [shown] runs from 0 to 1: it scales
 /// up from [Tokens.popoverGrowScale] about the point of its edge nearest the
 /// anchor, and fades in over the first [Tokens.popoverFadeShare] of the way.
-/// Leaving runs the same path back. Only the layer moves and fades; nothing
+/// Leaving runs the same path back. One that [slides] comes up from under the
+/// area's foot instead. Only the layer moves and fades; nothing
 /// is laid out or painted again per frame. It keeps clear of [bars] at the
 /// area's edges and is never taller than what they leave.
 class AnchoredGrow extends SingleChildRenderObjectWidget {
@@ -19,9 +20,12 @@ class AnchoredGrow extends SingleChildRenderObjectWidget {
     required this.gap,
     required this.place,
     this.bars = EdgeInsets.zero,
+    this.slides = false,
     required this.shown,
     required super.child,
   });
+
+  final bool slides;
 
   final Rect anchor;
   final double gap;
@@ -38,6 +42,7 @@ class AnchoredGrow extends SingleChildRenderObjectWidget {
         gap: gap,
         place: place,
         bars: bars,
+        slides: slides,
         shown: shown,
       );
 
@@ -51,6 +56,7 @@ class AnchoredGrow extends SingleChildRenderObjectWidget {
       ..gap = gap
       ..place = place
       ..bars = bars
+      ..slides = slides
       ..shown = shown;
   }
 }
@@ -62,6 +68,7 @@ class RenderAnchoredGrow extends RenderShiftedBox {
     required this._gap,
     required this._place,
     required this._bars,
+    required this._slides,
     required this._shown,
   }) : super(null);
 
@@ -91,6 +98,13 @@ class RenderAnchoredGrow extends RenderShiftedBox {
     if (value == _bars) return;
     _bars = value;
     markNeedsLayout();
+  }
+
+  bool _slides;
+  set slides(bool value) {
+    if (value == _slides) return;
+    _slides = value;
+    markNeedsPaint();
   }
 
   Animation<double> _shown;
@@ -167,6 +181,10 @@ class RenderAnchoredGrow extends RenderShiftedBox {
   }
 
   Matrix4 _matrix() {
+    if (_slides) {
+      final under = 1 - _shown.value.clamp(0.0, 1.0);
+      return Matrix4.translationValues(0, under * child!.size.height, 0);
+    }
     final scale =
         Tokens.popoverGrowScale + (1 - Tokens.popoverGrowScale) * _shown.value;
     return Matrix4.identity()
@@ -180,7 +198,9 @@ class RenderAnchoredGrow extends RenderShiftedBox {
     final child = this.child;
     if (child == null) return;
     final at = offset + (child.parentData! as BoxParentData).offset;
-    final alpha = (_shown.value / Tokens.popoverFadeShare).clamp(0.0, 1.0);
+    final alpha = _slides
+        ? 1.0
+        : (_shown.value / Tokens.popoverFadeShare).clamp(0.0, 1.0);
     if (alpha == 0) {
       _fade.layer = null;
       _transform.layer = null;

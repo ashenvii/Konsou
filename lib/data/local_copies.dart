@@ -24,7 +24,7 @@ final _partName = RegExp(
 
 /// A change to the whole list, or to Konsou itself, which has a copy saved
 /// before it. Its name is in the copy's file name.
-enum ListChange { add, restore, delete, update }
+enum ListChange { add, join, restore, delete, update }
 
 /// What the library holds now that a copy does not: titles [added] and
 /// [removed] since, episodes [watched], and titles [changed] in any other way

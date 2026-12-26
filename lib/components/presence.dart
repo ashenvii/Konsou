@@ -21,7 +21,12 @@ class Presence extends StatefulWidget {
     this.onGone,
     this.startShown = false,
     this.spring = false,
+    this.slides = false,
   });
+
+  /// With [spring], a sheet that comes up from the window's foot: slower than
+  /// a popover, as it goes further, and a finger can hold it ([holdOf]).
+  final bool slides;
 
   /// Arrives and leaves on a spring instead of a fade.
   final bool spring;
@@ -42,6 +47,11 @@ class Presence extends StatefulWidget {
   static Animation<double>? shownOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_Shown>()?.animation;
 
+  /// The nearest Presence's spring for a finger to hold, null for one that
+  /// fades.
+  static PresenceHold? holdOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Shown>()?.hold;
+
   /// [shownOf] held between 0 and 1, for an opacity.
   static Animation<double>? heldOf(BuildContext context) =>
       switch (shownOf(context)) {
@@ -53,14 +63,35 @@ class Presence extends StatefulWidget {
   State<Presence> createState() => _PresenceState();
 }
 
+/// A [Presence]'s spring under a finger.
+abstract interface class PresenceHold {
+  /// 0 gone, 1 shown.
+  double get shown;
+
+  /// Whether it is open and not leaving.
+  bool get isOpen;
+
+  /// Puts it where the finger is.
+  void moveTo(double shown);
+
+  /// Lets it go at [speed], in whole ways a second. It springs [back], or
+  /// waits to be hidden and leaves at that speed.
+  void letGo({required double speed, required bool back});
+}
+
 // Windows' own easing: decelerate in, accelerate out
 const _easeOut = Cubic(0, 0, 0.2, 1);
 const _easeIn = Cubic(0.4, 0, 1, 1);
 
 class _PresenceState extends State<Presence>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin
+    implements PresenceHold {
+  // as it was made: a phone turned while a sheet is up changes neither
+  late final _spring = widget.spring;
+  late final _slides = widget.slides;
+
   late final AnimationController _controller =
-      (widget.spring
+      (_spring
             ? AnimationController.unbounded(vsync: this)
             : AnimationController(vsync: this))
         ..addStatusListener(_status);
@@ -93,39 +124,72 @@ class _PresenceState extends State<Presence>
   bool get _reduced => MediaQuery.disableAnimationsOf(context);
 
   void _arrive() {
-    if (!widget.spring) {
+    if (!_spring) {
       _controller.forward();
     } else if (_reduced) {
       _controller.value = 1;
     } else {
-      _springTo(1, Tokens.popoverOpenResponse);
+      _springTo(
+        1,
+        _slides ? Tokens.springResponse : Tokens.popoverOpenResponse,
+      );
     }
   }
 
   void _leave() {
-    if (!widget.spring) {
+    if (!_spring) {
       _controller.reverse();
     } else if (_reduced || _controller.value <= _gone) {
       // nothing to see shrink: gone at once, as a fade from nothing is
       _controller.value = 0;
       _status(AnimationStatus.completed);
     } else {
-      _springTo(0, Tokens.popoverCloseResponse);
+      _springTo(
+        0,
+        _slides ? Tokens.springResponse : Tokens.popoverCloseResponse,
+        speed: _thrown,
+      );
+    }
+    _thrown = null;
+  }
+
+  // how fast the finger that closes it was going
+  double? _thrown;
+
+  @override
+  double get shown => _controller.value;
+
+  @override
+  bool get isOpen => widget.visible;
+
+  @override
+  void moveTo(double shown) => _controller.value = shown;
+
+  @override
+  void letGo({required double speed, required bool back}) {
+    if (!back) {
+      _thrown = speed;
+    } else if (_reduced) {
+      _controller.value = 1;
+    } else {
+      _springTo(1, Tokens.springResponse, speed: speed);
     }
   }
 
   // from where it is and how fast it is going, so a close halfway in turns
   // straight back
-  void _springTo(double target, double response) => _controller.springTo(
-    target,
-    buildSpring(response: response),
-    tolerance: const Tolerance(distance: _gone, velocity: 0.05),
-  );
+  void _springTo(double target, double response, {double? speed}) =>
+      _controller.springTo(
+        target,
+        buildSpring(response: response),
+        speed: speed,
+        tolerance: Tolerance(distance: _gone, velocity: 0.05),
+      );
 
-  // how near 0 the spring counts as gone
-  static const _gone = 0.005;
+  // how near 0 the spring counts as gone: under a pixel of a tall sheet
+  double get _gone => _slides ? 0.001 : 0.005;
 
-  bool get _out => widget.spring
+  bool get _out => _spring
       ? !_controller.isAnimating && _controller.value <= _gone
       : _controller.isDismissed;
 
@@ -155,8 +219,8 @@ class _PresenceState extends State<Presence>
     }
     return IgnorePointer(
       ignoring: !widget.visible,
-      child: widget.spring
-          ? _Shown(animation: _controller, child: child)
+      child: _spring
+          ? _Shown(animation: _controller, hold: this, child: child)
           // the fade is the layer's alpha: no rebuild and no repaint per frame
           : FadeTransition(
               opacity: _shown,
@@ -176,9 +240,10 @@ class _PresenceState extends State<Presence>
 }
 
 class _Shown extends InheritedWidget {
-  const _Shown({required this.animation, required super.child});
+  const _Shown({required this.animation, this.hold, required super.child});
 
   final Animation<double> animation;
+  final PresenceHold? hold;
 
   @override
   bool updateShouldNotify(_Shown old) => old.animation != animation;

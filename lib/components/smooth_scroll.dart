@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'edge_stretch.dart';
+import 'pulled_sheet.dart';
 import 'wheel_curve.dart';
 
 /// Whether a wheel glide is running anywhere. Hover holds still while it
@@ -42,6 +43,9 @@ abstract final class WheelGlides {
 class SmoothScrollController extends ScrollController {
   SmoothScrollController();
 
+  /// The sheet the list is in, which its drags move once it is at its top.
+  PulledSheet? sheet;
+
   /// How much of the view's top the page lies over. What the keyboard moves
   /// to is brought out from under it.
   ValueListenable<double> coveredTop = const AlwaysStoppedAnimation(0);
@@ -74,6 +78,7 @@ class SmoothScrollController extends ScrollController {
     oldPosition: oldPosition,
     debugLabel: debugLabel,
     coveredTop: () => coveredTop.value,
+    sheet: () => sheet,
   );
 }
 
@@ -86,9 +91,49 @@ class _GlidingPosition extends ScrollPositionWithSingleContext {
     super.oldPosition,
     super.debugLabel,
     required this.coveredTop,
+    required this.sheet,
   });
 
   final double Function() coveredTop;
+  final PulledSheet? Function() sheet;
+
+  // a list with nothing to scroll still moves its sheet
+  @override
+  void applyNewDimensions() {
+    super.applyNewDimensions();
+    if (sheet() != null) context.setCanDrag(true);
+  }
+
+  // one finger does both: up, the sheet first and then the list; down, the
+  // list to its top and then the sheet
+  @override
+  void applyUserOffset(double delta) {
+    final sheet = this.sheet();
+    if (sheet == null) return super.applyUserOffset(delta);
+    if (delta > 0) {
+      final own = sheet.isPulled
+          ? 0.0
+          : math.min(delta, math.max(0.0, pixels - minScrollExtent));
+      if (own > 0) super.applyUserOffset(own);
+      if (own < delta) sheet.pull(delta - own);
+      return;
+    }
+    final rest = sheet.isPulled ? sheet.pull(delta) : delta;
+    if (rest < 0 && maxScrollExtent > minScrollExtent) {
+      super.applyUserOffset(rest);
+    }
+  }
+
+  // the sheet takes all of the finger's speed when it was the one moved
+  @override
+  void goBallistic(double velocity) {
+    final sheet = this.sheet();
+    if (sheet == null || !sheet.isPulled || activity is! DragScrollActivity) {
+      return super.goBallistic(velocity);
+    }
+    super.goBallistic(0);
+    sheet.letGo(-velocity);
+  }
 
   // the list counts a row under the page's top as in view, so the arrows
   // would walk up out of sight
@@ -424,7 +469,9 @@ class _SmoothScrollState extends State<SmoothScroll> {
 
   @override
   Widget build(BuildContext context) {
-    _controller.coveredTop = widget.coveredTop;
+    _controller
+      ..coveredTop = widget.coveredTop
+      ..sheet = SheetPull.maybeOf(context);
     return widget.builder(context, _controller);
   }
 }

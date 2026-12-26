@@ -81,38 +81,37 @@ class PhoneFrame extends ConsumerWidget {
     ...hiddenDestinations,
   ].any((page) => page.path == location);
 
-  /// The room a toast keeps at each side of the page at [location]: over the
-  /// bar and the search key on an upright phone, beside the rail and the key on
-  /// its side, and always over the keyboard.
+  /// The room a toast keeps at each side of any page, the same whether the
+  /// page has a bar or not, so a toast never moves as one page gives way to
+  /// another: on the bar and beside the search key, on an upright phone and on
+  /// its side, and always over the keyboard. A [wide] one stands over the key
+  /// of an upright phone, for the room its stars need.
   static EdgeInsets getToastRoom(
     BuildContext context,
-    String location,
-    SearchSide side,
-  ) {
+    SearchSide side, {
+    bool wide = false,
+  }) {
+    final upright = isUpright(context);
     final bars = MediaQuery.paddingOf(context);
-    final inBar = _isInBar(location);
-    final key = hasSearchKey(location);
-    final EdgeInsets frame;
-    if (isUpright(context)) {
-      frame = EdgeInsets.only(
-        bottom:
-            (inBar ? Tokens.phoneBarHeight : 0) +
-            // the toast's own margin is part of the key's room
-            (key ? FloatingSearch.room - Tokens.space4 : 0),
-      );
-    } else {
-      final left = key && side == SearchSide.left;
-      final right = key && side == SearchSide.right;
-      frame = EdgeInsets.only(
-        left:
-            (inBar ? Tokens.phoneRailWidth : 0) +
-            (left ? Tokens.space4 + Tokens.searchKeySize : 0),
-        right: right
-            ? FloatingSearch.getInset(context) + Tokens.searchKeySize
-            : 0,
-      );
-    }
-    final room = bars + frame;
+    final beside =
+        (upright ? Tokens.space4 : FloatingSearch.getInset(context)) +
+        Tokens.searchKeySize;
+    final over = upright && wide;
+    final left = !over && side == SearchSide.left;
+    final right = !over && side == SearchSide.right;
+    final room =
+        bars +
+        EdgeInsets.only(
+          left:
+              (upright ? 0 : Tokens.phoneRailWidth) +
+              (left ? (upright ? beside : Tokens.space4 + Tokens.searchKeySize) : 0),
+          right: right ? beside : 0,
+          bottom: !upright
+              ? 0
+              // the toast's own margin is part of the key's room
+              : Tokens.phoneBarHeight +
+                    (over ? FloatingSearch.room - Tokens.space4 : 0),
+        );
     return room.copyWith(
       bottom: max(room.bottom, MediaQuery.viewInsetsOf(context).bottom),
     );

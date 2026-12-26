@@ -9,6 +9,8 @@ import 'cap_centered_text.dart';
 import 'floating_panel.dart';
 import 'hairline.dart';
 import 'open_layer.dart';
+import 'presence.dart';
+import 'pulled_sheet.dart';
 import 'sheet_hold.dart';
 import 'sheet_layer.dart';
 import 'smooth_scroll.dart';
@@ -16,8 +18,8 @@ import 'text_action.dart';
 
 /// A sheet over the dimmed page for editing one thing: [SheetPanel] centred
 /// under the top when the window has room, else up from the bottom, full
-/// width. Cancel, Escape, a click on the dim and Back close it at once when
-/// nothing [changed]; with changes they ask "Discard changes?" first. Done
+/// width, on a [FadingPortal] that [comesUp]. Cancel, Escape, a click on the
+/// dim, Back and a pull down close it at once when nothing [changed]; with changes they ask "Discard changes?" first. Done
 /// saves (DECISIONS "Detail, the sheet's Cancel").
 class AppSheet extends StatefulWidget {
   const AppSheet({
@@ -46,6 +48,17 @@ class AppSheet extends StatefulWidget {
   static bool centres(double room, double width) =>
       room >= width + 2 * Tokens.space5;
 
+  /// Whether it comes up from the bottom here, which its [FadingPortal] has to
+  /// know: it is then on a spring and slides.
+  static bool comesUp(BuildContext context) => !centres(
+    MediaQuery.sizeOf(context).width -
+        MediaQuery.paddingOf(context).horizontal,
+    _widthFor(context),
+  );
+
+  static double _widthFor(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(Tokens.sheetWidth);
+
   @override
   State<AppSheet> createState() => _AppSheetState();
 }
@@ -65,7 +78,8 @@ class _AppSheetState extends State<AppSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.textScalerOf(context).scale(Tokens.sheetWidth);
+    final width = AppSheet._widthFor(context);
+    final slides = Presence.holdOf(context) != null;
     return SheetLayer(
       onClose: _close,
       builder: (context, constraints) {
@@ -100,12 +114,12 @@ class _AppSheetState extends State<AppSheet> {
                     constraints.maxHeight - keyboard - Tokens.barHeight,
                   ),
                 ),
-                child: held,
+                child: slides ? _SlidesUp(onClose: _close, child: held) : held,
               ),
             ),
           );
         }
-        return Padding(
+        final centred = Padding(
           padding: const EdgeInsets.all(Tokens.space5)
               .copyWith(bottom: max(Tokens.space5, keyboard)),
           child: Align(
@@ -113,9 +127,31 @@ class _AppSheetState extends State<AppSheet> {
             child: SizedBox(width: width, child: held),
           ),
         );
+        // the phone was turned while it was up
+        return slides
+            ? FadeTransition(
+                opacity: Presence.heldOf(context)!,
+                child: centred,
+              )
+            : centred;
       },
     );
   }
+}
+
+// up from under the window's foot, and down again with a finger
+class _SlidesUp extends StatelessWidget {
+  const _SlidesUp({required this.onClose, required this.child});
+
+  final VoidCallback onClose;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SlideTransition(
+    position: Presence.heldOf(context)!
+        .drive(Tween(begin: const Offset(0, 1), end: Offset.zero)),
+    child: PresenceSheet(onClose: onClose, child: child),
+  );
 }
 
 /// The sheet itself: Cancel, the title and Done along its top, a line, then
@@ -173,6 +209,7 @@ class SheetPanel extends StatelessWidget {
         trailing: TextAction(label: 'Done', onPressed: onDone),
       ),
     );
+    final pulls = SheetPull.maybeOf(context) != null;
     return FloatingPanel(
       child: Stack(
         children: [
@@ -180,7 +217,11 @@ class SheetPanel extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              top,
+              PullArea(
+                child: pulls
+                    ? Stack(children: [top, const SheetGrip()])
+                    : top,
+              ),
               const Hairline.inPanel(),
               Flexible(
                 child: SmoothScroll(

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/settings_providers.dart';
 import '../../app/sync_account.dart';
 import '../../components/app_button.dart';
 import 'setting_text.dart';
@@ -20,7 +21,17 @@ class GoogleDriveRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SettingsRow(
-    text: text,
+    text: switch (ref.watch(accountEmailProvider).value) {
+      // not on a screen others watch
+      final email? when ref.watch(switchSettingProvider(streamerModeKey)) ==
+          false =>
+        SettingText(
+          text.name,
+          description: 'Signed in as $email. ${text.description}',
+          words: text.words,
+        ),
+      _ => text,
+    },
     keys: [
       AppButton(
         label: 'Sign out',

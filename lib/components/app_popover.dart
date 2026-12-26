@@ -12,6 +12,7 @@ import 'popover_placement.dart';
 import 'fading_portal.dart';
 import 'open_layer.dart';
 import 'presence.dart';
+import 'pulled_sheet.dart';
 import 'safe_room.dart';
 import 'scroll_through_popovers.dart';
 import 'text_tools.dart';
@@ -130,6 +131,9 @@ class _AppPopoverState extends State<AppPopover>
   @override
   bool get isOpen => portalOpen;
 
+  Placer get _placeNow => _place ?? widget.place;
+  bool get _isSheet => _placeNow == placeAtFoot;
+
   @override
   void open() => _show(measureAnchor());
 
@@ -219,6 +223,7 @@ class _AppPopoverState extends State<AppPopover>
     return Presence(
       visible: portalOpen,
       spring: true,
+      slides: _isSheet,
       onGone: _entryGone,
       child: _panel(context, scope),
     );
@@ -228,7 +233,7 @@ class _AppPopoverState extends State<AppPopover>
     return _PopoverLayer(
       anchor: _anchor,
       gap: widget.gap,
-      place: _place ?? widget.place,
+      place: _placeNow,
       scope: scope,
       open: portalOpen,
       tapGroup: widget.tapGroup ?? this,
@@ -242,7 +247,16 @@ class _AppPopoverState extends State<AppPopover>
       onClose: close,
       child: KeyedSubtree(
         key: ValueKey(_opening),
-        child: widget.popoverBuilder(context, this),
+        child: _isSheet
+            ? PresenceSheet(
+                onClose: close,
+                child: widget.popoverBuilder(context, this),
+              )
+            // a list in it moves no sheet it was opened from
+            : SheetPull(
+                sheet: null,
+                child: widget.popoverBuilder(context, this),
+              ),
       ),
     );
   }
@@ -334,6 +348,7 @@ class _AppPopoverState extends State<AppPopover>
       controller: portal,
       visible: portalOpen,
       spring: true,
+      slides: _isSheet,
       overlay: (context) => _panel(context, scope),
       child: _anchorChild(context),
     );
@@ -412,6 +427,7 @@ class _PopoverLayer extends StatelessWidget {
             place: place,
             // a sheet reaches the window's foot and keeps clear by itself
             bars: place == placeAtFoot ? EdgeInsets.zero : bars,
+            slides: place == placeAtFoot,
             shown: Presence.shownOf(context)!,
             // scaled and faded each frame of the grow, never redrawn
             child: RepaintBoundary(child: child),

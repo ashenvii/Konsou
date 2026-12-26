@@ -1182,8 +1182,7 @@ void main() {
         );
       }
       await tester.tap(find.descendant(of: panel, matching: find.text('Done')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
       expect(panel, findsNothing);
     });
 

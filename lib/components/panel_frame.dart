@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
 import 'floating_panel.dart';
+import 'pulled_sheet.dart';
 import 'smooth_scroll.dart';
 
 /// [children] one under another, scrolling only when the room they are given
@@ -61,6 +62,7 @@ class PanelFrame extends StatelessWidget {
     this.width = Tokens.popoverWidth,
     this.maxHeight,
     this.liftForKeyboard = false,
+    this.gripOver = false,
     required this.child,
   });
 
@@ -68,6 +70,10 @@ class PanelFrame extends StatelessWidget {
   final double width;
   final double? maxHeight;
   final bool liftForKeyboard;
+
+  /// The [sheet]'s grip lies over the top of [child], for one that starts
+  /// with a picture.
+  final bool gripOver;
   final Widget child;
 
   @override
@@ -91,8 +97,29 @@ class PanelFrame extends StatelessWidget {
                     : bar,
               )
             : null,
-        child: child,
+        child: sheet ? PullArea(child: _gripped()) : child,
       ),
     );
   }
+
+  Widget _gripped() => gripOver
+      ? Stack(
+          children: [
+            child,
+            const Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: IgnorePointer(child: SheetGrip()),
+            ),
+          ],
+        )
+      : Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: SheetGrip.height, child: SheetGrip()),
+            Flexible(child: child),
+          ],
+        );
 }

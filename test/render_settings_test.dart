@@ -1,14 +1,17 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/list_files.dart';
 import 'package:konsou/app/settings_providers.dart';
 import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/app/update_providers.dart';
 import 'package:konsou/components/app_button.dart';
+import 'package:konsou/screens/settings/settings_screen.dart';
 import 'package:konsou/sync/sync_record.dart';
 
 import 'support/render_png.dart';
@@ -245,6 +248,23 @@ void main() {
       textScale: 1.6,
       then: askDelete,
     );
+    for (final (name, size) in const [
+      ('phone_two_lists', Size(360, 740)),
+      ('phone_two_lists_side', Size(740, 360)),
+      ('pc_two_lists', pc),
+    ]) {
+      await shoot(
+        tester,
+        name,
+        size: size,
+        sync: at(SyncPhase.off, null),
+        then: () async => unawaited(
+          ProviderScope.containerOf(tester.element(find.byType(SettingsScreen)))
+              .read(joinQuestionProvider.notifier)
+              .ask((here: 1238, onDrive: 19, onBoth: 12)),
+        ),
+      );
+    }
     await shoot(
       tester,
       'phone_find',

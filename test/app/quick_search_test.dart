@@ -447,7 +447,9 @@ void main() {
       (row) => search().setStatus(row, EntryStatus.watching),
     );
 
-    expect(container.read(toastHostProvider).shown?.text, 'Watching');
+    expect(state().mine.single.status, EntryStatus.watching);
+    // the row itself says so
+    expect(container.read(toastHostProvider).shown, isNull);
   });
 
   test('a title still airing is not added as Completed', () async {

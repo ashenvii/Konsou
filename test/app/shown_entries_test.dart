@@ -438,7 +438,7 @@ void main() {
         container.read(shownEntryProvider).value?.findTitle(1);
     expect(one(), isNotNull);
 
-    await container.read(toastHostProvider).shown!.undo!();
+    await container.read(entryActionsProvider).undoLast();
 
     expect(one(), isNull);
   });
@@ -772,28 +772,21 @@ void main() {
       expect((await readEntry('e1')).episodesWatched, 3);
     });
 
-    test(
-      'Undo on the toast of a count whose save failed does nothing',
-      () async {
-        await addEntry(databases, 'e1', watched: 3);
-        final container = buildContainer(edits: _FailingEdits(databases));
-        await container.read(shownEntryProvider.future);
-        final undos = <Future<void> Function()>[];
-        final toasts = container.listen(toastHostProvider, (_, state) {
-          if (state.shown?.undo case final undo?) undos.add(undo);
-        });
-        addTearDown(toasts.close);
+    test('Undo while a count is saved that then fails does nothing', () async {
+      await addEntry(databases, 'e1', watched: 3);
+      final container = buildContainer(edits: _FailingEdits(databases));
+      await container.read(shownEntryProvider.future);
 
-        await container.read(entryActionsProvider).stepEpisodes('e1', 1);
-        expect(undos, isNotEmpty);
-        await undos.first();
+      final actions = container.read(entryActionsProvider);
+      final step = actions.stepEpisodes('e1', 1);
+      await actions.undoLast();
+      await step;
 
-        expect(entryIn(container, 'e1')?.episodes, 3);
-        await until(
-          () => container.read(toastHostProvider).shown?.text == saveFailedText,
-        );
-      },
-    );
+      expect(entryIn(container, 'e1')?.episodes, 3);
+      await until(
+        () => container.read(toastHostProvider).shown?.text == saveFailedText,
+      );
+    });
 
     test(
       'a status whose save fails before the edit goes back and says so',

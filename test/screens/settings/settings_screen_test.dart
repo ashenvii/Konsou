@@ -206,7 +206,7 @@ void main() {
       size: _pc,
       sync: _at(SyncPhase.off, signingIn: true),
     );
-    expect(find.textContaining('in your browser'), findsOneWidget);
+    expect(find.textContaining("Finish on Google's page"), findsOneWidget);
     await tester.tap(find.text('Sign in with Google'));
     expect(page.calls, ['sign in']);
     await close(tester);
@@ -246,7 +246,22 @@ void main() {
     expect(find.byType(BackupRow), findsNothing);
     expect(find.text(ExportRow.text.name), findsOneWidget);
     expect(find.text(BackupRow.text.name), findsOneWidget);
-    expect(find.text('Desktop only'), findsNWidgets(2));
+    // its own key, greyed; a tap says why
+    final export = find.text(ExportRow.action);
+    double seen() => tester
+        .widget<FadeTransition>(
+          find.ancestor(of: export, matching: find.byType(FadeTransition)).first,
+        )
+        .opacity
+        .value;
+    expect(seen(), Tokens.offAlpha);
+    await tester.tap(export, warnIfMissed: false);
+    await tester.pump();
+    expect(seen(), 0);
+    expect(find.text('Desktop only').hitTestable(), findsWidgets);
+    await tester.pump(Tokens.toastMessageTime);
+    await tester.pump();
+    expect(seen(), Tokens.offAlpha);
     expect(find.text('Import file...'), findsOneWidget);
     await close(tester);
   });

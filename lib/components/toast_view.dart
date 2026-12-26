@@ -16,7 +16,7 @@ class ToastView extends StatelessWidget {
   const ToastView({
     super.key,
     required this.message,
-    required this.onClose,
+    this.onClose,
     required this.closeLabel,
     this.detail,
     this.failed = false,
@@ -28,7 +28,9 @@ class ToastView extends StatelessWidget {
   });
 
   final String message;
-  final VoidCallback onClose;
+
+  /// Null leaves the close key out, where a swipe does it.
+  final VoidCallback? onClose;
 
   final String closeLabel;
 
@@ -95,17 +97,21 @@ class ToastView extends StatelessWidget {
                 // announced when it appears, without taking focus
                 child: Semantics(liveRegion: true, child: words),
               ),
-              const SizedBox(width: Tokens.space3),
-              for (final action in actions) ...[
+              if (actions.isNotEmpty || onClose != null)
+                const SizedBox(width: Tokens.space3),
+              for (final (index, action) in actions.indexed) ...[
+                if (index > 0) const SizedBox(width: Tokens.space1),
                 action,
-                const SizedBox(width: Tokens.space1),
               ],
-              IconSquareButton(
-                icon: AppIcons.close,
-                label: closeLabel,
-                onPressed: onClose,
-                flat: true,
-              ),
+              if (onClose case final close?) ...[
+                if (actions.isNotEmpty) const SizedBox(width: Tokens.space1),
+                IconSquareButton(
+                  icon: AppIcons.close,
+                  label: closeLabel,
+                  onPressed: close,
+                  flat: true,
+                ),
+              ],
             ],
           ),
         ),

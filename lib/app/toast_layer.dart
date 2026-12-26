@@ -11,6 +11,7 @@ import '../components/earlier_review.dart';
 import '../components/open_layer.dart';
 import '../components/presence.dart';
 import '../components/star_rating.dart';
+import '../components/swipe_away.dart';
 import '../components/toast_timer.dart';
 import '../components/toast_view.dart';
 import '../components/touch_target.dart';
@@ -46,11 +47,16 @@ int? _starsSaved;
 
 /// Draws the toast host's toast over the page, clear of the frame.
 class ToastLayer extends ConsumerWidget {
-  const ToastLayer({super.key, this.room = EdgeInsets.zero});
+  const ToastLayer({super.key, this.room = EdgeInsets.zero, this.wideRoom});
 
   /// What it keeps clear of besides its own margin: the rail, or a phone's
-  /// bars and search key.
+  /// bars and search key. The same on every page, so a toast stays where it
+  /// is when the page under it goes.
   final EdgeInsets room;
+
+  /// The same for a toast with more on it than a line and a key; null when
+  /// there is no difference.
+  final EdgeInsets? wideRoom;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -76,6 +82,8 @@ class ToastLayer extends ConsumerWidget {
                 // the open review lies over a phone's frame, not beside it
                 (reviewOpen && TouchTarget.active
                     ? MediaQuery.paddingOf(context)
+                    : shown?.review != null || shown?.rateEntryId != null
+                    ? wideRoom ?? room
                     : room) +
                 const EdgeInsets.all(Tokens.space4),
             // a toast fades out too, so it stays built while it leaves
@@ -177,17 +185,18 @@ class ToastLayer extends ConsumerWidget {
     final rateEntryId = shown.rateEntryId;
     final subject = shown.subject;
     final review = shown.review;
-    return ToastView(
+    final touch = TouchTarget.active;
+    final view = ToastView(
       message: shown.text,
       detail: subject == null
           ? shown.detail
           : HiddenTitles.nameFor(ref, subject.malId, subject.name),
       failed: shown.failed,
-      cover: subject == null
+      cover: subject == null || touch
           ? null
           : CoverView(malId: subject.malId, width: ToastView.coverWidth),
       closeLabel: closeToastLabel,
-      onClose: host.dismiss,
+      onClose: touch ? null : host.dismiss,
       actions: [
         if (shown.undo != null)
           AppButton(
@@ -256,7 +265,14 @@ class ToastLayer extends ConsumerWidget {
                     );
               },
             ),
-      timer: ToastTimer(countdown: host.time),
+      timer: touch ? null : ToastTimer(countdown: host.time),
+    );
+    if (!touch) return view;
+    return SwipeAway(
+      key: ObjectKey(shown),
+      onAway: host.dismiss,
+      onHeld: host.setPointerOver,
+      child: view,
     );
   }
 }

@@ -19,14 +19,22 @@ SpringDescription buildSpring({
 /// Springs a controller to [target] from where it is and how fast it is
 /// going, then lands on [target] exactly, as the spring stops within a hair
 /// of it. A new call takes over, and a disposed controller never lands.
+/// [speed] stands in for the controller's own, for one a finger let go.
 extension SpringFrom on AnimationController {
   TickerFuture springTo(
     double target,
     SpringDescription spring, {
+    double? speed,
     Tolerance tolerance = Tolerance.defaultTolerance,
   }) {
     final run = animateWith(
-      SpringSimulation(spring, value, target, velocity, tolerance: tolerance),
+      SpringSimulation(
+        spring,
+        value,
+        target,
+        speed ?? velocity,
+        tolerance: tolerance,
+      ),
     );
     run.then((_) => value = target);
     return run;

@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +8,9 @@ import '../../app/providers.dart';
 import '../../app/sync_account.dart';
 import '../../components/ago_refresh.dart';
 import '../../components/app_button.dart';
+import '../../components/check_row.dart';
+import '../../components/confirm_sheet.dart';
+import '../../components/fading_portal.dart';
 import 'settings_row.dart';
 import 'sync_words.dart';
 
@@ -20,7 +24,46 @@ class SyncRow extends ConsumerStatefulWidget {
   ConsumerState<SyncRow> createState() => _SyncRowState();
 }
 
-class _SyncRowState extends ConsumerState<SyncRow> with AgoRefresh {
+class _SyncRowState extends ConsumerState<SyncRow>
+    with AgoRefresh, FadingPortalOwner {
+  // the question as last asked, still shown while its sheet leaves
+  ListsMet? _lists;
+  var _takeDrives = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Settings was left while it was still asking
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _follow(ref.read(joinQuestionProvider));
+    });
+  }
+
+  void _follow(ListsMet? lists) {
+    if (lists == null) return closePortal();
+    openPortal(() {
+      _lists = lists;
+      _takeDrives = false;
+    });
+  }
+
+  void _answer(JoinAnswer answer) =>
+      ref.read(joinQuestionProvider.notifier).answer(answer);
+
+  Widget _question(ListsMet lists) => ConfirmSheet(
+    title: 'You have two lists',
+    text: formatJoinQuestion(lists, takeDrives: _takeDrives),
+    choice: CheckRow(
+      label: 'Use only the list from Google Drive',
+      checked: _takeDrives,
+      onPressed: () => setState(() => _takeDrives = !_takeDrives),
+    ),
+    action: _takeDrives ? 'Use that list' : 'Put them together',
+    onConfirm: () =>
+        _answer(_takeDrives ? JoinAnswer.takeDrives : JoinAnswer.together),
+    onCancel: () => _answer(JoinAnswer.cancel),
+  );
+
   Widget? _key(SyncAccountState? account) {
     if (account == null) return null;
     final actions = ref.read(syncAccountProvider.notifier);
@@ -67,15 +110,25 @@ class _SyncRowState extends ConsumerState<SyncRow> with AgoRefresh {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(joinQuestionProvider, (_, lists) => _follow(lists));
     final account = ref.watch(syncAccountProvider);
     final phase = account?.status.phase;
     final key = _key(account);
-    return SettingsRow(
-      text: describeSync(account, clock.now()),
-      mark: isSignedIn(account) ? buildSyncLamp(phase) : null,
-      keys: [?key],
-      // a phone has no room for these beside what they say
-      stacks: widget.phone && phase != SyncPhase.synced ? true : null,
+    return FadingPortal(
+      controller: portal,
+      visible: portalOpen,
+      ownLayer: true,
+      overlay: (_) => switch (_lists) {
+        final lists? => _question(lists),
+        null => const SizedBox.shrink(),
+      },
+      child: SettingsRow(
+        text: describeSync(account, clock.now()),
+        mark: isSignedIn(account) ? buildSyncLamp(phase) : null,
+        keys: [?key],
+        // a phone has no room for these beside what they say
+        stacks: widget.phone && phase != SyncPhase.synced ? true : null,
+      ),
     );
   }
 }

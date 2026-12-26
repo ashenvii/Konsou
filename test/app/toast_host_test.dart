@@ -2,6 +2,7 @@ import 'package:konsou/design/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/toast_host.dart';
+import 'package:konsou/components/touch_target.dart';
 
 const _review = ReviewOffer(entryId: 'a', titles: []);
 
@@ -49,6 +50,68 @@ void main() {
     expect(state().shown?.text, 'Two');
     await tester.pump(const Duration(seconds: 3));
     expect(state().shown?.text, 'Two');
+  });
+
+  toastTest('an edit seen where it was pressed says nothing, and what showed '
+      'before it goes', (tester) async {
+    host.show(ToastMessage('Removed'));
+    host.show(ToastMessage('Watching', kind: ToastKind.confirms));
+    expect(state().shown, isNull);
+  });
+
+  toastTest('what Undo did is said on the PC and not on a touch screen', (
+    tester,
+  ) async {
+    addTearDown(() => TouchTarget.debugForce = null);
+    for (final touch in [true, false]) {
+      TouchTarget.debugForce = touch;
+      host.show(ToastMessage('Back on your list', kind: ToastKind.undone));
+      expect(state().shown == null, touch);
+    }
+  });
+
+  group('while a panel is open', () {
+    ({String text, bool failed})? notice() =>
+        container.read(panelNoticeProvider);
+
+    toastTest('a toast waits until it has closed', (tester) async {
+      host.setPanelOpen(open: true);
+      host.show(ToastMessage('Removed'));
+      expect(state().shown, isNull);
+      host.setPanelOpen(open: false);
+      expect(state().shown?.text, 'Removed');
+    });
+
+    toastTest('one edit after another leaves no old toast for later', (
+      tester,
+    ) async {
+      var missed = 0;
+      host.setPanelOpen(open: true);
+      host.show(ToastMessage('Completed', onMissed: () => missed++));
+      host.show(ToastMessage('Watching', kind: ToastKind.confirms));
+      host.setPanelOpen(open: false);
+      expect(state().shown, isNull);
+      expect(missed, 1);
+    });
+
+    toastTest('a refusal is said inside it for 4 seconds, and gone at the next '
+        'edit', (tester) async {
+      final refusal = ToastMessage(
+        'Set it to Watching first',
+        kind: ToastKind.refusal,
+      );
+      host.setPanelOpen(open: true);
+      host.show(refusal);
+      expect(state().shown, isNull);
+      expect(notice()?.text, 'Set it to Watching first');
+      await tester.pump(const Duration(milliseconds: 4100));
+      expect(notice(), isNull);
+      host.show(refusal);
+      host.show(ToastMessage('Watching', kind: ToastKind.confirms));
+      expect(notice(), isNull);
+      host.setPanelOpen(open: false);
+      expect(state().shown, isNull);
+    });
   });
 
   toastTest('the pointer pauses the time; leaving carries on, not over', (

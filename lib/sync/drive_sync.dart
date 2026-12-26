@@ -18,15 +18,19 @@ import 'brought_back.dart';
 import 'drive_client.dart';
 import 'google_sign_in.dart';
 import 'local_record.dart';
+import 'merge_records.dart';
 import 'sync_errors.dart';
 import 'sync_record.dart';
 
 /// Name of the synced file in Drive's app folder.
 const recordFileName = 'record.json';
 
-/// The old app's Drive file. Read once when there is no `record.json` yet,
-/// never written.
+/// The old app's Drive file. Read when there is no `record.json` yet and at
+/// a sign-in, never written.
 const oldListFileName = 'list.json';
+
+/// Where a synced file that could not be read is kept, in the same folder.
+const damagedFileName = 'record-damaged.json';
 
 /// Where sync stands.
 enum SyncPhase { off, syncing, synced, waiting, stopped }
@@ -40,12 +44,17 @@ class SyncStatus {
     this.phase, {
     this.lastSyncedAt,
     this.stopReason,
+    this.titles,
     this.isKnown = true,
   });
 
   final SyncPhase phase;
   final DateTime? lastSyncedAt;
   final StopReason? stopReason;
+
+  /// How many titles were on this device and in Drive, the same ones, when it
+  /// last synced. Null before the first sync since the start.
+  final int? titles;
 
   /// False until the first run has looked for a sign-in.
   final bool isKnown;
@@ -64,6 +73,10 @@ class SyncReport {
   final int wentUp;
   final bool changed;
 }
+
+/// The list on this device and the one in Drive, before they are put together
+/// for the first time: how many titles each holds, and how many both do.
+typedef ListsMet = ({int here, int onDrive, int onBoth});
 
 /// Keeps the record the same on every device through `record.json` in the
 /// user's Drive app folder: download when Drive has a new version, merge,
@@ -93,6 +106,11 @@ class DriveSync {
   Timer? _changeTimer;
   Timer? _retryTimer;
 
+  // set by a sign-in until a sync has gone through: the old app's file is
+  // read too, and whether Drive's list takes the place of the one here
+  var _joining = false;
+  var _takeDrives = false;
+
   SyncStatus get status => _status;
   Stream<SyncStatus> get statuses => _statuses.stream;
 
@@ -121,6 +139,29 @@ class DriveSync {
     });
     _running = next;
     return next;
+  }
+
+  /// Looks at the list in Drive without changing it or the one here, with a
+  /// sign-in that may not be kept yet.
+  Future<ListsMet> compareLists() async {
+    final file = await drive.findFile(recordFileName);
+    final text = file == null ? null : await drive.downloadFile(file.id);
+    final oldList = await _readOldList();
+    return record.computeWithDatabase(
+      connect: RecordDatabase.new,
+      computation: (record) async => _compare(
+        await readLocalRecord(record),
+        _putTogether(text == null ? null : _readRemote(text), oldList),
+      ),
+    );
+  }
+
+  /// The first sync after a sign-in. With [takeDrives] the list in Drive takes
+  /// the place of the one here, in one step once it is all downloaded.
+  Future<SyncReport?> join({bool takeDrives = false}) {
+    _joining = true;
+    _takeDrives = takeDrives;
+    return run();
   }
 
   /// Call after every change to the record; syncs once the changes stop.
@@ -191,6 +232,7 @@ class DriveSync {
       return null;
     }
     if (!signedIn) {
+      _joining = _takeDrives = false;
       _setStatus(const SyncStatus(SyncPhase.off));
       return null;
     }
@@ -199,6 +241,7 @@ class DriveSync {
         SyncStatus(
           SyncPhase.syncing,
           lastSyncedAt: _status.lastSyncedAt ?? await _readLastSync(),
+          titles: _status.titles,
           // the cloud still says stopped during a new try, and has to say why
           stopReason: _status.stopReason,
         ),
@@ -242,19 +285,28 @@ class DriveSync {
     final fileVersion = file == null ? null : '${file.id} ${file.version}';
     String? remoteText;
     SyncRecord? oldList;
-    if (file == null) {
-      oldList = await _readOldList();
-    } else if (fileVersion != device.driveVersion) {
+    final takeDrives = _takeDrives;
+    // the old app may have gone on writing its file on another device
+    if (file == null || _joining) oldList = await _readOldList();
+    if (file != null && (takeDrives || fileVersion != device.driveVersion)) {
       remoteText = await drive.downloadFile(file.id);
     }
 
-    final (:report, :text, :hash, :remoteHash) = await _mergeAside(
-      record,
-      remoteText: remoteText,
-      oldList: oldList,
-      isNewFile: file == null,
-    );
+    final (:report, :titles, :text, :hash, :remoteHash, :damaged) =
+        await _mergeAside(
+          record,
+          remoteText: remoteText,
+          oldList: oldList,
+          isNewFile: file == null,
+          takeDrives: takeDrives,
+        );
+    _takeDrives = false;
     if (!_merges.isClosed) _merges.add(report);
+    if (damaged && remoteText != null) {
+      // kept beside it before it is written over: it may still be of use
+      log('sync', 'the file in drive is damaged, a copy of it stays there');
+      await drive.createFile(damagedFileName, remoteText);
+    }
     final driveHash = remoteHash ?? device.driveHash;
     var newVersion = fileVersion;
     if (file == null) {
@@ -265,6 +317,7 @@ class DriveSync {
       newVersion = '${updated.id} ${updated.version}';
     }
 
+    _joining = false;
     final syncedAt = _now();
     await _updateDevice(
       device,
@@ -274,7 +327,9 @@ class DriveSync {
         lastSyncedAt: Value(syncedAt.millisecondsSinceEpoch),
       ),
     );
-    _setStatus(SyncStatus(SyncPhase.synced, lastSyncedAt: syncedAt));
+    _setStatus(
+      SyncStatus(SyncPhase.synced, lastSyncedAt: syncedAt, titles: titles),
+    );
     return report;
   }
 
@@ -284,6 +339,7 @@ class DriveSync {
     try {
       return await _readOldDriveList(await drive.downloadFile(old.id));
     } on ImportRefused {
+      log('sync', 'the old list in drive could not be read');
       return null;
     }
   }
@@ -299,6 +355,7 @@ class DriveSync {
       SyncStatus(
         SyncPhase.stopped,
         lastSyncedAt: _status.lastSyncedAt,
+        titles: _status.titles,
         stopReason: reason,
       ),
     );
@@ -306,7 +363,11 @@ class DriveSync {
 
   void _wait() {
     _setStatus(
-      SyncStatus(SyncPhase.waiting, lastSyncedAt: _status.lastSyncedAt),
+      SyncStatus(
+        SyncPhase.waiting,
+        lastSyncedAt: _status.lastSyncedAt,
+        titles: _status.titles,
+      ),
     );
     final wait = _backoff.next();
     log('sync', 'trying again in ${wait.inSeconds} s');
@@ -323,34 +384,77 @@ class DriveSync {
 /// is then, with the hashes of both. On an isolate of its own, through drift's
 /// `computeWithDatabase`: reading, merging and writing out a big list takes
 /// many frames.
-Future<({SyncReport report, String text, String hash, String? remoteHash})>
+Future<
+  ({
+    SyncReport report,
+    int titles,
+    String text,
+    String hash,
+    String? remoteHash,
+    bool damaged,
+  })
+>
 _mergeAside(
   RecordDatabase record, {
   required String? remoteText,
   required SyncRecord? oldList,
   required bool isNewFile,
+  required bool takeDrives,
 }) => record.computeWithDatabase(
   connect: RecordDatabase.new,
   computation: (record) async {
-    final remote = remoteText == null ? oldList : _readRemote(remoteText);
+    final file = remoteText == null ? null : _readRemote(remoteText);
+    var damaged = remoteText != null && file == null;
     SyncReport report;
     try {
-      report = await _mergeIntoRecord(record, remote, isNewFile: isNewFile);
+      report = await _mergeIntoRecord(
+        record,
+        _putTogether(file, oldList),
+        isNewFile: isNewFile,
+        // a list that cannot be read never empties the one here
+        takeDrives: takeDrives && !damaged,
+      );
     } catch (error) {
       // a copy that reads but cannot be merged or saved is damaged too; a
       // lock or a disk error is this device's, so the run waits instead
-      if (remote == null || !_isDamage(error)) rethrow;
-      report = await _mergeIntoRecord(record, null, isNewFile: isNewFile);
+      if (file == null || !_isDamage(error)) rethrow;
+      damaged = true;
+      report = await _mergeIntoRecord(record, oldList, isNewFile: isNewFile);
     }
-    final text = (await readLocalRecord(record)).toJson();
+    final now = await readLocalRecord(record);
+    final text = now.toJson();
     return (
       report: report,
+      titles: now.entries.length,
       text: text,
       hash: _hashText(text),
       remoteHash: remoteText == null ? null : _hashText(remoteText),
+      damaged: damaged,
     );
   },
 );
+
+/// The synced file and the old app's list as one.
+SyncRecord? _putTogether(SyncRecord? file, SyncRecord? oldList) =>
+    file == null || oldList == null
+    ? file ?? oldList
+    : mergeRecords(file, oldList);
+
+ListsMet _compare(SyncRecord here, SyncRecord? remote) {
+  final drive = remote ?? SyncRecord();
+  final keptId = {
+    for (final row in mergeRecords(here, drive).aliases)
+      row['alias_id']: row['entry_id'],
+  };
+  Set<Object?> idsOf(SyncRecord side) => {
+    for (final id in _readEntryIds(side)) keptId[id] ?? id,
+  };
+  return (
+    here: here.entries.length,
+    onDrive: drive.entries.length,
+    onBoth: idsOf(here).intersection(idsOf(drive)).length,
+  );
+}
 
 Future<String> _hashRecordAside(RecordDatabase record) =>
     record.computeWithDatabase(
@@ -374,12 +478,20 @@ Future<SyncReport> _mergeIntoRecord(
   RecordDatabase record,
   SyncRecord? remote, {
   required bool isNewFile,
+  bool takeDrives = false,
 }) => record.transaction(() async {
   final before = await readLocalRecord(record);
   final broughtBack = await readBroughtBack(record);
-  final (:local, :merged, :newIds) = remote == null
-      ? (local: before, merged: before, newIds: const <String, String>{})
-      : mergeWithDrive(before, remote, broughtBack);
+  final (:local, :merged, :newIds) = switch (remote) {
+    null => (local: before, merged: before, newIds: const <String, String>{}),
+    // merged with nothing, so its rows come in a merge's order
+    final remote when takeDrives => (
+      local: SyncRecord(),
+      merged: mergeRecords(remote, SyncRecord()),
+      newIds: const <String, String>{},
+    ),
+    final remote => mergeWithDrive(before, remote, broughtBack),
+  };
   final changed = merged.toJson() != before.toJson();
   if (changed) {
     final names = newIds.isEmpty

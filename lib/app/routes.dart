@@ -221,15 +221,16 @@ class _ToastPlace extends ConsumerWidget {
   final double leftInset;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ToastLayer(
-    room: TouchTarget.active
-        ? PhoneFrame.getToastRoom(
-            context,
-            GoRouter.of(context).state.uri.path,
-            ref.watch(searchSideChoiceProvider).value ?? SearchSide.right,
-          )
-        : EdgeInsets.only(left: leftInset),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!TouchTarget.active) {
+      return ToastLayer(room: EdgeInsets.only(left: leftInset));
+    }
+    final side = ref.watch(searchSideChoiceProvider).value ?? SearchSide.right;
+    return ToastLayer(
+      room: PhoneFrame.getToastRoom(context, side),
+      wideRoom: PhoneFrame.getToastRoom(context, side, wide: true),
+    );
+  }
 }
 
 // Support as this device shows it, on its picture

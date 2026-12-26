@@ -84,6 +84,8 @@ Future<void> main() async {
     client: client,
     tokenStore: SecureTokenStore(),
     openBrowser: openBrowser,
+    openSignIn: Platform.isAndroid ? openSignInTab : null,
+    closeSignInTab: Platform.isAndroid ? closeSignInTab : null,
     openOverApp: Platform.isAndroid ? openBrowserSheet : null,
     shareText: Platform.isAndroid ? shareText : null,
     fileWindows: buildFileWindows(),

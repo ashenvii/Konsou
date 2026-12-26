@@ -1,6 +1,7 @@
 import '../../app/sync_account.dart';
 import '../../components/lamp.dart';
 import '../../design/tokens.dart';
+import '../../library/count_format.dart';
 import '../../library/when_format.dart';
 import 'setting_text.dart';
 
@@ -51,6 +52,23 @@ String formatSyncCue(SyncCue cue, SyncStatus? status, DateTime now) =>
 const _syncWords =
     'sync google drive cloud account log in login sign in devices';
 
+/// What a sign-in found on both sides, and what each answer does with it.
+String formatJoinQuestion(ListsMet lists, {required bool takeDrives}) {
+  final (:here, :onDrive, :onBoth) = lists;
+  final both = onBoth == 0
+      ? 'None is in both.'
+      : '${formatCount(onBoth)} ${onBoth == 1 ? 'is' : 'are'} in both.';
+  final after = takeDrives
+      ? 'This device gets the ${formatCountOf(onDrive, 'title')} from Google '
+            'Drive, and its own list goes.'
+      : 'Together that is ${formatCountOf(here + onDrive - onBoth, 'title')}, '
+            'on this device and in Google Drive. Where a title is in both, the '
+            'latest change counts.';
+  return 'This device has ${formatCountOf(here, 'title')} and your Google '
+      'Drive has ${formatCount(onDrive)}. $both\n\n'
+      '$after Konsou saves the list on this device first, so you can go back.';
+}
+
 /// Where sync stands and what happens next. Null is a build with no Google
 /// sign-in.
 SettingText describeSync(SyncAccountState? account, DateTime now) {
@@ -64,7 +82,8 @@ SettingText describeSync(SyncAccountState? account, DateTime now) {
   if (account.signingIn) {
     return const SettingText(
       'Signing in',
-      description: 'Finish signing in on the page that opened in your browser.',
+      description:
+          "Finish on Google's page. If you closed it, press the key again.",
       words: _syncWords,
     );
   }
@@ -100,6 +119,12 @@ SettingText describeSync(SyncAccountState? account, DateTime now) {
           'Your Google storage is full. Free up space there, then try again. '
               'Nothing is lost: $since.',
         _ => 'Google needs you to sign in again. Nothing is lost: $since.',
+      },
+      SyncPhase.synced => switch (status.titles) {
+        final titles? =>
+          '${formatCountOf(titles, 'title')}, the same here and in your '
+              'Google Drive. $last',
+        null => last,
       },
       _ => last,
     },

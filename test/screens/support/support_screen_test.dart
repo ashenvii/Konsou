@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show max;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -169,10 +170,38 @@ void main() {
       await openAgain();
       await tester.timedDragFrom(
         const Offset(180, 60),
-        const Offset(0, 300),
+        const Offset(0, 500),
         const Duration(seconds: 1),
       );
       await openAgain();
+    });
+
+    testWidgets('it shows once that there is more under its foot', (
+      tester,
+    ) async {
+      double from() => Scrollable.of(
+        tester.element(
+          find.descendant(
+            of: find.byType(SupportPanel),
+            matching: find.text(supportHeading),
+          ),
+        ),
+      ).position.pixels;
+      Future<double> watch() async {
+        var most = 0.0;
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 60));
+          most = max(most, from());
+        }
+        return most;
+      }
+
+      await pump(tester);
+      openSupport(tester.element(find.byType(LibraryScreen)));
+      await tester.pump();
+      expect(await watch(), closeTo(Tokens.scrollPeek, 1));
+      expect(from(), 0);
+      expect(await watch(), 0);
     });
 
     testWidgets('its words scroll and the panel stays', (tester) async {

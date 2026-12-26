@@ -3,6 +3,7 @@ import 'dart:math' show max, min;
 import 'package:flutter/widgets.dart';
 
 import '../../components/arrive_in.dart';
+import '../../components/scroll_peek.dart';
 import '../../components/smooth_scroll.dart';
 import '../../design/tokens.dart';
 import 'nekomimi_stage.dart';
@@ -25,19 +26,22 @@ class SupportPage extends StatelessWidget {
         StageLeaves(child: picture),
         LayoutBuilder(
           builder: (context, room) => SmoothScroll(
-            builder: (context, controller) => SingleChildScrollView(
+            builder: (context, controller) => ScrollPeek(
               controller: controller,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: SizedBox(
-                  width: min(
-                    MediaQuery.textScalerOf(context)
-                        .scale(Tokens.supportWordsWide),
-                    room.maxWidth,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: room.maxHeight),
-                    child: _words(context, donate),
+              child: SingleChildScrollView(
+                controller: controller,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    width: min(
+                      MediaQuery.textScalerOf(context)
+                          .scale(Tokens.supportWordsWide),
+                      room.maxWidth,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: room.maxHeight),
+                      child: _words(context, donate),
+                    ),
                   ),
                 ),
               ),

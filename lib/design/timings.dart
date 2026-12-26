@@ -16,6 +16,9 @@ abstract final class Timings {
   // edit; each press shows at once, and the count on screen never waits for it
   static const Duration episodeSettle = Duration(milliseconds: 500);
 
+  // a page that has more under its foot shows it once it stands still
+  static const Duration scrollPeekWait = Duration(milliseconds: 900);
+
   // holding minus or plus: the wait before it repeats, the gap between steps
   // at first, then quicker, then five at a time, and when each pace begins
   static const Duration holdDelay = Duration(milliseconds: 500);

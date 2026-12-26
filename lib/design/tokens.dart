@@ -310,6 +310,10 @@ abstract final class Tokens {
   static const double supportWordsTop = 236;
   static const double panelPullHeight = 120;
   static const double panelGripWidth = 36;
+  // how far a page that has more under its foot moves to show it
+  static const double scrollPeek = 56;
+  // a sheet let go faster than this, in pixels a second, closes from anywhere
+  static const double sheetFlick = 700;
 
   // the quick panel's place and the page under it (DECISIONS "Library fixes
   // and quick panel, round 10", owner, 2026-11-26): the gap between a card and
@@ -341,6 +345,8 @@ abstract final class Tokens {
   static const double toastMaxWidth = 480;
   // the bar on a toast that shows its time left.
   static const double toastBarHeight = 2;
+  // a control that is for another kind of device
+  static const double offAlpha = 0.45;
 
   // the Library's Find field, a first guess for the owner to tune.
   static const double findFieldWidth = 240;
@@ -563,6 +569,8 @@ abstract final class Tokens {
   static const Duration hoverCloseDelay = Duration(milliseconds: 100);
   // a Library row Undo changed fades from lit to rest (owner, 2026-12-22)
   static const Duration litFade = Duration(seconds: 1);
+  static const Duration motionPeekDown = Duration(milliseconds: 380);
+  static const Duration motionPeekBack = Duration(milliseconds: 520);
   static const Duration toastMessageTime = Duration(seconds: 4);
   static const Duration toastActionTime = Duration(seconds: 6);
   static const double flapShade = 0.55;

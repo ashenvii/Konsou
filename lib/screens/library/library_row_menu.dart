@@ -10,6 +10,7 @@ import '../../app/library_providers.dart';
 import '../../app/providers.dart';
 import '../../app/lit_cover.dart';
 import '../../app/quick_search_providers.dart';
+import '../../app/toast_host.dart';
 import '../../components/row_glide.dart';
 import '../../components/app_popover.dart';
 import '../../components/cover_image.dart';
@@ -471,13 +472,18 @@ class _OpenMark extends ConsumerStatefulWidget {
 
 class _OpenMarkState extends ConsumerState<_OpenMark> {
   late final LibraryPanelOpen _open;
+  late final ToastHost _toasts;
 
   @override
   void initState() {
     super.initState();
     _open = ref.read(libraryPanelOpenProvider.notifier);
+    _toasts = ref.read(toastHostProvider.notifier);
     // a provider may not change while the tree builds
-    SchedulerBinding.instance.addPostFrameCallback((_) => _open.opened());
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _open.opened();
+      _toasts.setPanelOpen(open: true);
+    });
   }
 
   @override
@@ -485,17 +491,19 @@ class _OpenMarkState extends ConsumerState<_OpenMark> {
     super.didUpdateWidget(old);
     if (old.open == widget.open) return;
     final leaving = !widget.open;
-    SchedulerBinding.instance.addPostFrameCallback(
-      (_) => _open.leave(leaving: leaving),
-    );
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _open.leave(leaving: leaving);
+      _toasts.setPanelOpen(open: !leaving);
+    });
   }
 
   @override
   void dispose() {
     final wasLeaving = !widget.open;
-    SchedulerBinding.instance.addPostFrameCallback(
-      (_) => _open.closed(wasLeaving: wasLeaving),
-    );
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _open.closed(wasLeaving: wasLeaving);
+      if (!wasLeaving) _toasts.setPanelOpen(open: false);
+    });
     super.dispose();
   }
 

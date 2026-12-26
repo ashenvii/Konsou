@@ -32,6 +32,13 @@ Offset _head(WidgetTester tester) =>
     tester.getRect(find.byKey(NekomimiPage.donateKey)).topRight +
     const Offset(-54, -25);
 
+Future<void> _pumpUntil(WidgetTester tester, {required double light}) async {
+  for (var i = 0; i < 600 && _light(tester) != light; i++) {
+    await pumpFor(tester, const Duration(milliseconds: 100));
+  }
+  expect(_light(tester), light);
+}
+
 /// A page left alone until its long scene is on.
 Future<void> _untilScene(WidgetTester tester, NekomimiPage page) async {
   await pumpNekomimi(tester, page);
@@ -111,15 +118,12 @@ void main() {
         );
         await pumpFor(tester, const Duration(seconds: 59));
         expect(_light(tester), 1);
-        // the act he may be in, and then the whole scene
-        await pumpFor(tester, const Duration(seconds: 45));
-        expect(_light(tester), 0);
+        // the act he may be in, and then the scene until all is out
+        await _pumpUntil(tester, light: 0);
         expect(find.byKey(NekomimiPage.donateKey).hitTestable(), findsOne);
 
-        final mouse = await hoverMouse(tester);
-        await mouse.moveTo(const Offset(30, 300));
-        await pumpFor(tester, const Duration(milliseconds: 500));
-        expect(_light(tester), 1);
+        // nobody touches it, and the page comes back when he is done
+        await _pumpUntil(tester, light: 1);
         await pumpFor(tester, const Duration(seconds: 200));
         expect(_light(tester), 1);
         await closeNekomimi(tester);
@@ -141,11 +145,8 @@ void main() {
           await tester.pumpWidget(NekomimiPage(size: size, luck: luck));
           await pumpFor(tester, const Duration(milliseconds: 100));
         }
-        await pumpFor(tester, const Duration(seconds: 30));
-        expect(_light(tester), 0);
-        final mouse = await hoverMouse(tester);
-        await mouse.moveTo(const Offset(30, 300));
-        await pumpFor(tester, const Duration(milliseconds: 500));
+        await _pumpUntil(tester, light: 0);
+        await _pumpUntil(tester, light: 1);
         for (var i = 0; i < 100; i++) {
           await pumpFor(tester, const Duration(seconds: 1));
           expect(_light(tester), 1);
@@ -160,8 +161,8 @@ void main() {
           TickerMode.valuesOf(tester.element(find.text(NekomimiPage.words)))
               .enabled;
       expect(moves(), isTrue);
-      await pumpFor(tester, const Duration(seconds: 104));
-      expect(_light(tester), 0);
+      await pumpFor(tester, const Duration(seconds: 59));
+      await _pumpUntil(tester, light: 0);
       expect(moves(), isFalse);
       await tester.tapAt(const Offset(30, 300));
       await pumpFor(tester, const Duration(milliseconds: 500));
@@ -256,8 +257,7 @@ void main() {
       expect(_light(tester), 1);
       expect(_moving(tester), isFalse);
       await tester.pumpWidget(NekomimiPage(size: phoneUp, luck: luck));
-      await pumpFor(tester, const Duration(seconds: 70));
-      expect(_light(tester), lessThan(1));
+      await _pumpUntil(tester, light: 0);
       await closeNekomimi(tester);
     });
 

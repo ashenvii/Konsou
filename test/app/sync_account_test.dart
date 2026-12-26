@@ -9,10 +9,13 @@ import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/app/toast_words.dart';
 import 'package:konsou/data/databases.dart';
+import 'package:konsou/data/local_copies.dart';
+import 'package:konsou/sync/sync_record.dart' show SyncRecord;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/detail_rows.dart';
 import '../support/fake_google.dart';
+import '../support/sync_rows.dart';
 import '../support/test_services.dart';
 
 void main() {
@@ -69,7 +72,7 @@ void main() {
     final container = open();
     await container.read(syncAccountProvider.notifier).syncNow();
     expect(google.file('record.json'), isNotNull);
-    expect(toast(container), syncedToast.text);
+    expect(container.read(toastHostProvider).shown!.detail, contains('1 title'));
     await until(
       () =>
           container.read(syncAccountProvider)!.status.phase == SyncPhase.synced,
@@ -110,6 +113,106 @@ void main() {
     await container.read(syncAccountProvider.notifier).signIn();
     expect(container.read(syncAccountProvider)!.signingIn, isFalse);
     expect(toast(container), signInFailedToast.text);
+  });
+
+  group('a sign-in that finds a list in Drive', () {
+    // the test's own web client refuses the page Google sends the browser to
+    setUp(() => HttpOverrides.global = null);
+    late ProviderContainer container;
+
+    Future<List<String>> readIds() async => [
+      for (final entry
+          in await databases.record.select(databases.record.entry).get())
+        entry.entryId,
+    ];
+
+    setUp(() async {
+      google.addFile(
+        'record.json',
+        SyncRecord(
+          entries: [buildEntry('pc-1', malId: 1), buildEntry('pc-2', malId: 2)],
+        ).toJson(),
+      );
+    });
+
+    // in a record: a plain future would wait for the answer too
+    Future<(Future<void>,)> askOverPhone() async {
+      await addEntry(databases, 'phone', malId: 9);
+      container = open(openBrowser: sayYesInBrowser);
+      final signingIn = container.read(syncAccountProvider.notifier).signIn();
+      await until(() => container.read(joinQuestionProvider) != null);
+      return (signingIn,);
+    }
+
+    test('asks first, and keeps nothing until it is answered', () async {
+      final (signingIn,) = await askOverPhone();
+      expect(container.read(joinQuestionProvider), (
+        here: 1,
+        onDrive: 2,
+        onBoth: 0,
+      ));
+      expect(store.tokens, isNull);
+      expect(await readIds(), ['phone']);
+
+      container
+          .read(joinQuestionProvider.notifier)
+          .answer(JoinAnswer.cancel);
+      await signingIn;
+      expect(store.tokens, isNull);
+      expect(await readIds(), ['phone']);
+      expect(google.uploads, 0);
+      expect(toast(container), signInCancelledToast.text);
+    });
+
+    test('puts them together', () async {
+      final (signingIn,) = await askOverPhone();
+      container
+          .read(joinQuestionProvider.notifier)
+          .answer(JoinAnswer.together);
+      await signingIn;
+      expect(await readIds(), unorderedEquals(['phone', 'pc-1', 'pc-2']));
+      expect(store.tokens, isNotNull);
+      expect(
+        container.read(toastHostProvider).shown!.detail,
+        contains('3 titles'),
+      );
+      // the list as it was can be gone back to
+      final copies = await listLocalCopies(folder);
+      expect(copies.single.before, ListChange.join);
+      expect(copies.single.titles, 1);
+    });
+
+    test("or takes Drive's", () async {
+      final (signingIn,) = await askOverPhone();
+      container
+          .read(joinQuestionProvider.notifier)
+          .answer(JoinAnswer.takeDrives);
+      await signingIn;
+      expect(await readIds(), unorderedEquals(['pc-1', 'pc-2']));
+      expect(
+        (await listLocalCopies(folder)).single.titles,
+        1,
+      );
+    });
+
+    test('asks nothing when no title is only here', () async {
+      await addEntry(databases, 'phone', malId: 1);
+      container = open(openBrowser: sayYesInBrowser);
+      container.listen(
+        joinQuestionProvider,
+        (_, asked) => fail('it asked about $asked'),
+      );
+      await container.read(syncAccountProvider.notifier).signIn();
+      expect(await readIds(), hasLength(2));
+    });
+
+    test('asks nothing signing in again to the same account', () async {
+      haveTokens();
+      await addEntry(databases, 'phone', malId: 9);
+      container = open(openBrowser: sayYesInBrowser);
+      await container.read(syncAccountProvider.notifier).signIn();
+      expect(await readIds(), hasLength(3));
+    });
   });
 
   test('an older sign-in that fails does not end the newer one', () async {

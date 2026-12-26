@@ -6,7 +6,11 @@ import '../../app/links.dart';
 import '../../app/settings_providers.dart';
 import '../../app/sync_account.dart';
 import '../../app/update_providers.dart';
+import '../../components/app_button.dart';
+import '../../components/key_cap.dart';
+import '../../components/search_side.dart';
 import '../../components/touch_target.dart';
+import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
 import '../../icons/icon_def.dart';
 import 'backup_row.dart';
@@ -72,6 +76,10 @@ const dataPartLabel = 'Your data';
 /// The name of the part about the app itself.
 const aboutPartLabel = 'About';
 
+// the picture of a key that does nothing here
+Widget _key(String label) =>
+    AppButton(label: label, kind: ButtonKind.secondary, onPressed: () {});
+
 /// Every setting there is to show, in the page's order. [phone] is the narrow
 /// page; a setting that does nothing on this device is greyed and says which
 /// one it is for.
@@ -122,13 +130,19 @@ List<SettingsPart> listSettingsParts({
         text: ExportRow.text,
         row: canSave
             ? ExportRow(phone: phone)
-            : const OtherDeviceRow.desktop(ExportRow.text),
+            : OtherDeviceRow.desktop(
+                ExportRow.text,
+                control: _key(ExportRow.action),
+              ),
       ),
       (
         text: BackupRow.text,
         row: canSave
             ? const BackupRow()
-            : const OtherDeviceRow.desktop(BackupRow.text),
+            : OtherDeviceRow.desktop(
+                BackupRow.text,
+                control: _key(BackupRow.action),
+              ),
       ),
       (text: CopiesRow.text, row: CopiesRow(phone: phone)),
       if (keepsCovers) (text: CoversRow.text, row: const CoversRow()),
@@ -145,12 +159,22 @@ List<SettingsPart> listSettingsParts({
           text: SearchSideRow.text,
           row: TouchTarget.active
               ? const SearchSideRow()
-              : const OtherDeviceRow.mobile(SearchSideRow.text),
+              : OtherDeviceRow.mobile(
+                  SearchSideRow.text,
+                  control: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: Tokens.space3,
+                    children: SearchSideRow.buildKeys(SearchSide.right, (_) {}),
+                  ),
+                ),
         ),
         (
           text: ShortcutsRow.text,
           row: TouchTarget.active
-              ? OtherDeviceRow.desktop(ShortcutsRow.text)
+              ? OtherDeviceRow.desktop(
+                  ShortcutsRow.text,
+                  control: const KeyCaps('Ctrl+K'),
+                )
               : const ShortcutsRow(),
         ),
       ],

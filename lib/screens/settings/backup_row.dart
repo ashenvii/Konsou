@@ -15,10 +15,12 @@ class BackupRow extends ConsumerWidget {
     words: 'save full export json copy file',
   );
 
+  static const action = 'Back up...';
+
   @override
   Widget build(BuildContext context, WidgetRef ref) => FileRow(
     text: text,
-    action: 'Back up...',
+    action: action,
     busy: 'Backing up',
     job: ListJob.backingUp,
     onPressed: ref.read(listFilesProvider.notifier).backUp,

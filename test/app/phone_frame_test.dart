@@ -23,6 +23,7 @@ import 'package:konsou/app/settings_providers.dart';
 import 'package:konsou/components/toast_view.dart';
 import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/app/toast_words.dart';
+import 'package:konsou/screens/settings/other_device_row.dart';
 import 'package:konsou/screens/library/library_filter_key.dart';
 import 'package:konsou/screens/library/library_list_row.dart';
 import 'package:konsou/screens/library/library_screen.dart';
@@ -579,7 +580,7 @@ void main() {
     unawaited(app.router.push('/settings?part=Controls'));
     await tester.pumpAndSettle();
     // greyed: a phone has no such keys
-    expect(find.text('Desktop only'), findsOneWidget);
+    expect(find.byType(OtherDeviceRow), findsOneWidget);
     await tester.tap(find.text('Left'));
     await tester.pumpAndSettle();
     await back(tester);
@@ -602,6 +603,52 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+
+  testWidgets('a toast keeps its place from page to page', (tester) async {
+    final app = await pump(tester);
+    app.container
+        .read(toastHostProvider.notifier)
+        .show(ToastMessage('Signed out', undo: () async {}));
+    await tester.pump(const Duration(milliseconds: 400));
+    final place = tester.getRect(find.byType(ToastView));
+    unawaited(app.router.push('/settings'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.getRect(find.byType(ToastView)), place);
+    }
+    app.router.pop();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.getRect(find.byType(ToastView)), place);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a toast on a phone has no X and is swiped away', (tester) async {
+    final app = await pump(tester);
+    final host = app.container.read(toastHostProvider.notifier);
+    for (final (way, goes) in [
+      (const Offset(0, 60), true),
+      (const Offset(70, 0), true),
+      (const Offset(0, 20), false),
+    ]) {
+      host.show(ToastMessage('Removed', undo: () async {}));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.bySemanticsLabel('Close'), findsNothing);
+      await tester.timedDrag(
+        find.byType(ToastView),
+        way,
+        const Duration(milliseconds: 400),
+      );
+      await tester.pump();
+      expect(
+        app.container.read(toastHostProvider).shown == null,
+        goes,
+        reason: '$way',
+      );
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('the open menu hides the page from a screen reader', (
     tester,

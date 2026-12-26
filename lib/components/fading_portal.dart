@@ -17,8 +17,12 @@ class FadingPortal extends StatefulWidget {
     required this.child,
     this.openTime = Tokens.motionOpen,
     this.spring = false,
+    this.slides = false,
     this.ownLayer = false,
   });
+
+  /// See [Presence.slides].
+  final bool slides;
 
   /// Draws [overlay] as an entry of the page's [Overlay], not through an
   /// [OverlayPortal], so a [PageDim] with `blocksSemantics` in it can hide the
@@ -76,6 +80,7 @@ class _FadingPortalState extends State<FadingPortal> {
     visible: widget.visible || _justShown,
     openTime: widget.openTime,
     spring: widget.spring,
+    slides: widget.slides,
     onGone: _gone,
     child: Builder(builder: widget.overlay),
   );
@@ -126,6 +131,7 @@ class _FadingPortalState extends State<FadingPortal> {
         visible: widget.visible,
         openTime: widget.openTime,
         spring: widget.spring,
+        slides: widget.slides,
         onGone: _gone,
         child: widget.overlay(context),
       ),

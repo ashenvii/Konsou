@@ -20,6 +20,8 @@ class ExportRow extends ConsumerWidget {
     words: 'save list mal xml file',
   );
 
+  static const action = 'Export...';
+
   // a list from the old app can leave out thousands
   static const _leftOutShown = 10;
 
@@ -29,7 +31,7 @@ class ExportRow extends ConsumerWidget {
     final saved = ref.watch(listFilesProvider.select((files) => files.saved));
     return FileRow(
       text: text,
-      action: 'Export...',
+      action: action,
       busy: 'Exporting',
       job: ListJob.exporting,
       onPressed: actions.exportForMal,

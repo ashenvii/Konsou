@@ -308,6 +308,113 @@ void main() {
       google.file(recordFileName)!.content,
       (await pc.readRecord()).toJson(),
     );
+    expect(
+      google.file(damagedFileName)!.content,
+      '{"format": 1, "entries": [',
+    );
+  });
+
+  test('an upload Drive holds differently goes up again', () async {
+    final pc = await buildDevice();
+    await pc.save(SyncRecord(entries: [buildEntry('a')]));
+    google.spoil = (content) => content.substring(0, 20);
+    await pc.sync.run();
+    expect(pc.sync.status.phase, SyncPhase.waiting);
+
+    google.spoil = null;
+    await pc.sync.run();
+    expect(pc.sync.status.phase, SyncPhase.synced);
+    expect(
+      google.file(recordFileName)!.content,
+      (await pc.readRecord()).toJson(),
+    );
+  });
+
+  group('two lists at a sign-in', () {
+    late FakeDevice phone;
+
+    setUp(() async {
+      google.addFile(
+        recordFileName,
+        SyncRecord(
+          entries: [
+            for (var id = 1; id <= 5; id++) buildEntry('pc-$id', malId: id),
+          ],
+        ).toJson(),
+      );
+      phone = await buildDevice();
+      await phone.save(
+        SyncRecord(
+          entries: [
+            buildEntry('phone-5', malId: 5, addedAt: 9),
+            buildEntry('phone-6', malId: 6, addedAt: 9),
+          ],
+        ),
+      );
+    });
+
+    Future<List<Object?>> readIds() async => [
+      for (final entry in (await phone.readRecord()).entries) entry['entry_id'],
+    ];
+
+    test('are counted, and nothing changes by it', () async {
+      final before = google.file(recordFileName)!.content;
+      expect(await phone.sync.compareLists(), (here: 2, onDrive: 5, onBoth: 1));
+      expect(await readIds(), ['phone-5', 'phone-6']);
+      expect(google.file(recordFileName)!.content, before);
+      expect(google.uploads, 0);
+    });
+
+    test('are put together', () async {
+      await phone.sync.join();
+      expect(await readIds(), [
+        for (var id = 1; id <= 5; id++) 'pc-$id',
+        'phone-6',
+      ]);
+      expect(phone.sync.status.titles, 6);
+      expect(google.file(recordFileName)!.content, contains('phone-6'));
+    });
+
+    test("or Drive's takes the place of the one here", () async {
+      final before = google.file(recordFileName)!.content;
+      await phone.sync.join(takeDrives: true);
+      expect(await readIds(), [for (var id = 1; id <= 5; id++) 'pc-$id']);
+      expect(phone.sync.status.titles, 5);
+      // no title is removed from Drive or another device by it
+      expect(google.file(recordFileName)!.content, before);
+    });
+
+    test("Drive's waits for the connection, the one here stays", () async {
+      google.driveFailure = 503;
+      await phone.sync.join(takeDrives: true);
+      expect(await readIds(), ['phone-5', 'phone-6']);
+      google.driveFailure = null;
+      await phone.sync.run();
+      expect(await readIds(), [for (var id = 1; id <= 5; id++) 'pc-$id']);
+      // only the sign-in's own sync replaces anything
+      await phone.save(SyncRecord(entries: [buildEntry('new', malId: 9)]));
+      await phone.sync.run();
+      expect(await readIds(), contains('new'));
+    });
+
+    test('a damaged list in Drive never empties the one here', () async {
+      google.file(recordFileName)!.content = '{"format": 1, "entries": [';
+      await phone.sync.join(takeDrives: true);
+      expect(await readIds(), ['phone-5', 'phone-6']);
+    });
+
+    test("the old app's list counts as Drive's, whenever it changed", () async {
+      google.addFile(
+        oldListFileName,
+        '{"version": 1, "exported_at": 1, "entries": ['
+        '{"anilist_id": 21, "mal_id": 21, "title_romaji": "ONE PIECE", '
+        '"status": "watching", "episodes_watched": 235, '
+        '"added_at": 1669585154282, "updated_at": 1793390531000}]}',
+      );
+      expect((await phone.sync.compareLists()).onDrive, 6);
+      await phone.sync.join();
+      expect(await readIds(), contains('legacy-21'));
+    });
   });
 
   test('a revoked sign-in stops sync until the user signs in again', () async {

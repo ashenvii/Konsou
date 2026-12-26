@@ -7,12 +7,15 @@ import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/app/toast_host.dart';
+import 'package:konsou/app/toast_words.dart';
 import 'package:konsou/components/heading_switcher.dart';
 import 'package:konsou/gallery/library_rows_section.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:konsou/library/quick_search.dart';
+import 'package:konsou/screens/library/library_grid_card.dart';
 import 'package:konsou/screens/settings/settings_parts.dart';
+import 'package:konsou/screens/settings/shortcuts_row.dart';
 
 import 'support/phone_app.dart';
 import 'support/render_png.dart';
@@ -119,6 +122,52 @@ void main() {
     shot('controls', (tester, app) async {
       // done only once the page is left, so not waited for
       unawaited(app.router.push('/settings?part=Controls'));
+    });
+    shot('controls_said', (tester, app) async {
+      unawaited(app.router.push('/settings?part=Controls'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(
+        find.text(ShortcutsRow.text.name),
+        warnIfMissed: false,
+      );
+    });
+    void say(PhoneApp app, ToastMessage message) =>
+        app.container.read(toastHostProvider.notifier).show(message);
+    const long = (
+      name:
+          'Kusuriya no Hitorigoto: The Apothecary Diaries, the second season '
+          'with a very long name',
+      malId: null,
+    );
+    shot('toast_left', (tester, app) async {
+      say(app, ToastMessage('Removed', undo: () async {}, subject: long));
+    }, saved: const {'phone.searchSide': 'left'});
+    shot('toast_stars', (tester, app) async {
+      say(
+        app,
+        ToastMessage(
+          'Completed',
+          undo: () async {},
+          subject: long,
+          rateEntryId: 'a',
+          rating: 8,
+        ),
+      );
+    });
+    shot('toast_settings', (tester, app) async {
+      unawaited(app.router.push('/settings'));
+      await tester.pump(const Duration(seconds: 1));
+      say(app, ToastMessage.of(googleAwayToast));
+    });
+    shot('refused', (tester, app) async {
+      await tester.longPress(find.byType(LibraryGridCard).first);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      say(
+        app,
+        ToastMessage('Set it to Watching first', kind: ToastKind.refusal),
+      );
     });
     shot('title', (tester, app) async {
       // done only once the page is left, so not waited for

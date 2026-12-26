@@ -32,6 +32,8 @@ class Services {
     required http.Client client,
     required TokenStore tokenStore,
     required this.openBrowser,
+    this.openSignIn,
+    this.closeSignInTab,
     this.openOverApp,
     this.shareText,
     this.fileWindows,
@@ -44,7 +46,8 @@ class Services {
         clientSecret: keys.googleClientSecret,
         client: client,
         store: tokenStore,
-        openBrowser: openBrowser,
+        openBrowser: openSignIn ?? openBrowser,
+        comeBack: closeSignInTab,
       );
       sync = DriveSync(
         record: databases.record,
@@ -119,6 +122,14 @@ class Services {
 
   /// Opens a page in the user's browser: sign-in, and a title's trailers.
   final Future<void> Function(Uri url) openBrowser;
+
+  /// Opens Google's sign-in where [closeSignInTab] can close it again, null
+  /// where that is the browser.
+  final Future<void> Function(Uri url)? openSignIn;
+
+  /// Brings Konsou back in front once Google has answered, null where it
+  /// goes on working behind the browser.
+  final Future<void> Function()? closeSignInTab;
 
   /// Opens a page over Konsou, null where only the browser can.
   final Future<void> Function(Uri url)? openOverApp;
@@ -370,6 +381,10 @@ class Services {
     log('app', 'closing');
     await closeLog();
   }
+
+  /// Saves the list as it is before a sign-in brings in another.
+  Future<void> saveJoinCopy() =>
+      saveExtraCopy(dataFolder, DateTime.now(), ListChange.join);
 
   /// Saves the list as it is before a newer Konsou opens it.
   Future<void> saveUpdateCopy() =>

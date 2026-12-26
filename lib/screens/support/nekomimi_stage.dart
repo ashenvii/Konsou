@@ -16,7 +16,7 @@ import 'nekomimi_set.dart';
 
 /// The page or panel the Nekomimi plays on. He does something when it opens
 /// and now and then after that; left alone for a while he plays one long
-/// scene, which puts out everything but the key. While [away] is on, the
+/// scene, which puts out everything but the key until it is over. While [away] is on, the
 /// browser is open over it: he holds still, and spins once when it ends.
 class NekomimiStage extends ConsumerStatefulWidget {
   const NekomimiStage({super.key, required this.child, this.away = false});
@@ -262,7 +262,12 @@ class _NekomimiStageState extends ConsumerState<NekomimiStage>
     _sceneDone = true;
     _alone.cancel();
     yield* _perform(_luck.long.draw());
+    // nobody touches a page that stays dark
+    yield const Beat(_darkAfter);
+    _set.restoreLight();
   }
+
+  static const _darkAfter = 700.0;
 
   Iterable<Beat> _idle({bool clear = false}) sync* {
     if (clear) _clear();

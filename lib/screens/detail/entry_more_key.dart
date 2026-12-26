@@ -6,6 +6,7 @@ import '../../app/library_providers.dart';
 import '../../components/app_menu.dart';
 import 'entry_ways.dart';
 import '../../components/app_popover.dart';
+import '../../components/app_sheet.dart';
 import '../../components/fading_portal.dart';
 import '../../components/icon_square_button.dart';
 import '../../design/tokens.dart';
@@ -43,6 +44,8 @@ class _EntryMoreKeyState extends ConsumerState<EntryMoreKey>
       controller: portal,
       visible: portalOpen,
       ownLayer: true,
+      spring: AppSheet.comesUp(context),
+      slides: true,
       overlay: (context) => YourEntrySheet(
         entry: entry,
         onClose: closePortal,

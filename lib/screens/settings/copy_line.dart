@@ -47,6 +47,7 @@ class CopyLine extends StatelessWidget {
     final muted = AppText.caption(Tokens.inkMuted).wrapped;
     final why = switch (copy.before) {
       ListChange.add => 'Before you added a list',
+      ListChange.join => 'Before you signed in to Google',
       ListChange.restore => 'Before you restored a version',
       ListChange.delete => 'Before you deleted your library',
       ListChange.update => 'Before Konsou was updated',

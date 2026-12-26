@@ -494,6 +494,17 @@ void main() {
     expect(find.text('Open details'), findsOneWidget);
   });
 
+  testWidgets('a finger that holds a row opens its panel', (tester) async {
+    await searchFrieren(tester);
+    await tester.longPress(
+      find.textContaining('Recap', findRichText: true).first,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Open details'), findsOneWidget);
+    expect(container.read(quickSearchProvider).open, isTrue);
+  });
+
   testWidgets('a right click on a title not on the list opens the same panel', (
     tester,
   ) async {

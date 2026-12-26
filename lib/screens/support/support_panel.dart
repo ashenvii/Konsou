@@ -3,8 +3,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
-import '../../app/panel_page.dart';
 import '../../app/shortcuts.dart' show goBack;
+import '../../components/pulled_sheet.dart';
+import '../../components/scroll_peek.dart';
 import '../../components/smooth_scroll.dart';
 import '../../components/solid_icon_button.dart';
 import '../../design/tokens.dart';
@@ -67,7 +68,7 @@ class SupportPanel extends StatelessWidget {
             right: 0,
             top: 0,
             height: Tokens.panelPullHeight,
-            child: PanelPull(child: up ? const _Grip() : null),
+            child: PullArea(child: up ? const SheetGrip() : null),
           ),
           if (!up)
             // the words begin right under this line
@@ -76,7 +77,7 @@ class SupportPanel extends StatelessWidget {
               right: 0,
               top: 0,
               height: Tokens.space4,
-              child: PanelPull(),
+              child: PullArea(),
             ),
           Positioned(
             right: bars.right + Tokens.space1,
@@ -124,24 +125,6 @@ class _WordsOverFoot extends MultiChildLayoutDelegate {
   bool shouldRelayout(_WordsOverFoot old) => old.room != room;
 }
 
-class _Grip extends StatelessWidget {
-  const _Grip();
-
-  @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.topCenter,
-    child: Container(
-      margin: const EdgeInsets.only(top: Tokens.space2),
-      width: Tokens.panelGripWidth,
-      height: Tokens.space1,
-      decoration: BoxDecoration(
-        color: Tokens.ink.withValues(alpha: 0.5),
-        borderRadius: Tokens.coverCorners,
-      ),
-    ),
-  );
-}
-
 class _UpWords extends StatelessWidget {
   const _UpWords({required this.bars});
 
@@ -162,58 +145,61 @@ class _UpWords extends StatelessWidget {
           min(Tokens.supportWordsTop, place.maxHeight - room - heading),
         );
         return SmoothScroll(
-          builder: (context, controller) => SingleChildScrollView(
+          builder: (context, controller) => ScrollPeek(
             controller: controller,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                // the picture sinks into the dark the words stand on, which
-                // goes on past the last line for a pull past the end
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: top - _before,
-                  bottom: -place.maxHeight,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        height: _sinks,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Tokens.supportGround.withValues(alpha: 0),
-                                Tokens.supportGround.withValues(alpha: 0.9),
-                                Tokens.supportGround,
-                              ],
-                              stops: const [0, 0.43, 1],
+            child: SingleChildScrollView(
+              controller: controller,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // the picture sinks into the dark the words stand on, which
+                  // goes on past the last line for a pull past the end
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: top - _before,
+                    bottom: -place.maxHeight,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
+                          height: _sinks,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Tokens.supportGround.withValues(alpha: 0),
+                                  Tokens.supportGround.withValues(alpha: 0.9),
+                                  Tokens.supportGround,
+                                ],
+                                stops: const [0, 0.43, 1],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const Expanded(
-                        child: ColoredBox(color: Tokens.supportGround),
-                      ),
-                    ],
+                        const Expanded(
+                          child: ColoredBox(color: Tokens.supportGround),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    bars.left + _edge,
-                    top,
-                    bars.right + _edge,
-                    room,
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      bars.left + _edge,
+                      top,
+                      bars.right + _edge,
+                      room,
+                    ),
+                    child: const SupportWords(
+                      headingSize: Tokens.supportHeadingUp,
+                      gap: Tokens.space3,
+                      namesRoute: true,
+                    ),
                   ),
-                  child: const SupportWords(
-                    headingSize: Tokens.supportHeadingUp,
-                    gap: Tokens.space3,
-                    namesRoute: true,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -294,19 +280,22 @@ class _SideWords extends StatelessWidget {
             ),
           ),
           child: SmoothScroll(
-            builder: (context, controller) => SingleChildScrollView(
+            builder: (context, controller) => ScrollPeek(
               controller: controller,
-              padding: EdgeInsets.fromLTRB(
-                bars.left + Tokens.space4,
-                Tokens.space4,
-                _fades,
-                NekomimiOnKey.getRoom(context) + Tokens.space1,
-              ),
-              child: const SupportWords(
-                headingSize: Tokens.text3,
-                textSize: Tokens.supportText,
-                gap: Tokens.space2,
-                namesRoute: true,
+              child: SingleChildScrollView(
+                controller: controller,
+                padding: EdgeInsets.fromLTRB(
+                  bars.left + Tokens.space4,
+                  Tokens.space4,
+                  _fades,
+                  NekomimiOnKey.getRoom(context) + Tokens.space1,
+                ),
+                child: const SupportWords(
+                  headingSize: Tokens.text3,
+                  textSize: Tokens.supportText,
+                  gap: Tokens.space2,
+                  namesRoute: true,
+                ),
               ),
             ),
           ),

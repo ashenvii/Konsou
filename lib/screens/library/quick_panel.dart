@@ -1,8 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../components/close_only_guard.dart';
 import '../../app/score_key.dart';
+import '../../app/toast_host.dart';
 import '../../components/app_menu.dart';
 import '../../components/cap_centered_text.dart';
 import '../../components/nekomimi_peek.dart';
@@ -139,6 +141,7 @@ class QuickPanel extends StatelessWidget {
         width: Tokens.titlePanelWidth,
         maxHeight: sheet ? getFootSheetHeight(context) : null,
         liftForKeyboard: true,
+        gripOver: true,
         child: PanelScroll(
           children: [
             details,
@@ -179,6 +182,7 @@ class QuickPanel extends StatelessWidget {
                   _Line(
                     'Episode',
                     listed: listed,
+                    says: true,
                     // not on the list: nothing to count yet, so it is off
                     control: EpisodeControl(
                       count: countLibraryRow(row),
@@ -290,7 +294,16 @@ class QuickPanel extends StatelessWidget {
 
 /// What a control sets, in label type, with the control at the right.
 class _Line extends StatelessWidget {
-  const _Line(this.label, {required this.listed, required this.control});
+  const _Line(
+    this.label, {
+    required this.listed,
+    required this.control,
+    this.says = false,
+  });
+
+  /// Whether [label] makes way for why an edit did not go through, so nothing
+  /// lies over the panel's keys and nothing in it moves.
+  final bool says;
 
   final String label;
   final bool listed;
@@ -300,17 +313,51 @@ class _Line extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
-        // the control says it to a screen reader
-        child: ExcludeSemantics(
-          child: CapCenteredText(
-            label,
-            style: AppText.label(listed ? Tokens.ink : Tokens.inkMuted),
-          ),
-        ),
+        child: says
+            ? Consumer(
+                builder: (context, ref, _) =>
+                    switch (ref.watch(panelNoticeProvider)) {
+                      final notice? => _Notice(notice.text, notice.failed),
+                      null => _name,
+                    },
+              )
+            : _name,
       ),
       const SizedBox(width: Tokens.space3),
       control,
     ],
+  );
+
+  // the control says it to a screen reader
+  Widget get _name => ExcludeSemantics(
+    child: CapCenteredText(
+      label,
+      style: AppText.label(listed ? Tokens.ink : Tokens.inkMuted),
+    ),
+  );
+}
+
+class _Notice extends StatelessWidget {
+  const _Notice(this.text, this.failed);
+
+  final String text;
+  final bool failed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    // as tall as the line it stands in for, so the row keeps its height
+    child: SizedBox(
+      height: Tokens.controlHeight,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: CapCenteredText(
+          text,
+          style: AppText.label(failed ? Tokens.red : Tokens.pop, bold: true),
+        ),
+      ),
+    ),
   );
 }
 

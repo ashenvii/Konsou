@@ -165,13 +165,32 @@ String formatEarlierStatus(String? stored) {
 /// The toast's key to Settings.
 const openSettingsLabel = 'Open Settings';
 
-/// After a sync went through.
-const ToastWords syncedToast = (text: 'Synced', detail: null, failed: false);
+/// After a sync went through, with [titles] titles on both sides.
+ToastWords formatSynced(int titles) =>
+    (text: 'Synced', detail: _sayBothHold(titles), failed: false);
+
+// said after every sign-in and Sync now, so nobody has to wonder
+String _sayBothHold(int titles) =>
+    '${formatCountOf(titles, 'title')}, here and in your Google Drive.';
 
 /// Google did not answer.
 const ToastWords googleAwayToast = (
   text: 'Google Drive did not answer',
   detail: 'Konsou keeps trying by itself.',
+  failed: true,
+);
+
+/// Google did not answer during a sign-in, so nothing was kept.
+const ToastWords signInAwayToast = (
+  text: "Couldn't sign in",
+  detail: 'Google Drive did not answer. Try again.',
+  failed: true,
+);
+
+/// Google's box for Konsou's file was left empty.
+const ToastWords driveNotAllowedToast = (
+  text: "Couldn't sign in",
+  detail: 'Tick the box for Google Drive on the page with Continue.',
   failed: true,
 );
 
@@ -207,10 +226,10 @@ const ToastWords signedOutToast = (
   failed: false,
 );
 
-/// After a sign-in and its first sync.
-ToastWords formatSignedIn(int cameIn) => (
+/// After a sign-in and its first sync, with [titles] titles on both sides.
+ToastWords formatSignedIn(int titles) => (
   text: 'Signed in and synced',
-  detail: cameIn == 0 ? null : '${formatCountOf(cameIn, 'title')} came in.',
+  detail: _sayBothHold(titles),
   failed: false,
 );
 

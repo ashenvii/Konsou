@@ -4,6 +4,7 @@ import 'back_guard.dart';
 import 'close_on_escape.dart';
 import 'open_layer.dart';
 import 'page_dim.dart';
+import 'presence.dart';
 import 'safe_room.dart';
 
 /// What every sheet stands on: the dimmed page, with the keyboard kept inside
@@ -25,14 +26,34 @@ class SheetLayer extends StatelessWidget {
     child: CloseOnEscape(
       onClose: onClose,
       child: OpenLayer(
-        child: PageDim(
-          onClose: onClose,
-          blocksSemantics: true,
-          // Cancel does it, with a name
-          offersClose: false,
-          child: SafeRoom(foot: false, child: LayoutBuilder(builder: builder)),
-        ),
+        child: switch (Presence.holdOf(context)) {
+          null => _dim(_sheet),
+          // on a spring the dim comes and goes with it, and the sheet draws
+          // its own way in
+          _ => Stack(
+            fit: StackFit.expand,
+            children: [
+              FadeTransition(
+                opacity: Presence.heldOf(context)!,
+                alwaysIncludeSemantics: true,
+                child: _dim(null),
+              ),
+              _sheet,
+            ],
+          ),
+        },
       ),
     ),
+  );
+
+  Widget get _sheet =>
+      SafeRoom(foot: false, child: LayoutBuilder(builder: builder));
+
+  Widget _dim(Widget? child) => PageDim(
+    onClose: onClose,
+    blocksSemantics: true,
+    // Cancel does it, with a name
+    offersClose: false,
+    child: child,
   );
 }

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:konsou/app/panel_page.dart';
 import 'package:konsou/app/quiet_page.dart';
+import 'package:konsou/components/pulled_sheet.dart';
 
 import '../support/pump_widget.dart';
 
@@ -39,7 +40,7 @@ void main() {
                   right: 0,
                   top: 0,
                   height: 100,
-                  child: PanelPull(key: pull),
+                  child: PullArea(key: pull),
                 ),
               ],
             ),
@@ -126,12 +127,12 @@ void main() {
     expect(top(tester), rest);
   });
 
-  testWidgets('let go past a quarter of it, it closes', (tester) async {
+  testWidgets('let go past half of it, it closes', (tester) async {
     await open(tester);
     await tester.pumpAndSettle();
     await tester.timedDrag(
       find.byKey(pull),
-      const Offset(0, 260),
+      const Offset(0, 420),
       const Duration(seconds: 2),
     );
     await tester.pumpAndSettle();
@@ -184,7 +185,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     // the spring let go of it
     expect(top(tester), held);
-    await finger.moveBy(Offset(0, 300 - held));
+    await finger.moveBy(Offset(0, 500 - held));
     await tester.pump(const Duration(seconds: 1));
     await finger.moveBy(const Offset(0, 1));
     await finger.up();

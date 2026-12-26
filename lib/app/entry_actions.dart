@@ -234,6 +234,9 @@ class EntryActions {
           undo: _undoOf(burst.step!),
           step: burst.step!,
           subject: subject,
+          kind: burst.status == burst.firstStatus
+              ? ToastKind.confirms
+              : ToastKind.news,
         ),
       );
     }
@@ -454,6 +457,9 @@ class EntryActions {
         undo: step == null ? takeBack : _undoOf(step),
         step: step,
         subject: await _subject(added.entryId),
+        kind: kept.isEmpty && added.status == status
+            ? ToastKind.confirms
+            : ToastKind.news,
       ),
     );
   });
@@ -954,6 +960,10 @@ class EntryActions {
         undo: step == null ? null : _undoOf(step),
         step: step,
         subject: await _subject(entryId),
+        // the count that went along does not come back with the old status
+        kind: was.episodes == now.episodes
+            ? ToastKind.confirms
+            : ToastKind.news,
       ),
     );
     return result;
@@ -984,7 +994,7 @@ class EntryActions {
     final subject = entryId == null
         ? null
         : await _subject(entryId).catchError((Object _) => null);
-    _show(ToastMessage(reason, subject: subject));
+    _show(ToastMessage(reason, subject: subject, kind: ToastKind.refusal));
   }
 
   // titles marked or added show at once, before anything else is read
@@ -1048,6 +1058,7 @@ class EntryActions {
           undo: step == null ? null : _undoOf(step),
           step: step,
           subject: await _subject(entryId).catchError((Object _) => null),
+          kind: ToastKind.refusal,
         ),
       );
 
@@ -1212,6 +1223,7 @@ class EntryActions {
         undo: back ? null : _undoOf(step),
         step: back ? null : step,
         redo: back ? () => _redoStep(step) : null,
+        kind: ToastKind.undone,
         subject:
             subject ??
             await _subjectOf(entryIds).catchError((Object _) => null),
@@ -1228,6 +1240,7 @@ class EntryActions {
         step.backText ?? formatBackOnList(entryIds.length),
         redo: () => _redoStep(step),
         subject: await _subjectOf(entryIds).catchError((Object _) => null),
+        kind: ToastKind.undone,
       ),
     );
   }

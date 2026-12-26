@@ -24,19 +24,24 @@ class SearchSideRow extends ConsumerWidget {
         ref.watch(searchSideChoiceProvider).value ?? SearchSide.right;
     return SettingsRow(
       text: text,
-      keys: [
-        for (final (side, label) in const [
-          (SearchSide.left, 'Left'),
-          (SearchSide.right, 'Right'),
-        ])
-          ChoiceKey(
-            label: label,
-            on: side == picked,
-            hugs: true,
-            onPressed: () =>
-                ref.read(searchSideChoiceProvider.notifier).pick(side),
-          ),
-      ],
+      keys: buildKeys(picked, ref.read(searchSideChoiceProvider.notifier).pick),
     );
   }
+
+  /// A key for each side, the [picked] one on.
+  static List<Widget> buildKeys(
+    SearchSide picked,
+    ValueChanged<SearchSide> onPick,
+  ) => [
+    for (final (side, label) in const [
+      (SearchSide.left, 'Left'),
+      (SearchSide.right, 'Right'),
+    ])
+      ChoiceKey(
+        label: label,
+        on: side == picked,
+        hugs: true,
+        onPressed: () => onPick(side),
+      ),
+  ];
 }

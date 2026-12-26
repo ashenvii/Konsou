@@ -3,11 +3,31 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../design/tokens.dart';
 import '../components/countdown.dart';
+import '../components/touch_target.dart';
 import '../library/earlier_titles.dart';
 import 'edit_history.dart';
 import 'toast_words.dart';
 
 part 'toast_host.g.dart';
+
+/// What a toast is for, which settles whether it is shown at all.
+enum ToastKind {
+  /// Something the screen does not show, or that can be lost: a removal,
+  /// several titles changed at once, a failure.
+  news,
+
+  /// An edit that is seen where it was pressed. It is not said, and takes away
+  /// what is showing, which is older.
+  confirms,
+
+  /// What Undo or Redo did. Keys say nothing by themselves, so it is said on
+  /// the PC; on a phone it follows a press on the toast.
+  undone,
+
+  /// Why an edit was refused, or that it was not saved. An open panel says it
+  /// itself.
+  refusal,
+}
 
 /// Shows a toast.
 typedef ToastSink = void Function(ToastMessage message);
@@ -57,7 +77,10 @@ class ToastMessage {
     this.failed = false,
     this.settingsPart,
     this.newest,
+    this.kind = ToastKind.news,
   });
+
+  final ToastKind kind;
 
   /// A toast that only says [words], with a key to Settings when there is a
   /// [settingsPart].
@@ -149,6 +172,29 @@ class ToastState {
   );
 }
 
+/// What an open panel says in its own room, for as long as a toast would
+/// stay: a toast would lie over its keys or under it.
+@Riverpod(keepAlive: true)
+class PanelNotice extends _$PanelNotice {
+  late final _time = Countdown(onDone: clear);
+
+  @override
+  ({String text, bool failed})? build() {
+    ref.onDispose(_time.dispose);
+    return null;
+  }
+
+  void say(String text, {required bool failed}) {
+    state = (text: text, failed: failed);
+    _time.start(Tokens.toastMessageTime);
+  }
+
+  void clear() {
+    _time.cancel();
+    state = null;
+  }
+}
+
 /// Shows one toast at a time and runs its timer, undo, review and rating.
 @Riverpod(keepAlive: true)
 class ToastHost extends _$ToastHost {
@@ -164,16 +210,49 @@ class ToastHost extends _$ToastHost {
     return const ToastState();
   }
 
+  // panels open over the page
+  var _panels = 0;
+
+  /// A panel over the page opened, or starts to leave. While one is up
+  /// nothing is shown: a toast waits until it has gone.
+  void setPanelOpen({required bool open}) {
+    // a panel reports after its frame, when the app may be gone
+    if (!ref.mounted) return;
+    _panels += open ? 1 : -1;
+    if (_panels > 0) return;
+    ref.read(panelNoticeProvider.notifier).clear();
+    _showNext();
+  }
+
   /// Shows [message] in place of the one showing. An open review is never
   /// replaced: the message waits for it.
   void show(ToastMessage message) {
-    if (state.reviewOpen) {
+    final notice = ref.read(panelNoticeProvider.notifier);
+    switch (message.kind) {
+      case ToastKind.confirms:
+        notice.clear();
+        // one still waiting is older too
+        _next?.onMissed?.call();
+        _next = null;
+        return _replaceByNothing();
+      case ToastKind.undone when TouchTarget.active:
+        return _replaceByNothing();
+      case ToastKind.refusal when _panels > 0 && message.undo == null:
+        return notice.say(message.text, failed: message.failed);
+      case _:
+        break;
+    }
+    if (state.reviewOpen || _panels > 0) {
       _next?.onMissed?.call();
       _next = message;
       return;
     }
     _settleMissed();
     _replaceWith(message, message.rating);
+  }
+
+  void _replaceByNothing() {
+    if (state.shown != null && !state.reviewOpen) dismiss();
   }
 
   /// Shows what came of the open review in its place.
@@ -204,7 +283,7 @@ class ToastHost extends _$ToastHost {
 
   void _showNext() {
     final next = _next;
-    if (next == null || state.shown != null) return;
+    if (next == null || state.shown != null || _panels > 0) return;
     _next = null;
     show(next);
   }

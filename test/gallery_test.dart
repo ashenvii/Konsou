@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/app_button.dart';
 import 'package:konsou/components/app_checkbox.dart';
@@ -16,7 +17,13 @@ void main() {
     setWindow(tester, Size(width, 4000));
     return pumpWidget(
       tester,
-      SizedBox(width: width, height: 4000, child: const GalleryScreen()),
+      ProviderScope(
+        child: SizedBox(
+          width: width,
+          height: 4000,
+          child: const GalleryScreen(),
+        ),
+      ),
     );
   }
 
@@ -42,9 +49,11 @@ void main() {
   ) async {
     setWindow(tester, const Size(1200, 4000));
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: overlayAtTopLeft(const GalleryScreen()),
+      ProviderScope(
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: overlayAtTopLeft(const GalleryScreen()),
+        ),
       ),
     );
     Future<void> press(String label) async {

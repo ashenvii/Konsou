@@ -1,13 +1,16 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
 import '../net/net_timings.dart';
+import '../net/log.dart';
 import 'send_to_google.dart';
 import 'sync_errors.dart';
 
 const _files = 'https://www.googleapis.com/drive/v3/files';
 const _uploads = 'https://www.googleapis.com/upload/drive/v3/files';
+const _sentFields = 'fields=id,version,md5Checksum';
 
 /// A file in the hidden app folder. [version] goes up with every change on
 /// Drive's side, so an unchanged version means nothing new to download.
@@ -56,7 +59,7 @@ class DriveClient {
       'name': name,
       'parents': ['appDataFolder'],
     });
-    final url = Uri.parse('$_uploads?uploadType=multipart&fields=id,version');
+    final url = Uri.parse('$_uploads?uploadType=multipart&$_sentFields');
     final reply = await _send(
       () => http.Request('POST', url)
         ..headers['Content-Type'] = 'multipart/related; boundary=$boundary'
@@ -67,11 +70,11 @@ class DriveClient {
       sendForMap,
       limit: NetTimings.driveFileTimeout,
     );
-    return _parseFile(reply);
+    return _parseUploaded(reply, content);
   }
 
   Future<DriveFile> updateFile(String id, String content) async {
-    final url = Uri.parse('$_uploads/$id?uploadType=media&fields=id,version');
+    final url = Uri.parse('$_uploads/$id?uploadType=media&$_sentFields');
     final reply = await _send(
       () => http.Request('PATCH', url)
         ..headers['Content-Type'] = 'application/json'
@@ -79,6 +82,16 @@ class DriveClient {
       sendForMap,
       limit: NetTimings.driveFileTimeout,
     );
+    return _parseUploaded(reply, content);
+  }
+
+  // Drive says what it holds now; anything but what was sent goes up again
+  DriveFile _parseUploaded(Map<String, dynamic> reply, String content) {
+    final sum = reply['md5Checksum'];
+    if (sum is String && sum != '${md5.convert(utf8.encode(content))}') {
+      log('sync', 'drive holds something else than was sent');
+      throw DriveUnavailable();
+    }
     return _parseFile(reply);
   }
 

@@ -40,12 +40,15 @@ void main() {
     Future<void> Function(Uri url)? openBrowser,
     Duration timeout = const Duration(seconds: 5),
     http.Client? client,
+    Future<void> Function()? comeBack,
   }) => GoogleSignIn(
     clientId: 'client',
     clientSecret: 'secret',
     client: client ?? google.client,
     store: store,
     openBrowser: openBrowser ?? answerInBrowser,
+    comeBack: comeBack,
+    wait: (_) async {},
     now: () => _now,
     timeout: timeout,
   );
@@ -57,9 +60,14 @@ void main() {
   });
 
   test('signs in through the loopback port and keeps the tokens', () async {
-    final email = await buildSignIn().signIn();
+    final signIn = buildSignIn();
+    final email = await signIn.signIn();
 
     expect(email, 'owner@example.com');
+    // Drive can be read with it, but a restart would know nothing of it yet
+    expect(await signIn.accessToken(), 'token-1');
+    expect(store.tokens, isNull);
+    await signIn.keep();
     expect(opened!.queryParameters['scope'], googleScope);
     expect(opened!.queryParameters['code_challenge_method'], 'S256');
     expect(
@@ -68,6 +76,47 @@ void main() {
     );
     expect(store.tokens!.refreshToken, 'refresh-1');
     expect(await buildSignIn().isSignedIn(), isTrue);
+  });
+
+  test('Google is asked nothing until the app is in front again', () async {
+    final front = Completer<void>();
+    final signingIn = buildSignIn(comeBack: () => front.future).signIn();
+    await pumpEventQueue(times: 200);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(opened, isNotNull);
+    expect(google.asked, isEmpty);
+    front.complete();
+    expect(await signingIn, 'owner@example.com');
+  });
+
+  test('answers lost on the way are asked for again', () async {
+    google.deafFor = 3;
+    expect(await buildSignIn().signIn(), 'owner@example.com');
+    google.deafFor = 4;
+    await expectLater(
+      buildSignIn().signIn(),
+      throwsA(isA<DriveUnavailable>()),
+    );
+  });
+
+  test('a box for Drive left empty is told apart', () async {
+    google.scope = 'openid email profile';
+    await expectLater(
+      buildSignIn().signIn(),
+      throwsA(isA<DriveNotAllowed>()),
+    );
+    google.scope = googleScope;
+    expect(await buildSignIn().signIn(), 'owner@example.com');
+  });
+
+  test('a sign-in not kept is dropped, and an older one stays', () async {
+    store.tokens = buildTokens(google);
+    final older = store.tokens;
+    final signIn = buildSignIn();
+    await signIn.signIn();
+    signIn.dropUnkept();
+    await signIn.keep();
+    expect(store.tokens, older);
   });
 
   test('an answer with the wrong state is refused', () async {
@@ -141,7 +190,10 @@ void main() {
       email: 'other@example.com',
     );
     final signIn = buildSignIn();
-    google.onRefresh = signIn.signIn;
+    google.onRefresh = () async {
+      await signIn.signIn();
+      await signIn.keep();
+    };
     await expectLater(signIn.accessToken(), throwsA(isA<SignInNeeded>()));
     expect(store.tokens!.refreshToken, 'refresh-1');
     expect(store.tokens!.email, 'owner@example.com');
@@ -173,8 +225,11 @@ void main() {
   });
 
   test('signing out forgets the tokens', () async {
-    await buildSignIn().signIn();
-    await buildSignIn().signOut();
+    final signIn = buildSignIn();
+    await signIn.signIn();
+    await signIn.keep();
+    expect(store.tokens, isNotNull);
+    await signIn.signOut();
     expect(store.tokens, isNull);
   });
 }
