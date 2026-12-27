@@ -2,8 +2,8 @@ import 'package:flutter/services.dart';
 
 import '../design/tokens.dart';
 
-/// Channel to the Windows runner about the maximize button.
-const maximizeButtonChannel = MethodChannel('konsou/window');
+/// Channel to the Windows runner about the window.
+const windowChannel = MethodChannel('konsou/window');
 
 /// What Windows says the pointer is doing to the maximize button.
 enum MaximizeButtonState { none, hovered, pressed }
@@ -13,7 +13,7 @@ enum MaximizeButtonState { none, hovered, pressed }
 /// on its hover and click come from Windows, not from Flutter. With [on] false
 /// they are Flutter's again.
 Future<void> linkMaximizeButton({bool on = true}) =>
-    maximizeButtonChannel.invokeMethod('setMaximizeButton', {
+    windowChannel.invokeMethod('setMaximizeButton', {
       // no width, no button
       'width': on ? Tokens.windowButtonWidth : 0.0,
       'height': Tokens.barHeight,
@@ -24,7 +24,7 @@ Future<void> linkMaximizeButton({bool on = true}) =>
 
 /// Calls [onChange] when the maximize button's state changes; null stops.
 void listenToMaximizeButton(ValueChanged<MaximizeButtonState>? onChange) {
-  maximizeButtonChannel.setMethodCallHandler(
+  windowChannel.setMethodCallHandler(
     onChange == null
         ? null
         : (call) async {

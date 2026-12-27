@@ -378,7 +378,7 @@ class _Note extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: const TextStyle(
+    style: TextStyle(
       fontFamily: Tokens.mono,
       fontSize: Tokens.text2,
       color: Tokens.inkMuted,
@@ -396,25 +396,25 @@ class _Icons extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       runSpacing: Tokens.space3,
       children: [
-        const AppIcon(
+        AppIcon(
           mascot,
           size: 20,
           color: Tokens.pop,
-          lineColor: Tokens.ground,
+          lineColor: Tokens.nekomimiLine,
         ),
         const SizedBox(width: Tokens.space5),
-        const AppIcon(
+        AppIcon(
           mascot,
           size: 96,
           color: Tokens.pop,
-          lineColor: Tokens.ground,
+          lineColor: Tokens.nekomimiLine,
         ),
         const SizedBox(width: Tokens.space5),
-        const ScoreStar(size: Tokens.iconSize, color: Tokens.pop),
+        ScoreStar(size: Tokens.iconSize, color: Tokens.pop),
         const SizedBox(width: Tokens.space3),
-        const ScoreStar(size: 64, color: Tokens.pop),
+        ScoreStar(size: 64, color: Tokens.pop),
         const SizedBox(width: Tokens.space5),
-        const ColoredBox(
+        ColoredBox(
           color: Tokens.pop,
           child: SizedBox.square(
             dimension: Tokens.railItemSize,
@@ -445,7 +445,7 @@ class _Icons extends StatelessWidget {
 class _Colors extends StatelessWidget {
   const _Colors();
 
-  static const _all = <(String, Color)>[
+  static List<(String, Color)> get _all => <(String, Color)>[
     ('ground', Tokens.ground),
     ('surface', Tokens.surface),
     ('ink', Tokens.ink),
@@ -484,7 +484,7 @@ class _Colors extends StatelessWidget {
                 const SizedBox(height: Tokens.space1),
                 Text(
                   name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: Tokens.sans,
                     fontSize: Tokens.text2,
                     color: Tokens.ink,
@@ -550,7 +550,7 @@ class _Type extends StatelessWidget {
               ],
             ),
           ),
-        const Text(
+        Text(
           'Bold sans',
           style: TextStyle(
             fontFamily: Tokens.sans,

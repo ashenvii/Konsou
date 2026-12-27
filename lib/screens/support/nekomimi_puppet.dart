@@ -245,7 +245,11 @@ class NekomimiPuppet {
 
   /// Draws him on a grid of the icon's size, his ears at the top. [short]
   /// ends him where the icon ends.
-  void draw(Canvas canvas, {Color color = Tokens.live, bool short = false}) {
+  void draw(
+    Canvas canvas, {
+    Color color = Tokens.nekomimi,
+    bool short = false,
+  }) {
     final [x, y, turn, wide, tall] = _pose.value;
     canvas.save();
     canvas.translate(_pivot.dx + x, _pivot.dy + y);
@@ -253,7 +257,7 @@ class NekomimiPuppet {
     canvas.scale(wide, tall);
     canvas.translate(-_pivot.dx, -_pivot.dy);
     canvas.drawPath(short ? _short : _long, _fill..color = color);
-    canvas.drawPath(_ears, _fill..color = Tokens.ground);
+    canvas.drawPath(_ears, _fill..color = Tokens.nekomimiLine);
     if (!turned) _drawFace(canvas);
     canvas.restore();
   }
@@ -264,7 +268,7 @@ class NekomimiPuppet {
     canvas.translate(x, y);
     if (open < 1) {
       _stroke
-        ..color = Tokens.ground.withValues(alpha: 1 - open)
+        ..color = Tokens.nekomimiLine.withValues(alpha: 1 - open)
         ..strokeWidth = _icon.lineWidth;
       canvas.drawPoints(PointMode.lines, _smile, _stroke);
     }
@@ -277,17 +281,17 @@ class NekomimiPuppet {
         canvas.scale(wide, tall);
         canvas.drawRect(
           _eyeBox,
-          _fill..color = Tokens.ground.withValues(alpha: open),
+          _fill..color = Tokens.nekomimiLine.withValues(alpha: open),
         );
         canvas.drawRect(
           _glintBox.translate(glintX, glintY),
-          _fill..color = Tokens.ink.withValues(alpha: open),
+          _fill..color = Tokens.onPicture.withValues(alpha: open),
         );
         canvas.restore();
       }
     }
     _stroke
-      ..color = Tokens.ground
+      ..color = Tokens.nekomimiLine
       ..strokeWidth = _icon.thinWidth;
     canvas.drawPoints(PointMode.lines, _mouth, _stroke);
   }
@@ -315,11 +319,14 @@ class NekomimiPuppet {
 
   /// Draws one paw on its own grid.
   static void drawPaw(Canvas canvas, {double alpha = 1}) {
-    canvas.drawPath(_paw, _fill..color = Tokens.live.withValues(alpha: alpha));
+    canvas.drawPath(
+      _paw,
+      _fill..color = Tokens.nekomimi.withValues(alpha: alpha),
+    );
     canvas.drawPoints(
       PointMode.lines,
       _toes,
-      _toe..color = Tokens.ground.withValues(alpha: alpha),
+      _toe..color = Tokens.nekomimiLine.withValues(alpha: alpha),
     );
   }
 }

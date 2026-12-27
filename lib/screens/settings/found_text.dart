@@ -23,10 +23,8 @@ class FoundText extends StatelessWidget {
   final String text;
   final TextStyle style;
 
-  static const _mark = TextStyle(
-    color: Tokens.ink,
-    backgroundColor: Tokens.popWash,
-  );
+  static TextStyle get _mark =>
+      TextStyle(color: Tokens.ink, backgroundColor: Tokens.popWash);
 
   @override
   Widget build(BuildContext context) => Text.rich(

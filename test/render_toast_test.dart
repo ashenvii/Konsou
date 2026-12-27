@@ -49,7 +49,7 @@ void main() {
                           runSpacing: Tokens.space4,
                           children: [
                             for (var i = 0; i < 24; i++)
-                              const SizedBox(
+                              SizedBox(
                                 width: Tokens.gridCardMinWidth,
                                 height: Tokens.gridCardMinWidth,
                                 child: ColoredBox(color: Tokens.surface),

@@ -88,7 +88,7 @@ class AppButton extends StatelessWidget {
                     label,
                     style: AppText.label(
                       danger && (state.hovered || state.pressed)
-                          ? Tokens.ink
+                          ? Tokens.redHoverInk
                           : ink,
                       bold: primary && enabled,
                     ),

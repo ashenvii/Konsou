@@ -76,7 +76,7 @@ class _PhonePageState extends State<PhonePage> {
     final left = upright ? 0.0 : Tokens.phoneRailWidth;
     return Stack(
       children: [
-        const Positioned.fill(child: ColoredBox(color: Tokens.ground)),
+        Positioned.fill(child: ColoredBox(color: Tokens.ground)),
         // under the heading or down the rail, and out to the screen's edges
         if (upright) ...[
           Positioned(
@@ -91,17 +91,17 @@ class _PhonePageState extends State<PhonePage> {
             right: 0,
             bottom: 0,
             height: bars.bottom + foot,
-            child: const ColoredBox(color: Tokens.railFill),
+            child: ColoredBox(color: Tokens.railFill),
           ),
         ] else ...[
           // the clock's line and the strip at the far side
-          const Positioned.fill(child: ColoredBox(color: Tokens.railFill)),
+          Positioned.fill(child: ColoredBox(color: Tokens.railFill)),
           Positioned(
             left: bars.left + left,
             right: bars.right,
             top: bars.top,
             bottom: bars.bottom,
-            child: const ColoredBox(color: Tokens.ground),
+            child: ColoredBox(color: Tokens.ground),
           ),
         ],
         Positioned.fill(

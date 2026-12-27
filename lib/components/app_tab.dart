@@ -30,7 +30,7 @@ class AppTab extends StatelessWidget {
 
   // the selected tab's pop line, drawn over the tab so it takes none of the
   // label's height
-  static const _underline = BoxDecoration(
+  static BoxDecoration get _underline => BoxDecoration(
     border: Border(
       bottom: BorderSide(color: Tokens.pop, width: Tokens.hoverEdge),
     ),

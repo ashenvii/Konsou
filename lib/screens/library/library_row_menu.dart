@@ -435,8 +435,14 @@ class _RisenState extends State<_Risen> {
               Positioned.fill(
                 child: LayerFade(
                   opacity: shown,
-                  child: const DecoratedBox(
-                    decoration: BoxDecoration(boxShadow: dropShadow),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      // a row has no fill of its own, and dark words on the
+                      // dim cannot be read
+                      color: Tokens.isLight ? Tokens.ground : null,
+                      borderRadius: Tokens.isLight ? Tokens.wellCorners : null,
+                      boxShadow: dropShadow,
+                    ),
                   ),
                 ),
               ),

@@ -47,7 +47,7 @@ void main() {
       'back the other way', (tester) async {
     Widget cover(double size) => SizedBox.square(
       dimension: size,
-      child: const ColoredBox(color: Tokens.pop),
+      child: ColoredBox(color: Tokens.pop),
     );
     final router = GoRouter(
       routes: [

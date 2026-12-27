@@ -50,7 +50,7 @@ class GlassKeyGround extends StatelessWidget {
                     alpha: Tokens.barGlassAlpha,
                   ),
                   borderRadius: Tokens.keyCorners,
-                  border: Border.all(color: Tokens.edgeLight),
+                  border: Border.all(color: Tokens.glassEdge),
                 ),
               ),
             ),

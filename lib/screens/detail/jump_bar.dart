@@ -275,10 +275,10 @@ class JumpBar extends StatelessWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        const Positioned(
+        Positioned(
+          top: -_underlap,
           left: 0,
           right: 0,
-          top: -_underlap,
           height: _underlap,
           child: ColoredBox(color: Tokens.ground),
         ),
@@ -506,7 +506,7 @@ class _SwipedSectionsState extends State<_SwipedSections> {
   static const _fadeWidth = 2 * Tokens.space4;
 
   // a mask: only the alpha counts, the colour is any opaque one
-  static final _fade = DownFade.easeIn(Tokens.ground);
+  static List<Color> get _fade => DownFade.easeIn(Tokens.ground);
 
   @override
   void initState() {

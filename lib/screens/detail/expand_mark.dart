@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import '../../components/page_dim.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icon.dart';
 import '../../icons/app_icons.dart';
@@ -24,13 +23,13 @@ class ExpandMark extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(Tokens.space1),
             decoration: BoxDecoration(
-              color: PageDim.color,
+              color: Tokens.pictureScrim,
               borderRadius: Tokens.coverCorners,
             ),
             child: const AppIcon(
               AppIcons.expand,
               size: Tokens.iconSize,
-              color: Tokens.ink,
+              color: Tokens.onPicture,
             ),
           ),
         ),

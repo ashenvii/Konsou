@@ -38,7 +38,7 @@ class DetailHeader extends StatelessWidget {
   final Widget? tag;
 
   // the see-through fill of the keys under them
-  static final _tagFill = Tokens.ink.withValues(alpha: Tokens.faceAlpha);
+  static Color get _tagFill => Tokens.ink.withValues(alpha: Tokens.faceAlpha);
 
   // a rank past this says little, so it waits in the numbers further down
   static const _lastRank = 1000;
@@ -101,7 +101,7 @@ class DetailHeader extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const ScoreTip(
+            ScoreTip(
               child: ScoreStar(size: Tokens.iconSize, color: Tokens.star),
             ),
             const SizedBox(width: Tokens.space2),

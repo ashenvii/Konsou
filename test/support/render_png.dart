@@ -6,12 +6,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:konsou/design/palette.dart';
 import 'package:konsou/design/tokens.dart';
 
 import 'pump_widget.dart';
 
-/// Loads the bundled fonts, so a rendered image shows the real type.
+/// Loads the bundled fonts, so a rendered image shows the real type, and puts
+/// the app in White when `shots` was asked for it.
 Future<void> loadAppFonts() async {
+  if (Platform.environment['KONSOU_PALETTE'] == 'white') {
+    Tokens.palette = Palette.white;
+  }
   const families = {
     'PlexSansJP': [
       'assets/fonts/IBMPlexSansJP-Regular.ttf',

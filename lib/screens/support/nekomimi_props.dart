@@ -122,7 +122,7 @@ class NightEyes extends StageProp {
 
   void look(double x, double y) => _look.to([x * 2.8, y * 2.4]);
 
-  static final _eye = Paint()..color = Tokens.live;
+  static final _eye = Paint()..color = Tokens.nekomimi;
   static final _pupil = Paint()..color = Tokens.supportGround;
 
   @override

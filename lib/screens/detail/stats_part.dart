@@ -40,7 +40,7 @@ class StatsPart extends StatelessWidget {
   /// The statuses MAL counts, in its order, each with its count and colour.
   static List<StatsSlice> slicesOf(ListCounts counts) => [
     (EntryStatus.watching, counts.watching, Tokens.ink),
-    (EntryStatus.completed, counts.completed, Tokens.live),
+    (EntryStatus.completed, counts.completed, Tokens.liveFill),
     (EntryStatus.onHold, counts.onHold, Tokens.pop),
     (EntryStatus.dropped, counts.dropped, Tokens.red),
     (EntryStatus.planned, counts.planned, Tokens.greyFill),
@@ -214,9 +214,7 @@ class _Legend extends StatelessWidget {
     const line = EdgeInsets.symmetric(vertical: Tokens.space1);
     return Table(
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      border: const TableBorder(
-        horizontalInside: BorderSide(color: Tokens.line),
-      ),
+      border: TableBorder(horizontalInside: BorderSide(color: Tokens.line)),
       columnWidths: {
         0: const FixedColumnWidth(Tokens.statsKeyBar),
         1: bars ? const IntrinsicColumnWidth() : const FlexColumnWidth(),

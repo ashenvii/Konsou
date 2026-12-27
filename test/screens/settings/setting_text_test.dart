@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/app/appearance_setting.dart';
 import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/screens/settings/setting_text.dart';
 import 'package:konsou/screens/settings/settings_parts.dart';
@@ -11,6 +12,7 @@ void main() {
     canSave: true,
     keepsCovers: true,
     update: null,
+    appearance: const AppearanceSetting(picked: Appearance.auto),
   );
   List<String> found(String typed) => [
     for (final part in filterSettings(parts, typed))
@@ -33,6 +35,9 @@ void main() {
     ('rollback', 'Restore an earlier version'),
     ('copy', 'Restore an earlier version'),
     ('sign in', 'Synced'),
+    ('dark mode', 'Theme'),
+    ('light', 'Theme'),
+    ('night', 'Dark from'),
     ('login', 'Synced'),
   ]) {
     test('"$typed" finds "$name"', () => expect(found(typed), contains(name)));

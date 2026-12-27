@@ -61,7 +61,8 @@ abstract final class AppText {
       paragraph(color).copyWith(height: Tokens.lineHeightProse);
 
   /// A page or section title: a bold [label] one size up.
-  static final heading = label(Tokens.ink, bold: true, size: Tokens.text3);
+  static TextStyle get heading =>
+      label(Tokens.ink, bold: true, size: Tokens.text3);
 
   /// Small text under or beside a label. A bold one is Plex Sans JP Bold.
   static TextStyle caption(Color color, {bool bold = false}) => TextStyle(

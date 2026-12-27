@@ -77,13 +77,13 @@ class DetailBand extends StatelessWidget {
       for (var i = 0; i < cells.length; i += across)
         cells.sublist(i, i + across),
     ];
-    const line = BorderSide(color: Tokens.line);
+    final line = BorderSide(color: Tokens.line);
     final band = Column(
       children: [
         for (final (r, row) in rows.indexed)
           DecoratedBox(
             decoration: BoxDecoration(
-              border: r == 0 ? null : const Border(top: line),
+              border: r == 0 ? null : Border(top: line),
             ),
             child: IntrinsicHeight(
               child: Row(
@@ -93,7 +93,7 @@ class DetailBand extends StatelessWidget {
                     Expanded(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          border: i == 0 ? null : const Border(left: line),
+                          border: i == 0 ? null : Border(left: line),
                         ),
                         child: cell,
                       ),
@@ -135,7 +135,7 @@ class _Cell extends StatelessWidget {
   Widget build(BuildContext context) {
     final value = this.value;
     final number = AppText.tally(
-      star ? Tokens.star : Tokens.ink,
+      star ? Tokens.starText : Tokens.ink,
       size: Tokens.text4,
     );
     final waiting = value == null && load == DetailsLoad.loading;
@@ -152,7 +152,7 @@ class _Cell extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (star) ...[
-                  const ScoreTip(
+                  ScoreTip(
                     child: ScoreStar(size: Tokens.text3, color: Tokens.star),
                   ),
                   const SizedBox(width: Tokens.space2),

@@ -22,7 +22,7 @@ class SeasonTag extends StatelessWidget {
         horizontal: Tokens.space1,
         vertical: Tokens.displayInset,
       ),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Tokens.inkSoft,
         borderRadius: Tokens.coverCorners,
       ),

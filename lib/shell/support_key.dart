@@ -92,7 +92,7 @@ class _HeartPainter extends CustomPainter {
       canvas.drawCircle(
         Offset.zero,
         1.8,
-        Paint()..color = Tokens.star.withValues(alpha: shown),
+        Paint()..color = Tokens.flowerCore.withValues(alpha: shown),
       );
     }
   }

@@ -112,7 +112,7 @@ const _floor = _bar - 3;
 // under the rail's last place, Discover
 const _lampY = _bar + 150;
 
-const _blossoms = [
+List<Blossom> get _blossoms => [
   Blossom(BlossomKind.open, 23, 20, 6.2, 12, Tokens.scenePetal, (21, 6)),
   Blossom(BlossomKind.open, 49, 28, 7.4, -14, Tokens.scenePetalLight, (47, 16)),
   Blossom(BlossomKind.side, 72, 21, 5.8, 165, Tokens.scenePetal, (69, 8)),
@@ -125,7 +125,7 @@ abstract class _SceneParts extends CustomPainter {
 
   final SceneLook look;
 
-  SceneTones get _tones => SceneTones.of(look.season);
+  SceneTones get _tones => SceneTones.of(look.season, Tokens.palette);
   Paint get _pole => buildFill(_tones.roof);
 
   void _paintWire(Canvas canvas, Offset from, Offset to, double sag) {

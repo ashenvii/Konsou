@@ -5,12 +5,13 @@ import '../../design/tokens.dart';
 
 /// The small muted heading over a block inside a part.
 class DetailHeading extends StatelessWidget {
-  const DetailHeading(this.title, {super.key, this.color = Tokens.inkMuted});
+  const DetailHeading(this.title, {super.key, this._color});
 
   final String title;
 
   /// Full ink where the heading names a group on a rule.
-  final Color color;
+  Color get color => _color ?? Tokens.inkMuted;
+  final Color? _color;
 
   @override
   Widget build(BuildContext context) => Semantics(

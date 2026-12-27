@@ -233,7 +233,7 @@ class _FilterPanelState extends State<FilterPanel> {
             bottom: 0,
             child: Container(
               padding: const EdgeInsets.all(Tokens.space4),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: Tokens.panelFill,
                 border: Border(top: BorderSide(color: Tokens.panelEdge)),
               ),

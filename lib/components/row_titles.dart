@@ -18,7 +18,7 @@ class RowTitles extends StatelessWidget {
     super.key,
     required this.name,
     required this.line,
-    this.nameColor = Tokens.ink,
+    this._nameColor,
     this.status,
     this.withScore = false,
     this.malScore,
@@ -32,7 +32,8 @@ class RowTitles extends StatelessWidget {
 
   final String name;
   final String line;
-  final Color nameColor;
+  Color get nameColor => _nameColor ?? Tokens.ink;
+  final Color? _nameColor;
 
   /// Leads the small line, before [line].
   final EntryStatus? status;

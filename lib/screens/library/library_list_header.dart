@@ -123,7 +123,7 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
           height: TouchTarget.keyHeight,
           child: Stack(
             children: [
-              const Positioned(
+              Positioned(
                 left: 0,
                 right: 0,
                 bottom: 0,

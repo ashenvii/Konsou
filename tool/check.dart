@@ -11,10 +11,12 @@ import 'docs_check.dart';
 import 'duplicates.dart';
 import 'motion_rules.dart';
 import 'name_rules.dart';
+import 'palette_check.dart';
 import 'semantics_check.dart';
 import 'tokens_check.dart';
 
 const _tokensDart = 'lib/design/tokens.dart';
+const _paletteDart = 'lib/design/palette.dart';
 const _timingsDart = 'lib/design/timings.dart';
 const _netTimingsDart = 'lib/net/net_timings.dart';
 const _tokensMd = 'notes/design/tokens.md';
@@ -33,6 +35,7 @@ Future<void> main(List<String> args) async {
     results.add(('tests', await _run('flutter', ['test'])));
   }
   results.add(('tokens match tokens.md, every token read', _tokens()));
+  results.add(('nothing keeps a color of the palette', _kept()));
   results.add(('modals hide the page from the semantics tree', _semantics()));
   results.add(('motion never-do rules', _motion()));
   results.add(('no duplicated code', _duplicates()));
@@ -72,10 +75,23 @@ bool _tokens() {
   }
   final problems = tokenProblems(
     File(_tokensDart).readAsStringSync() +
+        File(_paletteDart).readAsStringSync() +
         File(_timingsDart).readAsStringSync() +
         File(_netTimingsDart).readAsStringSync(),
     md.readAsStringSync(),
   )..addAll(unusedTokens(_libFiles((path) => path.endsWith('.dart'))));
+  for (final p in problems) {
+    stdout.writeln('  $p');
+  }
+  return problems.isEmpty;
+}
+
+bool _kept() {
+  stdout.writeln('\n> colors kept in lib/');
+  final problems = paletteProblems(
+    _libFiles((path) => path.endsWith('.dart') && !path.endsWith('.g.dart')),
+    File(_tokensDart).readAsStringSync(),
+  );
   for (final p in problems) {
     stdout.writeln('  $p');
   }
@@ -119,7 +135,11 @@ bool _docs() {
         exists: (path) =>
             FileSystemEntity.typeSync(path) != FileSystemEntityType.notFound,
       ),
-    ...designProblems(design, File(_tokensDart).readAsStringSync()),
+    ...designProblems(
+      design,
+      File(_tokensDart).readAsStringSync() +
+          File(_paletteDart).readAsStringSync(),
+    ),
     ..._sessionNotes(),
   ];
   for (final p in problems) {

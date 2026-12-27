@@ -51,7 +51,8 @@ final _glow = _steps(const [
 /// Draws what the air of [season] carries through [room] at [seconds]:
 /// [pieces] petals, leaves or flakes on their way down, or fireflies that stay
 /// about where they are. A piece starts [over] the top edge and ends as far
-/// under the foot, after [slowest] seconds at the least.
+/// under the foot, after [slowest] seconds at the least. [inFrame] is the bar's
+/// air, whose colors follow the palette; the night keeps its own.
 void drawAir(
   Canvas canvas,
   SceneSeason season,
@@ -61,7 +62,9 @@ void drawAir(
   double scale = 1,
   double over = 40,
   double slowest = 9,
+  bool inFrame = false,
 }) {
+  final firefly = inFrame ? Tokens.frameFirefly : Tokens.airFirefly;
   final paint = Paint();
   for (var i = 0; i < pieces; i++) {
     final time = slowest + readLuck(i + 11) * 8;
@@ -82,24 +85,24 @@ void drawAir(
         ..drawCircle(
           at,
           7 * size,
-          paint..color = Tokens.airFirefly.withValues(alpha: alpha * 0.22),
+          paint..color = firefly.withValues(alpha: alpha * 0.22),
         )
         ..drawCircle(
           at,
           2.6 * size,
-          paint..color = Tokens.airFirefly.withValues(alpha: alpha),
+          paint..color = firefly.withValues(alpha: alpha),
         );
       continue;
     }
     // a small one ends its way over the foot, so it fades there
     final alpha = 0.75 * min(1, (1 - way) / 0.12);
     final (shape, tone) = switch (season) {
-      SceneSeason.winter => (null, Tokens.airSnow),
+      SceneSeason.winter => (null, inFrame ? Tokens.frameSnow : Tokens.airSnow),
       SceneSeason.fall => (
         _leaf,
-        Tokens.nightLeafFall[i % Tokens.nightLeafFall.length],
+        (inFrame ? Tokens.frameLeafFall : Tokens.nightLeafFall)[i % 3],
       ),
-      _ => (_petal, Tokens.nightPetal),
+      _ => (_petal, inFrame ? Tokens.framePetal : Tokens.nightPetal),
     };
     paint.color = tone.withValues(alpha: alpha);
     drawAt(
@@ -215,6 +218,7 @@ class _AirPainter extends CustomPainter {
       scale: 0.55,
       over: 8,
       slowest: 12,
+      inFrame: true,
     );
     canvas.restore();
   }

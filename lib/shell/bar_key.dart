@@ -14,18 +14,21 @@ class BarKey extends StatelessWidget {
     required this.lit,
     required this.sunk,
     this.focused = false,
-    this.tint = Tokens.ink,
-    this.litAlpha = Tokens.flatHoverAlpha,
-    this.sunkAlpha = Tokens.flatPressAlpha,
+    this._tint,
+    this._litAlpha,
+    this._sunkAlpha,
   });
 
   final Widget child;
   final bool lit;
   final bool sunk;
   final bool focused;
-  final Color tint;
-  final double litAlpha;
-  final double sunkAlpha;
+  Color get tint => _tint ?? Tokens.ink;
+  final Color? _tint;
+  double get litAlpha => _litAlpha ?? Tokens.flatHoverAlpha;
+  final double? _litAlpha;
+  double get sunkAlpha => _sunkAlpha ?? Tokens.flatPressAlpha;
+  final double? _sunkAlpha;
 
   @override
   Widget build(BuildContext context) {

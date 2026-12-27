@@ -22,9 +22,6 @@ namespace {
 #define DWMWA_BORDER_COLOR 34
 #endif
 
-/// The line round the window, the same grey as Tokens.line.
-constexpr const COLORREF kEdgeColor = RGB(0x3A, 0x38, 0x3B);
-
 constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
 
 // The number of Win32Window objects that currently exist.
@@ -87,9 +84,9 @@ class WindowClassRegistrar {
 
 WindowClassRegistrar* WindowClassRegistrar::instance_ = nullptr;
 
-// Tokens.ground in lib/design/tokens.dart. The class is registered before
-// Flutter runs, so the value cannot come from Dart.
-constexpr COLORREF kGroundColor = RGB(0x06, 0x0A, 0x0D);
+// Tokens.ground in Dark. The class is registered before Flutter runs, so the
+// first value cannot come from Dart; SetColors brings the one in use.
+constexpr COLORREF kGroundColor = RGB(0x11, 0x11, 0x13);
 
 const wchar_t* WindowClassRegistrar::GetWindowClass() {
   if (!class_registered_) {
@@ -103,7 +100,7 @@ const wchar_t* WindowClassRegistrar::GetWindowClass() {
     window_class.hIcon =
         LoadIcon(window_class.hInstance, MAKEINTRESOURCE(IDI_APP_ICON));
     // the ground color, so an edge dragged faster than Flutter paints shows
-    // the app's own dark and not a white or black strip
+    // the app's own color and not a white or black strip
     window_class.hbrBackground = CreateSolidBrush(kGroundColor);
     window_class.lpszMenuName = nullptr;
     window_class.lpfnWndProc = Win32Window::WndProc;
@@ -283,12 +280,27 @@ void Win32Window::OnDestroy() {
 }
 
 void Win32Window::UpdateTheme(HWND const window) {
-  // Konsou is dark whatever Windows is set to, so its frame is always dark.
-  BOOL enable_dark_mode = TRUE;
+  // Konsou's own setting, not the one of Windows.
+  BOOL enable_dark_mode = light_ ? FALSE : TRUE;
   DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE,
                         &enable_dark_mode, sizeof(enable_dark_mode));
   // Windows can paint this line in the user's accent colour, and a black one
   // runs into the shadow. Windows 10 has no such line and ignores this.
-  DwmSetWindowAttribute(window, DWMWA_BORDER_COLOR, &kEdgeColor,
-                        sizeof(kEdgeColor));
+  DwmSetWindowAttribute(window, DWMWA_BORDER_COLOR, &edge_color_,
+                        sizeof(edge_color_));
+}
+
+void Win32Window::SetColors(bool light, COLORREF ground, COLORREF edge) {
+  light_ = light;
+  edge_color_ = edge;
+  if (!window_handle_) {
+    return;
+  }
+  UpdateTheme(window_handle_);
+  auto old = reinterpret_cast<HBRUSH>(SetClassLongPtr(
+      window_handle_, GCLP_HBRBACKGROUND,
+      reinterpret_cast<LONG_PTR>(CreateSolidBrush(ground))));
+  if (old) {
+    DeleteObject(old);
+  }
 }

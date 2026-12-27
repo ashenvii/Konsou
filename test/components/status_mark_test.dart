@@ -38,7 +38,7 @@ void main() {
   testWidgets('a muted ink can be passed in', (tester) async {
     await pumpWidget(
       tester,
-      const StatusMark(EntryStatus.dropped, color: Tokens.inkMuted),
+      StatusMark(EntryStatus.dropped, color: Tokens.inkMuted),
     );
     expect(tester.widget<AppIcon>(find.byType(AppIcon)).color, Tokens.inkMuted);
   });

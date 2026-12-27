@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../design/palette.dart';
 import '../design/tokens.dart';
 import 'motion.dart';
 import 'spring_to.dart';
@@ -19,18 +20,16 @@ class FlatKey extends StatefulWidget {
     this.on = false,
     this.main = false,
     this.overPicture = false,
+    this.atNight = false,
     this.sunk = false,
     this.lit = false,
-    this.tint = Tokens.ink,
-    double? litAlpha,
-    double? sunkAlpha,
+    this._tint,
+    this._litAlpha,
+    this._sunkAlpha,
     this.corners = Tokens.keyCorners,
     this.shrink = true,
     this.words = false,
-  }) : litAlpha =
-           litAlpha ?? (face ? Tokens.faceHoverAlpha : Tokens.flatHoverAlpha),
-       sunkAlpha =
-           sunkAlpha ?? (face ? Tokens.facePressAlpha : Tokens.flatPressAlpha);
+  });
 
   final Widget child;
 
@@ -45,11 +44,21 @@ class FlatKey extends StatefulWidget {
 
   /// Stands on a picture, so the face gets a dark ground of its own.
   final bool overPicture;
+
+  /// Over the Support page's night, which stays dark in both palettes.
+  final bool atNight;
   final bool sunk;
   final bool lit;
-  final Color tint;
-  final double litAlpha;
-  final double sunkAlpha;
+  Color get tint => _tint ?? Tokens.ink;
+  final Color? _tint;
+  double get litAlpha =>
+      _litAlpha ?? (face ? _palette.faceHoverAlpha : _palette.flatHoverAlpha);
+  final double? _litAlpha;
+  double get sunkAlpha =>
+      _sunkAlpha ?? (face ? _palette.facePressAlpha : _palette.flatPressAlpha);
+  final double? _sunkAlpha;
+
+  Palette get _palette => atNight ? Palette.dark : Tokens.palette;
   final BorderRadius corners;
 
   /// Shrinks while pressed. Off for a menu row, which only deepens.
@@ -110,6 +119,8 @@ class _FlatKeyState extends State<FlatKey> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  Palette get _palette => widget._palette;
+
   Color _fill() {
     final wash = widget.sunk
         ? widget.sunkAlpha
@@ -122,12 +133,14 @@ class _FlatKeyState extends State<FlatKey> with SingleTickerProviderStateMixin {
               Tokens.popFill,
             );
     }
-    final alpha = wash == 0 && widget.face ? Tokens.faceAlpha : wash;
-    final tint = widget.tint.withValues(alpha: alpha);
+    final alpha = wash == 0 && widget.face ? _palette.faceAlpha : wash;
+    final tint = (widget.atNight ? _palette.ink : widget.tint).withValues(
+      alpha: alpha,
+    );
     return widget.overPicture
         ? Color.alphaBlend(
             tint,
-            Tokens.panelFill.withValues(alpha: Tokens.facePictureAlpha),
+            _palette.panelFill.withValues(alpha: _palette.facePictureAlpha),
           )
         : tint;
   }
@@ -175,8 +188,8 @@ class _FlatKeyState extends State<FlatKey> with SingleTickerProviderStateMixin {
         foregroundDecoration: BoxDecoration(
           borderRadius: widget.corners,
           border: Border.all(
-            color: Tokens.ink.withValues(
-              alpha: edge ? Tokens.faceEdgeAlpha : 0,
+            color: _palette.ink.withValues(
+              alpha: edge ? _palette.faceEdgeAlpha : 0,
             ),
           ),
         ),

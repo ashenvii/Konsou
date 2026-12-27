@@ -85,8 +85,8 @@ class _NekomimiPeekState extends State<NekomimiPeek>
               child: const AppIcon(
                 AppIcons.nekomimi,
                 size: Tokens.peekSize,
-                color: Tokens.live,
-                lineColor: Tokens.ground,
+                color: Tokens.nekomimi,
+                lineColor: Tokens.nekomimiLine,
               ),
             ),
           ),

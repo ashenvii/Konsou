@@ -57,6 +57,7 @@ const verbs = {
   'plan',
   'rank',
   'read',
+  'redraw',
   'remove',
   'restore',
   'save',
@@ -71,6 +72,7 @@ const verbs = {
   'step',
   'suggest',
   'toggle',
+  'tint',
   'write',
 };
 

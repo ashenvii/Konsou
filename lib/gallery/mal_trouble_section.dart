@@ -48,7 +48,7 @@ class _MalTroubleSectionState extends State<MalTroubleSection> {
           'gives up after ${NetTimings.malRequestTimeout.inSeconds} s (covers '
           '${NetTimings.requestTimeout.inSeconds} s). Every request acts up, the '
           'background loading too, until it is back on Normal.',
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: Tokens.mono,
             fontSize: Tokens.text2,
             color: Tokens.inkMuted,

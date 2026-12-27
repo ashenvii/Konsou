@@ -9,10 +9,10 @@ import 'setting_text.dart';
 /// stopped, out when it is off.
 Lamp buildSyncLamp(SyncPhase? phase) => switch (phase) {
   null || SyncPhase.off => const Lamp(),
-  SyncPhase.syncing => const Lamp(lit: Tokens.live, pulse: true),
-  SyncPhase.synced => const Lamp(lit: Tokens.live),
-  SyncPhase.waiting => const Lamp(lit: Tokens.star),
-  SyncPhase.stopped => const Lamp(lit: Tokens.red),
+  SyncPhase.syncing => Lamp(lit: Tokens.live, pulse: true),
+  SyncPhase.synced => Lamp(lit: Tokens.live),
+  SyncPhase.waiting => Lamp(lit: Tokens.star),
+  SyncPhase.stopped => Lamp(lit: Tokens.red),
 };
 
 /// A sync phase in a few words.

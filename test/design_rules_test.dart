@@ -3,14 +3,15 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Colors, radii, font sizes and layout sizes may only be written in the
-/// tokens file. The gallery is a dev screen with demo layout numbers, so it is
+/// tokens file and its palettes. The gallery is a dev screen with demo layout numbers, so it is
 /// exempt from the size rule only.
 void main() {
   final files = Directory('lib')
       .listSync(recursive: true)
       .whereType<File>()
       .where((f) => f.path.endsWith('.dart'))
-      .where((f) => !_norm(f.path).endsWith('design/tokens.dart'));
+      .where((f) => !_norm(f.path).endsWith('design/tokens.dart'))
+      .where((f) => !_norm(f.path).endsWith('design/palette.dart'));
 
   // A size of 0 or 1 is not a design size (no gap, hairline, line height).
   const param =

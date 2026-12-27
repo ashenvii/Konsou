@@ -12,7 +12,7 @@ class StatusMark extends StatelessWidget {
   const StatusMark(
     this.status, {
     super.key,
-    this.color = Tokens.ink,
+    this._color,
     this.green = true,
     this.size = Tokens.iconSize,
   });
@@ -20,7 +20,8 @@ class StatusMark extends StatelessWidget {
   final EntryStatus status;
 
   /// The ink for every status but Completed.
-  final Color color;
+  Color get color => _color ?? Tokens.ink;
+  final Color? _color;
 
   /// Off for a Completed that is not the whole story, such as a franchise with
   /// a season left: the check is drawn in the quieter ink.

@@ -323,7 +323,7 @@ class _EndRow extends StatelessWidget {
             TextSpan(
               children: [
                 if (action == null)
-                  const WidgetSpan(
+                  WidgetSpan(
                     alignment: PlaceholderAlignment.middle,
                     child: Padding(
                       padding: EdgeInsets.only(right: Tokens.space2),

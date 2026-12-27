@@ -41,7 +41,7 @@ class Pressable extends StatefulWidget {
     this.expanded,
     this.autofocus = false,
     this.cursor = SystemMouseCursors.click,
-    this.focusColor = Tokens.ink,
+    this._focusColor,
     this.corners = Tokens.keyCorners,
     this.ring = true,
     this.onRepeat,
@@ -63,7 +63,8 @@ class Pressable extends StatefulWidget {
 
   final MouseCursor cursor;
 
-  final Color focusColor;
+  Color get focusColor => _focusColor ?? Tokens.ink;
+  final Color? _focusColor;
 
   /// The focus ring's corners.
   final BorderRadius corners;

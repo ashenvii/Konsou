@@ -22,8 +22,8 @@ class PhoneBrand extends StatelessWidget {
       const AppIcon(
         AppIcons.nekomimi,
         size: Tokens.phoneMarkSize,
-        color: Tokens.live,
-        lineColor: Tokens.ground,
+        color: Tokens.nekomimi,
+        lineColor: Tokens.nekomimiLine,
       ),
       const SizedBox(width: Tokens.space2),
       // the wordmark's own place whatever it says, so the cloud never moves

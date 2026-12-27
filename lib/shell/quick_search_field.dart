@@ -120,7 +120,7 @@ class _QuickSearchFieldState extends State<QuickSearchField> {
               : Tokens.popoverCloseResponse,
           builder: (context, t, _) {
             final fill = Color.lerp(
-              _hovered && !open ? Tokens.fieldHover : Tokens.fieldFill,
+              _hovered && !open ? Tokens.frameFieldHover : Tokens.frameField,
               Tokens.panelFill,
               t,
             )!;
@@ -180,6 +180,11 @@ class _QuickSearchFieldState extends State<QuickSearchField> {
                               key: QuickSearchField.boxKey,
                               decoration: BoxDecoration(
                                 color: fill,
+                                border: Border.all(
+                                  color: open
+                                      ? Tokens.fieldEdge
+                                      : Tokens.frameFieldEdge,
+                                ),
                                 borderRadius: BorderRadius.lerp(
                                   Tokens.wellCorners,
                                   Tokens.wellTopCorners,

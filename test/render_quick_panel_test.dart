@@ -94,10 +94,7 @@ void main() {
             child: Directionality(
               textDirection: TextDirection.ltr,
               child: DefaultTextStyle(
-                style: const TextStyle(
-                  fontFamily: Tokens.sans,
-                  color: Tokens.ink,
-                ),
+                style: TextStyle(fontFamily: Tokens.sans, color: Tokens.ink),
                 child: ColoredBox(
                   color: Tokens.ground,
                   child: Overlay(
@@ -184,7 +181,7 @@ void main() {
               ],
             ),
           ),
-          style: const TextStyle(fontFamily: Tokens.sans, color: Tokens.ink),
+          style: TextStyle(fontFamily: Tokens.sans, color: Tokens.ink),
         ),
       ),
     );

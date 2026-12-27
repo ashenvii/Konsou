@@ -272,6 +272,18 @@ _Avoid_: Input box, text box
 A short message at the bottom of the screen with an optional action, such as Undo. It never closes while the pointer is on it or while a review is open.
 _Avoid_: Snackbar, notification
 
+**Appearance**:
+The part of Settings where the app's colors are chosen: Dark, White or Auto. It is kept on the device and does not sync.
+_Avoid_: Display (the Library's own panel), skin
+
+**Palette**:
+One full set of the app's colors, Dark or White. The tokens read the one the app is in.
+_Avoid_: Color scheme, skin
+
+**Auto**:
+The choice that goes from Dark to White and back by itself, at two hours of the day or with the device.
+_Avoid_: System theme, night mode
+
 **Support page**:
 Where the heart in the title bar and the menu's Support row lead: a message from the developer, the Donate key to Ko-fi, Share with friends and Star. A page on Windows, a panel from the foot on a phone.
 _Avoid_: Donate page, tip jar, about

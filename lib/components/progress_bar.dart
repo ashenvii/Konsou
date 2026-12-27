@@ -6,10 +6,11 @@ import 'motion.dart';
 /// How far along a title is, as a thin bar that slides to a new [share], 0 to
 /// 1, in [color]. The words beside it say the count to a screen reader.
 class ProgressBar extends StatelessWidget {
-  const ProgressBar(this.share, {super.key, this.color = Tokens.pop});
+  const ProgressBar(this.share, {super.key, this._color});
 
   final double share;
-  final Color color;
+  Color get color => _color ?? Tokens.pop;
+  final Color? _color;
 
   @override
   Widget build(BuildContext context) => SizedBox(

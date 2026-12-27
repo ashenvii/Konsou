@@ -33,7 +33,7 @@ final _rules = <String, (RegExp, Set<String>)>{
     {'lib/components/skeleton_line.dart'},
   ),
   'the page dim, use PageDim': (
-    RegExp(r'Tokens\.dimAlpha'),
+    RegExp(r'Tokens\.dim\b'),
     {'lib/components/page_dim.dart'},
   ),
   'a hand-built group heading, use GroupHeading': (

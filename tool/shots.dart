@@ -3,6 +3,7 @@
 //   shots                      (Windows, uses shots.cmd)
 //   shots render_library_states_test.dart
 //   dart run tool/shots.dart <test file name in test/> [output folder]
+// With --white the app is drawn in White.
 // It sets KONSOU_SHOTS for the render tests, runs one, and prints only
 // pass or fail and the list of PNGs written, so the output stays short.
 import 'dart:io';
@@ -12,6 +13,8 @@ Future<void> main(List<String> args) async {
     stderr.writeln('Run shots from the repo root, where pubspec.yaml is.');
     exit(2);
   }
+  final white = args.contains('--white');
+  args = args.where((arg) => arg != '--white').toList();
   final name = args.isNotEmpty ? args[0] : 'render_library_states_test.dart';
   final folder = Directory(args.length > 1 ? args[1] : 'renders');
   final file = File('test/$name');
@@ -32,7 +35,10 @@ Future<void> main(List<String> args) async {
   final result = await Process.run(
     'flutter',
     ['test', 'test/$name'],
-    environment: {'KONSOU_SHOTS': folder.absolute.path},
+    environment: {
+      'KONSOU_SHOTS': folder.absolute.path,
+      if (white) 'KONSOU_PALETTE': 'white',
+    },
     runInShell: true,
   );
   final pngs = folder.listSync().whereType<File>().where(

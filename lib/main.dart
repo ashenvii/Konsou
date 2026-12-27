@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app/add_old_list.dart';
+import 'app/appearance_choice.dart';
 import 'app/build_updater.dart';
 import 'app/daily_copy.dart';
 import 'app/keys.dart';
@@ -48,8 +49,16 @@ import 'shell/window_memory.dart';
 /// Opens the window, log and databases, starts the services, runs the app.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // before anything is drawn, so the wrong colors never show
+  final appearance = await readAppearance();
+  Tokens.palette = appearance.paletteAt(
+    DateTime.now(),
+    deviceIsLight: AppearanceChoice.deviceIsLight,
+  );
   if (Platform.isWindows) await _setUpWindow();
-  if (Platform.isAndroid) _setUpSystemBars();
+  if (Platform.isAndroid) {
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  }
   final folder = await getApplicationSupportDirectory();
   final package = await PackageInfo.fromPlatform();
   await openLog(
@@ -92,8 +101,12 @@ Future<void> main() async {
     updater: buildUpdater(client, folder, package.version),
   );
   final container = ProviderContainer(
-    overrides: [servicesProvider.overrideWithValue(services)],
+    overrides: [
+      servicesProvider.overrideWithValue(services),
+      savedAppearanceProvider.overrideWithValue(appearance),
+    ],
   );
+  container.read(appearanceChoiceProvider.notifier).refresh();
   // asked for now, so the first names do not wait for it
   container.listen(hiddenTitlesProvider, (_, _) {});
   runApp(
@@ -133,21 +146,6 @@ Future<void> main() async {
   Timer(
     Timings.quickWarmDelay,
     () => container.read(quickSearchProvider.notifier).warm(),
-  );
-}
-
-// the app draws under the system bars, with light marks on them
-void _setUpSystemBars() {
-  final clear = Tokens.ground.withValues(alpha: 0);
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(
-    SystemUiOverlayStyle(
-      statusBarColor: clear,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: clear,
-      systemNavigationBarIconBrightness: Brightness.light,
-      systemNavigationBarContrastEnforced: false,
-    ),
   );
 }
 
@@ -201,7 +199,7 @@ class KonsouApp extends StatelessWidget {
       builder: (context, child) => ScrollConfiguration(
         behavior: const AppScrollBehavior(),
         child: DefaultTextStyle(
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: Tokens.sans,
             fontSize: Tokens.text2,
             color: Tokens.ink,

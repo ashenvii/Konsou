@@ -65,7 +65,7 @@ class _RowLight extends StatelessWidget {
   const _RowLight();
 
   @override
-  Widget build(BuildContext context) => const DecoratedBox(
+  Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: Tokens.popWash,
       border: Border(

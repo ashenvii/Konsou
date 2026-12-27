@@ -7,7 +7,7 @@ import '../support/pump_widget.dart';
 
 void main() {
   testWidgets('a pulsing lamp keeps a ring going out of it', (tester) async {
-    await pumpWidget(tester, const Lamp(lit: Tokens.live, pulse: true));
+    await pumpWidget(tester, Lamp(lit: Tokens.live, pulse: true));
     await tester.pump(const Duration(milliseconds: 300));
     // the ring and the lamp
     expect(find.byType(DecoratedBox), findsNWidgets(2));
@@ -18,7 +18,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MediaQuery(
+      MediaQuery(
         data: MediaQueryData(disableAnimations: true),
         child: Directionality(
           textDirection: TextDirection.ltr,

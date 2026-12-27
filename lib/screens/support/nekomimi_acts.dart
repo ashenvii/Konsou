@@ -610,8 +610,8 @@ class NekomimiActs {
         width: wide,
         color: switch (n % 9) {
           4 => Tokens.popFill,
-          7 => Tokens.ink,
-          _ => Tokens.live,
+          7 => Tokens.onPicture,
+          _ => Tokens.nekomimi,
         },
         face: n % 4 == 0 ? NekomimiFace.happy : NekomimiFace.open,
       );

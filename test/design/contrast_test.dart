@@ -2,33 +2,54 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/design/palette.dart';
 import 'package:konsou/design/tokens.dart';
 
 /// Text colors must read at 4.5:1 (WCAG AA) on every fill they can sit on.
 void main() {
-  final fills = {
-    'ground': Tokens.ground,
-    'surface': Tokens.surface,
-    'panelFill': Tokens.panelFill,
-  };
-  final inks = {
-    'ink': Tokens.ink,
-    'inkSoft': Tokens.inkSoft,
-    'inkMuted': Tokens.inkMuted,
-    'pop': Tokens.pop,
-    'red': Tokens.red,
-  };
-
-  test('onPop on popFill is at least 4.5:1', () {
-    expect(_contrast(Tokens.onPop, Tokens.popFill), greaterThanOrEqualTo(4.5));
-  });
-
-  for (final ink in inks.entries) {
-    for (final fill in fills.entries) {
-      test('${ink.key} on ${fill.key} is at least 4.5:1', () {
-        expect(_contrast(ink.value, fill.value), greaterThanOrEqualTo(4.5));
-      });
+  for (final (name, palette) in [
+    ('dark', Palette.dark),
+    ('white', Palette.white),
+  ]) {
+    final fills = {
+      'ground': palette.ground,
+      'surface': palette.surface,
+      'panelFill': palette.panelFill,
+      'fieldFill': palette.fieldFill,
+      'railFill': palette.railFill,
+    };
+    final inks = {
+      'ink': palette.ink,
+      'inkSoft': palette.inkSoft,
+      'inkMuted': palette.inkMuted,
+      'pop': palette.pop,
+      'red': palette.red,
+      'starText': palette.starText,
+      'live': palette.live,
+    };
+    for (final ink in inks.entries) {
+      for (final fill in fills.entries) {
+        test('$name: ${ink.key} on ${fill.key} is at least 4.5:1', () {
+          expect(_contrast(ink.value, fill.value), greaterThanOrEqualTo(4.5));
+        });
+      }
     }
+
+    test('$name: a mark on a solid fill reads', () {
+      expect(_contrast(palette.onLive, palette.liveFill), greaterThan(4));
+      expect(
+        _contrast(Tokens.onPop, Tokens.popFill),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    // what a control is told by needs 3:1 against what is round it
+    test('$name: the edge of a checkbox shows', () {
+      expect(
+        _contrast(palette.checkboxEdge, palette.surface),
+        greaterThanOrEqualTo(3),
+      );
+    });
   }
 }
 

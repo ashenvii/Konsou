@@ -4,7 +4,7 @@ import '../design/tokens.dart';
 import 'edged_plate.dart';
 
 /// The drop shadow of what stands off the page: menus and popovers.
-const dropShadow = [
+List<BoxShadow> get dropShadow => [
   BoxShadow(
     color: Tokens.shadow,
     blurRadius: Tokens.shadowBlur,
@@ -29,7 +29,7 @@ class FloatingPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         borderRadius: Tokens.wellCorners,
         boxShadow: dropShadow,
       ),

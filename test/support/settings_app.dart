@@ -182,15 +182,18 @@ Future<({List<String> calls, GlobalKey shot})> pumpSettings(
             ),
             child: DefaultTextStyle(
               style: const TextStyle(fontFamily: Tokens.sans),
-              child: ColoredBox(
-                color: Tokens.ground,
-                child: TapRegionSurface(
-                  child: Overlay(
-                    initialEntries: [
-                      OverlayEntry(
-                        builder: (_) => SettingsScreen(startAt: startAt),
-                      ),
-                    ],
+              // read as it is built, so a change of colors reaches it
+              child: Builder(
+                builder: (_) => ColoredBox(
+                  color: Tokens.ground,
+                  child: TapRegionSurface(
+                    child: Overlay(
+                      initialEntries: [
+                        OverlayEntry(
+                          builder: (_) => SettingsScreen(startAt: startAt),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

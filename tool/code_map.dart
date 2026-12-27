@@ -36,8 +36,7 @@ const folderPurposes = <String, String>{
   'lib/screens/detail': 'The title page, one widget per part.',
   'lib/screens/settings':
       'The Settings screen: its list of parts, and the groups of rows in each.',
-  'lib/screens/discover':
-      'The Discover page: its tabs, their cards and rows, and the search over all anime.',
+  'lib/screens/discover': 'The Discover page: its tabs, their cards and rows, and the search over all anime.',
   'lib/screens/library':
       'The Library screen: grid, list, heading, quick panel and their parts.',
   'lib/screens/search': 'The results and the filters of a search over all anime, shared by Quick search and Discover.',

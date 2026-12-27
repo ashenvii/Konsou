@@ -98,7 +98,7 @@ class AiringTag extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Lamp(lit: Tokens.live, pulse: true),
+          Lamp(lit: Tokens.live, pulse: true),
           const SizedBox(width: Tokens.space2),
           Text(
             'AIRING',

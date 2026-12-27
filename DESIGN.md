@@ -1,6 +1,6 @@
 ---
 name: Konsou
-description: A flat, square, near-black anime tracker where one garnet pop marks the chosen thing and everything else is ink.
+description: A flat, square anime tracker, near black or white, where one garnet pop marks the chosen thing and everything else is ink.
 colors:
   ground: "#111113"
   surface: "#18181B"
@@ -19,7 +19,6 @@ colors:
   grey-fill: "#3A383D"
   key-cap-face: "#2C2B2E"
   key-cap-slab: "#222124"
-  well-edge: "#151517"
 typography:
   heading:
     fontFamily: "Chakra Petch, IBM Plex Sans JP, sans-serif"
@@ -92,7 +91,7 @@ components:
 One flat dark ground, square edges, and almost no color, so that the few marks that do carry color (garnet pop for the chosen thing, true red for remove) read at once. It is an Operate surface: the user is scanning hundreds of entries and changing a status in two keystrokes, so familiarity and speed outrank expression. Personality lives in details: the picture behind the title bar and the rail that turns with the seasons, the Nekomimi, the key caps, the live edge under a hovered control.
 
 **Key Characteristics:**
-- One dark ground with two fill steps above it. No gradients inside content. Corners are small: 3, 5 or 6, never a pill.
+- One ground, dark or light grey, with two fill steps above it. No gradients inside content. Corners are small: 3, 5 or 6, never a pill.
 - Color is rare and carries meaning. Pop chooses, green marks done and live, red removes.
 - Chakra Petch for labels, Plex Sans JP for words and Japanese names, Share Tech Mono for every number.
 - Hairline separation through tone, not lines. Hover is a live edge, not a box.
@@ -100,6 +99,8 @@ One flat dark ground, square edges, and almost no color, so that the few marks t
 ## Colors
 
 A neutral near-black ground with warm-white inks and one garnet pop. Black and garnet, picked by the owner on 2026-11-22 from a live rig; pop is lightened a notch from the pasted D83B55 to pass 4.5:1. Nothing glows (owner, 2026-12-22).
+
+The values here and at the top are Dark's, which Konsou starts in. White has its own for each role, under "White".
 
 ### Primary
 - **Pop Garnet** (#E0526A): garnet as text, icons and thin lines, such as your score. **Garnet Fill** (#C8324F): garnet as a solid fill, for a button that is on, the main button and badges, with white (**On Pop**, #FFFFFF) on it. The fill is stronger; as small text on the ground it would be too dark to read.
@@ -121,7 +122,16 @@ A neutral near-black ground with warm-white inks and one garnet pop. Black and g
 - **Panel Fill** (#1B1A1E) with a **Panel Edge** (#2A282D): menus and popovers, lifted a step above the bar. **Field Fill** (#1C1B1F), **Field Hover** (#242328): every text field and the top search.
 - **Divider Slate** (#3A383B): the hairline on the page. Lines inside panels, menus and frames are Panel Edge. Decoration only.
 - **Ink** (#F6F4F5), **Soft Ink** (#CFC9CC), **Muted Ink** (#A59DA1): main, secondary and meta text. Soft and Muted are Ink stepped toward the ground.
-- **Grey Fill** (#3A383D): the status chip and Planned in Stats. **Cap Face** (#2C2B2E) and **Cap Slab** (#222124): the two steps of a key cap. **Well Edge** (#151517): the top cut of a sunk well.
+- **Grey Fill** (#3A383D): the status chip and Planned in Stats. **Cap Face** (#2C2B2E) and **Cap Slab** (#222124): the two steps of a key cap.
+
+### White
+The second palette (owner's pick D, 2026-12-27): a white bar and rail (#FFFFFF) round a light grey page (#F4F2F3), with cards, frames and panels white on it. Nearly black ink (#1B191C), a darker garnet for words (#B02A46), a darker green (#0A7151), gold (#A87000) and red (#C4261D), so each still reads at 4.5 to 1. The garnet fill with white on it is the same in both.
+- The scenery behind the bar is drawn in light tones. The Nekomimi keeps his own green and lines.
+- The art light is never darker than 0.90, so dark words read on every cover.
+- The dim over a page stays dark, and Support is the same night in both.
+- A row lifted over the dim gets the page's grey under it, since a row has no fill of its own.
+- Settings, Appearance has Dark, White and Auto. Auto goes by two hours or by the device. A change shows at once, with the page, its scroll and typed words as they were.
+- A color of the palette is read as it is drawn, never kept (`check` fails one that is).
 
 ### Named Rules
 **The Rare Color Rule.** Pop and red together cover a small part of any screen. If a screen needs a second place to look, it is wrong.

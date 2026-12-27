@@ -37,7 +37,7 @@ Operate mode. The user is completing small tasks (change a status, add an episod
 ## Brand Commitments
 
 - The Nekomimi is a logo and mascot, not an icon. It keeps its own painting and must not be redrawn by an icon pass.
-- The garnet console: square corners, one dark ground, keys, wells and lamps. Garnet pop for the chosen thing, green for done and live things, red for remove. `DESIGN.md` has the values.
+- The garnet console: square corners, one dark ground (or white, by choice), keys, wells and lamps. Garnet pop for the chosen thing, green for done and live things, red for remove. `DESIGN.md` has the values.
 
 ## Evidence on Hand
 

@@ -77,7 +77,7 @@ void main() {
     await tester.tap(inList('Your data'));
     await tester.pump();
     await tester.pump();
-    expect(active(tester), 2);
+    expect(active(tester), 3);
     expect(tester.getTopLeft(find.byType(SettingsList)), before);
     expect(tester.getTopLeft(find.text('Your data').last).dy, lessThan(80));
     await close(tester);
@@ -90,7 +90,7 @@ void main() {
     await tester.tap(inList('Controls'));
     await tester.pump();
     await tester.pump();
-    expect(active(tester), 3);
+    expect(active(tester), 4);
     await close(tester);
   });
 
@@ -107,7 +107,7 @@ void main() {
     scroll.jumpTo(scroll.position.maxScrollExtent);
     await tester.pump();
     await tester.pump();
-    expect(active(tester), 4);
+    expect(active(tester), 5);
     await close(tester);
   });
 
@@ -422,7 +422,7 @@ void main() {
       expect(find.text('No setting matches "zzz".'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Clear'));
       await tester.pump();
-      expect(find.byType(SettingsSection), findsNWidgets(5));
+      expect(find.byType(SettingsSection), findsNWidgets(6));
       await close(tester);
     });
 
@@ -436,7 +436,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.text('nsfw'), findsNothing);
-      expect(active(tester), 2);
+      expect(active(tester), 3);
       expect(tester.getTopLeft(find.text('Your data').last).dy, lessThan(80));
       await close(tester);
     });
@@ -533,7 +533,14 @@ void main() {
   });
 
   group('on a phone', () {
-    const names = ['Sync', 'Library', 'Your data', 'Controls', 'About'];
+    const names = [
+      'Sync',
+      'Appearance',
+      'Library',
+      'Your data',
+      'Controls',
+      'About',
+    ];
 
     for (final size in const [Size(360, 780), Size(780, 360)]) {
       testWidgets('the front has the parts and none of their settings, at '
@@ -600,7 +607,7 @@ void main() {
     ) async {
       await pumpSettings(tester, size: const Size(1280, 800), touch: true);
       expect(find.byType(SettingsList), findsOneWidget);
-      expect(find.byType(SettingsSection), findsNWidgets(5));
+      expect(find.byType(SettingsSection), findsNWidgets(6));
       await close(tester);
     });
   });

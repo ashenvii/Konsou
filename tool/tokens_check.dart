@@ -1,6 +1,8 @@
 /// Checks that every token in lib/design/tokens.dart is listed, with the same
 /// value, in the "Token index" section of notes/design/tokens.md, and the other
-/// way round. The owner approves a token by adding it to that index.
+/// way round. A token of the palette (lib/design/palette.dart) is written with
+/// its value in Dark, then in White: `ground: 111113 | F4F2F3`. The owner
+/// approves a token by adding it to that index.
 library;
 
 // The value may wrap over several lines, which `dart format` does for long
@@ -10,12 +12,51 @@ final _declaration = RegExp(
   multiLine: true,
 );
 
-/// Token name to normalized value, read from the Dart source.
+final _ofPalette = RegExp(
+  r'^\s*static [\w<>]+ get (\w+) =>\s*palette\.\1;',
+  multiLine: true,
+);
+final _palette = RegExp(
+  r'^  static const \w+ = Palette\._\(\n([\s\S]*?)^  \);',
+  multiLine: true,
+);
+final _paletteValue = RegExp(
+  r'^    (\w+): ([\s\S]*?),\n(?=    \w+: |$)',
+  multiLine: false,
+);
+
+/// The names of the tokens that change with the palette.
+Set<String> readPaletteNames(String source) => {
+  for (final m in _ofPalette.allMatches(source.replaceAll('\r\n', '\n')))
+    m.group(1)!,
+};
+
+/// Token name to normalized value, read from the Dart source. For the tokens
+/// of the palette [source] has to hold the palettes too.
 Map<String, String> readDartTokens(String source) {
+  final text = source.replaceAll('\r\n', '\n');
+  final palettes = [
+    for (final m in _palette.allMatches(text)) _readPalette(m.group(1)!),
+  ];
   return {
-    for (final m in _declaration.allMatches(source))
+    for (final m in _declaration.allMatches(text))
       m.group(1)!: _normalize(m.group(2)!),
+    for (final name in readPaletteNames(text))
+      name: _normalize(
+        {for (final palette in palettes) palette[name]}.join(' | '),
+      ),
   };
+}
+
+Map<String, String> _readPalette(String body) {
+  final values = <String, String>{};
+  var rest = body;
+  while (true) {
+    final m = _paletteValue.matchAsPrefix(rest);
+    if (m == null) return values;
+    values[m.group(1)!] = _normalize(m.group(2)!);
+    rest = rest.substring(m.end);
+  }
 }
 
 /// Token name to normalized value, read from the index in tokens.md. Null when
@@ -59,6 +100,9 @@ List<String> tokenProblems(String dartSource, String markdown) {
 }
 
 String _normalize(String value) {
+  if (value.contains(' | ')) {
+    return value.split(' | ').map(_normalize).join(' | ');
+  }
   var v = value.trim().replaceAll(RegExp(r'\s+'), ' ');
   // A fully opaque color is written as its six hex digits in tokens.md. Any
   // other alpha keeps all eight, so a change of alpha is a mismatch.
@@ -80,8 +124,8 @@ String _normalize(String value) {
   return v;
 }
 
-/// Tokens that nothing in [lib] reads: not as `Class.name` outside the file
-/// that declares it, and not by bare name inside it. [lib] maps a path to its
+/// Tokens that nothing in [lib] reads: not as `Class.name`, or `palette.name`
+/// for one of the palette, outside the file that declares it, and not by bare name inside it. [lib] maps a path to its
 /// source and holds the token files too.
 List<String> unusedTokens(Map<String, String> lib) {
   final code = {
@@ -92,12 +136,21 @@ List<String> unusedTokens(Map<String, String> lib) {
   for (final MapEntry(key: path, value: source) in code.entries) {
     final owner = RegExp(r'abstract final class (\w+)').firstMatch(source);
     if (owner == null) continue;
+    final ofPalette = readPaletteNames(source);
     for (final name in readDartTokens(source).keys) {
-      final inside = RegExp('\\b$name\\b').allMatches(source).length > 1;
+      // a token of the palette has its name twice in its own line
+      final inside =
+          RegExp('\\b$name\\b')
+              .allMatches(source.replaceAll('palette.$name;', ''))
+              .length >
+          1;
       final outside = code.entries.any(
         (other) =>
             other.key != path &&
-            RegExp('\\b${owner.group(1)}\\.$name\\b').hasMatch(other.value),
+            RegExp(
+              '\\b(${owner.group(1)}${ofPalette.contains(name) ? '|_?palette' : ''})'
+              '\\.$name\\b',
+            ).hasMatch(other.value),
       );
       final used = inside || outside;
       if (!used) {

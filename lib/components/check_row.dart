@@ -34,8 +34,8 @@ class CheckRow extends StatelessWidget {
   final bool inset;
 
   // wraps in a narrow sheet with large text
-  static final _style = AppText.label(Tokens.ink).wrapped;
-  static final _offStyle = AppText.label(Tokens.inkMuted).wrapped;
+  static TextStyle get _style => AppText.label(Tokens.ink).wrapped;
+  static TextStyle get _offStyle => AppText.label(Tokens.inkMuted).wrapped;
 
   @override
   Widget build(BuildContext context) {

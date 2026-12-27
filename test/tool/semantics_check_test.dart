@@ -61,7 +61,7 @@ void main() {
   });
 
   test('fails when a file makes its own dim', () {
-    final files = {..._good, 'lib/b.dart': 'alpha: Tokens.dimAlpha'};
+    final files = {..._good, 'lib/b.dart': 'alpha: Tokens.dim'};
     expect(semanticsProblems(files), hasLength(1));
   });
 

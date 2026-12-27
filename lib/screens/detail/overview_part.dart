@@ -53,7 +53,7 @@ class OverviewPart extends StatelessWidget {
     final note = this.note;
     final blocks = [
       if (hidden)
-        const _Prose('Synopsis hidden in Streamer mode', Tokens.inkMuted)
+        _Prose('Synopsis hidden in Streamer mode', Tokens.inkMuted)
       else if (synopsis != null)
         _Prose(synopsis, Tokens.inkSoft)
       else if (fetching)
@@ -116,7 +116,7 @@ class _YourNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Tokens.panelFill,
         border: Border(
           left: BorderSide(color: Tokens.pop, width: Tokens.hoverEdge),

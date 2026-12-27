@@ -313,7 +313,9 @@ class _NightPainter extends CustomPainter {
       canvas.drawCircle(
         Offset(readLuck(i + 1) * width, readLuck(i + 99) * ground * 0.8),
         0.4 + readLuck(i + 7) * 0.9,
-        buildFill(Tokens.ink.withValues(alpha: 0.2 + readLuck(i + 31) * 0.6)),
+        buildFill(
+          Tokens.onPicture.withValues(alpha: 0.2 + readLuck(i + 31) * 0.6),
+        ),
       );
     }
 
@@ -461,7 +463,7 @@ class _HousePainter extends CustomPainter {
     if (size.isEmpty) return;
     final place = layout.placeIn(size);
     final paints = _NightPaints.of(season);
-    final strength = Tokens.ink.withValues(alpha: light.value);
+    final strength = Tokens.onPicture.withValues(alpha: light.value);
     paints.houseGlow.color = strength;
     paints.windowLight.color = strength;
     void glow(double x, double y, double across, double down) => canvas

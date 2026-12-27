@@ -2,6 +2,7 @@ import 'dart:math' show max, min, pi;
 import 'dart:ui';
 
 import '../components/build_path.dart';
+import '../design/palette.dart';
 import '../design/tokens.dart';
 import 'season_tones.dart';
 
@@ -97,18 +98,29 @@ final _budCup = buildPath('M-.32,-.1C-.3,.34 .3,.34 .32,-.1L0,-.34Z');
 
 const _fifths = [0.0, 72.0, 144.0, 216.0, 288.0];
 
-final _core = buildFill(Tokens.sceneCore);
-final _stem = buildLine(Tokens.sceneCore, 0.9);
-final _greenStem = buildLine(Tokens.sceneStemSummer, 0.9);
-final _thread = Paint()
-  ..color = Tokens.sceneCore
-  ..style = PaintingStyle.stroke
-  ..strokeWidth = 0.07;
-// the thin dark line that parts one petal from the next
-final _gap = Paint()
-  ..color = Tokens.railFill
-  ..style = PaintingStyle.stroke
-  ..strokeWidth = 0.07;
+// kept from one picture to the next, and made again when the palette is another
+class _Paints {
+  _Paints(this.palette);
+
+  final Palette palette;
+
+  static var _last = _Paints(Tokens.palette);
+  static _Paints get now =>
+      _last.palette == Tokens.palette ? _last : _last = _Paints(Tokens.palette);
+
+  late final core = buildFill(Tokens.sceneCore);
+  late final stem = buildLine(Tokens.sceneCore, 0.9);
+  late final greenStem = buildLine(Tokens.sceneStemSummer, 0.9);
+  late final thread = Paint()
+    ..color = Tokens.sceneCore
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 0.07;
+  // the thin line in the bar's color that parts one petal from the next
+  late final gap = Paint()
+    ..color = Tokens.railFill
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 0.07;
+}
 
 /// Runs [draw] with the canvas moved to a point, turned by degrees and scaled.
 void drawAt(
@@ -130,12 +142,12 @@ void drawAt(
 
 /// Draws [blossoms], every stem under every flower.
 void _drawBlossoms(Canvas canvas, Iterable<Blossom> blossoms) {
-  _drawStems(canvas, blossoms, _stem);
+  _drawStems(canvas, blossoms, _Paints.now.stem);
   for (final blossom in blossoms) {
     final tone = Paint()..color = blossom.tone;
     void shape(Path path) => canvas
       ..drawPath(path, tone)
-      ..drawPath(path, _gap);
+      ..drawPath(path, _Paints.now.gap);
     void petals(List<double> turns) {
       for (final turn in turns) {
         drawAt(canvas, 0, 0, turn: turn, () => shape(_petal));
@@ -152,7 +164,7 @@ void _drawBlossoms(Canvas canvas, Iterable<Blossom> blossoms) {
         switch (blossom.kind) {
           case BlossomKind.open || BlossomKind.plain:
             petals(_fifths);
-            canvas.drawCircle(Offset.zero, 0.17, _core);
+            canvas.drawCircle(Offset.zero, 0.17, _Paints.now.core);
             if (blossom.kind == BlossomKind.plain) return;
             for (final turn in const [20.0, 95.0, 165.0, 240.0, 310.0]) {
               drawAt(canvas, 0, 0, turn: turn, () {
@@ -160,17 +172,17 @@ void _drawBlossoms(Canvas canvas, Iterable<Blossom> blossoms) {
                   ..drawLine(
                     const Offset(0, -0.1),
                     const Offset(0, -0.42),
-                    _thread,
+                    _Paints.now.thread,
                   )
-                  ..drawCircle(const Offset(0, -0.44), 0.07, _core);
+                  ..drawCircle(const Offset(0, -0.44), 0.07, _Paints.now.core);
               });
             }
           case BlossomKind.side:
             petals(const [-58, 58, -22, 24]);
-            canvas.drawPath(_cup, _core);
+            canvas.drawPath(_cup, _Paints.now.core);
           case BlossomKind.bud:
             shape(_bud);
-            canvas.drawPath(_budCup, _core);
+            canvas.drawPath(_budCup, _Paints.now.core);
         }
       },
     );
@@ -214,7 +226,11 @@ void _drawLeaves(
   List<Color> tones, {
   required bool maple,
 }) {
-  _drawStems(canvas, blossoms, maple ? _stem : _greenStem);
+  _drawStems(
+    canvas,
+    blossoms,
+    maple ? _Paints.now.stem : _Paints.now.greenStem,
+  );
   for (final (i, blossom) in blossoms.indexed) {
     // a side blossom and a bud are drawn from their stem, a leaf is not
     final turn = blossom.turn > 90 ? blossom.turn - 120 : blossom.turn;
@@ -226,7 +242,7 @@ void _drawLeaves(
       scale: scale,
       () => canvas
         ..drawPath(path, buildFill(tone))
-        ..drawPath(path, _gap),
+        ..drawPath(path, _Paints.now.gap),
     );
     if (maple) {
       leaf(mapleLeaf, 160 + turn, blossom.size * 1.15, tones[i % tones.length]);

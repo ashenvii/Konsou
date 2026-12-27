@@ -52,6 +52,10 @@ class Win32Window {
   // If true, closing this window will quit the application.
   void SetQuitOnClose(bool quit_on_close);
 
+  // The frame's colors: whether the app is light, the ground behind what
+  // Flutter has not painted yet, and the line round the window.
+  void SetColors(bool light, COLORREF ground, COLORREF edge);
+
   // Return a RECT representing the bounds of the current client area.
   RECT GetClientArea();
 
@@ -87,8 +91,14 @@ class Win32Window {
   // Retrieves a class instance pointer for |window|
   static Win32Window* GetThisFromHandle(HWND const window) noexcept;
 
-  // Update the window frame's theme to match the system theme.
-  static void UpdateTheme(HWND const window);
+  // Gives the window's frame Konsou's colors.
+  void UpdateTheme(HWND const window);
+
+  bool light_ = false;
+
+  // The line round the window: Tokens.line, in Dark until Flutter says
+  // otherwise.
+  COLORREF edge_color_ = RGB(0x3A, 0x38, 0x3B);
 
   bool quit_on_close_ = false;
 

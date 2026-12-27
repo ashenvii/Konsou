@@ -4,6 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import '../design/palette.dart';
 import '../design/tokens.dart';
 import 'picture_crop.dart';
 
@@ -34,16 +35,21 @@ abstract final class ArtLight {
   static const _rows = 36;
 
   /// The light of [look]'s picture as it is cropped to a box of [shape]
-  /// (width over height). Null when the file is not a picture.
-  static Future<ui.Image?> read(PictureLook look, double shape) async {
+  /// (width over height), in [palette]. Null when the file is not a picture.
+  static Future<ui.Image?> read(
+    PictureLook look,
+    double shape,
+    Palette palette,
+  ) async {
     final small = await shrinkPicture(look.file, width: _across * 4);
     if (small == null) return null;
     final rgba = small.rgba;
     final crop = _cropOf(look, shape);
-    final ground = Tokens.ground.toARGB32();
-    final pixels = await Isolate.run(
-      () => paint(rgba, _across * 4, crop, ground: ground),
-    );
+    final pixels = await Isolate.run(() {
+      // an isolate starts with statics of its own
+      Tokens.palette = palette;
+      return paint(rgba, _across * 4, crop);
+    });
     final done = Completer<ui.Image>();
     ui.decodeImageFromPixels(
       pixels,
@@ -73,20 +79,16 @@ abstract final class ArtLight {
 
   /// The light's pixels, [width] by [height], for the part [crop] of a small
   /// copy [across] wide.
-  static Uint8List paint(
-    Uint8List rgba,
-    int across,
-    ui.Rect crop, {
-    required int ground,
-  }) {
+  static Uint8List paint(Uint8List rgba, int across, ui.Rect crop) {
+    final ground = Tokens.ground.toARGB32();
     final spots = _readSpots(rgba, across, crop);
-    final black = _toLab(ground >> 16 & 255, ground >> 8 & 255, ground & 255);
+    final base = _toLab(ground >> 16 & 255, ground >> 8 & 255, ground & 255);
     final field = [
       for (var i = 0; i < _columns; i++)
         ..._lightColumn(
           spots,
           i / (_columns - 1) * (1 + _reach) - _reach,
-          black,
+          base,
         ),
     ];
     return _drawSmooth(field);
@@ -124,7 +126,7 @@ abstract final class ArtLight {
   // one column of the light, top to bottom, [e] widths of the picture from
   // its edge: below 0 beside it, above 0 under it. The further off, the more
   // of the picture it mixes
-  static List<_Lab> _lightColumn(List<_Lab> spots, double e, _Lab black) {
+  static List<_Lab> _lightColumn(List<_Lab> spots, double e, _Lab base) {
     final radius = max(1.0, (0.17 + max(0.0, -e) * 0.3) * _across);
     final middle = e.abs() * _across - 0.5;
     double near(double apart) => exp(-apart * apart / (2 * radius * radius));
@@ -160,8 +162,13 @@ abstract final class ArtLight {
             sum += rs * weight;
           }
           final own = _Lab(l / sum, a / sum, b / sum);
-          final lit = own.at(min(own.l * 0.8, Tokens.artLightness));
-          return black.mix(lit, strength);
+          // words lie on it, so in Dark it stays dark and in White it stays light
+          final lit = own.at(
+            Tokens.isLight
+                ? max(0.8 + own.l * 0.2, Tokens.artLightness)
+                : min(own.l * 0.8, Tokens.artLightness),
+          );
+          return base.mix(lit, strength);
         }(),
     ];
   }

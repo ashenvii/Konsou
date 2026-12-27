@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import '../design/palette.dart';
 import '../design/tokens.dart';
 import 'scene_shapes.dart';
 import 'season_tones.dart';
@@ -41,13 +42,15 @@ void drawOldHouse(
   required bool lit,
   bool near = false,
 }) {
-  final tones = SceneTones.of(season);
+  // near, it stands in the night, which is the same in both palettes
+  final palette = near ? Palette.dark : Tokens.palette;
+  final tones = SceneTones.of(season, palette);
   final roof = buildFill(tones.roof);
   final roofEdge = buildFill(tones.roofLine);
   final roofLine = buildLine(tones.roofLine, 0.8);
   final wall = buildFill(tones.wall);
   final beam = buildFill(tones.beam);
-  final dark = buildFill(Tokens.sceneDark);
+  final dark = buildFill(palette.sceneDark);
   void box(double x, double y, double width, double height, Paint paint) =>
       canvas.drawRect(Rect.fromLTWH(x, y, width, height), paint);
 

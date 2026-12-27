@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Konsou is dark whatever the phone is set to -->
+<!-- Konsou is dark until it is told otherwise, whatever the phone is set to.
+     Android remembers the launch themes by name, so never rename one -->
 <resources>
     <!-- while the process starts -->
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowBackground">@color/ground</item>
         <item name="android:windowSplashScreenBackground">@color/ground</item>
+    </style>
+    <!-- the same in White, and going by the phone (MainActivity.kt) -->
+    <style name="WhiteLaunchTheme" parent="LaunchTheme">
+        <item name="android:windowBackground">@color/whiteGround</item>
+        <item name="android:windowSplashScreenBackground">@color/whiteGround</item>
+    </style>
+    <style name="DeviceLaunchTheme" parent="LaunchTheme">
+        <item name="android:windowBackground">@color/startGround</item>
+        <item name="android:windowSplashScreenBackground">@color/startGround</item>
     </style>
     <!-- from then on, behind what Flutter draws -->
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">

@@ -31,8 +31,8 @@ class TextTools extends StatelessWidget {
   final EditableTextState field;
   final TextSelectionToolbarAnchors _anchors;
 
-  static final _style = AppText.label(Tokens.ink);
-  static final _offStyle = AppText.label(Tokens.inkMuted);
+  static TextStyle get _style => AppText.label(Tokens.ink);
+  static TextStyle get _offStyle => AppText.label(Tokens.inkMuted);
 
   Rect get _anchor {
     final top = _anchors.primaryAnchor;
@@ -62,7 +62,7 @@ class TextTools extends StatelessWidget {
         child: Container(
           constraints: const BoxConstraints(minHeight: Tokens.touchTarget),
           // a line between it and the one after
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             border: Border(right: BorderSide(color: Tokens.panelEdge)),
           ),
           padding: const EdgeInsets.symmetric(horizontal: Tokens.space3),

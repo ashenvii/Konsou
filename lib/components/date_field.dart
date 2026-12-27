@@ -31,13 +31,14 @@ class DateField extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.latest,
-    this.fill = Tokens.surface,
+    this._fill,
   });
 
   final DateTime? value;
 
   /// The field's color; the ground when it sits on a filled plate.
-  final Color fill;
+  Color get fill => _fill ?? Tokens.surface;
+  final Color? _fill;
 
   /// Gets the picked day at noon, so a move between time zones keeps it.
   final ValueChanged<DateTime?> onChanged;

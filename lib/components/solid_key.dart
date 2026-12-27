@@ -9,12 +9,16 @@ class SolidKey extends StatelessWidget {
   const SolidKey({
     super.key,
     this.label,
+    this.atNight = false,
     required this.onPressed,
     required this.child,
   });
 
   /// Its name, where [child] has no words.
   final String? label;
+
+  /// Over the Support page's night, which stays dark in both palettes.
+  final bool atNight;
   final VoidCallback onPressed;
   final Widget child;
 
@@ -25,6 +29,7 @@ class SolidKey extends StatelessWidget {
     builder: (context, state) => FlatKey(
       face: true,
       overPicture: true,
+      atNight: atNight,
       lit: state.hovered || state.focused,
       sunk: state.pressed,
       child: child,

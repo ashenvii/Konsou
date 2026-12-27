@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import '../design/palette.dart';
 import '../design/tokens.dart';
 
 /// The season the pictures are drawn in.
@@ -31,21 +32,20 @@ class SceneTones {
         lit: tones[5],
       );
 
-  factory SceneTones.of(SceneSeason season) => _all[season]!;
-
-  static final _all = {
-    SceneSeason.winter: SceneTones._of(Tokens.sceneWinter),
-    SceneSeason.spring: const SceneTones._(
-      roof: Tokens.sceneRoof,
-      roofLine: Tokens.sceneRoofLine,
-      wall: Tokens.sceneWall,
-      beam: Tokens.sceneBeam,
-      wood: Tokens.sceneWood,
-      lit: Tokens.sceneLit,
-    ),
-    SceneSeason.summer: SceneTones._of(Tokens.sceneSummer),
-    SceneSeason.fall: SceneTones._of(Tokens.sceneFall),
-  };
+  factory SceneTones.of(SceneSeason season, Palette palette) =>
+      switch (season) {
+        SceneSeason.winter => SceneTones._of(palette.sceneWinter),
+        SceneSeason.spring => SceneTones._(
+          roof: palette.sceneRoof,
+          roofLine: palette.sceneRoofLine,
+          wall: palette.sceneWall,
+          beam: palette.sceneBeam,
+          wood: palette.sceneWood,
+          lit: palette.sceneLit,
+        ),
+        SceneSeason.summer => SceneTones._of(palette.sceneSummer),
+        SceneSeason.fall => SceneTones._of(palette.sceneFall),
+      };
 
   final Color roof;
   final Color roofLine;

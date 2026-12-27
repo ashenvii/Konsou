@@ -31,7 +31,7 @@ class FilterValues extends StatelessWidget {
   static bool canToggle(int? count, {required bool on}) =>
       on || count == null || count > 0;
 
-  static final _count = AppText.tally(Tokens.ink, size: Tokens.text1);
+  static TextStyle get _count => AppText.tally(Tokens.ink, size: Tokens.text1);
 
   @override
   Widget build(BuildContext context) {

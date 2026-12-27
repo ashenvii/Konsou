@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/art_light.dart';
 import 'package:konsou/components/picture_crop.dart';
+import 'package:konsou/design/palette.dart';
 import 'package:konsou/design/tokens.dart';
 
 const _across = 48;
@@ -55,7 +56,6 @@ Uint8List _paint(int Function(int x, int y) colorAt) => ArtLight.paint(
   _picture(colorAt),
   _across,
   const ui.Rect.fromLTWH(0, 0, 1, 1),
-  ground: Tokens.ground.toARGB32(),
 );
 
 void main() {
@@ -111,6 +111,6 @@ void main() {
       height: 15,
       rows: const [],
     );
-    expect(await ArtLight.read(look, 1), isNull);
+    expect(await ArtLight.read(look, 1, Palette.dark), isNull);
   });
 }

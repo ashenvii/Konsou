@@ -10,7 +10,7 @@ class SettingsBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       color: Tokens.fieldFill,
       borderRadius: Tokens.wellCorners,
     ),

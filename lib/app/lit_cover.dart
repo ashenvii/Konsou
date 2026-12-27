@@ -89,7 +89,7 @@ class LitCover extends ConsumerWidget {
     final look = watchLook(ref, malId);
     final light = look == null || !lit
         ? null
-        : ref.watch(artLightProvider(look.file.path)).value;
+        : ref.watch(artLightProvider(look.file.path, Tokens.palette)).value;
     final picture = PictureFade(look: look);
     return RepaintBoundary(
       child: LayoutBuilder(

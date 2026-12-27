@@ -769,13 +769,15 @@ final class PictureLookFamily extends $Family
 }
 
 /// The light the picture at [path] throws on the Detail page beside it, as it
-/// is cropped there. Null when it is not a picture.
+/// is cropped there, falling into the ground of [palette]. Null when it is not
+/// a picture.
 
 @ProviderFor(artLight)
 final artLightProvider = ArtLightFamily._();
 
 /// The light the picture at [path] throws on the Detail page beside it, as it
-/// is cropped there. Null when it is not a picture.
+/// is cropped there, falling into the ground of [palette]. Null when it is not
+/// a picture.
 
 final class ArtLightProvider
     extends
@@ -786,10 +788,11 @@ final class ArtLightProvider
         >
     with $FutureModifier<ui.Image?>, $FutureProvider<ui.Image?> {
   /// The light the picture at [path] throws on the Detail page beside it, as it
-  /// is cropped there. Null when it is not a picture.
+  /// is cropped there, falling into the ground of [palette]. Null when it is not
+  /// a picture.
   ArtLightProvider._({
     required ArtLightFamily super.from,
-    required String super.argument,
+    required (String, Palette) super.argument,
   }) : super(
          retry: null,
          name: r'artLightProvider',
@@ -805,7 +808,7 @@ final class ArtLightProvider
   String toString() {
     return r'artLightProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
@@ -815,8 +818,8 @@ final class ArtLightProvider
 
   @override
   FutureOr<ui.Image?> create(Ref ref) {
-    final argument = this.argument as String;
-    return artLight(ref, argument);
+    final argument = this.argument as (String, Palette);
+    return artLight(ref, argument.$1, argument.$2);
   }
 
   @override
@@ -830,13 +833,14 @@ final class ArtLightProvider
   }
 }
 
-String _$artLightHash() => r'de47511646a8ddaee34195a736d91d04a9aa265d';
+String _$artLightHash() => r'80ba4a6f9a5c2da172943d2626098fb7f3f89e65';
 
 /// The light the picture at [path] throws on the Detail page beside it, as it
-/// is cropped there. Null when it is not a picture.
+/// is cropped there, falling into the ground of [palette]. Null when it is not
+/// a picture.
 
 final class ArtLightFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<ui.Image?>, String> {
+    with $FunctionalFamilyOverride<FutureOr<ui.Image?>, (String, Palette)> {
   ArtLightFamily._()
     : super(
         retry: null,
@@ -847,10 +851,11 @@ final class ArtLightFamily extends $Family
       );
 
   /// The light the picture at [path] throws on the Detail page beside it, as it
-  /// is cropped there. Null when it is not a picture.
+  /// is cropped there, falling into the ground of [palette]. Null when it is not
+  /// a picture.
 
-  ArtLightProvider call(String path) =>
-      ArtLightProvider._(argument: path, from: this);
+  ArtLightProvider call(String path, Palette palette) =>
+      ArtLightProvider._(argument: (path, palette), from: this);
 
   @override
   String toString() => r'artLightProvider';

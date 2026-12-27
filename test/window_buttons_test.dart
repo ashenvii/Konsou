@@ -60,7 +60,7 @@ void main() {
     );
     expect(iconColor(tester), Tokens.inkMuted);
     final mouse = await hover(tester);
-    expect(iconColor(tester), Tokens.ink);
+    expect(iconColor(tester), Tokens.onPop);
     expect(tester.widget<FlatKey>(find.byType(FlatKey)).tint, Tokens.red);
     expect(tester.widget<FlatKey>(find.byType(FlatKey)).sunk, isFalse);
     await mouse.down(tester.getCenter(find.byType(WindowButton)));

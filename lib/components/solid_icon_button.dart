@@ -12,16 +12,21 @@ class SolidIconButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onPressed,
+    this.atNight = false,
   });
 
   final IconDef icon;
   final String label;
   final VoidCallback onPressed;
 
+  /// Dark whatever the palette; see [SolidKey.atNight].
+  final bool atNight;
+
   @override
   Widget build(BuildContext context) => SolidKey(
     label: label,
     onPressed: onPressed,
-    child: IconFace(icon, color: Tokens.ink),
+    atNight: atNight,
+    child: IconFace(icon, color: atNight ? Tokens.onPicture : Tokens.ink),
   );
 }

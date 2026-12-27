@@ -56,12 +56,16 @@ class WindowButton extends StatelessWidget {
           final held = state.pressed || pressed;
           final over = state.hovered || hovered;
           final close = glyph == WindowGlyph.close;
-          final color = !over && !held ? Tokens.inkMuted : Tokens.ink;
+          final color = !over && !held
+              ? Tokens.inkMuted
+              : close
+              ? Tokens.onPop
+              : Tokens.ink;
           return BarKey(
             lit: over && !held,
             sunk: held,
             focused: state.focused,
-            tint: close ? Tokens.red : Tokens.ink,
+            tint: close ? Tokens.closeFill : Tokens.ink,
             litAlpha: close ? 1 : Tokens.flatHoverAlpha,
             sunkAlpha: close ? 0.8 : Tokens.flatPressAlpha,
             child: AppIcon(_icon, size: Tokens.iconSize, color: color),

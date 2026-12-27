@@ -24,7 +24,7 @@ class FindField extends StatefulWidget {
     this.width = Tokens.findFieldWidth,
     this.closeWhenEmpty = true,
     this.autofocus = true,
-    this.fill = Tokens.fieldFill,
+    this._fill,
   });
 
   final String initial;
@@ -35,7 +35,8 @@ class FindField extends StatefulWidget {
   final double width;
 
   /// As [FieldBox.fill].
-  final Color fill;
+  Color get fill => _fill ?? Tokens.fieldFill;
+  final Color? _fill;
 
   /// The clear key's side, inside the field's height.
   static double get clearSize => TouchTarget.keyHeight - Tokens.space2;
@@ -116,7 +117,7 @@ class _FindFieldState extends State<FindField> {
             focused: _focus.hasFocus,
             child: Row(
               children: [
-                const AppIcon(
+                AppIcon(
                   AppIcons.search,
                   size: Tokens.iconSize,
                   color: Tokens.inkSoft,

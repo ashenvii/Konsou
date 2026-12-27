@@ -101,7 +101,7 @@ class _SweepButtonState extends State<SweepButton>
   }
 }
 
-final _band = DecoratedBox(
+DecoratedBox get _band => DecoratedBox(
   decoration: BoxDecoration(
     gradient: LinearGradient(
       colors: [

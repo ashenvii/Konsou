@@ -19,7 +19,7 @@ class CoverWell extends StatelessWidget {
   Widget build(BuildContext context) {
     final foot = this.foot;
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Tokens.wellFill,
         borderRadius: Tokens.wellCorners,
         boxShadow: [wellLip],

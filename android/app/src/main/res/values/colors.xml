@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tokens.ground and Tokens.live -->
+<!-- Tokens.ground and Tokens.nekomimi. The icon stands on ground, so it stays
+     dark; whiteGround is the ground in White, and startGround the one of a
+     start that goes by the phone -->
 <resources>
     <color name="ground">#111113</color>
     <color name="live">#3DD6A0</color>
+    <color name="whiteGround">#F4F2F3</color>
+    <color name="startGround">@color/whiteGround</color>
 </resources>

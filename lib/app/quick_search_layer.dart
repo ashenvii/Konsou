@@ -278,7 +278,7 @@ class _Open extends StatelessWidget {
                   child: LayerFade(
                     opacity: held,
                     child: DecoratedBox(
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         borderRadius: Tokens.wellBottomCorners,
                         boxShadow: dropShadow,
                       ),

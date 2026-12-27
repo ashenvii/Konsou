@@ -68,10 +68,13 @@ Future<void> holdUntilInFront() {
   return back.future.whenComplete(listener.dispose);
 }
 
-final _sheetColors = tabs.CustomTabsColorSchemes.defaults(
-  colorScheme: tabs.CustomTabsColorScheme.dark,
-  toolbarColor: Tokens.panelFill,
-);
+tabs.CustomTabsColorSchemes get _sheetColors =>
+    tabs.CustomTabsColorSchemes.defaults(
+      colorScheme: Tokens.isLight
+          ? tabs.CustomTabsColorScheme.light
+          : tabs.CustomTabsColorScheme.dark,
+      toolbarColor: Tokens.panelFill,
+    );
 const _sheetBrowser = tabs.CustomTabsBrowserConfiguration(
   prefersDefaultBrowser: true,
 );

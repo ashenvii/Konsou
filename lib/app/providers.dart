@@ -10,6 +10,7 @@ import '../components/picture_crop.dart';
 import '../covers/cover_size.dart';
 import '../covers/cover_store.dart';
 import '../data/databases.dart';
+import '../design/palette.dart';
 import '../design/tokens.dart';
 import '../detail/streamer_mode.dart';
 import '../mal/detail_request.dart';
@@ -238,14 +239,16 @@ Future<PictureLook?> pictureLook(Ref ref, String path) =>
     PictureLook.read(File(path));
 
 /// The light the picture at [path] throws on the Detail page beside it, as it
-/// is cropped there. Null when it is not a picture.
+/// is cropped there, falling into the ground of [palette]. Null when it is not
+/// a picture.
 @riverpod
-Future<ui.Image?> artLight(Ref ref, String path) async {
+Future<ui.Image?> artLight(Ref ref, String path, Palette palette) async {
   final look = await ref.watch(pictureLookProvider(path).future);
   if (look == null) return null;
   final light = await ArtLight.read(
     look,
     Tokens.heroArtWidth / Tokens.heroHeight,
+    palette,
   );
   // the page was left while it was worked out
   if (ref.mounted) {

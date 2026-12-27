@@ -19,17 +19,19 @@ class Tag extends StatelessWidget {
   const Tag(
     this.text, {
     super.key,
-    this.color = Tokens.inkSoft,
+    this._color,
     this.icon,
-    this.iconColor = Tokens.pop,
+    this._iconColor,
     this.tinted = false,
     this.fill,
   });
 
   final String text;
-  final Color color;
+  Color get color => _color ?? Tokens.inkSoft;
+  final Color? _color;
   final IconDef? icon;
-  final Color iconColor;
+  Color get iconColor => _iconColor ?? Tokens.pop;
+  final Color? _iconColor;
   final bool tinted;
 
   /// A ground of its own, such as pop for a tag that must stand out; [color]

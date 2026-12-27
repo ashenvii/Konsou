@@ -559,9 +559,9 @@ class _FranchiseRow extends ConsumerWidget {
       decoration: BoxDecoration(
         border: Border(
           left: open
-              ? const BorderSide(color: Tokens.pop, width: Tokens.hoverEdge)
+              ? BorderSide(color: Tokens.pop, width: Tokens.hoverEdge)
               : BorderSide.none,
-          bottom: last ? BorderSide.none : const BorderSide(color: Tokens.line),
+          bottom: last ? BorderSide.none : BorderSide(color: Tokens.line),
         ),
       ),
       child: Row(

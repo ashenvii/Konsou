@@ -45,7 +45,7 @@ class NumberField extends StatefulWidget {
   /// Takes a decimal point, as a MAL score does.
   final bool decimals;
 
-  static final _style = AppText.tally(Tokens.ink);
+  static TextStyle get _style => AppText.tally(Tokens.ink);
 
   /// How wide one that holds [longest] is, never under a small number's.
   static double widthFor(String longest, TextScaler textScaler) =>

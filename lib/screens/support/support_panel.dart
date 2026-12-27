@@ -85,6 +85,7 @@ class SupportPanel extends StatelessWidget {
             child: SolidIconButton(
               icon: AppIcons.close,
               label: 'Close',
+              atNight: true,
               onPressed: () => goBack(context),
             ),
           ),

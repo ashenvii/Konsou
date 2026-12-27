@@ -142,6 +142,19 @@ abstract final class AppIcons {
     ],
   );
 
+  // a square, half of it filled: Appearance in Settings
+  static const contrast = IconDef(
+    fills: [
+      [(8, 2), (14, 2), (14, 14), (8, 14)],
+    ],
+    lines: [
+      ((2, 2), (14, 2)),
+      ((14, 2), (14, 14)),
+      ((14, 14), (2, 14)),
+      ((2, 14), (2, 2)),
+    ],
+  );
+
   static const grid = IconDef(
     fills: [
       [(2, 2), (7, 2), (7, 7), (2, 7)],
@@ -475,6 +488,7 @@ abstract final class AppIcons {
     'nekomimi': nekomimi,
     'about': about,
     'bell': bell,
+    'contrast': contrast,
     'data': data,
     'keyboard': keyboard,
     'sync': sync,

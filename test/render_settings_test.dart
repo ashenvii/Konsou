@@ -11,8 +11,12 @@ import 'package:konsou/app/settings_providers.dart';
 import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/app/update_providers.dart';
 import 'package:konsou/components/app_button.dart';
+import 'package:konsou/design/palette.dart';
+import 'package:konsou/design/tokens.dart';
+import 'package:konsou/screens/settings/settings_parts.dart';
 import 'package:konsou/screens/settings/settings_screen.dart';
 import 'package:konsou/sync/sync_record.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/render_png.dart';
 import 'support/settings_app.dart';
@@ -110,6 +114,8 @@ void main() {
     bool streamer = false,
     bool canSave = true,
     UpdateStatus? update,
+    bool touch = false,
+    String? startAt,
     Future<void> Function()? then,
   }) => withClock(Clock.fixed(now), () async {
     await loadAppFonts();
@@ -123,6 +129,8 @@ void main() {
       streamer: streamer,
       canSave: canSave,
       update: update,
+      touch: touch,
+      startAt: startAt,
     );
     await then?.call();
     for (var i = 0; i < 40; i++) {
@@ -317,5 +325,35 @@ void main() {
       textScale: 1.6,
       then: openCopies,
     );
+  }, skip: folder == null);
+
+  // Auto is where the part is longest
+  testWidgets('render the appearance part', (tester) async {
+    addTearDown(() => Tokens.palette = Palette.dark);
+    for (final (way, size, textScale, touch) in [
+      ('pc', pc, 1.0, false),
+      ('narrow', const Size(500, 756), 1.0, false),
+      ('phone', const Size(360, 740), 1.0, true),
+      ('phone_side', const Size(740, 360), 1.0, true),
+      ('phone_large', const Size(360, 1000), 2.0, true),
+    ]) {
+      for (final picked in ['White', 'Auto']) {
+        SharedPreferences.setMockInitialValues({});
+        Tokens.palette = Palette.dark;
+        await shoot(
+          tester,
+          'appearance_${way}_${picked.toLowerCase()}',
+          size: size,
+          textScale: textScale,
+          touch: touch,
+          startAt: appearancePartLabel,
+          then: () async {
+            await tester.pump();
+            await tester.pump();
+            await tester.tap(find.text(picked));
+          },
+        );
+      }
+    }
   }, skip: folder == null);
 }

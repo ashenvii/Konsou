@@ -26,8 +26,8 @@ class CardName extends StatelessWidget {
   /// A heading's size, on a card with the room for it.
   final bool large;
 
-  static final _small = AppText.label(Tokens.ink, bold: true).wrapped;
-  static final _large = AppText.heading.wrapped;
+  static TextStyle get _small => AppText.label(Tokens.ink, bold: true).wrapped;
+  static TextStyle get _large => AppText.heading.wrapped;
 
   /// The height it always takes, for a grid that sizes its cells ahead.
   static double heightFor(TextScaler textScaler, {bool large = false}) =>

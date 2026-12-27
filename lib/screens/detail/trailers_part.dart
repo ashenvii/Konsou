@@ -88,11 +88,11 @@ class _Trailer extends ConsumerWidget {
                     width: TouchTarget.keyHeight,
                     height: TouchTarget.keyHeight,
                     alignment: Alignment.center,
-                    color: lit ? Tokens.pop : Tokens.ink,
-                    child: const AppIcon(
+                    color: lit ? Tokens.popFill : Tokens.onPicture,
+                    child: AppIcon(
                       AppIcons.play,
                       size: Tokens.iconSize,
-                      color: Tokens.ground,
+                      color: lit ? Tokens.onPop : Tokens.nekomimiLine,
                     ),
                   ),
                 ),

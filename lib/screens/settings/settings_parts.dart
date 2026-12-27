@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/appearance_choice.dart';
 import '../../app/links.dart';
 import '../../app/settings_providers.dart';
 import '../../app/sync_account.dart';
@@ -13,6 +14,7 @@ import '../../components/touch_target.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
 import '../../icons/icon_def.dart';
+import 'auto_theme_row.dart';
 import 'backup_row.dart';
 import 'copies_row.dart';
 import 'covers_row.dart';
@@ -30,6 +32,8 @@ import 'search_side_row.dart';
 import 'shortcuts_row.dart';
 import 'sync_row.dart';
 import 'sync_words.dart';
+import 'theme_hour_row.dart';
+import 'theme_row.dart';
 import 'title_names_row.dart';
 import 'update_row.dart';
 import 'version_row.dart';
@@ -71,6 +75,9 @@ const _privacy = SettingText(
 /// The name of the part about sync.
 const syncPartLabel = 'Sync';
 
+/// The name of the part with the app's colors.
+const appearancePartLabel = 'Appearance';
+
 /// The name of the part with import, export and copies.
 const dataPartLabel = 'Your data';
 
@@ -91,6 +98,7 @@ List<SettingsPart> listSettingsParts({
   required bool canSave,
   required bool keepsCovers,
   required UpdateStatus? update,
+  required AppearanceSetting appearance,
 }) => [
   (
     label: syncPartLabel,
@@ -102,6 +110,19 @@ List<SettingsPart> listSettingsParts({
       // a phone shows one part at a time, and import is looked for here too
       if (phone && TouchTarget.active)
         (text: DataLinkRow.text, row: const DataLinkRow()),
+    ],
+  ),
+  (
+    label: appearancePartLabel,
+    icon: AppIcons.contrast,
+    rows: [
+      (text: ThemeRow.text, row: ThemeRow(phone: phone)),
+      if (appearance.picked == Appearance.auto)
+        (text: AutoThemeRow.text, row: AutoThemeRow(phone: phone)),
+      if (appearance.goesByTime) ...[
+        (text: ThemeHourRow.whiteText, row: const ThemeHourRow.white()),
+        (text: ThemeHourRow.darkText, row: const ThemeHourRow.dark()),
+      ],
     ],
   ),
   (
@@ -212,6 +233,7 @@ List<SettingsPart> Function({required bool phone}) readSettingsParts(
   final account = ref.watch(syncAccountProvider);
   final canSave = ref.watch(canSaveFilesProvider);
   final update = ref.watch(appUpdateProvider);
+  final appearance = ref.watch(appearanceChoiceProvider);
   final keepsCovers = ref.watch(
     coversSizeProvider.select((size) => size.value != null),
   );
@@ -222,6 +244,7 @@ List<SettingsPart> Function({required bool phone}) readSettingsParts(
     canSave: canSave,
     keepsCovers: keepsCovers,
     update: update,
+    appearance: appearance,
   );
 }
 

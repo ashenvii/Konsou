@@ -60,7 +60,7 @@ List<String> semanticsProblems(Map<String, String> files) {
   }
 
   for (final MapEntry(key: path, value: source) in files.entries) {
-    if (path != _pageDim && source.contains('Tokens.dimAlpha')) {
+    if (path != _pageDim && source.contains('Tokens.dim')) {
       problems.add(
         '$path makes its own dim; use PageDim, which blocks the page behind',
       );

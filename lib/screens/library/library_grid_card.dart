@@ -105,7 +105,7 @@ class LibraryGridCard extends StatelessWidget {
   static EdgeInsets _padFor({required bool roomy}) =>
       EdgeInsets.all(roomy ? Tokens.space3 : Tokens.space2);
 
-  static final _statusStyle = AppText.label(Tokens.ink);
+  static TextStyle get _statusStyle => AppText.label(Tokens.ink);
 
   // a line of small facts or of numbers, as tall as its text needs
   static double _lineHeight(TextScaler textScaler) =>
@@ -689,12 +689,12 @@ class _YourScore extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (star) ...const [
+        if (star) ...[
           ScoreTip(
             yours: true,
             child: ScoreStar(size: Tokens.text1, color: Tokens.pop),
           ),
-          SizedBox(width: Tokens.space1),
+          const SizedBox(width: Tokens.space1),
         ],
         Text(
           '$score',

@@ -79,8 +79,8 @@ class TitleBar extends StatelessWidget {
                                 child: AppIcon(
                                   AppIcons.nekomimi,
                                   size: Tokens.iconSize,
-                                  color: Tokens.live,
-                                  lineColor: Tokens.ground,
+                                  color: Tokens.nekomimi,
+                                  lineColor: Tokens.nekomimiLine,
                                 ),
                               ),
                             ),

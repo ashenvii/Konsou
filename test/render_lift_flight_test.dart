@@ -23,7 +23,7 @@ import 'support/pump_widget.dart';
 /// an output folder and run this file.
 void main() {
   final folder = Platform.environment['KONSOU_SHOTS'];
-  const colours = [
+  final colours = [
     Tokens.pop,
     Tokens.star,
     Tokens.popSelect,
@@ -52,7 +52,7 @@ void main() {
   Widget frame(GlobalKey key, Widget child) => shotFrame(
     key,
     ColoredBox(color: Tokens.ground, child: child),
-    style: const TextStyle(fontFamily: Tokens.sans, color: Tokens.ink),
+    style: TextStyle(fontFamily: Tokens.sans, color: Tokens.ink),
   );
 
   testWidgets('render the quick panel lift frame by frame', (tester) async {

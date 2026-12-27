@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Konsou is dark whatever the phone is set to -->
+<!-- Konsou is dark until it is told otherwise, whatever the phone is set to -->
 <resources>
     <!-- while the process starts -->
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">

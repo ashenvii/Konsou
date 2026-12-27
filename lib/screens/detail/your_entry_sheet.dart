@@ -244,7 +244,7 @@ class _YourEntrySheetState extends ConsumerState<YourEntrySheet> {
           _FinishedWatches(entry.finishedWatches),
           const SizedBox(height: Tokens.space4),
           DecoratedBox(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: Tokens.ground,
               borderRadius: Tokens.wellCorners,
             ),

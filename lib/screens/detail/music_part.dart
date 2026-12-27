@@ -158,7 +158,7 @@ class _SongRow extends ConsumerWidget {
         const SizedBox(width: Tokens.space2),
         Opacity(
           opacity: lit ? 1 : 0,
-          child: const AppIcon(
+          child: AppIcon(
             AppIcons.search,
             size: Tokens.iconSize,
             color: Tokens.ink,

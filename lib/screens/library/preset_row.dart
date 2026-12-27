@@ -80,7 +80,7 @@ class PresetRow extends StatelessWidget {
                   SizedBox.square(
                     dimension: Tokens.iconSize,
                     child: on
-                        ? const AppIcon(
+                        ? AppIcon(
                             AppIcons.check,
                             size: Tokens.iconSize,
                             color: Tokens.pop,

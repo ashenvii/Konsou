@@ -37,6 +37,23 @@ double ReadNumber(const flutter::EncodableMap& map, const char* key) {
   return 0;
 }
 
+// A color as Dart sends it, 0xAARRGGBB.
+COLORREF ReadColor(const flutter::EncodableMap& map, const char* key) {
+  auto found = map.find(flutter::EncodableValue(key));
+  if (found == map.end() || found->second.IsNull()) {
+    return RGB(0, 0, 0);
+  }
+  const int64_t value = found->second.LongValue();
+  return RGB((value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF);
+}
+
+bool ReadFlag(const flutter::EncodableMap& map, const char* key) {
+  auto found = map.find(flutter::EncodableValue(key));
+  const bool* flag =
+      found == map.end() ? nullptr : std::get_if<bool>(&found->second);
+  return flag && *flag;
+}
+
 }  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
@@ -71,6 +88,13 @@ bool FlutterWindow::OnCreate() {
                  result) {
         const auto* place =
             std::get_if<flutter::EncodableMap>(call.arguments());
+        // the other end is lib/app/system_colors.dart
+        if (call.method_name() == "setColors" && place) {
+          SetColors(ReadFlag(*place, "light"), ReadColor(*place, "ground"),
+                    ReadColor(*place, "edge"));
+          result->Success();
+          return;
+        }
         if (call.method_name() != "setMaximizeButton" || !place) {
           result->NotImplemented();
           return;

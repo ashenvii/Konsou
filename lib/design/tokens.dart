@@ -1,39 +1,80 @@
 import 'package:flutter/painting.dart';
 
+import 'palette.dart';
+
 /// Every color, size, space and duration the app uses.
 abstract final class Tokens {
+  /// The colors the app is drawn in now. Change it through the palette's
+  /// controller, which also draws everything again.
+  static Palette palette = Palette.dark;
+  static bool get isLight => palette.isLight;
+
   // colors
   // black and garnet, picked by the owner 2026-11-22 from a live rig. Pop is
   // the owner's D83B55 lightened a notch to pass 4.5:1 on every fill; red is
   // a true red (orange read wrong), the usual dark-mode system red.
   // one ground on every page: a soft black (owner, 2026-12-22)
-  static const Color ground = Color(0xFF111113);
-  static const Color ink = Color(0xFFF6F4F5);
-  static const Color inkSoft = Color(0xFFCFC9CC);
-  static const Color inkMuted = Color(0xFFA59DA1);
+  static Color get ground => palette.ground;
+  static Color get ink => palette.ink;
+  static Color get inkSoft => palette.inkSoft;
+  static Color get inkMuted => palette.inkMuted;
   // garnet as text, icons and lines: hover, your score, a focus ring
-  static const Color pop = Color(0xFFE0526A);
+  static Color get pop => palette.pop;
   // garnet as a fill: a button that is on, the main action, a badge. Stronger
   // than pop, which has to read as small text (owner, 2026-12-22)
   static const Color popFill = Color(0xFFC8324F);
   // text and marks on a garnet fill, 5.2:1
   static const Color onPop = Color(0xFFFFFFFF);
   // the ordinary star gold, for MyAnimeList's score only (owner, 2026-11-21)
-  static const Color star = Color(0xFFF2B33D);
+  static Color get star => palette.star;
   // the second hue, for what is live and what is done (owner, 2026-12-11,
   // DECISIONS "Airing is live green"): a title on the air, the Completed
   // check and Stats' Completed slice. The mint measured from the owner's
   // screenshots (notes/design/tokens.md); confirm it against the console icon
-  static const Color live = Color(0xFF3DD6A0);
+  static Color get live => palette.live;
   // the airing tag's ground, live at 16%
-  static const Color liveWash = Color(0x293DD6A0);
+  static Color get liveWash => palette.liveWash;
   // a check on a live fill: ink is too light on the green
-  static const Color onLive = Color(0xFF09090B);
-  static const Color red = Color(0xFFFF453A);
+  static Color get onLive => palette.onLive;
+  static Color get red => palette.red;
   // fill of secondary buttons, fields and panels
-  static const Color surface = Color(0xFF18181B);
-  static const Color line = Color(0xFF3A383B);
-  static const Color shadow = Color(0x8C000000);
+  static Color get surface => palette.surface;
+  static Color get line => palette.line;
+  static Color get shadow => palette.shadow;
+
+  // the same in both palettes. The Nekomimi is always green with dark lines
+  static const Color nekomimi = Color(0xFF3DD6A0);
+  static const Color nekomimiLine = Color(0xFF111113);
+  // the middle of the flower the Support heart opens into
+  static const Color flowerCore = Color(0xFFF2B33D);
+  // a mark on a picture, and the ground under it
+  static const Color pictureScrim = Color(0xC7151517);
+  static const Color onPicture = Color(0xFFF6F4F5);
+
+  // live as a fill: a check, a switch, a finished bar
+  static Color get liveFill => palette.liveFill;
+  // MyAnimeList's score written in its gold
+  static Color get starText => palette.starText;
+  // the words of a red key under the pointer
+  static Color get redHoverInk => palette.redHoverInk;
+  // the window's close key under the pointer
+  static Color get closeFill => palette.closeFill;
+  // over the page behind an open layer, and what is written on it
+  static Color get dim => palette.dim;
+  static Color get onDim => palette.onDim;
+  // the edge of a key of glass
+  static Color get glassEdge => palette.glassEdge;
+  // a field's edge, which only White needs
+  static Color get fieldEdge => palette.fieldEdge;
+  // the title bar's search field
+  static Color get frameField => palette.frameField;
+  static Color get frameFieldHover => palette.frameFieldHover;
+  static Color get frameFieldEdge => palette.frameFieldEdge;
+  // what falls through the title bar
+  static Color get framePetal => palette.framePetal;
+  static Color get frameSnow => palette.frameSnow;
+  static Color get frameFirefly => palette.frameFirefly;
+  static List<Color> get frameLeafFall => palette.frameLeafFall;
 
   // radius: none for anything flat; the garnet console's raised and sunk
   // parts get small corners (owner, 2026-11-22)
@@ -59,21 +100,21 @@ abstract final class Tokens {
 
   // the title bar and the rail, sunk wells, the wash on selected text, an
   // off lamp, and a faint light lip
-  static const Color railFill = Color(0xFF18181B);
+  static Color get railFill => palette.railFill;
 
   // the picture behind the title bar and the rail (owner, 2026-12-23):
   // greys, blossoms and one warm light, mixed half and half with railFill,
   // the light 60 to 40. Decoration only, nothing is read from them
-  static const Color sceneRoof = Color(0xFF323135);
-  static const Color sceneRoofLine = Color(0xFF28272B);
-  static const Color sceneWall = Color(0xFF27262A);
-  static const Color sceneBeam = Color(0xFF3A393D);
-  static const Color sceneDark = Color(0xFF171619);
-  static const Color sceneWood = Color(0xFF363337);
-  static const Color scenePetalLight = Color(0xFF81636C);
-  static const Color scenePetal = Color(0xFF6C4C56);
-  static const Color sceneCore = Color(0xFF592738);
-  static const Color sceneLit = Color(0xFFA38167);
+  static Color get sceneRoof => palette.sceneRoof;
+  static Color get sceneRoofLine => palette.sceneRoofLine;
+  static Color get sceneWall => palette.sceneWall;
+  static Color get sceneBeam => palette.sceneBeam;
+  static Color get sceneDark => palette.sceneDark;
+  static Color get sceneWood => palette.sceneWood;
+  static Color get scenePetalLight => palette.scenePetalLight;
+  static Color get scenePetal => palette.scenePetal;
+  static Color get sceneCore => palette.sceneCore;
+  static Color get sceneLit => palette.sceneLit;
   // where its cherry branch starts: past the wordmark and the sync cloud
   static const double sceneBranchLeft = 176;
   static const double scenePhoneBranchLeft = 96;
@@ -82,44 +123,15 @@ abstract final class Tokens {
   // the same picture in the other seasons (owner, 2026-12-26, look C); the
   // colors above are its spring. In order: roof, the lines on it, wall, beams
   // and wires, branch, light
-  static const List<Color> sceneSummer = [
-    Color(0xFF2C3536),
-    Color(0xFF222A2B),
-    Color(0xFF232A2B),
-    Color(0xFF344041),
-    Color(0xFF30383A),
-    Color(0xFFB39A5C),
-  ];
-  static const List<Color> sceneFall = [
-    Color(0xFF383230),
-    Color(0xFF2C2725),
-    Color(0xFF2B2624),
-    Color(0xFF423A36),
-    Color(0xFF3D3430),
-    Color(0xFFC08A4C),
-  ];
-  static const List<Color> sceneWinter = [
-    Color(0xFF31353B),
-    Color(0xFF262A30),
-    Color(0xFF262A2F),
-    Color(0xFF3A4048),
-    Color(0xFF353A41),
-    Color(0xFFC0935F),
-  ];
+  static List<Color> get sceneSummer => palette.sceneSummer;
+  static List<Color> get sceneFall => palette.sceneFall;
+  static List<Color> get sceneWinter => palette.sceneWinter;
   // what the branch carries, and the snow on the branch, the roof and the lamp
-  static const List<Color> sceneLeafSummer = [
-    Color(0xFF41614E),
-    Color(0xFF50745D),
-    Color(0xFF385543),
-  ];
-  static const List<Color> sceneLeafFall = [
-    Color(0xFF8A4433),
-    Color(0xFF9A6238),
-    Color(0xFF783530),
-  ];
-  static const Color sceneStemSummer = Color(0xFF33463A);
-  static const Color sceneSnow = Color(0xFFA9B3BF);
-  static const Color sceneBranchSnow = Color(0xFF8F99A5);
+  static List<Color> get sceneLeafSummer => palette.sceneLeafSummer;
+  static List<Color> get sceneLeafFall => palette.sceneLeafFall;
+  static Color get sceneStemSummer => palette.sceneStemSummer;
+  static Color get sceneSnow => palette.sceneSnow;
+  static Color get sceneBranchSnow => palette.sceneBranchSnow;
 
   // the old house at night behind the Support page (owner, 2026-12-25)
   static const Color nightSkyTop = Color(0xFF0B0B10);
@@ -225,10 +237,10 @@ abstract final class Tokens {
   static const Color kofiPaper = Color(0xFFFFFFFF);
   static const Color kofiHeart = Color(0xFFFF5A16);
 
-  static const Color wellFill = Color(0xFF0A0A0C);
-  static const Color popSelect = Color(0xFF8A2537);
-  static const Color lampOff = Color(0xFF2A282D);
-  static const Color edgeLight = Color(0x0DFFFFFF);
+  static Color get wellFill => palette.wellFill;
+  static Color get popSelect => palette.popSelect;
+  static Color get lampOff => palette.lampOff;
+  static Color get edgeLight => palette.edgeLight;
   static const double wellPad = 6;
   // the gap inside a small display, such as the progress segments' well
   static const double displayInset = 2;
@@ -290,7 +302,7 @@ abstract final class Tokens {
   static const BorderRadius checkboxCorners = BorderRadius.all(
     Radius.circular(checkboxRadius),
   );
-  static const Color checkboxEdge = Color(0xFF6B6569);
+  static Color get checkboxEdge => palette.checkboxEdge;
   static const double checkboxRing = 1.5;
   static const double checkboxMark = 2;
   // a switch: a sunk track with a square knob, live green when on (owner,
@@ -308,7 +320,7 @@ abstract final class Tokens {
   static const double skeletonTextShare = 0.75;
   static const double skeletonDim = 0.5;
   // a skeleton is ink this faint, so it shows on a card as on the ground
-  static const double skeletonAlpha = 0.08;
+  static double get skeletonAlpha => palette.skeletonAlpha;
   static const double arriveRise = 6;
   static const double focusRing = 2;
   static const double hoverEdge = 2;
@@ -333,7 +345,7 @@ abstract final class Tokens {
   // and its bed, and in Wide the cover at the left and Auto's narrowest card
   static const double cardLineHeight = 20;
   static const double progressHeight = 6;
-  static const double progressBedAlpha = 0.18;
+  static double get progressBedAlpha => palette.progressBedAlpha;
   static const double wideCardMinWidth = 360;
   // a pressed card shrinks less than a key: a big surface moves more for the
   // same share (Claude's pick, 2026-12-03)
@@ -355,7 +367,7 @@ abstract final class Tokens {
   // barFadeHeight tall under it from barFadeAlpha to nothing. Below
   // phoneWidth (owner, 2026-12-03, Material's compact window class) a page
   // takes its phone layout
-  static const double barGlassAlpha = 0.72;
+  static double get barGlassAlpha => palette.barGlassAlpha;
   static const double barBlur = 24;
   static const double barSaturate = 1.4;
   static const double barFadeHeight = 18;
@@ -386,7 +398,7 @@ abstract final class Tokens {
     Radius.circular(searchKeyRadius),
   );
 
-  static const Color popWash = Color(0x2EE0526A);
+  static Color get popWash => palette.popWash;
   // the filters stand beside the page this wide; in a window narrower than
   // filterSideMinWidth they are a sheet up from the foot
   static const double filterPanelWidth = 360;
@@ -436,7 +448,6 @@ abstract final class Tokens {
   // and quick panel, round 10", owner, 2026-11-26): the gap between a card and
   // its panel, and Quick search's dim, shared by both
   static const double besideGap = 6;
-  static const double dimAlpha = 0.78;
 
   // the Library top's Display panel (DECISIONS "Library top, locked", owner,
   // 2026-11-29): an on or off chip, as Properties are
@@ -469,24 +480,24 @@ abstract final class Tokens {
   static const double findFieldWidth = 240;
 
   // key cap C, locked by the owner 2026-11-13: a face and a slab under it
-  static const Color keyCapFace = Color(0xFF2C2B2E);
-  static const Color keyCapSlab = Color(0xFF222124);
+  static Color get keyCapFace => palette.keyCapFace;
+  static Color get keyCapSlab => palette.keyCapSlab;
   // a plain grey fill: the status chip, Planned in Stats
-  static const Color greyFill = Color(0xFF3A383D);
+  static Color get greyFill => palette.greyFill;
   static const double keyDepth = 4;
   // flat tools (owner, 2026-12-03, option B): a shape only under the pointer,
   // a white wash at hover and a deeper one pressed, the key shrinking a little
-  static const double flatHoverAlpha = 0.08;
-  static const double flatPressAlpha = 0.13;
+  static double get flatHoverAlpha => palette.flatHoverAlpha;
+  static double get flatPressAlpha => palette.flatPressAlpha;
   static const double pressScale = 0.95;
   // the one button (owner, 2026-12-22): the ink at 10% with a faint edge, so
   // it reads as a button on any ground; over a picture it stands on the panel
   // fill at facePictureAlpha
-  static const double faceAlpha = 0.10;
-  static const double faceHoverAlpha = 0.16;
-  static const double facePressAlpha = 0.21;
-  static const double faceEdgeAlpha = 0.09;
-  static const double facePictureAlpha = 0.86;
+  static double get faceAlpha => palette.faceAlpha;
+  static double get faceHoverAlpha => palette.faceHoverAlpha;
+  static double get facePressAlpha => palette.facePressAlpha;
+  static double get faceEdgeAlpha => palette.faceEdgeAlpha;
+  static double get facePictureAlpha => palette.facePictureAlpha;
   // it lands as it comes on: from stampFrom of its size and turned stampTurn
   // (3 degrees), past its size to stampLow, then home
   static const double stampFrom = 1.28;
@@ -509,16 +520,15 @@ abstract final class Tokens {
   // filled field a step over the page, lighter under the pointer, a garnet
   // ring at fieldFocusAlpha while typing in it; panels lifted above the bar
   // with a faint edge
-  static const Color fieldFill = Color(0xFF1C1B1F);
-  static const Color fieldHover = Color(0xFF242328);
-  static const double fieldFocusAlpha = 0.55;
-  static const Color panelFill = Color(0xFF1B1A1E);
-  static const Color panelEdge = Color(0xFF2A282D);
+  static Color get fieldFill => palette.fieldFill;
+  static Color get fieldHover => palette.fieldHover;
+  static double get fieldFocusAlpha => palette.fieldFocusAlpha;
+  static Color get panelFill => palette.panelFill;
+  static Color get panelEdge => palette.panelEdge;
   static const double keyPadX = 6;
   static const double keyPadY = 2;
 
   // the quick search button in the top bar
-  static const Color wellEdge = Color(0xFF151517);
   static const double quickSearchWidth = 280;
   static const double quickSearchHeight = 36;
 
@@ -543,8 +553,8 @@ abstract final class Tokens {
   static const double heroHeight = 500;
   static const double heroArtWidth = 474;
   static const double heroTextWidth = 880;
-  static const double artLightness = 0.35;
-  static const double artChroma = 0.075;
+  static double get artLightness => palette.artLightness;
+  static double get artChroma => palette.artChroma;
   // the widest a column of running text gets, about 90 characters
   // Settings: the list of parts at the left, the column of groups beside it,
   // and the least height of a row in a group (owner, 2026-12-22, round 2, A)
@@ -712,7 +722,7 @@ abstract final class Tokens {
   static const Duration motionPeekBack = Duration(milliseconds: 520);
   static const Duration toastMessageTime = Duration(seconds: 4);
   static const Duration toastActionTime = Duration(seconds: 6);
-  static const double flapShade = 0.55;
+  static double get flapShade => palette.flapShade;
   static const double flapBounce = 8;
   // a lamp waiting on something is an empty ring
   static const double lampRing = 2;

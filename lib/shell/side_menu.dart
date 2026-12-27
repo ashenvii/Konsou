@@ -161,8 +161,8 @@ class SideMenu extends StatelessWidget {
       const AppIcon(
         AppIcons.nekomimi,
         size: Tokens.sideMenuMark,
-        color: Tokens.live,
-        lineColor: Tokens.ground,
+        color: Tokens.nekomimi,
+        lineColor: Tokens.nekomimiLine,
       ),
       const SizedBox(width: Tokens.space3),
       Expanded(

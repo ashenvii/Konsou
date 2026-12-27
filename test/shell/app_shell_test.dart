@@ -116,8 +116,8 @@ void main() {
     );
     Future<void> say(MaximizeButtonState state) async {
       await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-        maximizeButtonChannel.name,
-        maximizeButtonChannel.codec.encodeMethodCall(
+        windowChannel.name,
+        windowChannel.codec.encodeMethodCall(
           MethodCall('maximizeButtonState', state.index),
         ),
         (_) {},
@@ -171,12 +171,12 @@ void main() {
           return null;
         },
       );
-      messenger.setMockMethodCallHandler(maximizeButtonChannel, (call) async {
+      messenger.setMockMethodCallHandler(windowChannel, (call) async {
         buttonWidths.add((call.arguments as Map)['width']);
         return null;
       });
       addTearDown(
-        () => messenger.setMockMethodCallHandler(maximizeButtonChannel, null),
+        () => messenger.setMockMethodCallHandler(windowChannel, null),
       );
     });
 

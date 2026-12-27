@@ -8,10 +8,11 @@ import '../../library/library_view.dart';
 /// Which way the sort runs, as the list's captions and the Sort key draw it:
 /// down for descending.
 class SortArrow extends StatelessWidget {
-  const SortArrow({super.key, required this.sort, this.color = Tokens.pop});
+  const SortArrow({super.key, required this.sort, this._color});
 
   final LibrarySort sort;
-  final Color color;
+  Color get color => _color ?? Tokens.pop;
+  final Color? _color;
 
   @override
   Widget build(BuildContext context) {

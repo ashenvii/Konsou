@@ -127,7 +127,7 @@ class _TypedCountState extends State<TypedCount> {
               child: FractionallySizedBox(
                 alignment: Alignment.centerLeft,
                 widthFactor: progress.clamp(0.0, 1.0),
-                child: const ColoredBox(color: Tokens.pop),
+                child: ColoredBox(color: Tokens.pop),
               ),
             ),
         ],
@@ -135,7 +135,7 @@ class _TypedCountState extends State<TypedCount> {
     );
   }
 
-  static final _style = AppText.tally(Tokens.ink);
+  static TextStyle get _style => AppText.tally(Tokens.ink);
 
   int get _places => [
     _minPlaces,

@@ -13,14 +13,15 @@ class NotesField extends StatefulWidget {
     super.key,
     required this.controller,
     required this.hint,
-    this.fill = Tokens.fieldFill,
+    this._fill,
   });
 
   final TextEditingController controller;
   final String hint;
 
   /// See [FieldBox.fill].
-  final Color fill;
+  Color get fill => _fill ?? Tokens.fieldFill;
+  final Color? _fill;
 
   @override
   State<NotesField> createState() => _NotesFieldState();

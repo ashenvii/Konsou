@@ -34,7 +34,7 @@ void main() {
           child: Overlay(
             initialEntries: [
               OverlayEntry(
-                builder: (_) => const ColoredBox(
+                builder: (_) => ColoredBox(
                   color: Tokens.ground,
                   child: Padding(
                     padding: EdgeInsets.all(Tokens.space5),

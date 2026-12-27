@@ -23,7 +23,7 @@ class SearchKey extends StatelessWidget {
     builder: (context, state) => NekomimiPeek(
       up: !state.pressed,
       child: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: Tokens.ink,
           borderRadius: Tokens.searchKeyCorners,
           boxShadow: dropShadow,
@@ -33,7 +33,7 @@ class SearchKey extends StatelessWidget {
           corners: Tokens.searchKeyCorners,
           lit: state.hovered,
           sunk: state.pressed,
-          child: const SizedBox.square(
+          child: SizedBox.square(
             dimension: Tokens.searchKeySize,
             child: Center(
               child: AppIcon(

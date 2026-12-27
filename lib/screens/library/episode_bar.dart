@@ -20,7 +20,7 @@ class EpisodeBar extends StatelessWidget {
     return ProgressBar(
       completed ? 1 : getWatchedShare(row) ?? 0,
       color: completed
-          ? Tokens.live
+          ? Tokens.liveFill
           : row.status.isWatching
           ? Tokens.pop
           : Tokens.inkMuted,

@@ -35,7 +35,7 @@ class MalScoreLine extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const ScoreTip(
+          ScoreTip(
             child: ScoreStar(size: Tokens.text1, color: Tokens.star),
           ),
           const SizedBox(width: Tokens.space1),

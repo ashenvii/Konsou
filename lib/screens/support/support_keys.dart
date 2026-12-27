@@ -169,7 +169,7 @@ class FreeWays extends ConsumerWidget {
             mark: const AppIcon(
               AppIcons.share,
               size: Tokens.iconSize,
-              color: Tokens.ink,
+              color: Tokens.onPicture,
             ),
             onPressed: () =>
                 unawaited(ref.read(supportActionsProvider).share()),
@@ -179,7 +179,10 @@ class FreeWays extends ConsumerWidget {
         Expanded(
           child: _Way(
             label: 'Star',
-            mark: const ScoreStar(size: Tokens.iconSize, color: Tokens.ink),
+            mark: const ScoreStar(
+              size: Tokens.iconSize,
+              color: Tokens.onPicture,
+            ),
             onPressed: () => unawaited(ref.read(supportActionsProvider).star()),
           ),
         ),
@@ -201,8 +204,9 @@ class _Way extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = AppText.label(Tokens.ink, size: Tokens.supportText);
+    final style = AppText.label(Tokens.onPicture, size: Tokens.supportText);
     return SolidKey(
+      atNight: true,
       onPressed: onPressed,
       child: Container(
         constraints: const BoxConstraints(minHeight: Tokens.touchTarget),

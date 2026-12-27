@@ -45,9 +45,13 @@ List<String> deadNames(
   ];
 }
 
-/// Where the values in DESIGN.md are not the ones in [tokensDart].
+/// Where the values in DESIGN.md are not the ones in [tokensDart]. At its top
+/// stand the values in Dark.
 List<String> designProblems(String design, String tokensDart) {
-  final tokens = readDartTokens(tokensDart);
+  final both = readDartTokens(tokensDart);
+  final tokens = both.map(
+    (name, value) => MapEntry(name, value.split(' | ').first),
+  );
   final problems = <String>[];
   final parts = design
       .replaceAll('\r\n', '\n')
@@ -89,7 +93,7 @@ List<String> designProblems(String design, String tokensDart) {
   }
 
   final colors = {
-    for (final value in tokens.values)
+    for (final value in both.values.expand((value) => value.split(' | ')))
       if (RegExp(r'^([0-9A-F]{6}|[0-9A-F]{8})$').hasMatch(value))
         value.substring(value.length - 6),
   };

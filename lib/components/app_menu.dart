@@ -249,7 +249,7 @@ class _MenuRow extends StatelessWidget {
                           ),
                     ),
                   ],
-                  if (tickAtEnd && entry.selected) const _Tick(Tokens.pop),
+                  if (tickAtEnd && entry.selected) _Tick(Tokens.pop),
                   // last, so the chevrons of rows that open a menu line up
                   if (entry.opensMenu) ...[
                     SizedBox(
@@ -257,7 +257,7 @@ class _MenuRow extends StatelessWidget {
                           ? Tokens.space4
                           : Tokens.space2,
                     ),
-                    const AppIcon(
+                    AppIcon(
                       AppIcons.chevronRight,
                       size: Tokens.iconSize,
                       color: Tokens.inkMuted,

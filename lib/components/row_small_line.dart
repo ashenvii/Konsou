@@ -63,7 +63,7 @@ class RowSmallLine extends StatelessWidget {
     }
     final malSpans = [
       if (withScore) ...[
-        const WidgetSpan(
+        WidgetSpan(
           alignment: PlaceholderAlignment.middle,
           child: ScoreTip(
             child: ScoreStar(size: Tokens.text1, color: Tokens.star),

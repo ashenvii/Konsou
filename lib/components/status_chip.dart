@@ -116,7 +116,7 @@ class StatusChip extends StatelessWidget {
                           ? null
                           : BoxDecoration(
                               color: status == EntryStatus.completed
-                                  ? Tokens.live
+                                  ? Tokens.liveFill
                                   : Tokens.greyFill,
                               borderRadius: Tokens.checkboxCorners,
                             ),

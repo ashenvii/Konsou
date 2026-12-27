@@ -85,7 +85,7 @@ class _PictureViewerState extends State<PictureViewer> {
               child: Text(
                 '${_index + 1} / $_count',
                 textAlign: TextAlign.center,
-                style: AppText.tally(Tokens.inkSoft, size: Tokens.text1),
+                style: AppText.tally(Tokens.onDim, size: Tokens.text1),
               ),
             ),
             if (many) ...[

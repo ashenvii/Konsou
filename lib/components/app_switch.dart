@@ -28,13 +28,13 @@ class AppSwitch extends StatelessWidget {
           height: Tokens.switchHeight,
           alignment: Alignment.centerLeft,
           decoration: BoxDecoration(
-            color: Color.lerp(Tokens.wellFill, Tokens.live, t),
+            color: Color.lerp(Tokens.wellFill, Tokens.liveFill, t),
             borderRadius: Tokens.wellCorners,
           ),
           foregroundDecoration: BoxDecoration(
             borderRadius: Tokens.wellCorners,
             border: Border.all(
-              color: Color.lerp(ring, Tokens.live, t)!,
+              color: Color.lerp(ring, Tokens.liveFill, t)!,
               width: Tokens.checkboxRing,
             ),
           ),

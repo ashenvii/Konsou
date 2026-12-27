@@ -88,7 +88,7 @@ class SliderTrack extends StatelessWidget {
                             dimension: Tokens.switchKnob,
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: off ? Tokens.inkMuted : Tokens.ink,
+                                color: off ? Tokens.inkMuted : Tokens.onPop,
                                 borderRadius: Tokens.coverCorners,
                               ),
                             ),

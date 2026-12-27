@@ -447,7 +447,7 @@ class _PropsPainter extends CustomPainter {
     if (leaving > 0) {
       canvas.saveLayer(
         Offset.zero & size,
-        _layer..color = Tokens.ground.withValues(alpha: leaving),
+        _layer..color = Tokens.nekomimiLine.withValues(alpha: leaving),
       );
       for (final prop in set.leaving) {
         prop.paint(canvas);

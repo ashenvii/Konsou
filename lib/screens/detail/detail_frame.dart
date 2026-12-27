@@ -321,7 +321,7 @@ class _DetailFrameState extends State<DetailFrame> {
     return Stack(
       children: [
         // the ground, fixed behind the page as it scrolls
-        const Positioned.fill(child: ColoredBox(color: Tokens.ground)),
+        Positioned.fill(child: ColoredBox(color: Tokens.ground)),
         Positioned.fill(
           child: CustomScrollView(
             key: _viewportKey,

@@ -20,7 +20,7 @@ class FieldBox extends StatelessWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: Tokens.space2),
     this.hovered = false,
     this.focused = false,
-    this.fill = Tokens.fieldFill,
+    this._fill,
   });
 
   final double? width;
@@ -33,7 +33,8 @@ class FieldBox extends StatelessWidget {
 
   /// The box's own fill: the ground where it sits on a panel of the same
   /// shade, as in a sheet.
-  final Color fill;
+  Color get fill => _fill ?? Tokens.fieldFill;
+  final Color? _fill;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +52,10 @@ class FieldBox extends StatelessWidget {
         decoration: BoxDecoration(
           color: hovered && !focused ? Tokens.fieldHover : fill,
           borderRadius: Tokens.wellCorners,
+        ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: Tokens.wellCorners,
+          border: focused ? null : Border.all(color: Tokens.fieldEdge),
         ),
         child: child,
       ),

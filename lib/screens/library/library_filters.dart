@@ -77,7 +77,7 @@ class SideFilters extends StatelessWidget {
         position: Presence.heldOf(context)!
             .drive(Tween(begin: const Offset(1, 0), end: Offset.zero)),
         child: DecoratedBox(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: Tokens.panelFill,
             border: Border(left: BorderSide(color: Tokens.panelEdge)),
           ),

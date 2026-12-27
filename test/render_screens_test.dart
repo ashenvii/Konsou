@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/app/discover_providers.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/gallery/gallery_screen.dart';
 import 'package:konsou/screens/library/library_grid_card.dart';
@@ -22,6 +23,7 @@ import 'package:konsou/design/timings.dart';
 
 import 'support/render_png.dart';
 import 'support/settings_app.dart';
+import 'support/phone_app.dart';
 import 'support/pump_widget.dart';
 
 /// Renders each screen to a PNG for looking at on a phone. Does nothing in
@@ -30,6 +32,9 @@ import 'support/pump_widget.dart';
 /// What the pages need that the real app gets from its services: sample rows
 /// and no cover files, so the covers are the blank squares.
 final _pageOverrides = [
+  forYouProvider.overrideWith(
+    () => FakeForYou(const ForYouState(asking: false)),
+  ),
   libraryRowsProvider.overrideWith((ref) async => sampleRows),
   coverStoreProvider.overrideWithValue(null),
   coverSavedProvider.overrideWith((ref) => const Stream.empty()),
@@ -52,7 +57,7 @@ Widget onGround(Size size, Widget child) => MediaQuery(
   child: Directionality(
     textDirection: TextDirection.ltr,
     child: DefaultTextStyle(
-      style: const TextStyle(fontFamily: Tokens.sans, color: Tokens.ink),
+      style: TextStyle(fontFamily: Tokens.sans, color: Tokens.ink),
       child: ColoredBox(color: Tokens.ground, child: child),
     ),
   ),

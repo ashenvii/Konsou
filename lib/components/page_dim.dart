@@ -31,9 +31,6 @@ class PageDim extends StatefulWidget {
     this.child,
   });
 
-  /// The dim's colour, also under a badge laid on a picture.
-  static final color = Tokens.wellEdge.withValues(alpha: Tokens.dimAlpha);
-
   final VoidCallback onClose;
   final bool closeOnWheel;
   final bool blocksSemantics;
@@ -88,7 +85,7 @@ class _PageDimState extends State<PageDim> {
           excludeFromSemantics: !widget.offersClose,
           onTap: _tap,
           onSecondaryTap: _tap,
-          child: ColoredBox(color: PageDim.color, child: widget.child),
+          child: ColoredBox(color: Tokens.dim, child: widget.child),
         ),
       ),
     );

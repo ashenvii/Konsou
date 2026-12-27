@@ -61,7 +61,7 @@ class _MangaRow extends StatelessWidget {
       label: 'Open ${title.name} on MyAnimeList',
       onPressed: onPressed,
       children: (lit) => [
-        const AppIcon(
+        AppIcon(
           AppIcons.library,
           size: Tokens.iconSize,
           color: Tokens.inkMuted,

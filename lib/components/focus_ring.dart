@@ -8,12 +8,13 @@ class FocusRing extends StatelessWidget {
     super.key,
     required this.on,
     required this.child,
-    this.color = Tokens.ink,
+    this._color,
     this.corners,
   });
 
   final bool on;
-  final Color color;
+  Color get color => _color ?? Tokens.ink;
+  final Color? _color;
   final BorderRadius? corners;
   final Widget child;
 

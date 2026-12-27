@@ -12,6 +12,7 @@ import 'package:konsou/components/picture_crop.dart';
 import 'package:konsou/components/picture_fade.dart';
 import 'package:konsou/components/skeleton.dart';
 import 'package:konsou/app/providers.dart';
+import 'package:konsou/design/palette.dart';
 import 'package:konsou/covers/cover_size.dart';
 import 'package:konsou/covers/cover_store.dart';
 import 'package:konsou/data/databases.dart';
@@ -244,7 +245,7 @@ void main() {
           keptCoversProvider.overrideWith(() => _Kept(file)),
           largeCoverProvider(1).overrideWith((ref) async => file),
           pictureLookProvider(file.path).overrideWith((ref) async => look),
-          artLightProvider(file.path).overrideWith((ref) async => null),
+          artLightProvider(file.path, Palette.dark).overrideWith((ref) async => null),
         ],
       );
       addTearDown(container.dispose);

@@ -65,7 +65,7 @@ class _RatePanelState extends ConsumerState<RatePanel> {
                 SizedBox(
                   width: 1,
                   height: TouchTarget.keyHeight,
-                  child: const ColoredBox(color: Tokens.line),
+                  child: ColoredBox(color: Tokens.line),
                 ),
                 const SizedBox(width: Tokens.space1),
               ],
