@@ -35,10 +35,11 @@ const folderPurposes = <String, String>{
   'lib/screens/detail': 'The title page, one widget per part.',
   'lib/screens/settings':
       'The Settings screen: its list of parts, and the groups of rows in each.',
+  'lib/screens/discover':
+      'The Discover page: the search over all anime with its filters.',
   'lib/screens/library':
       'The Library screen: grid, list, heading, quick panel and their parts.',
-  'lib/screens/search':
-      'The filters of a search over all anime, for a phone and the PC alike.',
+  'lib/screens/search': 'The results and the filters of a search over all anime, shared by Quick search and Discover.',
   'lib/screens/support': 'Support Konsou: the page and the phone panel, their keys, and what the Nekomimi does.',
   'lib/search': 'The title index behind Quick search and Find.',
   'lib/shell': 'The window frame: title bar, rail, window buttons and remembered placement.',

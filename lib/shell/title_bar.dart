@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:window_manager/window_manager.dart';
 
-import '../components/measure_text.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../icons/app_icon.dart';
@@ -9,6 +8,7 @@ import '../icons/app_icons.dart';
 import 'maximize_button_link.dart';
 import 'quick_search_field.dart';
 import 'support_key.dart';
+import 'title_bar_room.dart';
 import 'window_buttons.dart';
 import 'window_config.dart';
 
@@ -47,11 +47,7 @@ class TitleBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // the wordmark's own place whatever it says, so the cloud never moves
-    final wordWidth = measureText(
-      WindowConfig.title,
-      AppText.heading,
-      textScaler: MediaQuery.textScalerOf(context),
-    ).width;
+    final wordWidth = TitleBarRoom.getNameWidth(context);
     return SizedBox(
       height: Tokens.barHeight,
       child: Stack(
@@ -137,8 +133,8 @@ class TitleBar extends StatelessWidget {
               WindowButton(glyph: WindowGlyph.close, onPressed: onClose),
             ],
           ),
-          // on top of the drag area, on the window's centre
-          Center(child: search ?? const QuickSearchField()),
+          // on top of the drag area, which takes what the field leaves
+          Positioned.fill(child: search ?? const QuickSearchField()),
         ],
       ),
     );

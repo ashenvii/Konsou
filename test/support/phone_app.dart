@@ -23,16 +23,45 @@ import 'settings_app.dart';
 import 'title_page_overrides.dart';
 
 /// Quick search with its results standing still: [found] answers any words.
-class FakeQuickSearch extends QuickSearch {
+class FakeQuickSearch extends QuickSearch with StillSearch {
   FakeQuickSearch(this.recent, {this.found = const []});
 
+  @override
   final List<QuickRow> recent;
+  @override
   final List<QuickRow> found;
+}
+
+/// Discover's search, standing still in the same way.
+class FakeDiscoverSearch extends DiscoverSearch with StillSearch {
+  FakeDiscoverSearch({this.found = const []});
+
+  @override
+  List<QuickRow> get recent => const [];
+  @override
+  final List<QuickRow> found;
+
+  @override
+  QuickState build() => const QuickState(browses: true, grouped: true);
+
+  @override
+  Future<void> open() async {
+    state = state.copyWith(open: true, lookedAt: 500, canLookFurther: true);
+    setQuery(state.query);
+  }
+
+  @override
+  void close() {}
+}
+
+/// What the stand-ins share: no list is read and nothing is asked online.
+mixin StillSearch on TitleSearch {
+  List<QuickRow> get recent;
+  List<QuickRow> get found;
 
   /// The names an episode was added to.
   final added = <String>[];
 
-  @override
   QuickState build() => const QuickState();
 
   @override
@@ -171,6 +200,9 @@ Future<PhoneApp> pumpPhoneApp(
           syncCloudStateProvider.overrideWithValue(SyncCue.synced),
           quickSearchProvider.overrideWith(
             () => FakeQuickSearch(recent, found: found),
+          ),
+          discoverSearchProvider.overrideWith(
+            () => FakeDiscoverSearch(found: found),
           ),
           ...titlePages ?? buildTitlePageOverrides(),
           ...more,

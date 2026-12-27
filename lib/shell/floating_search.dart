@@ -1,14 +1,18 @@
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/widgets.dart';
 
 import '../components/foot_room.dart';
 import '../components/phone_window.dart';
 import '../components/search_side.dart';
+import '../components/spring_to.dart';
 import '../design/tokens.dart';
 import 'search_key.dart';
 
 /// [child] with the search key floating at its foot on [side], and the room
-/// the key takes told to it ([FootRoom]).
-class FloatingSearch extends StatelessWidget {
+/// the key takes told to it ([FootRoom]). The key goes down out of the way as
+/// the page is scrolled down and comes back as it is scrolled up, so it never
+/// lies over what is being read.
+class FloatingSearch extends StatefulWidget {
   const FloatingSearch({
     super.key,
     required this.onPressed,
@@ -32,18 +36,78 @@ class FloatingSearch extends StatelessWidget {
       : Tokens.space4;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      Positioned.fill(
-        child: FootRoom(height: room, child: child),
-      ),
-      if (onPressed case final onPressed?)
-        Positioned(
-          left: side == SearchSide.left ? Tokens.space4 : null,
-          right: side == SearchSide.right ? getInset(context) : null,
-          bottom: Tokens.space4,
-          child: SearchKey(onPressed: onPressed),
+  State<FloatingSearch> createState() => _FloatingSearchState();
+}
+
+class _FloatingSearchState extends State<FloatingSearch> {
+  var _away = false;
+
+  void _setAway(bool away) {
+    if (_away != away) setState(() => _away = away);
+  }
+
+  bool _onScroll(UserScrollNotification scroll) {
+    final place = scroll.metrics;
+    if (place.axis != Axis.vertical) return false;
+    switch (scroll.direction) {
+      // at the end of a page its last row stands clear of the key
+      case ScrollDirection.reverse when place.extentAfter > FloatingSearch.room:
+        _setAway(true);
+      case ScrollDirection.forward:
+        _setAway(false);
+      case _:
+        if (place.extentAfter <= 0) _setAway(false);
+    }
+    return false;
+  }
+
+  // another list, or one that got shorter, starts at its top without a scroll
+  bool _onPlace(ScrollMetricsNotification change) {
+    final place = change.metrics;
+    if (_away && place.axis == Axis.vertical && place.extentBefore <= 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _setAway(false);
+      });
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // a screen reader scrolls the page to read it, and has to find the key
+    final away = _away && !MediaQuery.accessibleNavigationOf(context);
+    final side = widget.side;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: _onPlace,
+            child: NotificationListener<UserScrollNotification>(
+              onNotification: _onScroll,
+              child: FootRoom(height: FloatingSearch.room, child: widget.child),
+            ),
+          ),
         ),
-    ],
-  );
+        if (widget.onPressed case final onPressed?)
+          Positioned(
+            left: side == SearchSide.left ? Tokens.space4 : null,
+            right: side == SearchSide.right
+                ? FloatingSearch.getInset(context)
+                : null,
+            bottom: Tokens.space4,
+            child: SpringTo(
+              value: away ? 1 : 0,
+              builder: (context, down, child) => Transform.translate(
+                offset: Offset(0, FloatingSearch.room * down),
+                child: child,
+              ),
+              child: IgnorePointer(
+                ignoring: away,
+                child: SearchKey(onPressed: onPressed),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }

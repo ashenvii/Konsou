@@ -13,6 +13,7 @@ import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/shown_entries.dart';
+import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/design/timings.dart';
 import 'package:konsou/detail/title_details.dart';
 import 'package:konsou/detail/title_entry.dart';
@@ -136,6 +137,7 @@ Widget detailApp(
   bool hidden = false,
 }) => ProviderScope(
   overrides: [
+    syncAccountProvider.overrideWithValue(null),
     ...buildDetailOverrides(
       page: page,
       order: order,

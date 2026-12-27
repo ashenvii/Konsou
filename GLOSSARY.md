@@ -177,15 +177,15 @@ A Watching entry whose next episode has not aired yet, shown with a countdown.
 _Avoid_: Airing soon
 
 **Discover**:
-The screen for finding anime the user does not have yet. Its tabs are Browse, For you and Top 10. Schedule is its own screen.
+The screen for finding anime the user does not have yet: a search over all anime with every filter. Browse, For you and Top 10 are tabs it gets later. Schedule is its own screen.
 _Avoid_: Explore, Catalog
 
 **Browse**:
-The Discover tab with a title search, a Filters button and the results grid.
+A later Discover tab with a title search, a Filters button and the results grid.
 _Avoid_: Advanced search
 
 **Quick search**:
-The always-available search at the top of the app (Ctrl K), on a phone a page of its own behind the search key. It looks up a title by name and has no filters.
+The always-available search at the top of the app (Ctrl K), on a phone a page of its own behind the search key. It looks up a title by name. On the PC it has no filters and leads on to Discover.
 _Avoid_: Global search
 
 **Filter**:

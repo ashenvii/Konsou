@@ -23,12 +23,20 @@ import 'pull_to_sync.dart';
 
 /// The Library screen.
 class LibraryScreen extends ConsumerStatefulWidget {
-  const LibraryScreen({super.key, required this.onOpen, this.onImport});
+  const LibraryScreen({
+    super.key,
+    required this.onOpen,
+    this.onImport,
+    this.onSignIn,
+  });
 
   final ValueChanged<LibraryRow> onOpen;
 
   /// Goes to where a list can be brought in.
   final VoidCallback? onImport;
+
+  /// Goes to where Google Drive is signed in to.
+  final VoidCallback? onSignIn;
 
   @override
   ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
@@ -208,6 +216,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               gridDisplay: gridDisplay,
               rest: rest + room,
               onImport: widget.onImport,
+              onSignIn: widget.onSignIn,
               onOpen: widget.onOpen,
             ),
           ),

@@ -39,6 +39,7 @@ class LibraryContent extends ConsumerStatefulWidget {
     required this.rest,
     required this.onOpen,
     this.onImport,
+    this.onSignIn,
   });
 
   /// The rows after find, before the filters; null while loading.
@@ -49,6 +50,9 @@ class LibraryContent extends ConsumerStatefulWidget {
 
   /// Goes to where a list can be brought in, for an empty Library.
   final VoidCallback? onImport;
+
+  /// Goes to where Google Drive is signed in to, for the same.
+  final VoidCallback? onSignIn;
 
   /// The rows before either; null while loading.
   final List<LibraryRow>? loadedRows;
@@ -275,6 +279,7 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
                 filtered: filtered,
                 onClearFilters: clearFilters.clearAll,
                 onImport: widget.onImport,
+                onSignIn: widget.onSignIn,
                 restart: widget.filter,
                 layout: widget.layout,
                 sort: widget.sort,

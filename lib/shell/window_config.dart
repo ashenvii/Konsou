@@ -5,6 +5,8 @@ import 'dart:ui';
 abstract final class WindowConfig {
   static const Size startSize = Size(1280, 800);
 
-  static const Size minSize = Size(960, 600);
+  /// Half of a small laptop's screen beside another window, which Windows
+  /// wants every app to fit.
+  static const Size minSize = Size(500, 500);
   static const String title = 'Konsou';
 }

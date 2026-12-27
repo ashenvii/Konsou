@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tokens.ground and Tokens.live -->
+<resources>
+    <color name="ground">#111113</color>
+    <color name="live">#3DD6A0</color>
+</resources>

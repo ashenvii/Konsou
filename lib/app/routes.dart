@@ -9,8 +9,10 @@ import '../components/touch_target.dart';
 import '../gallery/gallery_screen.dart';
 import '../library/library_row.dart';
 import '../screens/detail/detail_screen.dart';
+import '../screens/discover/discover_screen.dart';
 import '../screens/library/library_screen.dart';
-import '../screens/settings/settings_parts.dart' show dataPartLabel;
+import '../screens/settings/settings_parts.dart'
+    show dataPartLabel, syncPartLabel;
 import '../screens/settings/settings_screen.dart';
 import '../screens/support/support_page.dart';
 import '../screens/support/support_panel.dart';
@@ -25,6 +27,7 @@ import 'panel_page.dart';
 import 'phone_frame.dart';
 import 'quick_search_bar.dart';
 import 'quick_search_layer.dart';
+import 'quick_search_providers.dart';
 import 'quiet_page.dart';
 import 'scene_look.dart';
 import 'shortcuts.dart';
@@ -101,6 +104,8 @@ GoRouter buildRouter({
         builder: (context, state, child) => AppShortcuts(
           libraryOpen: state.matchedLocation == libraryPath,
           settingsOpen: state.matchedLocation == settingsPath,
+          // pushed over a page, which the state here still names
+          supportOpen: GoRouter.of(context).state.uri.path == supportPath,
           child: _backed(
             AppShell(
               // a removal still waiting on its toast is finished before the
@@ -134,6 +139,13 @@ GoRouter buildRouter({
                     onOpen: (row) => context.push(
                       _detailPath(malId: row.malId, entryId: row.entryId),
                     ),
+                    onMore: (words) {
+                      ProviderScope.containerOf(
+                        context,
+                        listen: false,
+                      ).read(discoverSearchProvider.notifier).take(words);
+                      context.go(discoverPath);
+                    },
                   ),
                   const Positioned.fill(child: GoodbyePlace()),
                   _ToastPlace(leftInset: inset),
@@ -163,6 +175,12 @@ GoRouter buildRouter({
                     libraryPath => LibraryScreen(
                       onOpen: (row) => context.push(buildDetailPath(row)),
                       onImport: () => openSettings(context, dataPartLabel),
+                      onSignIn: () => openSettings(context, syncPartLabel),
+                    ),
+                    discoverPath => DiscoverScreen(
+                      onOpen: (row) => context.push(
+                        _detailPath(malId: row.malId, entryId: row.entryId),
+                      ),
                     ),
                     settingsPath => SettingsScreen(
                       startAt: _readPart(state),

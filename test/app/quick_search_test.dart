@@ -754,4 +754,63 @@ void main() {
     expect(state().open, isFalse);
     expect(state().query, isEmpty);
   });
+
+  group('Discover', () {
+    DiscoverSearch discover() =>
+        container.read(discoverSearchProvider.notifier);
+    QuickState found() => container.read(discoverSearchProvider);
+
+    Future<void> opened() async {
+      await discover().open();
+      await settle();
+    }
+
+    test("starts with MAL's best, without what is on the list", () async {
+      await start([_page(1, 'Frieren'), _page(2, 'Steins;Gate')]);
+      await addEntry(databases, 'a', malId: 1, name: 'Frieren');
+      await opened();
+      expect(requests.single.path, endsWith('/anime/ranking'));
+      expect([for (final row in found().rows) row.name], ['Steins;Gate']);
+    });
+
+    test('takes the words of Quick search along', () async {
+      await start([_page(2, 'Steins;Gate')]);
+      await opened();
+      discover().take('gate');
+      await settle();
+      expect(found().query, 'gate');
+      expect(requests.last.queryParameters['q'], 'gate');
+    });
+
+    test('keeps its rows as Quick search opens and closes', () async {
+      await start([_page(2, 'Steins;Gate')]);
+      await opened();
+      final rows = found().rows;
+      await search().open();
+      search().close();
+      expect(rows, isNotEmpty);
+      expect(found().rows, rows);
+    });
+
+    test('a title added from it stays in its place', () async {
+      await start([_page(2, 'Steins;Gate'), _page(3, 'Mushishi')]);
+      await opened();
+      await discover().setStatus(found().rows.first, EntryStatus.planned);
+      await settle();
+      expect(
+        [for (final row in found().rows) (row.name, row.status)],
+        [('Steins;Gate', EntryStatus.planned), ('Mushishi', null)],
+      );
+    });
+
+    test('says so when MAL does not answer, and asks again later', () async {
+      // a 500 would have the next one wait
+      await start([], code: 400);
+      await opened();
+      expect(found().failed, isTrue);
+      final asked = requests.length;
+      await opened();
+      expect(requests.length, greaterThan(asked));
+    });
+  });
 }

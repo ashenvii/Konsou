@@ -106,12 +106,16 @@ class AppShortcuts extends ConsumerStatefulWidget {
     required this.child,
     this.libraryOpen = false,
     this.settingsOpen = false,
+    this.supportOpen = false,
   });
 
   final Widget child;
 
   final bool libraryOpen;
   final bool settingsOpen;
+
+  /// Escape goes back from Support, which lies over the page it was opened on.
+  final bool supportOpen;
 
   @override
   ConsumerState<AppShortcuts> createState() => _AppShortcutsState();
@@ -146,7 +150,8 @@ class _AppShortcutsState extends ConsumerState<AppShortcuts> {
 
   @override
   Widget build(BuildContext context) {
-    final AppShortcuts(:child, :libraryOpen, :settingsOpen) = widget;
+    final AppShortcuts(:child, :libraryOpen, :settingsOpen, :supportOpen) =
+        widget;
     // the Library's keys wait while the review or Quick search is open over it
     final covered =
         ref.watch(toastHostProvider.select((state) => state.reviewOpen)) ||
@@ -170,7 +175,10 @@ class _AppShortcutsState extends ConsumerState<AppShortcuts> {
         // Escape closes it wherever the keyboard is
         if (ref.watch(quickSearchProvider.select((state) => state.open)))
           const SingleActivator(LogicalKeyboardKey.escape): () =>
-              ref.read(quickSearchProvider.notifier).escape(),
+              ref.read(quickSearchProvider.notifier).escape()
+        else if (supportOpen)
+          const SingleActivator(LogicalKeyboardKey.escape): () =>
+              _back(context),
         if (libraryActive || (settingsOpen && !covered))
           const SingleActivator(LogicalKeyboardKey.keyF, control: true): onPage(
             () => libraryOpen

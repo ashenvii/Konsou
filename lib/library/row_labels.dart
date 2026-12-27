@@ -145,7 +145,7 @@ String formatCardWhen(String? startDate, {required bool notAired}) {
 /// What a title says, aloud or drawn, while its details come in.
 const loadingDetails = 'Loading details';
 
-/// The title to draw. An entry whose name has not come in yet says so.
+/// The title to draw or say. An entry whose name has not come in yet says so.
 String formatTitle(String name) => name.isEmpty ? loadingDetails : name;
 
 /// Where a franchise row stands, for its quick panel: the season the row
@@ -158,4 +158,24 @@ String? formatPanelSeason(LibraryRow row) {
   return row.allSeasonsDone
       ? 'All $seasons seasons'
       : 'Season $season of $seasons';
+}
+
+/// The [parts] there are, as a screen reader says them in one breath.
+String joinSpoken(Iterable<String> parts) =>
+    parts.where((part) => part.isNotEmpty).join(', ');
+
+/// What a screen reader says for [row], shown as [name]: "Sousou no Frieren,
+/// Watching, 4 of 28 episodes, your score 9".
+String describeLibraryRow(LibraryRow row, String name) {
+  final total = row.episodes ?? 0;
+  final watched = countLibraryRow(row).done;
+  return joinSpoken([
+    formatTitle(name),
+    row.status.label,
+    if (row.isNotLinked)
+      'Not linked'
+    else if (total > 0)
+      '$watched of ${formatCountOf(total, 'episode')}',
+    if (row.score case final score?) 'your score $score',
+  ]);
 }

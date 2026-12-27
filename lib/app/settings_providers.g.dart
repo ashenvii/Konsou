@@ -153,7 +153,7 @@ final class TitleNamesProvider
   }
 }
 
-String _$titleNamesHash() => r'67d2fde86c1f35ea2c3022d94c12be94764c99f4';
+String _$titleNamesHash() => r'434a8fdf5fc8f09d4771e58a57d5b4102eb6455a';
 
 /// Which title name every page shows, null until it is read. A pick on another
 /// device comes in with a sync.

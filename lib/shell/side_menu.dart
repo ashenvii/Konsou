@@ -68,7 +68,11 @@ class SideMenu extends StatelessWidget {
                 child: FadeTransition(
                   opacity: shown,
                   alwaysIncludeSemantics: true,
-                  child: PageDim(onClose: onClose, blocksSemantics: true),
+                  child: Semantics(
+                    button: true,
+                    label: 'Close menu',
+                    child: PageDim(onClose: onClose, blocksSemantics: true),
+                  ),
                 ),
               ),
               Positioned(

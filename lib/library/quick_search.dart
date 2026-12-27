@@ -397,6 +397,7 @@ class QuickState {
     this.lookedAt = 0,
     this.looking = false,
     this.canLookFurther = false,
+    this.browses = false,
   });
 
   final bool open;
@@ -455,6 +456,9 @@ class QuickState {
   final bool looking;
   final bool canLookFurther;
 
+  /// It shows all anime with nothing asked for, as Discover does.
+  final bool browses;
+
   bool get typing => query.isNotEmpty;
 
   /// How many of [found] are not among the list's own.
@@ -462,7 +466,8 @@ class QuickState {
 
   /// Something is asked for, by words or by filters; else the recent titles
   /// show.
-  bool get asking => typing || !filter.isEmpty || order != SearchOrder.top;
+  bool get asking =>
+      browses || typing || !filter.isEmpty || order != SearchOrder.top;
 
   /// The rows in order, for moving through them.
   List<QuickRow> get rows => _rowsOf(asking, found, recent, hidden);
@@ -490,6 +495,7 @@ class QuickState {
     final nextFilter = filter ?? this.filter;
     final nextOrder = order ?? this.order;
     final nextAsking =
+        browses ||
         nextQuery.isNotEmpty ||
         !nextFilter.isEmpty ||
         nextOrder != SearchOrder.top;
@@ -562,6 +568,7 @@ class QuickState {
       lookedAt: lookedAt ?? this.lookedAt,
       looking: looking ?? this.looking,
       canLookFurther: canLookFurther ?? this.canLookFurther,
+      browses: browses,
     );
   }
 }

@@ -1,11 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/main.dart';
 import 'package:konsou/shell/app_rail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/phone_app.dart';
 import '../support/render_png.dart' show loadAppFonts;
 
 import 'package:konsou/design/timings.dart';
@@ -34,7 +36,14 @@ void main() {
       final router = buildRouter();
       addTearDown(router.dispose);
       router.go(path);
-      await tester.pumpWidget(ProviderScope(child: KonsouApp(router: router)));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            discoverSearchProvider.overrideWith(FakeDiscoverSearch.new),
+          ],
+          child: KonsouApp(router: router),
+        ),
+      );
       await tester.pump(Timings.windowRestoreSettle);
       for (final spot in const [
         Offset(600, 400),

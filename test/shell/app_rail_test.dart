@@ -38,11 +38,10 @@ void main() {
     return picked;
   }
 
-  testWidgets('shows the three places, Settings last', (tester) async {
+  testWidgets('shows the places that are built, Settings last', (tester) async {
     await pumpRail(tester, libraryPath);
-    expect(find.bySemanticsLabel('Discover'), findsNothing);
     expect(find.bySemanticsLabel('Schedule'), findsNothing);
-    for (final label in ['Library', 'Watching', 'Settings']) {
+    for (final label in ['Library', 'Watching', 'Discover', 'Settings']) {
       expect(find.bySemanticsLabel(label), findsOneWidget);
     }
     final library = tester.getTopLeft(find.bySemanticsLabel('Library')).dy;
@@ -107,7 +106,7 @@ void main() {
 
   testWidgets('each place is one flat key a control tall', (tester) async {
     await pumpRail(tester, libraryPath);
-    for (final label in ['Library', 'Watching', 'Settings']) {
+    for (final label in ['Library', 'Watching', 'Discover', 'Settings']) {
       final key = find.descendant(
         of: find.bySemanticsLabel(label),
         matching: find.byType(FlatKey),

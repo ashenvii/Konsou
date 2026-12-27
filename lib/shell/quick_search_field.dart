@@ -1,4 +1,3 @@
-import 'dart:math' show max, min;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/services.dart';
@@ -15,6 +14,7 @@ import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
+import 'title_bar_room.dart';
 
 /// The search field in the middle of the title bar. Closed it is a button:
 /// icon and the words it searches, the shortcut in a hover tip. Open (owner picked A on the
@@ -49,13 +49,6 @@ class QuickSearchField extends StatefulWidget {
   /// Keys pressed while the open field has the keyboard, which the text did
   /// not use: the arrows, Enter and Escape.
   final KeyEventResult Function(FocusNode node, KeyEvent event)? onKeyEvent;
-
-  /// The open field's, and the results panel's, width in a bar [available]
-  /// wide: kept clear of the buttons on either side.
-  static double openWidth(double available) => max(
-    Tokens.quickSearchWidth,
-    min(Tokens.quickPanelWidth, available - 8 * Tokens.windowButtonWidth),
-  );
 
   @override
   State<QuickSearchField> createState() => _QuickSearchFieldState();
@@ -118,127 +111,139 @@ class _QuickSearchFieldState extends State<QuickSearchField> {
   Widget build(BuildContext context) {
     final open = widget.open;
     return LayoutBuilder(
-      builder: (context, box) => SpringTo(
-        value: open ? 1 : 0,
-        response: open
-            ? Tokens.popoverOpenResponse
-            : Tokens.popoverCloseResponse,
-        builder: (context, t, _) {
-          final fill = Color.lerp(
-            _hovered && !open ? Tokens.fieldHover : Tokens.fieldFill,
-            Tokens.panelFill,
-            t,
-          )!;
-          final ink = open || _hovered ? Tokens.ink : Tokens.inkSoft;
-          return Align(
-            // a closed field floats in the bar, an open one sits on its floor
-            // so the panel can hang from it
-            alignment: Alignment.lerp(
-              Alignment.center,
-              Alignment.bottomCenter,
+      builder: (context, box) {
+        final room = TitleBarRoom.of(context, box.maxWidth);
+        return SpringTo(
+          value: open ? 1 : 0,
+          response: open
+              ? Tokens.popoverOpenResponse
+              : Tokens.popoverCloseResponse,
+          builder: (context, t, _) {
+            final fill = Color.lerp(
+              _hovered && !open ? Tokens.fieldHover : Tokens.fieldFill,
+              Tokens.panelFill,
               t,
-            )!,
-            child: MouseRegion(
-              cursor: open ? SystemMouseCursors.text : SystemMouseCursors.click,
-              onEnter: (_) {
-                setState(() => _hovered = true);
-                if (!open) widget.onWarm?.call();
-              },
-              onExit: (_) => setState(() => _hovered = false),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                // told below, with its name
-                excludeFromSemantics: true,
-                onTap: open ? null : widget.onOpen,
-                child: Semantics(
-                  container: true,
-                  button: !open,
-                  label: open ? null : 'Search',
+            )!;
+            final ink = open || _hovered ? Tokens.ink : Tokens.inkSoft;
+            return Container(
+              // a closed field floats in the bar, an open one sits on its floor
+              // so the panel can hang from it
+              alignment: Alignment.lerp(
+                Alignment.centerLeft,
+                Alignment.bottomLeft,
+                t,
+              ),
+              padding: EdgeInsets.only(
+                left: lerpDouble(room.closed.left, room.open.left, t)!,
+              ),
+              child: MouseRegion(
+                cursor: open
+                    ? SystemMouseCursors.text
+                    : SystemMouseCursors.click,
+                onEnter: (_) {
+                  setState(() => _hovered = true);
+                  if (!open) widget.onWarm?.call();
+                },
+                onExit: (_) => setState(() => _hovered = false),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  // told below, with its name
+                  excludeFromSemantics: true,
                   onTap: open ? null : widget.onOpen,
-                  excludeSemantics: !open,
-                  child: TapRegion(
-                    groupId: QuickSearchField,
-                    enabled: open,
-                    onTapOutside: (_) {
-                      _byKeyboard = false;
-                      widget.onClose?.call();
-                    },
-                    child: Focus(
-                      focusNode: _box,
-                      onKeyEvent: open ? widget.onKeyEvent : _openOnKey,
-                      onFocusChange: (on) => setState(() => _focused = on),
-                      // closed, a hover says the shortcut
-                      child: HoverTip(
-                        label: 'Search',
-                        keys: 'Ctrl+K',
-                        place: placePopover,
-                        enabled: !open,
-                        child: FocusRing(
-                          on: _focused && !open,
-                          corners: Tokens.wellCorners,
-                          child: DecoratedBox(
-                            key: QuickSearchField.boxKey,
-                            decoration: BoxDecoration(
-                              color: fill,
-                              borderRadius: BorderRadius.lerp(
-                                Tokens.wellCorners,
-                                Tokens.wellTopCorners,
-                                t,
-                              ),
-                            ),
-                            child: SizedBox(
-                              width: lerpDouble(
-                                Tokens.quickSearchWidth,
-                                QuickSearchField.openWidth(box.maxWidth),
-                                t,
-                              ),
-                              height: lerpDouble(
-                                Tokens.quickSearchHeight,
-                                Tokens.barHeight,
-                                t,
-                              ),
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: lerpDouble(
-                                    Tokens.space2,
-                                    Tokens.space4,
-                                    t,
-                                  )!,
+                  child: Semantics(
+                    container: true,
+                    button: !open,
+                    label: open ? null : 'Search',
+                    onTap: open ? null : widget.onOpen,
+                    excludeSemantics: !open,
+                    child: TapRegion(
+                      groupId: QuickSearchField,
+                      enabled: open,
+                      onTapOutside: (_) {
+                        _byKeyboard = false;
+                        widget.onClose?.call();
+                      },
+                      child: Focus(
+                        focusNode: _box,
+                        onKeyEvent: open ? widget.onKeyEvent : _openOnKey,
+                        onFocusChange: (on) => setState(() => _focused = on),
+                        // closed, a hover says the shortcut
+                        child: HoverTip(
+                          label: 'Search',
+                          keys: 'Ctrl+K',
+                          place: placePopover,
+                          enabled: !open,
+                          child: FocusRing(
+                            on: _focused && !open,
+                            corners: Tokens.wellCorners,
+                            child: DecoratedBox(
+                              key: QuickSearchField.boxKey,
+                              decoration: BoxDecoration(
+                                color: fill,
+                                borderRadius: BorderRadius.lerp(
+                                  Tokens.wellCorners,
+                                  Tokens.wellTopCorners,
+                                  t,
                                 ),
-                                child: Row(
-                                  children: [
-                                    AppIcon(
-                                      AppIcons.search,
-                                      size: Tokens.iconSize,
-                                      color: ink,
-                                    ),
-                                    const SizedBox(width: Tokens.space2),
-                                    Expanded(
-                                      child: open
-                                          ? FieldText(
-                                              controller: _text,
-                                              focusNode: _focus,
-                                              hint: 'Type a title',
-                                              label: 'Type a title',
-                                              style: AppText.label(
-                                                Tokens.ink,
-                                                size: Tokens.text2,
-                                              ),
-                                              autofocus: true,
-                                              // a click in the panel keeps the keyboard here
-                                              onTapOutside: (_) {},
-                                              onChanged: widget.onChanged,
-                                            )
-                                          : CapCenteredText(
-                                              'Search your list and all anime',
-                                              style: AppText.label(ink),
-                                            ),
-                                    ),
-                                    if (open) ...[
+                              ),
+                              child: SizedBox(
+                                width: lerpDouble(
+                                  room.closed.width,
+                                  room.open.width,
+                                  t,
+                                ),
+                                height: lerpDouble(
+                                  Tokens.quickSearchHeight,
+                                  Tokens.barHeight,
+                                  t,
+                                ),
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: lerpDouble(
+                                      Tokens.space2,
+                                      Tokens.space4,
+                                      t,
+                                    )!,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      AppIcon(
+                                        AppIcons.search,
+                                        size: Tokens.iconSize,
+                                        color: ink,
+                                      ),
                                       const SizedBox(width: Tokens.space2),
-                                      const KeyCaps('Esc'),
+                                      Expanded(
+                                        child: open
+                                            ? FieldText(
+                                                controller: _text,
+                                                focusNode: _focus,
+                                                hint: 'Type a title',
+                                                label: 'Type a title',
+                                                style: AppText.label(
+                                                  Tokens.ink,
+                                                  size: Tokens.text2,
+                                                ),
+                                                autofocus: true,
+                                                // a click in the panel keeps the keyboard here
+                                                onTapOutside: (_) {},
+                                                onChanged: widget.onChanged,
+                                              )
+                                            : CapCenteredText(
+                                                room.closed.width <
+                                                        Tokens.quickSearchWidth
+                                                    ? 'Search'
+                                                    : 'Search your list and all '
+                                                          'anime',
+                                                style: AppText.label(ink),
+                                              ),
+                                      ),
+                                      if (open) ...[
+                                        const SizedBox(width: Tokens.space2),
+                                        const KeyCaps('Esc'),
+                                      ],
                                     ],
-                                  ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -249,10 +254,10 @@ class _QuickSearchFieldState extends State<QuickSearchField> {
                   ),
                 ),
               ),
-            ),
-          );
-        },
-      ),
+            );
+          },
+        );
+      },
     );
   }
 }

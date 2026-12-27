@@ -63,6 +63,7 @@ class LibraryListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final completed = row.status == EntryStatus.completed;
     return RowTapArea(
+      row: row,
       onOpen: onOpen,
       onContextMenu: onContextMenu,
       builder: (context, state) => LayoutBuilder(
@@ -109,25 +110,33 @@ class LibraryListRow extends StatelessWidget {
                   ),
                   const SizedBox(width: Tokens.space3),
                   Expanded(
-                    child: _Titles(
-                      row,
-                      phone: columns.phone,
-                      // what has no column of its own joins the small line
-                      withType: columns.shows(TitleProperty.type),
-                      withYear: columns.shows(TitleProperty.year),
-                      withStatus:
-                          showStatus && columns.shows(TitleProperty.status),
-                      withEpisodes: dropped(TitleProperty.episodes),
-                      withScore: dropped(TitleProperty.malScore),
-                      withYourScore: dropped(TitleProperty.yourScore),
+                    child: ExcludeSemantics(
+                      child: _Titles(
+                        row,
+                        phone: columns.phone,
+                        // what has no column of its own joins the small line
+                        withType: columns.shows(TitleProperty.type),
+                        withYear: columns.shows(TitleProperty.year),
+                        withStatus:
+                            showStatus && columns.shows(TitleProperty.status),
+                        withEpisodes: dropped(TitleProperty.episodes),
+                        withScore: dropped(TitleProperty.malScore),
+                        withYourScore: dropped(TitleProperty.yourScore),
+                      ),
                     ),
                   ),
                   ...ListColumns.spaced(
                     [
                       if (has(TitleProperty.episodes))
-                        (TitleProperty.episodes, TitleProgress(row)),
+                        (
+                          TitleProperty.episodes,
+                          ExcludeSemantics(child: TitleProgress(row)),
+                        ),
                       if (has(TitleProperty.malScore))
-                        (TitleProperty.malScore, _MalCell(row)),
+                        (
+                          TitleProperty.malScore,
+                          ExcludeSemantics(child: _MalCell(row)),
+                        ),
                       if (has(TitleProperty.yourScore))
                         (
                           TitleProperty.yourScore,
@@ -135,10 +144,11 @@ class LibraryListRow extends StatelessWidget {
                             // one digit stands under the last of two
                             child: row.score == null
                                 ? null
-                                : Text(
-                                    '${row.score}'.padLeft(2),
-                                    semanticsLabel: '${row.score}',
-                                    style: AppText.tally(Tokens.pop),
+                                : ExcludeSemantics(
+                                    child: Text(
+                                      '${row.score}'.padLeft(2),
+                                      style: AppText.tally(Tokens.pop),
+                                    ),
                                   ),
                           ),
                         ),

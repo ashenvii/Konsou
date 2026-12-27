@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:konsou/library/library_view.dart';
 import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/open_settings.dart';
 import 'package:konsou/app/providers.dart';
@@ -661,5 +662,48 @@ void main() {
     expect(find.semantics.byLabel('Discover'), findsNothing);
     expect(find.semantics.byLabel('Google Drive'), findsOne);
     handle.dispose();
+  });
+
+  group('the search key', () {
+    bool isShown(WidgetTester tester) =>
+        tester.getRect(find.byType(SearchKey)).top <
+        tester.getRect(find.byType(PhoneNav)).top;
+
+    Future<void> scroll(WidgetTester tester, double by) async {
+      await tester.drag(find.byType(LibraryScreen), Offset(0, by));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('goes as the page is scrolled down, back as it is scrolled '
+        'up', (tester) async {
+      await pump(tester, count: 60);
+      expect(isShown(tester), isTrue);
+      await scroll(tester, -400);
+      expect(isShown(tester), isFalse);
+      await scroll(tester, 100);
+      expect(isShown(tester), isTrue);
+    });
+
+    testWidgets('is back when another list starts', (tester) async {
+      final app = await pump(tester, count: 60);
+      await scroll(tester, -400);
+      expect(isShown(tester), isFalse);
+      app.container
+          .read(libraryTabChoiceProvider.notifier)
+          .select(LibraryTab.completed);
+      await tester.pumpAndSettle();
+      expect(isShown(tester), isTrue);
+    });
+
+    testWidgets('stays for a screen reader', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pump(tester, count: 60);
+      await scroll(tester, -400);
+      expect(isShown(tester), isTrue);
+    });
   });
 }

@@ -109,7 +109,8 @@ const _bar = Tokens.barHeight;
 // what everything in the bar stands on
 const _floor = _bar - 3;
 
-const _lampY = _bar + 106;
+// under the rail's last place, Discover
+const _lampY = _bar + 150;
 
 const _blossoms = [
   Blossom(BlossomKind.open, 23, 20, 6.2, 12, Tokens.scenePetal, (21, 6)),

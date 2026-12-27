@@ -58,12 +58,12 @@ class _ShortcutLine extends StatelessWidget {
                 spacing: Tokens.space2,
                 runSpacing: Tokens.space2,
                 children: [
-                  KeyCaps(shortcut.keys),
+                  _fitted(shortcut.keys),
                   CapCenteredText(
                     'or',
                     style: AppText.caption(Tokens.inkMuted),
                   ),
-                  KeyCaps(other),
+                  _fitted(other),
                 ],
               ),
             ),
@@ -71,4 +71,8 @@ class _ShortcutLine extends StatelessWidget {
       ),
     );
   }
+
+  // three keys at large text can be wider than a narrow page leaves them
+  Widget _fitted(String keys) =>
+      FittedBox(fit: BoxFit.scaleDown, child: KeyCaps(keys));
 }

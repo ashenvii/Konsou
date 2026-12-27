@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:ui' show VoidCallback;
 
-import 'package:flutter/foundation.dart' show ValueNotifier, setEquals;
+import 'package:flutter/foundation.dart'
+    show ValueNotifier, protected, setEquals;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -61,10 +62,67 @@ const _lookMost = 3000;
 /// few titles.
 const _askMost = 12;
 
-/// Quick search's state and actions: open, type, narrow, move focus, open a
-/// row.
+/// Quick search, and the whole search on a phone.
 @Riverpod(keepAlive: true)
-class QuickSearch extends _$QuickSearch {
+class QuickSearch extends _$QuickSearch with TitleSearch {
+  @override
+  ProviderListenable<QuickState> get provider => quickSearchProvider;
+
+  @override
+  QuickState build() => startSearch(const QuickState());
+}
+
+/// The search that Discover's page is. With nothing asked for it shows all of
+/// MAL's titles that are not on the list, and it keeps what was asked while
+/// another page is up.
+@Riverpod(keepAlive: true)
+class DiscoverSearch extends _$DiscoverSearch with TitleSearch {
+  @override
+  ProviderListenable<QuickState> get provider => discoverSearchProvider;
+
+  @override
+  QuickState build() => startSearch(
+    const QuickState(browses: true, grouped: true, searching: true),
+  );
+
+  /// How often words were handed over, so the page's field takes them up.
+  var handed = 0;
+
+  /// The page came up. What was found before stands, less what is on the list
+  /// since.
+  @override
+  Future<void> open() async {
+    if (state.open) {
+      _added.clear();
+      if (state.failed) return lookFurther();
+      return _refreshAfterEdit();
+    }
+    state = state.copyWith(open: true, hidden: _hiddenNow());
+    await _readList();
+    _find(state.query, wait: Duration.zero);
+  }
+
+  // a page is left, not closed
+  @override
+  void close() {}
+
+  /// Asks for [words] alone, as Quick search hands them over.
+  void take(String words) {
+    handed++;
+    state = state.copyWith(
+      query: words,
+      filter: const LibraryFilter(),
+      order: SearchOrder.top,
+    );
+    if (state.open) _find(words, wait: Duration.zero);
+  }
+}
+
+/// A search's state and actions: open, type, narrow, move focus, open a row.
+mixin TitleSearch on AnyNotifier<QuickState, QuickState> {
+  /// Where its state is watched, for the parts the searches share.
+  ProviderListenable<QuickState> get provider;
+
   Timer? _debounce;
   Timer? _listWait;
 
@@ -96,8 +154,10 @@ class QuickSearch extends _$QuickSearch {
   Map<String, LibraryEntry> _entries = {};
   TitleLanguage _language = TitleLanguage.romaji;
 
-  @override
-  QuickState build() {
+  /// What a search builds: it follows the list from here on, and begins as
+  /// [start].
+  @protected
+  QuickState startSearch(QuickState start) {
     // an entry the shown entry map leaves out leaves the rows at once, and
     // comes back with it
     ref.listen(shownEntryProvider, (was, now) {
@@ -114,7 +174,7 @@ class QuickSearch extends _$QuickSearch {
       _listWait?.cancel();
       menuAsked.dispose();
     });
-    return const QuickState();
+    return start;
   }
 
   /// Reads the list ahead of the first open, so Recent shows at once.
@@ -130,6 +190,8 @@ class QuickSearch extends _$QuickSearch {
     if (_search == null) return;
     await _readList();
     await _loadRecent();
+    // what was found has the old ones too
+    if (state.asking) _find(state.query, wait: Duration.zero);
   }
 
   // the recent rows of the last read, so the panel opens with them in place
@@ -337,6 +399,11 @@ class QuickSearch extends _$QuickSearch {
         mine: state.asking ? _mineRows(query) : const [],
         online: const [],
         searching: false,
+        // a page of all anime has nothing to show without MAL
+        failed:
+            state.browses &&
+            !isListOnly(state.filter) &&
+            ref.read(servicesProvider).matching == null,
         focus: 0,
       );
       return;
@@ -733,7 +800,17 @@ class QuickSearch extends _$QuickSearch {
         forYou: _findReasons(0, entry.studios),
       ),
     );
-    if (query.isEmpty) return _entries.values.map(build).toList();
+    if (query.isEmpty) {
+      // a page of all anime leaves the list's own out until they are asked
+      // for, but not a title added from it, which stays where it was
+      final own =
+          !state.browses ||
+          state.filter.pickedIn(FilterField.list).contains(onYourList);
+      return [
+        for (final entry in _entries.values)
+          if (own || _added.containsKey(entry.malId)) build(entry),
+      ];
+    }
     return [
       for (final id in _search?.findEntries(query) ?? const <String>[])
         if (_entries[id] case final entry?) build(entry),

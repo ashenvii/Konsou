@@ -7,6 +7,7 @@ import 'package:konsou/design/tokens.dart';
 import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
+import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/detail/title_entry.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
@@ -30,6 +31,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:konsou/design/timings.dart';
 
 import '../support/library_rows.dart';
+import '../support/phone_app.dart';
 import '../support/render_png.dart' show loadAppFonts;
 import '../support/settings_app.dart';
 import '../support/title_page_overrides.dart';
@@ -66,6 +68,7 @@ void main() {
         overrides: [
           libraryRowsProvider.overrideWith((ref) async => <LibraryRow>[]),
           ...buildTitlePageOverrides(),
+          discoverSearchProvider.overrideWith(FakeDiscoverSearch.new),
           coverStoreProvider.overrideWithValue(null),
           syncAccountProvider.overrideWith(() => FakeSyncAccount(null, [])),
           appUpdateProvider.overrideWith(() => FakeAppUpdate(null, [])),

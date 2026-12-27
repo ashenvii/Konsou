@@ -17,7 +17,6 @@ import 'package:konsou/components/mal_score_line.dart';
 import 'package:konsou/screens/library/library_filter_key.dart';
 import 'package:konsou/screens/library/library_sort_key.dart';
 import 'package:konsou/icons/app_icon.dart';
-import 'package:konsou/shell/window_config.dart';
 import 'package:konsou/components/presence.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/quick_search_providers.dart';
@@ -120,6 +119,7 @@ void main() {
     List<Override> overrides = const [],
     bool appScrolling = false,
     VoidCallback? onImport,
+    VoidCallback? onSignIn,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -165,6 +165,7 @@ void main() {
                         final screen = LibraryScreen(
                           onOpen: (row) => opened.add(row.name),
                           onImport: onImport,
+                          onSignIn: onSignIn,
                         );
                         // the app's own scrollbar, as main.dart sets it
                         return appScrolling
@@ -1795,9 +1796,9 @@ void main() {
     expect(menu, findsOneWidget);
   });
 
-  testWidgets('in the smallest window Find opens into the room left and the '
-      'keys beside it keep their size', (tester) async {
-    await pumpScreen(tester, sample, size: WindowConfig.minSize);
+  testWidgets('in a small window Find opens into the room left and the keys '
+      'beside it keep their size', (tester) async {
+    await pumpScreen(tester, sample, size: const Size(960, 600));
     Size key() => tester.getSize(find.byType(LibrarySortKey));
     final before = key();
     final filterBefore = tester.getSize(find.byType(LibraryFilterKey));
@@ -2235,11 +2236,21 @@ void main() {
     expect(find.text('Go to Discover'), findsNothing);
   });
 
-  testWidgets('an empty library offers to import a list', (tester) async {
-    var asked = 0;
-    await pumpScreen(tester, const [], onImport: () => asked++);
+  testWidgets('an empty library offers every way to a first title', (
+    tester,
+  ) async {
+    final asked = <String>[];
+    await pumpScreen(
+      tester,
+      const [],
+      onImport: () => asked.add('import'),
+      onSignIn: () => asked.add('sign in'),
+    );
     await tester.tap(find.text('Import a list'));
-    expect(asked, 1);
+    await tester.tap(find.text('Sign in to Google Drive'));
+    expect(asked, ['import', 'sign in']);
+    expect(find.text('Search for a title'), findsOneWidget);
+    expect(find.textContaining('No account is needed.'), findsOneWidget);
   });
 
   testWidgets('a tab with nothing in it says so', (tester) async {

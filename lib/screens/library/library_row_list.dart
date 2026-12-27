@@ -15,6 +15,7 @@ import '../../library/letters.dart';
 import '../../library/library_display.dart';
 import '../../library/library_row.dart';
 import '../../library/library_view.dart';
+import 'empty_library.dart';
 import 'grid_layout.dart';
 import 'library_grid_card.dart';
 import 'lettered_rows.dart';
@@ -37,6 +38,7 @@ class LibraryRowList extends StatelessWidget {
     this.filtered = false,
     this.onClearFilters,
     this.onImport,
+    this.onSignIn,
     required this.layout,
     required this.sort,
     required this.onOpen,
@@ -63,6 +65,9 @@ class LibraryRowList extends StatelessWidget {
 
   /// Goes to where a list can be brought in, offered in an empty Library.
   final VoidCallback? onImport;
+
+  /// Goes to where Google Drive is signed in to, offered beside it.
+  final VoidCallback? onSignIn;
   final LibraryLayout layout;
 
   /// The sort [rows] are already in.
@@ -82,36 +87,38 @@ class LibraryRowList extends StatelessWidget {
   final ValueListenable<double> topInset;
   final ValueChanged<LibraryRow> onOpen;
 
+  // it scrolls as the rows do, so what follows the page's scroll hears that
+  // it is at its top
+  static Widget _alone(Widget message) => SingleChildScrollView(child: message);
+
   @override
   Widget build(BuildContext context) {
     if (libraryIsEmpty) {
-      return Message(
-        'Your library is empty.',
+      return EmptyLibrary(
         padding: libraryMessagePadding,
-        action: onImport == null
-            ? null
-            : AppButton(
-                label: 'Import a list',
-                kind: ButtonKind.secondary,
-                onPressed: onImport,
-              ),
+        onImport: onImport,
+        onSignIn: onSignIn,
       );
     }
     if (rows.isEmpty && filtered) {
-      return Message(
-        'Nothing here matches.',
-        padding: libraryMessagePadding,
-        action: AppButton(
-          label: 'Clear filters',
-          kind: ButtonKind.secondary,
-          onPressed: onClearFilters,
+      return _alone(
+        Message(
+          'Nothing here matches.',
+          padding: libraryMessagePadding,
+          action: AppButton(
+            label: 'Clear filters',
+            kind: ButtonKind.secondary,
+            onPressed: onClearFilters,
+          ),
         ),
       );
     }
     if (rows.isEmpty) {
-      return Message(
-        finding ? 'Nothing matches that.' : 'Nothing here.',
-        padding: libraryMessagePadding,
+      return _alone(
+        Message(
+          finding ? 'Nothing matches that.' : 'Nothing here.',
+          padding: libraryMessagePadding,
+        ),
       );
     }
 

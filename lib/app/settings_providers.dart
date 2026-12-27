@@ -117,6 +117,8 @@ class TitleNames extends _$TitleNames {
       ..invalidate(recommendedTitlesProvider)
       ..invalidate(notLinkedPageProvider);
     await ref.read(quickSearchProvider.notifier).readAgain();
+    if (!ref.mounted) return;
+    await ref.read(discoverSearchProvider.notifier).readAgain();
   }
 }
 

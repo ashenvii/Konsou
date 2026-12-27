@@ -8,18 +8,15 @@ part of 'quick_search_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Quick search's state and actions: open, type, narrow, move focus, open a
-/// row.
+/// Quick search, and the whole search on a phone.
 
 @ProviderFor(QuickSearch)
 final quickSearchProvider = QuickSearchProvider._();
 
-/// Quick search's state and actions: open, type, narrow, move focus, open a
-/// row.
+/// Quick search, and the whole search on a phone.
 final class QuickSearchProvider
     extends $NotifierProvider<QuickSearch, QuickState> {
-  /// Quick search's state and actions: open, type, narrow, move focus, open a
-  /// row.
+  /// Quick search, and the whole search on a phone.
   QuickSearchProvider._()
     : super(
         from: null,
@@ -47,12 +44,77 @@ final class QuickSearchProvider
   }
 }
 
-String _$quickSearchHash() => r'e9f0c41103ea4a2dca4ff2fcc9c9d4595d9764e6';
+String _$quickSearchHash() => r'0755205b642be230ceaac4a4fcf90de5b8466a7c';
 
-/// Quick search's state and actions: open, type, narrow, move focus, open a
-/// row.
+/// Quick search, and the whole search on a phone.
 
 abstract class _$QuickSearch extends $Notifier<QuickState> {
+  QuickState build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<QuickState, QuickState>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<QuickState, QuickState>,
+              QuickState,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// The search that Discover's page is. With nothing asked for it shows all of
+/// MAL's titles that are not on the list, and it keeps what was asked while
+/// another page is up.
+
+@ProviderFor(DiscoverSearch)
+final discoverSearchProvider = DiscoverSearchProvider._();
+
+/// The search that Discover's page is. With nothing asked for it shows all of
+/// MAL's titles that are not on the list, and it keeps what was asked while
+/// another page is up.
+final class DiscoverSearchProvider
+    extends $NotifierProvider<DiscoverSearch, QuickState> {
+  /// The search that Discover's page is. With nothing asked for it shows all of
+  /// MAL's titles that are not on the list, and it keeps what was asked while
+  /// another page is up.
+  DiscoverSearchProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'discoverSearchProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$discoverSearchHash();
+
+  @$internal
+  @override
+  DiscoverSearch create() => DiscoverSearch();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(QuickState value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<QuickState>(value),
+    );
+  }
+}
+
+String _$discoverSearchHash() => r'6952ad145974600752280cfeb818f46ee11038b6';
+
+/// The search that Discover's page is. With nothing asked for it shows all of
+/// MAL's titles that are not on the list, and it keeps what was asked while
+/// another page is up.
+
+abstract class _$DiscoverSearch extends $Notifier<QuickState> {
   QuickState build();
   @$mustCallSuper
   @override

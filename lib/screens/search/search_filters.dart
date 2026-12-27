@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/quick_search_providers.dart';
 import '../../components/app_popover.dart';
+import '../../components/back_guard.dart';
 import '../../components/choice_key.dart';
 import '../../components/foot_sheet.dart';
 import '../../components/page_dim.dart';
@@ -45,15 +46,22 @@ int countSearchFilters(QuickState state) =>
 /// the order first, then every field. They narrow the search behind them as
 /// they are set.
 class SearchFilters extends ConsumerWidget {
-  const SearchFilters({super.key, required this.onDone, this.sheet = false});
+  const SearchFilters({
+    super.key,
+    required this.search,
+    required this.onDone,
+    this.sheet = false,
+  });
+
+  /// The search they narrow.
+  final TitleSearch search;
 
   final VoidCallback onDone;
   final bool sheet;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(quickSearchProvider);
-    final search = ref.read(quickSearchProvider.notifier);
+    final state = ref.watch(search.provider);
     final filter = state.filter;
     return FilterPanel(
       // nothing is counted, so it needs no rows
@@ -98,11 +106,13 @@ class SearchFilters extends ConsumerWidget {
 class SearchFilterKey extends StatelessWidget {
   const SearchFilterKey({
     super.key,
+    required this.search,
     required this.count,
     required this.isBeside,
     required this.onBeside,
   });
 
+  final TitleSearch search;
   final int count;
 
   /// Whether they stand beside the results now.
@@ -132,7 +142,118 @@ class SearchFilterKey extends StatelessWidget {
       sheet: true,
       maxHeight: getFootSheetHeight(context),
       liftForKeyboard: true,
-      child: SearchFilters(sheet: true, onDone: handle.close),
+      child: SearchFilters(search: search, sheet: true, onDone: handle.close),
+    ),
+  );
+}
+
+/// What a search is narrowed to: the key to every filter, then one
+/// for each of the most used, those that are on garnet, in a row that swipes
+/// where they do not fit.
+class SearchFilterKeys extends StatelessWidget {
+  const SearchFilterKeys({
+    super.key,
+    required this.state,
+    required this.search,
+    required this.isBeside,
+    required this.onBeside,
+    this.edge = 0,
+  });
+
+  final QuickState state;
+  final TitleSearch search;
+  final bool isBeside;
+
+  /// Opens the filters beside the results, or closes them.
+  final VoidCallback onBeside;
+
+  /// The room at each end, which the keys swipe through.
+  final double edge;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: EdgeInsets.symmetric(horizontal: edge),
+    child: Row(
+      spacing: Tokens.space2,
+      children: [
+        SearchFilterKey(
+          search: search,
+          count: countSearchFilters(state),
+          isBeside: isBeside,
+          onBeside: onBeside,
+        ),
+        for (final each in QuickFilter.values)
+          if (each == QuickFilter.all)
+            ChoiceKey.chip(
+              label: each.label,
+              on: countSearchFilters(state) == 0,
+              onPressed: search.clearFilters,
+            )
+          else
+            ChoiceKey.chip(
+              label: each.label,
+              on: each.isOn(state.filter),
+              onPressed: () => search.setFilter(each.press(state.filter)),
+            ),
+      ],
+    ),
+  );
+}
+
+/// A search's [field] and the [keys] that narrow it in one line, where the
+/// page has no height for two.
+class SearchLine extends StatelessWidget {
+  const SearchLine({super.key, required this.field, required this.keys});
+
+  final Widget field;
+  final Widget keys;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, room) => Row(
+      children: [
+        Expanded(child: field),
+        const SizedBox(width: Tokens.space2),
+        ConstrainedBox(
+          // large text never leaves the field without room
+          constraints: BoxConstraints(maxWidth: room.maxWidth * _keysShare),
+          child: keys,
+        ),
+      ],
+    ),
+  );
+
+  static const _keysShare = 0.6;
+}
+
+/// [SearchFilters] standing at the right of a stack while [open], beside or
+/// over the results.
+class SearchSideFilters extends StatelessWidget {
+  const SearchSideFilters({
+    super.key,
+    required this.search,
+    required this.open,
+    required this.onClose,
+  });
+
+  final TitleSearch search;
+  final bool open;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    top: 0,
+    bottom: 0,
+    right: 0,
+    width: Tokens.filterPanelWidth,
+    child: BackGuard(
+      on: open,
+      onBack: onClose,
+      child: SideFilters(
+        open: open,
+        child: SearchFilters(search: search, onDone: onClose),
+      ),
     ),
   );
 }

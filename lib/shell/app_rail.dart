@@ -40,12 +40,12 @@ const settingsPath = '/settings';
 const railDestinations = [
   RailDestination(libraryPath, 'Library', AppIcons.library),
   RailDestination(watchingPath, 'Watching', AppIcons.watching),
+  RailDestination(discoverPath, 'Discover', AppIcons.discover),
 ];
 
 /// Pages kept as routes but left off the rail until they are built (not in
 /// the first release, DECISIONS "First release scope").
 const hiddenDestinations = [
-  RailDestination(discoverPath, 'Discover', AppIcons.discover),
   RailDestination(schedulePath, 'Schedule', AppIcons.schedule),
 ];
 

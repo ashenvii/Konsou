@@ -280,8 +280,8 @@ class LibraryGridCard extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.only(right: Tokens.space1),
                 child: !display.wide && room.maxWidth < _wordRoom
-                    ? Semantics(label: row.status.label)
-                    : _statusWord(),
+                    ? null
+                    : ExcludeSemantics(child: _statusWord()),
               ),
             ),
             // the plus and your score share one place, so neither moves
@@ -296,14 +296,16 @@ class LibraryGridCard extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   children: [
                     if (score != null)
-                      Visibility.maintain(
-                        visible: !plus,
-                        child: _YourScore(
-                          score,
-                          // a phone's two across have no room for it
-                          star:
-                              room.maxWidth >=
-                              Tokens.gridCardMinWidth - 2 * Tokens.space2,
+                      ExcludeSemantics(
+                        child: Visibility.maintain(
+                          visible: !plus,
+                          child: _YourScore(
+                            score,
+                            // a phone's two across have no room for it
+                            star:
+                                room.maxWidth >=
+                                Tokens.gridCardMinWidth - 2 * Tokens.space2,
+                          ),
                         ),
                       ),
                     if (row.status.isWatching)
@@ -338,8 +340,9 @@ class LibraryGridCard extends StatelessWidget {
   Widget _name({bool large = false}) => ShownName(
     malId: row.malId,
     name: row.name,
-    builder: (name) =>
-        CardName(name, loading: row.isLoadingDetails, large: large),
+    builder: (name) => ExcludeSemantics(
+      child: CardName(name, loading: row.isLoadingDetails, large: large),
+    ),
   );
 
   // under a card's cover, or beside it on a Wide card with no room for the
@@ -366,9 +369,10 @@ class LibraryGridCard extends StatelessWidget {
               const Spacer()
             else if (_hasLines(display))
               const SizedBox(height: Tokens.space1),
-            if (display.showsFacts) _factsLine(textScaler),
+            if (display.showsFacts)
+              ExcludeSemantics(child: _factsLine(textScaler)),
             if (display.shows(TitleProperty.episodes))
-              _episodesLine(textScaler),
+              ExcludeSemantics(child: _episodesLine(textScaler)),
             const SizedBox(height: Tokens.space1),
             _foot(textScaler, pointed: pointed, withScore: true),
             if (display.wide) ...[
@@ -382,19 +386,12 @@ class LibraryGridCard extends StatelessWidget {
   }
 
   // the bar alone, the name and the status only said
-  Widget _coverFoot() => ShownName(
-    malId: row.malId,
-    name: row.name,
-    builder: (name) => Semantics(
-      label: joinParts([name, row.status.label]),
-      child: display.shows(TitleProperty.episodes)
-          ? Padding(
-              padding: const EdgeInsets.all(Tokens.space2),
-              child: EpisodeBar(row),
-            )
-          : const SizedBox.expand(),
-    ),
-  );
+  Widget _coverFoot() => display.shows(TitleProperty.episodes)
+      ? Padding(
+          padding: const EdgeInsets.all(Tokens.space2),
+          child: EpisodeBar(row),
+        )
+      : const SizedBox.expand();
 
   // each number keeps its third of the height, so the one above or below it
   // turned off moves nothing
@@ -451,11 +448,13 @@ class LibraryGridCard extends StatelessWidget {
                 _name(large: large),
                 SizedBox(
                   height: _lineHeight(textScaler),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: OneLineText(
-                      _facts,
-                      style: AppText.caption(Tokens.inkMuted),
+                  child: ExcludeSemantics(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: OneLineText(
+                        _facts,
+                        style: AppText.caption(Tokens.inkMuted),
+                      ),
                     ),
                   ),
                 ),
@@ -476,7 +475,7 @@ class LibraryGridCard extends StatelessWidget {
             display.shows(TitleProperty.yourScore) ||
             display.shows(TitleProperty.episodes)) ...[
           const SizedBox(width: Tokens.space3),
-          _numbers(),
+          ExcludeSemantics(child: _numbers()),
         ],
       ],
     ),
@@ -495,6 +494,7 @@ class LibraryGridCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textScaler = MediaQuery.textScalerOf(context);
     return RowTapArea(
+      row: row,
       onOpen: onOpen,
       onContextMenu: onContextMenu,
       builder: (context, state) {

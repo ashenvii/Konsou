@@ -1496,6 +1496,7 @@ void main() {
       // a 390 phone's page, beside the desktop rail the test shell keeps
       const Size(390 + Tokens.railWidth, 844),
       WindowConfig.minSize,
+      const Size(960, 600),
       const Size(3840, 2160),
     ]) {
       for (final textScale in [1.0, 1.5, 2.0]) {

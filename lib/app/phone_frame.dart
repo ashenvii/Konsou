@@ -147,7 +147,8 @@ class PhoneFrame extends ConsumerWidget {
     return PhonePage(
       location: location,
       onSelect: (path) => context.go(path),
-      onSearch: filtering ? null : search,
+      // Discover has the search on its page
+      onSearch: filtering || location == discoverPath ? null : search,
       searchSide: side,
       look: look,
       wordmark: wordmark,
