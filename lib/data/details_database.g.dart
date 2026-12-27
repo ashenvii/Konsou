@@ -2479,6 +2479,272 @@ class MatchAttemptCompanion extends UpdateCompanion<MatchAttempt> {
   }
 }
 
+class MalList extends Table with TableInfo<MalList, MalListRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  MalList(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _jsonMeta = const VerificationMeta('json');
+  late final GeneratedColumn<String> json = GeneratedColumn<String>(
+    'json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
+    'fetchedAt',
+  );
+  late final GeneratedColumn<int> fetchedAt = GeneratedColumn<int>(
+    'fetched_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [name, json, fetchedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'mal_list';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MalListRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('json')) {
+      context.handle(
+        _jsonMeta,
+        json.isAcceptableOrUnknown(data['json']!, _jsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jsonMeta);
+    }
+    if (data.containsKey('fetched_at')) {
+      context.handle(
+        _fetchedAtMeta,
+        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fetchedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {name};
+  @override
+  MalListRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MalListRow(
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      json: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}json'],
+      )!,
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fetched_at'],
+      )!,
+    );
+  }
+
+  @override
+  MalList createAlias(String alias) {
+    return MalList(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class MalListRow extends DataClass implements Insertable<MalListRow> {
+  final String name;
+  final String json;
+
+  /// the titles as MAL gave them, in order
+  final int fetchedAt;
+  const MalListRow({
+    required this.name,
+    required this.json,
+    required this.fetchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['name'] = Variable<String>(name);
+    map['json'] = Variable<String>(json);
+    map['fetched_at'] = Variable<int>(fetchedAt);
+    return map;
+  }
+
+  MalListCompanion toCompanion(bool nullToAbsent) {
+    return MalListCompanion(
+      name: Value(name),
+      json: Value(json),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory MalListRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MalListRow(
+      name: serializer.fromJson<String>(json['name']),
+      json: serializer.fromJson<String>(json['json']),
+      fetchedAt: serializer.fromJson<int>(json['fetched_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'name': serializer.toJson<String>(name),
+      'json': serializer.toJson<String>(json),
+      'fetched_at': serializer.toJson<int>(fetchedAt),
+    };
+  }
+
+  MalListRow copyWith({String? name, String? json, int? fetchedAt}) =>
+      MalListRow(
+        name: name ?? this.name,
+        json: json ?? this.json,
+        fetchedAt: fetchedAt ?? this.fetchedAt,
+      );
+  MalListRow copyWithCompanion(MalListCompanion data) {
+    return MalListRow(
+      name: data.name.present ? data.name.value : this.name,
+      json: data.json.present ? data.json.value : this.json,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MalListRow(')
+          ..write('name: $name, ')
+          ..write('json: $json, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(name, json, fetchedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MalListRow &&
+          other.name == this.name &&
+          other.json == this.json &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class MalListCompanion extends UpdateCompanion<MalListRow> {
+  final Value<String> name;
+  final Value<String> json;
+  final Value<int> fetchedAt;
+  final Value<int> rowid;
+  const MalListCompanion({
+    this.name = const Value.absent(),
+    this.json = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MalListCompanion.insert({
+    required String name,
+    required String json,
+    required int fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : name = Value(name),
+       json = Value(json),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<MalListRow> custom({
+    Expression<String>? name,
+    Expression<String>? json,
+    Expression<int>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (name != null) 'name': name,
+      if (json != null) 'json': json,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MalListCompanion copyWith({
+    Value<String>? name,
+    Value<String>? json,
+    Value<int>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return MalListCompanion(
+      name: name ?? this.name,
+      json: json ?? this.json,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (json.present) {
+      map['json'] = Variable<String>(json.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<int>(fetchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MalListCompanion(')
+          ..write('name: $name, ')
+          ..write('json: $json, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class CoverTable extends Table with TableInfo<CoverTable, Cover> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -3017,6 +3283,7 @@ abstract class _$DetailsDatabase extends GeneratedDatabase {
   );
   late final MatchSuggestionTable matchSuggestion = MatchSuggestionTable(this);
   late final MatchAttemptTable matchAttempt = MatchAttemptTable(this);
+  late final MalList malList = MalList(this);
   late final CoverTable cover = CoverTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -3031,6 +3298,7 @@ abstract class _$DetailsDatabase extends GeneratedDatabase {
     idxScanDue,
     matchSuggestion,
     matchAttempt,
+    malList,
     cover,
   ];
 }
@@ -4385,6 +4653,166 @@ typedef $MatchAttemptTableProcessedTableManager =
       MatchAttempt,
       PrefetchHooks Function()
     >;
+typedef $MalListCreateCompanionBuilder = MalListCompanion Function({
+  required String name,
+  required String json,
+  required int fetchedAt,
+  Value<int> rowid,
+});
+typedef $MalListUpdateCompanionBuilder = MalListCompanion Function({
+  Value<String> name,
+  Value<String> json,
+  Value<int> fetchedAt,
+  Value<int> rowid,
+});
+
+class $MalListFilterComposer extends Composer<_$DetailsDatabase, MalList> {
+  $MalListFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $MalListOrderingComposer extends Composer<_$DetailsDatabase, MalList> {
+  $MalListOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $MalListAnnotationComposer extends Composer<_$DetailsDatabase, MalList> {
+  $MalListAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get json =>
+      $composableBuilder(column: $table.json, builder: (column) => column);
+
+  GeneratedColumn<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+}
+
+class $MalListTableManager
+    extends
+        RootTableManager<
+          _$DetailsDatabase,
+          MalList,
+          MalListRow,
+          $MalListFilterComposer,
+          $MalListOrderingComposer,
+          $MalListAnnotationComposer,
+          $MalListCreateCompanionBuilder,
+          $MalListUpdateCompanionBuilder,
+          (MalListRow, BaseReferences<_$DetailsDatabase, MalList, MalListRow>),
+          MalListRow,
+          PrefetchHooks Function()
+        > {
+  $MalListTableManager(_$DetailsDatabase db, MalList table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $MalListFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $MalListOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $MalListAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> name = const Value.absent(),
+                Value<String> json = const Value.absent(),
+                Value<int> fetchedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MalListCompanion(
+                name: name,
+                json: json,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String name,
+                required String json,
+                required int fetchedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => MalListCompanion.insert(
+                name: name,
+                json: json,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<MalList, MalListRow>(table),
+                  BaseReferences<_$DetailsDatabase, MalList, MalListRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $MalListProcessedTableManager =
+    ProcessedTableManager<
+      _$DetailsDatabase,
+      MalList,
+      MalListRow,
+      $MalListFilterComposer,
+      $MalListOrderingComposer,
+      $MalListAnnotationComposer,
+      $MalListCreateCompanionBuilder,
+      $MalListUpdateCompanionBuilder,
+      (MalListRow, BaseReferences<_$DetailsDatabase, MalList, MalListRow>),
+      MalListRow,
+      PrefetchHooks Function()
+    >;
 typedef $CoverTableCreateCompanionBuilder = CoverCompanion Function({
   required String provider,
   required int providerId,
@@ -4661,5 +5089,6 @@ class $DetailsDatabaseManager {
       $MatchSuggestionTableTableManager(_db, _db.matchSuggestion);
   $MatchAttemptTableTableManager get matchAttempt =>
       $MatchAttemptTableTableManager(_db, _db.matchAttempt);
+  $MalListTableManager get malList => $MalListTableManager(_db, _db.malList);
   $CoverTableTableManager get cover => $CoverTableTableManager(_db, _db.cover);
 }

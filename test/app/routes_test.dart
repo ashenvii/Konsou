@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/app/detail_providers.dart';
+import 'package:konsou/app/discover_providers.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/quick_search_providers.dart';
@@ -69,6 +70,9 @@ void main() {
           libraryRowsProvider.overrideWith((ref) async => <LibraryRow>[]),
           ...buildTitlePageOverrides(),
           discoverSearchProvider.overrideWith(FakeDiscoverSearch.new),
+          forYouProvider.overrideWith(
+            () => FakeForYou(const ForYouState(asking: false)),
+          ),
           coverStoreProvider.overrideWithValue(null),
           syncAccountProvider.overrideWith(() => FakeSyncAccount(null, [])),
           appUpdateProvider.overrideWith(() => FakeAppUpdate(null, [])),

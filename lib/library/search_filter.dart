@@ -237,6 +237,9 @@ class WordSource extends SearchSource {
   const WordSource();
 }
 
+/// MAL's name for its list of the titles most people have.
+const popularRanking = 'bypopularity';
+
 /// One of MAL's ranked lists, a part at a time.
 class RankedSource extends SearchSource {
   const RankedSource(this.ranking);
@@ -287,8 +290,32 @@ String getSeasonName(AnimeSeason season) => _seasonNames[season.quarter];
 String formatAnimeSeason(AnimeSeason season) =>
     '${capitalise(getSeasonName(season))} ${season.year}';
 
-AnimeSeason _seasonOf(DateTime day) =>
+/// The season [day] is in.
+AnimeSeason findSeason(DateTime day) =>
     (year: day.year, quarter: (day.month - 1) ~/ 3);
+
+/// The season after [season].
+AnimeSeason findNextSeason(AnimeSeason season) =>
+    season.quarter == _seasonNames.length - 1
+    ? (year: season.year + 1, quarter: 0)
+    : (year: season.year, quarter: season.quarter + 1);
+
+/// Those of [pages] that began in [season]. MAL's list of a season has what
+/// went on in it too, which has a season of its own.
+List<Map<String, dynamic>> filterBegan(
+  List<Map<String, dynamic>> pages,
+  AnimeSeason season,
+) {
+  final name = getSeasonName(season);
+  return [
+    for (final page in pages)
+      if (page['start_season'] case {
+        'year': final year,
+        'season': final part,
+      } when year == season.year && part == name)
+        page,
+  ];
+}
 
 /// Where to look for [filter]'s titles, or null when the list has them all.
 /// MAL can be asked for words, a season or a ranked list, and for nothing
@@ -324,7 +351,7 @@ SearchSource? planSearch({
     final ahead = first > now.year || airing.contains('Not yet aired');
     final asked = year.to?.toInt() ?? (ahead ? max(first, now.year + 1) : null);
     final last = asked == null
-        ? _seasonOf(now)
+        ? findSeason(now)
         : (year: asked, quarter: _seasonNames.length - 1);
     return SeasonSource([
       for (var at = last.year; at >= first; at--)
@@ -350,7 +377,7 @@ SearchSource? planSearch({
       types.length == 1 ? _rankings[types.single] ?? 'all' : 'all',
     );
   }
-  return const RankedSource('bypopularity');
+  return const RankedSource(popularRanking);
 }
 
 const _unrankedTypes = {'Music', 'CM', 'PV'};

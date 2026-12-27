@@ -137,10 +137,7 @@ class _DiscoverSearchKey extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => FloatingSearch(
-    // the filters beside the page reach down to where the key floats
-    onPressed: ref.watch(discoverFilterOpenProvider)
-        ? null
-        : ref.read(quickSearchProvider.notifier).open,
+    onPressed: ref.read(quickSearchProvider.notifier).open,
     side: ref.watch(searchSideChoiceProvider).value ?? SearchSide.right,
     child: child,
   );

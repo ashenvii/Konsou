@@ -26,6 +26,7 @@ const folderPurposes = <String, String>{
   'lib/data': 'The two databases (record.db for your list, details.db for MAL facts) and small data helpers.',
   'lib/design': 'Tokens and text styles. Every color, size, space and duration comes from here.',
   'lib/detail': 'What a title page shows, worked out from the databases: facts, watch order, recommendations.',
+  'lib/discover': 'What Discover picks for you: the titles it goes by, and the shelves with their reasons.',
   'lib/gallery': 'The component gallery, a dev screen that shows each component in its states.',
   'lib/icons': 'Icons drawn on a 16 grid, and the painter that draws them.',
   'lib/import': 'Reads the old app\'s list into record.db.',
@@ -36,7 +37,7 @@ const folderPurposes = <String, String>{
   'lib/screens/settings':
       'The Settings screen: its list of parts, and the groups of rows in each.',
   'lib/screens/discover':
-      'The Discover page: the search over all anime with its filters.',
+      'The Discover page: its tabs, their cards and rows, and the search over all anime.',
   'lib/screens/library':
       'The Library screen: grid, list, heading, quick panel and their parts.',
   'lib/screens/search': 'The results and the filters of a search over all anime, shared by Quick search and Discover.',

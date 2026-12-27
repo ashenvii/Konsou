@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:konsou/app/discover_providers.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/components/touch_target.dart';
+import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:konsou/library/quick_search.dart';
@@ -129,6 +131,45 @@ mixin StillSearch on TitleSearch {
   void close() => state = const QuickState();
 }
 
+/// Discover's For you with its shelves standing still.
+class FakeForYou extends ForYou {
+  FakeForYou(this.shown);
+
+  final ForYouState shown;
+
+  /// How often the page asked for them.
+  var opened = 0;
+
+  @override
+  ForYouState build() => shown;
+
+  @override
+  Future<void> open() async => opened++;
+}
+
+/// One of MAL's lists for Discover, answered from [lists] by its source.
+class FakeMalList extends MalList {
+  FakeMalList(this.lists);
+
+  final Map<SearchSource, MalListState> lists;
+
+  @override
+  MalListState build(SearchSource source) =>
+      lists[source] ?? const MalListState(rows: [], asking: false);
+
+  @override
+  Future<void> refresh() async {}
+}
+
+/// Discover's plus, which only notes what was added.
+class FakeFoundTitles extends FoundTitles {
+  final added = <(int, EntryStatus)>[];
+
+  @override
+  Future<void> add(QuickRow row, EntryStatus status) async =>
+      added.add((row.malId!, status));
+}
+
 /// A pumped phone app: its router, what to take a picture of, its providers.
 typedef PhoneApp = ({
   GoRouter router,
@@ -155,6 +196,8 @@ Future<PhoneApp> pumpPhoneApp(
   double textScale = 1,
   bool touch = true,
   List<Override>? titlePages,
+  ForYouState forYou = const ForYouState(asking: false),
+  Map<SearchSource, MalListState> lists = const {},
   List<Override> more = const [],
 }) async {
   await loadAppFonts();
@@ -204,6 +247,9 @@ Future<PhoneApp> pumpPhoneApp(
           discoverSearchProvider.overrideWith(
             () => FakeDiscoverSearch(found: found),
           ),
+          forYouProvider.overrideWith(() => FakeForYou(forYou)),
+          malListProvider.overrideWith2((source) => FakeMalList(lists)),
+          foundTitlesProvider.overrideWith(FakeFoundTitles.new),
           ...titlePages ?? buildTitlePageOverrides(),
           ...more,
         ],

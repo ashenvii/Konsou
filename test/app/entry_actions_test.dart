@@ -274,7 +274,10 @@ void main() {
       () async {
         await addTitle(databases, 5, '2020-01-01', entryId: 'e5');
         unawaited(early.addEpisode('e5'));
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        // the toast comes before the save, how soon depends on the computer
+        while (shown.isEmpty) {
+          await Future<void>.delayed(const Duration(milliseconds: 1));
+        }
         await shown.last.undo!();
         await Future<void>.delayed(const Duration(milliseconds: 120));
         expect((await readEntry('e5')).episodesWatched, 0);

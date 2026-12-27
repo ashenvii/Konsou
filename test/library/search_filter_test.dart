@@ -282,4 +282,11 @@ void main() {
       );
     });
   });
+
+  test('the season of a day, and the one after it', () {
+    expect(findSeason(DateTime(2026, 12, 31)), (year: 2026, quarter: 3));
+    expect(findSeason(DateTime(2027)), (year: 2027, quarter: 0));
+    expect(findNextSeason((year: 2026, quarter: 3)), (year: 2027, quarter: 0));
+    expect(findNextSeason((year: 2026, quarter: 1)), (year: 2026, quarter: 2));
+  });
 }

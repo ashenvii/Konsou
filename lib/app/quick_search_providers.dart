@@ -23,6 +23,7 @@ import '../mal/read_franchise.dart';
 import '../mal/search_request.dart';
 import '../net/log.dart';
 import '../search/entry_search.dart';
+import 'discover_tab.dart';
 import 'library_providers.dart';
 import 'providers.dart';
 import 'shown_entries.dart';
@@ -52,6 +53,21 @@ ShownValues? findShownRow(ShownEntries? shown, QuickRow row) {
   final malId = row.malId;
   return malId == null ? null : shown.findTitle(malId);
 }
+
+/// Adds [row], a title found online, to the list with [status].
+Future<void> addFoundTitle(Ref ref, QuickRow row, EntryStatus status) =>
+    ref
+        .read(entryActionsProvider)
+        .add(
+          EarlierTitle(
+            malId: row.malId!,
+            name: row.name,
+            isExtra: false,
+            episodes: row.episodes,
+          ),
+          status,
+          airing: row.airing,
+        );
 
 /// How many titles found online a search with filters is after before it stops
 /// asking for more, and how many it goes through at most to get them.
@@ -106,9 +122,11 @@ class DiscoverSearch extends _$DiscoverSearch with TitleSearch {
   @override
   void close() {}
 
-  /// Asks for [words] alone, as Quick search hands them over.
+  /// Asks for [words] alone, as Quick search hands them over, on the tab that
+  /// shows them.
   void take(String words) {
     handed++;
+    ref.read(discoverTabChoiceProvider.notifier).pick(DiscoverTab.search);
     state = state.copyWith(
       query: words,
       filter: const LibraryFilter(),
@@ -515,16 +533,7 @@ mixin TitleSearch on AnyNotifier<QuickState, QuickState> {
       _added[malId] = row;
       // its details first, so the entry has its type and cover from the start
       await _saving;
-      await actions.add(
-        EarlierTitle(
-          malId: malId,
-          name: row.name,
-          isExtra: false,
-          episodes: row.episodes,
-        ),
-        status,
-        airing: row.airing,
-      );
+      await addFoundTitle(ref, row, status);
     }
     await _refreshAfterEdit();
   }
@@ -703,13 +712,7 @@ mixin TitleSearch on AnyNotifier<QuickState, QuickState> {
         under = formatAnimeSeason(season);
         final all = await request.listSeason(season.year, name, wanted: wanted);
         asked = all?.length;
-        // MAL gives what went on in it too, which has a season of its own
-        pages = all?.where((page) {
-          final began = page['start_season'];
-          return began is Map &&
-              began['year'] == season.year &&
-              began['season'] == name;
-        }).toList();
+        pages = all == null ? null : filterBegan(all, season);
         isLast = part + 1 >= seasons.length;
       case FranchiseSource():
         final saved = await readSavedPages(

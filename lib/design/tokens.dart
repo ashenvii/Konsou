@@ -573,6 +573,17 @@ abstract final class Tokens {
   // cover shows this share of its width on the right
   static const double peekItemMinWidth = 112;
   static const double peekShare = 0.4;
+  // Discover: the least width of a card, on the PC and on a phone, where three
+  // stand across; the leading title's cover, its faint picture behind the
+  // words; and a cover and the number in Top 10
+  static const double foundCardMinWidth = 148;
+  static const double foundCardPhoneWidth = 96;
+  static const double leadCoverWidth = 160;
+  static const double leadCoverPhoneWidth = 112;
+  static const double leadPictureAlpha = 0.25;
+  static const double rankCoverWidth = 66;
+  static const double rankCoverPhoneWidth = 52;
+  static const double rankNumberWidth = 36;
   // a trailer's picture in a peeking row is never narrower than this
   static const double videoMinWidth = 240;
 

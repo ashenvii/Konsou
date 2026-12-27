@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
+import 'cap_centered_text.dart';
 import 'hover_mark.dart';
 import 'pressable.dart';
 import 'touch_target.dart';
@@ -68,10 +69,8 @@ class _SweepButtonState extends State<SweepButton>
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Tokens.space3),
-                child: Text(
+                child: CapCenteredText(
                   widget.label,
-                  maxLines: 1,
-                  softWrap: false,
                   style: AppText.label(
                     state.hovered ? Tokens.ink : Tokens.inkSoft,
                   ),

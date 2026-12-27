@@ -177,11 +177,11 @@ A Watching entry whose next episode has not aired yet, shown with a countdown.
 _Avoid_: Airing soon
 
 **Discover**:
-The screen for finding anime the user does not have yet: a search over all anime with every filter. Browse, For you and Top 10 are tabs it gets later. Schedule is its own screen.
+The screen for finding anime the user does not have yet, in tabs: For you, This season, Top 10 and Search. A phone has no Search tab, its search key does that. Schedule is its own screen.
 _Avoid_: Explore, Catalog
 
-**Browse**:
-A later Discover tab with a title search, a Filters button and the results grid.
+**For you**:
+The first tab of Discover: one title that leads with the reason it is there, then shelves. A shelf is a row of titles to run through sideways that go by one thing: a title the user likes, the studios they rate high, or what most people watch.
 _Avoid_: Advanced search
 
 **Quick search**:
@@ -193,7 +193,7 @@ A condition the Library's rows must meet, set in the Filter panel or a caption's
 _Avoid_: Facet, refinement
 
 **Scope**:
-The set of titles loaded for a Browse view, such as This season or Top rated. Filters narrow the scope; they never fetch more.
+The set of titles Discover's Search has loaded, such as the most popular or a year. Filters narrow the scope; they never fetch more.
 _Avoid_: Result set, feed
 
 **Token**:
@@ -281,7 +281,7 @@ Money given one time, any amount, on Ko-fi's own page. Konsou never sees it and 
 _Avoid_: Tip, one-off, monthly support
 
 **Sweep button**:
-A button that is only its text at rest. Every so often one live-color sweep crosses it to say it can be clicked, and on hover its button shape appears. For Screenshot in Quick search and Surprise in Discover, neither built yet.
+A button that is only its text at rest. Every so often one live-color sweep crosses it to say it can be clicked, and on hover its button shape appears. For Surprise me in Discover, and later Screenshot in Quick search.
 _Avoid_: Ghost button, shimmer button
 
 **Own layer**:

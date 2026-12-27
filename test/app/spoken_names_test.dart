@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/shell/app_rail.dart';
 import 'package:konsou/app/open_support.dart';
 import 'package:konsou/app/detail_providers.dart';
+import 'package:konsou/app/discover_tab.dart';
 import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/gallery/detail_parts_section.dart';
@@ -12,6 +13,7 @@ import 'package:konsou/gallery/library_rows_section.dart';
 import 'package:konsou/library/quick_search.dart';
 
 import '../support/detail_app.dart';
+import '../support/discover_rows.dart';
 import '../support/phone_app.dart';
 
 typedef _Act = Future<void> Function(WidgetTester tester, PhoneApp app);
@@ -32,6 +34,8 @@ void main() {
     rows: empty ? const [] : sampleRows,
     recent: const [row],
     found: const [row],
+    forYou: buildForYou(),
+    lists: buildDiscoverLists(),
     titlePages: buildDetailOverrides(
       page: DetailPageData(details: frierenDetails(), entry: frierenEntry),
       order: sampleWatchOrder,
@@ -65,7 +69,12 @@ void main() {
     });
 
     final screens = <String, _Act>{
-      'Discover': (tester, app) async => app.router.go(discoverPath),
+      for (final tab in DiscoverTab.values)
+        if (tab != DiscoverTab.search || !touch)
+          'Discover, ${tab.label}': (tester, app) async {
+            app.container.read(discoverTabChoiceProvider.notifier).pick(tab);
+            app.router.go(discoverPath);
+          },
       'Settings': (tester, app) async => app.router.go(settingsPath),
       'Support': (tester, app) async => unawaited(app.router.push(supportPath)),
       'a title': (tester, app) async =>

@@ -175,4 +175,13 @@ void main() {
     expect(await tableNames(details), isNot(contains('cover_tone')));
     expect(await details.select(details.gonePage).get(), hasLength(1));
   });
+
+  test('a version 9 details file gets the table for lists from MAL and keeps '
+      'its rows', () async {
+    final file = oldDetailsFile(9, [..._goneRow]);
+
+    final details = openUpgraded(file);
+    expect(await tableNames(details), contains('mal_list'));
+    expect(await details.select(details.gonePage).get(), hasLength(1));
+  });
 }

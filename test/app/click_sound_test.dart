@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:konsou/app/quick_search_providers.dart';
+import 'package:konsou/app/discover_providers.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/main.dart';
 import 'package:konsou/shell/app_rail.dart';
@@ -39,7 +39,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            discoverSearchProvider.overrideWith(FakeDiscoverSearch.new),
+            forYouProvider.overrideWith(
+              () => FakeForYou(const ForYouState(asking: false)),
+            ),
           ],
           child: KonsouApp(router: router),
         ),

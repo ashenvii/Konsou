@@ -7,10 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:konsou/design/tokens.dart';
-import 'package:konsou/library/quick_search.dart';
 import 'package:konsou/library/search_filter.dart';
-import 'package:konsou/screens/search/search_results.dart';
+import 'package:konsou/screens/discover/found_card.dart';
+import 'package:konsou/screens/discover/season_tab.dart';
 import 'package:konsou/shell/app_rail.dart';
+import 'package:konsou/app/discover_providers.dart';
+import 'package:konsou/app/discover_tab.dart';
 import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/open_settings.dart';
 import 'package:konsou/app/providers.dart';
@@ -40,6 +42,7 @@ import 'package:konsou/shell/search_key.dart';
 import 'package:konsou/shell/side_menu.dart';
 
 import '../support/library_screen_app.dart';
+import '../support/discover_rows.dart';
 import '../support/phone_app.dart';
 import '../support/pump_widget.dart' show pumpWidget;
 
@@ -85,7 +88,7 @@ void main() {
     int count = 0,
     double textScale = 1,
     Map<String, Object> saved = const {'library.layout': 'list'},
-    List<QuickRow> found = const [],
+    Map<SearchSource, MalListState> lists = const {},
   }) async {
     final app = await pumpPhoneApp(
       tester,
@@ -95,7 +98,7 @@ void main() {
         for (var i = 0; i < count; i++) listedRow('$i', 'watching', addedAt: i),
       ],
       saved: saved,
-      found: found,
+      lists: lists,
       textScale: textScale,
     );
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -403,33 +406,18 @@ void main() {
     expect(find.text('frieren'), findsNothing);
   });
 
-  testWidgets('filters beside the page hide the search key, and turning the '
-      'phone closes them', (tester) async {
-    for (final path in [libraryPath, discoverPath]) {
-      final app = await pump(tester, size: onSide, count: 3);
-      app.router.go(path);
-      await tester.pumpAndSettle();
-      final onDiscover = path == discoverPath;
-      final open = onDiscover
-          ? discoverFilterOpenProvider
-          : libraryFilterOpenProvider;
-      await tester.tap(
-        find.bySemanticsLabel(onDiscover ? 'Filters' : 'Filter'),
-      );
-      await tester.pumpAndSettle();
-      expect(app.container.read(open), isTrue);
-      expect(find.byType(SearchKey), findsNothing);
-      expect(find.text('Done'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      tester.view.physicalSize = upright;
-      await tester.pumpAndSettle();
-      expect(app.container.read(open), isFalse);
-      expect(
-        find.byType(SearchKey),
-        onDiscover ? findsOneWidget : findsNothing,
-      );
-      await tester.pumpWidget(const SizedBox.shrink());
-    }
+  testWidgets('turning the phone closes the filters beside the page', (
+    tester,
+  ) async {
+    final app = await pump(tester, size: onSide, count: 3);
+    await tester.tap(find.bySemanticsLabel('Filter'));
+    await tester.pumpAndSettle();
+    expect(app.container.read(libraryFilterOpenProvider), isTrue);
+    expect(find.text('Done'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    tester.view.physicalSize = upright;
+    await tester.pumpAndSettle();
+    expect(app.container.read(libraryFilterOpenProvider), isFalse);
   });
 
   testWidgets('a small phone on its side has the rail, with keys of a full '
@@ -675,13 +663,11 @@ void main() {
   });
 
   group('the search key', () {
-    final found = [
-      for (var i = 100; i < 160; i++)
-        QuickRow(malId: i, name: 'Title $i', line: 'TV, 2023'),
-    ];
-
     Future<PhoneApp> open(WidgetTester tester, {Size size = upright}) async {
-      final app = await pump(tester, size: size, found: found);
+      final app = await pump(tester, size: size, lists: buildDiscoverLists());
+      app.container
+          .read(discoverTabChoiceProvider.notifier)
+          .pick(DiscoverTab.season);
       app.router.go(discoverPath);
       await tester.pumpAndSettle();
       return app;
@@ -699,7 +685,7 @@ void main() {
     }
 
     Future<void> scroll(WidgetTester tester, double by) async {
-      await tester.drag(find.byType(SearchResults), Offset(0, by));
+      await tester.drag(find.byType(SeasonTab), Offset(0, by));
       await tester.pumpAndSettle();
     }
 
@@ -741,11 +727,10 @@ void main() {
 
     testWidgets('is back at the end, clear of the last row', (tester) async {
       await open(tester);
-      for (var i = 0; i < 30; i++) {
+      for (var i = 0; i < 12; i++) {
         await scroll(tester, -400);
       }
-      final last = find.text(found.last.name);
-      expect(last, findsOneWidget);
+      final last = find.byType(FoundCard).last;
       expect(seen(tester), greaterThan(Tokens.searchKeySize));
       expect(
         tester.getRect(last).bottom,
@@ -753,13 +738,13 @@ void main() {
       );
     });
 
-    testWidgets('is back when other rows start', (tester) async {
+    testWidgets('is back when another tab is picked', (tester) async {
       final app = await open(tester);
       await scroll(tester, -300);
       expect(seen(tester), lessThan(0));
       app.container
-          .read(discoverSearchProvider.notifier)
-          .setOrder(SearchOrder.newest);
+          .read(discoverTabChoiceProvider.notifier)
+          .pick(DiscoverTab.top);
       await tester.pumpAndSettle();
       expect(seen(tester), greaterThan(Tokens.searchKeySize));
     });

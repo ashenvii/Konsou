@@ -116,15 +116,17 @@ class SearchRequest extends SavingRequest {
     keepFetchedAt: true,
   );
 
-  /// [listPageSize] titles of MAL's list [ranking] from [offset] on, or null
-  /// when it could not be asked. Fewer means the list ended.
+  /// [limit] titles of MAL's list [ranking] from [offset] on, or null when it
+  /// could not be asked. Fewer means the list ended.
   Future<List<Map<String, dynamic>>?> listRanked(
     String ranking, {
     int offset = 0,
+    int limit = listPageSize,
     bool Function()? wanted,
   }) => _list('anime/ranking', {
     'ranking_type': ranking,
     if (offset > 0) 'offset': '$offset',
+    'limit': '$limit',
   }, wanted);
 
   /// Every title of a season, by MAL's name for it, or null when it could not
@@ -135,6 +137,7 @@ class SearchRequest extends SavingRequest {
     bool Function()? wanted,
   }) => _list('anime/season/$year/$season', {
     'sort': 'anime_num_list_users',
+    'limit': '$listPageSize',
   }, wanted);
 
   Future<List<Map<String, dynamic>>?> _list(
@@ -152,7 +155,6 @@ class SearchRequest extends SavingRequest {
           path: path,
           query: {
             ...query,
-            'limit': '$listPageSize',
             'fields': browseFields,
             // MAL hides adult titles unless asked; the app shows all
             'nsfw': 'true',

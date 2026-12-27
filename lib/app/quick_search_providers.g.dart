@@ -108,7 +108,7 @@ final class DiscoverSearchProvider
   }
 }
 
-String _$discoverSearchHash() => r'6952ad145974600752280cfeb818f46ee11038b6';
+String _$discoverSearchHash() => r'f112a3eb51c95f9da1d4b97b68bc168467c79d1d';
 
 /// The search that Discover's page is. With nothing asked for it shows all of
 /// MAL's titles that are not on the list, and it keeps what was asked while

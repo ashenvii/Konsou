@@ -82,6 +82,13 @@ CREATE TABLE match_attempt (
   searched_at  INTEGER NOT NULL
 ) AS MatchAttempt;
 
+-- one of MAL's lists as Discover last had it, so its tabs open offline
+CREATE TABLE mal_list (
+  name        TEXT NOT NULL PRIMARY KEY,
+  json        TEXT NOT NULL,        -- the titles as MAL gave them, in order
+  fetched_at  INTEGER NOT NULL
+) AS MalListRow;
+
 -- a cover file kept on the device; the file lives in the covers folder
 CREATE TABLE cover (
   provider     TEXT NOT NULL,

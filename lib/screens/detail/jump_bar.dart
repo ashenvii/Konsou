@@ -13,16 +13,15 @@ import '../../components/app_popover.dart';
 import '../../components/cap_centered.dart';
 import '../../components/bar_glass.dart';
 import '../../components/app_scroll_behavior.dart';
-import '../../components/cap_centered_text.dart';
 import '../../components/cover_image.dart';
 import '../../components/down_fade.dart';
 import '../../components/flat_key.dart';
-import '../../components/menu_chevron.dart';
 import '../../components/motion.dart';
 import '../../components/one_line_text.dart';
 import '../../components/page_frame.dart';
 import '../../components/phone_window.dart';
 import '../../components/pressable.dart';
+import '../../components/tab_key.dart';
 import '../../components/touch_target.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
@@ -446,7 +445,7 @@ class _Sections extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 for (var i = 0; i < shown; i++)
-                  _JumpTab(
+                  TabKey(
                     label: labels[i],
                     selected: i == active,
                     onPressed: () => onJump(i),
@@ -454,7 +453,7 @@ class _Sections extends StatelessWidget {
                 if (rest.isNotEmpty)
                   AppPopover(
                     gap: Tokens.space1,
-                    builder: (context, handle) => _JumpTab(
+                    builder: (context, handle) => TabKey(
                       label: rest.contains(active) ? labels[active] : _more,
                       selected: rest.contains(active),
                       opensMenu: true,
@@ -605,7 +604,7 @@ class _SwipedSectionsState extends State<_SwipedSections> {
           child: Row(
             children: [
               for (final (i, label) in widget.bar.labels.indexed)
-                _JumpTab(
+                TabKey(
                   key: _keys[label],
                   label: label,
                   selected: i == widget.bar.active,
@@ -618,60 +617,6 @@ class _SwipedSectionsState extends State<_SwipedSections> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// One name in the jump bar, a flat key as the Library's tools are: soft ink,
-/// the wash under the pointer, and the one in view in full ink on the deeper
-/// wash a pressed key has, as a menu row in view. The More tab stays washed
-/// while its menu is open.
-class _JumpTab extends StatelessWidget {
-  const _JumpTab({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onPressed,
-    this.opensMenu = false,
-    this.open = false,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onPressed;
-  final bool opensMenu;
-
-  /// Its menu is showing.
-  final bool open;
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      label: label,
-      selected: selected,
-      expanded: opensMenu ? open : null,
-      onPressed: onPressed,
-      builder: (context, state) {
-        final lit = state.hovered || state.focused || open;
-        final ink = selected || lit ? Tokens.ink : Tokens.inkSoft;
-        return FlatKey(
-          words: true,
-          lit: lit || selected,
-          litAlpha: selected ? Tokens.flatPressAlpha : Tokens.flatHoverAlpha,
-          sunk: state.pressed,
-          child: Container(
-            height: TouchTarget.keyHeight,
-            padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CapCenteredText(label, style: AppText.label(ink)),
-                if (opensMenu) MenuChevron(color: ink, open: open),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

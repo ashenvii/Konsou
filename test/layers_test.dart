@@ -19,6 +19,7 @@ const _mayImport = <String, Set<String>>{
   'update': {'update', 'net'},
   'mal': {'mal', 'data', 'search', 'net'},
   'detail': {'detail', 'library', 'mal', 'data'},
+  'discover': {'discover', 'library'},
   'sync': {'sync', 'data', 'import', 'net'},
   'backup': {'backup', 'data', 'import', 'library', 'sync'},
   'screens': {
@@ -29,6 +30,7 @@ const _mayImport = <String, Set<String>>{
     'icons',
     'library',
     'detail',
+    'discover',
   },
 };
 
@@ -44,6 +46,7 @@ const _dataSide = {
   'update',
   'library',
   'detail',
+  'discover',
 };
 
 /// Whatever is not in a folder above (main.dart, gallery) is wiring and may

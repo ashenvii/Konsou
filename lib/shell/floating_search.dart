@@ -18,8 +18,7 @@ class FloatingSearch extends StatefulWidget {
     required this.child,
   });
 
-  /// Null hides the key and keeps its room.
-  final VoidCallback? onPressed;
+  final VoidCallback onPressed;
   final SearchSide side;
   final Widget child;
 
@@ -86,31 +85,30 @@ class _FloatingSearchState extends State<FloatingSearch> {
             ),
           ),
         ),
-        if (widget.onPressed case final onPressed?)
-          Positioned.fill(
-            // it goes under the page's edge, not over the bar below
-            child: ClipRect(
-              child: Align(
-                alignment: widget.side == SearchSide.left
-                    ? Alignment.bottomLeft
-                    : Alignment.bottomRight,
-                child: Padding(
-                  padding: const EdgeInsets.all(Tokens.space4),
-                  child: SpringTo(
-                    value: away ? 1 : 0,
-                    builder: (context, down, child) => Transform.translate(
-                      offset: Offset(0, FloatingSearch.room * down),
-                      child: child,
-                    ),
-                    child: IgnorePointer(
-                      ignoring: away,
-                      child: SearchKey(onPressed: onPressed),
-                    ),
+        Positioned.fill(
+          // it goes under the page's edge, not over the bar below
+          child: ClipRect(
+            child: Align(
+              alignment: widget.side == SearchSide.left
+                  ? Alignment.bottomLeft
+                  : Alignment.bottomRight,
+              child: Padding(
+                padding: const EdgeInsets.all(Tokens.space4),
+                child: SpringTo(
+                  value: away ? 1 : 0,
+                  builder: (context, down, child) => Transform.translate(
+                    offset: Offset(0, FloatingSearch.room * down),
+                    child: child,
+                  ),
+                  child: IgnorePointer(
+                    ignoring: away,
+                    child: SearchKey(onPressed: widget.onPressed),
                   ),
                 ),
               ),
             ),
           ),
+        ),
       ],
     );
   }

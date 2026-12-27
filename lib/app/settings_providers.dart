@@ -10,6 +10,7 @@ import '../library/load_library.dart';
 import '../library/title_language.dart';
 import '../net/log.dart';
 import 'detail_providers.dart';
+import 'discover_providers.dart';
 import 'library_providers.dart';
 import 'providers.dart';
 import 'quick_search_providers.dart';
@@ -119,6 +120,9 @@ class TitleNames extends _$TitleNames {
     await ref.read(quickSearchProvider.notifier).readAgain();
     if (!ref.mounted) return;
     await ref.read(discoverSearchProvider.notifier).readAgain();
+    ref
+      ..invalidate(malListProvider)
+      ..invalidate(forYouProvider);
   }
 }
 
