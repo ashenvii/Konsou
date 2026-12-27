@@ -16,6 +16,7 @@ import '../../icons/icon_def.dart';
 import 'backup_row.dart';
 import 'copies_row.dart';
 import 'covers_row.dart';
+import 'data_link_row.dart';
 import 'delete_row.dart';
 import 'export_row.dart';
 import 'google_drive_row.dart';
@@ -98,6 +99,9 @@ List<SettingsPart> listSettingsParts({
       (text: describeSync(account, now), row: SyncRow(phone: phone)),
       if (isSignedIn(account))
         (text: GoogleDriveRow.text, row: const GoogleDriveRow()),
+      // a phone shows one part at a time, and import is looked for here too
+      if (phone && TouchTarget.active)
+        (text: DataLinkRow.text, row: const DataLinkRow()),
     ],
   ),
   (

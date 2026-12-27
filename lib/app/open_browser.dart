@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
-import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter/services.dart'
+    show MethodChannel, MissingPluginException, PlatformException;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_custom_tabs/flutter_custom_tabs.dart' as tabs;
 import 'package:url_launcher/url_launcher.dart';
@@ -16,9 +17,20 @@ Future<void> openBrowser(Uri url) async {
   }
 }
 
+/// Channel to the Android side that keeps Konsou awake behind Google's page.
+const signInChannel = MethodChannel('konsou/sign_in');
+
 /// Opens [url] as a page of the phone's browser that lies in Konsou's own
-/// window, so [closeSignInTab] can close it again.
+/// window, so [closeSignInTab] can close it again. Until Konsou is back in
+/// front Android may not put it to sleep: it has to take Google's answer.
 Future<void> openSignInTab(Uri url) async {
+  try {
+    await signInChannel.invokeMethod<void>('stayAwake');
+  } on PlatformException catch (error) {
+    log('sync', 'not kept awake: ${error.code}');
+  } on MissingPluginException {
+    log('sync', 'not kept awake: no such call');
+  }
   try {
     await tabs.launchUrl(
       url,

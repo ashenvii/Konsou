@@ -54,7 +54,7 @@ const _syncWords =
 
 /// What a sign-in found on both sides, and what each answer does with it.
 String formatJoinQuestion(ListsMet lists, {required bool takeDrives}) {
-  final (:here, :onDrive, :onBoth) = lists;
+  final (:here, :onDrive, :onBoth, removed: _) = lists;
   final both = onBoth == 0
       ? 'None is in both.'
       : '${formatCount(onBoth)} ${onBoth == 1 ? 'is' : 'are'} in both.';
@@ -68,6 +68,15 @@ String formatJoinQuestion(ListsMet lists, {required bool takeDrives}) {
       'Drive has ${formatCount(onDrive)}. $both\n\n'
       '$after Konsou saves the list on this device first, so you can go back.';
 }
+
+/// What a sign-in says about the old app's titles that were removed since.
+String formatRemovedQuestion(int titles) =>
+    'The older Konsou keeps a list in your Google Drive. '
+    '${formatCountOf(titles, 'title')} on it ${titles == 1 ? 'was' : 'were'} '
+    'removed in this Konsou at some point, so '
+    '${titles == 1 ? 'it stays' : 'they stay'} out unless you want '
+    '${titles == 1 ? 'it' : 'them'} back. They would come back on all your '
+    'devices.';
 
 /// Where sync stands and what happens next. Null is a build with no Google
 /// sign-in.
@@ -123,7 +132,7 @@ SettingText describeSync(SyncAccountState? account, DateTime now) {
       SyncPhase.synced => switch (status.titles) {
         final titles? =>
           '${formatCountOf(titles, 'title')}, the same here and in your '
-              'Google Drive. $last',
+              'Google Drive. Changes go both ways by themselves. $last',
         null => last,
       },
       _ => last,

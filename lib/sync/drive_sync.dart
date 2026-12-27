@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -25,9 +26,13 @@ import 'sync_record.dart';
 /// Name of the synced file in Drive's app folder.
 const recordFileName = 'record.json';
 
-/// The old app's Drive file. Read when there is no `record.json` yet and at
-/// a sign-in, never written.
+/// The old app's Drive file. Read at a sign-in and whenever the old app has
+/// written it again, never written.
 const oldListFileName = 'list.json';
+
+// the old app's file as it was last read, by its id and version. It stays on
+// this device: not in syncedSettings
+const _oldListKey = 'sync.old_list';
 
 /// Where a synced file that could not be read is kept, in the same folder.
 const damagedFileName = 'record-damaged.json';
@@ -76,7 +81,9 @@ class SyncReport {
 
 /// The list on this device and the one in Drive, before they are put together
 /// for the first time: how many titles each holds, and how many both do.
-typedef ListsMet = ({int here, int onDrive, int onBoth});
+/// [removed] is how many of the old app's list were removed since and stay
+/// out, 0 unless they are most of it: a few were removed on purpose.
+typedef ListsMet = ({int here, int onDrive, int onBoth, int removed});
 
 /// Keeps the record the same on every device through `record.json` in the
 /// user's Drive app folder: download when Drive has a new version, merge,
@@ -104,12 +111,17 @@ class DriveSync {
   Future<SyncReport?>? _running;
   var _runAgain = false;
   Timer? _changeTimer;
+  Timer? _lookTimer;
+  var _looking = false;
+  var _failedLooks = 0;
   Timer? _retryTimer;
 
   // set by a sign-in until a sync has gone through: the old app's file is
-  // read too, and whether Drive's list takes the place of the one here
+  // read too, whether Drive's list takes the place of the one here, and
+  // whether titles of the old app's list that were removed since come back
   var _joining = false;
   var _takeDrives = false;
+  var _bringBack = false;
 
   SyncStatus get status => _status;
   Stream<SyncStatus> get statuses => _statuses.stream;
@@ -142,25 +154,35 @@ class DriveSync {
   }
 
   /// Looks at the list in Drive without changing it or the one here, with a
-  /// sign-in that may not be kept yet.
-  Future<ListsMet> compareLists() async {
+  /// sign-in that may not be kept yet. With [bringBack] as if the removed
+  /// titles of the old app's list were there again.
+  Future<ListsMet> compareLists({bool bringBack = false}) async {
     final file = await drive.findFile(recordFileName);
     final text = file == null ? null : await drive.downloadFile(file.id);
-    final oldList = await _readOldList();
+    final oldList = await _readOldList(
+      await drive.findFile(oldListFileName, newest: true),
+    );
+    final now = _now().millisecondsSinceEpoch;
     return record.computeWithDatabase(
       connect: RecordDatabase.new,
       computation: (record) async => _compare(
         await readLocalRecord(record),
-        _putTogether(text == null ? null : _readRemote(text), oldList),
+        text == null ? null : _readRemote(text),
+        oldList,
+        bringBack: bringBack,
+        now: now,
       ),
     );
   }
 
   /// The first sync after a sign-in. With [takeDrives] the list in Drive takes
-  /// the place of the one here, in one step once it is all downloaded.
-  Future<SyncReport?> join({bool takeDrives = false}) {
+  /// the place of the one here, in one step once it is all downloaded. With
+  /// [bringBack] the titles of the old app's list that were removed since come
+  /// back, on every device.
+  Future<SyncReport?> join({bool takeDrives = false, bool bringBack = false}) {
     _joining = true;
     _takeDrives = takeDrives;
+    _bringBack = bringBack;
     return run();
   }
 
@@ -170,15 +192,74 @@ class DriveSync {
     _changeTimer = _startTimer(NetTimings.syncChangeDelay, run);
   }
 
-  /// When the user comes back to the app: syncs what other devices changed,
-  /// and tries a lost connection or a full Drive again at once. Not when one
-  /// runs or the last one is just done.
+  /// Asks Drive every [NetTimings.syncLookGap] whether another device changed
+  /// the list, until [stopLooking]. For while the app is on screen.
+  void startLooking() {
+    _lookTimer?.cancel();
+    _lookTimer = _startTimer(NetTimings.syncLookGap, () {
+      startLooking();
+      unawaited(look());
+    });
+  }
+
+  void stopLooking() {
+    _lookTimer?.cancel();
+    _lookTimer = null;
+  }
+
+  /// Syncs if Drive has something new, and shows nothing if it does not. A
+  /// lost connection counts from the second time it does not answer.
+  Future<void> look() async {
+    if (_looking || !_isResting) return;
+    _looking = true;
+    var due = false;
+    try {
+      final device = await readDevice(record);
+      due =
+          await _hasChanged(device.driveVersion) ||
+          await _hasChanged(await record.readSetting(_oldListKey));
+      _failedLooks = 0;
+    } catch (error) {
+      log('sync', 'look failed: ${error.runtimeType}');
+      due = ++_failedLooks > 1;
+    } finally {
+      _looking = false;
+    }
+    if (!_isResting) return;
+    if (due) {
+      _failedLooks = 0;
+      await run();
+      return;
+    }
+    if (_failedLooks > 0) return;
+    _setStatus(
+      SyncStatus(
+        SyncPhase.synced,
+        lastSyncedAt: _now(),
+        titles: _status.titles,
+      ),
+    );
+  }
+
+  bool get _isResting => _running == null && _status.phase == SyncPhase.synced;
+
+  // [seen] is a file's id and version; null for one that was never there
+  Future<bool> _hasChanged(String? seen) async {
+    if (seen == null) return false;
+    try {
+      return _nameVersion(await drive.readFile(seen.split(' ').first)) != seen;
+    } on DriveUnavailable catch (error) {
+      if (error.statusCode == 404) return true;
+      rethrow;
+    }
+  }
+
+  /// When the user comes back to the app: looks for what other devices
+  /// changed, and tries a lost connection or a full Drive again at once.
   Future<void> runOnReturn() async {
     if (_running != null) return;
+    if (_isResting) return look();
     final due = switch (_status) {
-      // a clock set back must not hold it up
-      SyncStatus(phase: SyncPhase.synced, :final lastSyncedAt?) =>
-        _now().difference(lastSyncedAt).abs() >= NetTimings.syncReturnGap,
       SyncStatus(phase: SyncPhase.waiting) => true,
       SyncStatus(phase: SyncPhase.stopped, stopReason: StopReason.driveFull) =>
         true,
@@ -215,6 +296,7 @@ class DriveSync {
   void dispose() {
     _changeTimer?.cancel();
     _retryTimer?.cancel();
+    stopLooking();
     _statuses.close();
     _merges.close();
   }
@@ -232,7 +314,7 @@ class DriveSync {
       return null;
     }
     if (!signedIn) {
-      _joining = _takeDrives = false;
+      _joining = _takeDrives = _bringBack = false;
       _setStatus(const SyncStatus(SyncPhase.off));
       return null;
     }
@@ -282,25 +364,38 @@ class DriveSync {
     final file = await drive.findFile(recordFileName);
     // the id as well as the version: another account or a recreated file
     // can sit at the same version number
-    final fileVersion = file == null ? null : '${file.id} ${file.version}';
+    final fileVersion = file == null ? null : _nameVersion(file);
     String? remoteText;
     SyncRecord? oldList;
     final takeDrives = _takeDrives;
-    // the old app may have gone on writing its file on another device
-    if (file == null || _joining) oldList = await _readOldList();
+    final bringBack = _bringBack;
+    // the old app may go on writing its file on another device
+    final oldFile = await drive.findFile(oldListFileName, newest: true);
+    final oldVersion = oldFile == null ? null : _nameVersion(oldFile);
+    final isOldNews = oldVersion != await record.readSetting(_oldListKey);
+    if (file == null || _joining || isOldNews) {
+      oldList = await _readOldList(oldFile);
+    }
     if (file != null && (takeDrives || fileVersion != device.driveVersion)) {
       remoteText = await drive.downloadFile(file.id);
     }
 
-    final (:report, :titles, :text, :hash, :remoteHash, :damaged) =
-        await _mergeAside(
-          record,
-          remoteText: remoteText,
-          oldList: oldList,
-          isNewFile: file == null,
-          takeDrives: takeDrives,
-        );
-    _takeDrives = false;
+    final (
+      :report,
+      :titles,
+      :text,
+      :hash,
+      :remoteHash,
+      :damaged,
+    ) = await _mergeAside(
+      record,
+      remoteText: remoteText,
+      oldList: oldList,
+      isNewFile: file == null,
+      takeDrives: takeDrives,
+      bringBackAt: bringBack ? _now().millisecondsSinceEpoch : null,
+    );
+    _takeDrives = _bringBack = false;
     if (!_merges.isClosed) _merges.add(report);
     if (damaged && remoteText != null) {
       // kept beside it before it is written over: it may still be of use
@@ -311,13 +406,14 @@ class DriveSync {
     var newVersion = fileVersion;
     if (file == null) {
       final created = await drive.createFile(recordFileName, text);
-      newVersion = '${created.id} ${created.version}';
+      newVersion = _nameVersion(created);
     } else if (hash != driveHash) {
       final updated = await drive.updateFile(file.id, text);
-      newVersion = '${updated.id} ${updated.version}';
+      newVersion = _nameVersion(updated);
     }
 
     _joining = false;
+    if (isOldNews) await _saveOldVersion(oldVersion);
     final syncedAt = _now();
     await _updateDevice(
       device,
@@ -333,11 +429,19 @@ class DriveSync {
     return report;
   }
 
-  Future<SyncRecord?> _readOldList() async {
-    final old = await drive.findFile(oldListFileName);
-    if (old == null) return null;
+  // a file that is gone, or another account's, is not looked for any more
+  Future<void> _saveOldVersion(String? version) => version == null
+      ? (record.delete(
+          record.setting,
+        )..where((setting) => setting.key.equals(_oldListKey))).go()
+      : record.writeSetting(_oldListKey, version, 0);
+
+  Future<SyncRecord?> _readOldList(DriveFile? file) async {
+    if (file == null) return null;
     try {
-      return await _readOldDriveList(await drive.downloadFile(old.id));
+      final list = await _readOldDriveList(await drive.downloadFile(file.id));
+      log('sync', 'the old list in drive has ${list.entries.length} titles');
+      return list;
     } on ImportRefused {
       log('sync', 'the old list in drive could not be read');
       return null;
@@ -400,16 +504,22 @@ _mergeAside(
   required SyncRecord? oldList,
   required bool isNewFile,
   required bool takeDrives,
+  required int? bringBackAt,
 }) => record.computeWithDatabase(
   connect: RecordDatabase.new,
   computation: (record) async {
     final file = remoteText == null ? null : _readRemote(remoteText);
     var damaged = remoteText != null && file == null;
+    var old = oldList;
+    if (oldList != null && bringBackAt != null) {
+      final here = takeDrives ? SyncRecord() : await readLocalRecord(record);
+      old = _bringBack(oldList, here, file, bringBackAt).oldList;
+    }
     SyncReport report;
     try {
       report = await _mergeIntoRecord(
         record,
-        _putTogether(file, oldList),
+        _putTogether(file, old),
         isNewFile: isNewFile,
         // a list that cannot be read never empties the one here
         takeDrives: takeDrives && !damaged,
@@ -419,7 +529,7 @@ _mergeAside(
       // lock or a disk error is this device's, so the run waits instead
       if (file == null || !_isDamage(error)) rethrow;
       damaged = true;
-      report = await _mergeIntoRecord(record, oldList, isNewFile: isNewFile);
+      report = await _mergeIntoRecord(record, old, isNewFile: isNewFile);
     }
     final now = await readLocalRecord(record);
     final text = now.toJson();
@@ -440,8 +550,28 @@ SyncRecord? _putTogether(SyncRecord? file, SyncRecord? oldList) =>
     ? file ?? oldList
     : mergeRecords(file, oldList);
 
-ListsMet _compare(SyncRecord here, SyncRecord? remote) {
-  final drive = remote ?? SyncRecord();
+// after every change the two sides know of, as an edit would be
+({SyncRecord oldList, int titles}) _bringBack(
+  SyncRecord oldList,
+  SyncRecord here,
+  SyncRecord? file,
+  int now,
+) {
+  final known = file == null ? here : mergeRecords(here, file);
+  final newest = max(known.newestTime, oldList.newestTime);
+  return restoreOldTitles(oldList, known, pickEditTime(now, newest));
+}
+
+ListsMet _compare(
+  SyncRecord here,
+  SyncRecord? file,
+  SyncRecord? oldList, {
+  required bool bringBack,
+  required int now,
+}) {
+  final back = oldList == null ? null : _bringBack(oldList, here, file, now);
+  final drive =
+      _putTogether(file, bringBack ? back?.oldList : oldList) ?? SyncRecord();
   final keptId = {
     for (final row in mergeRecords(here, drive).aliases)
       row['alias_id']: row['entry_id'],
@@ -453,8 +583,15 @@ ListsMet _compare(SyncRecord here, SyncRecord? remote) {
     here: here.entries.length,
     onDrive: drive.entries.length,
     onBoth: idsOf(here).intersection(idsOf(drive)).length,
+    removed: switch (back?.titles) {
+      final titles? when !bringBack && titles * 2 > oldList!.entries.length =>
+        titles,
+      _ => 0,
+    },
   );
 }
+
+String _nameVersion(DriveFile file) => '${file.id} ${file.version}';
 
 Future<String> _hashRecordAside(RecordDatabase record) =>
     record.computeWithDatabase(

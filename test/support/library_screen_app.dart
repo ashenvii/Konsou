@@ -6,6 +6,7 @@ import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/shortcuts.dart';
+import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/entry_edits.dart';
 import 'package:konsou/library/entry_status.dart';
@@ -52,6 +53,7 @@ List<Override> screenOverrides(FakeEdits edits) => [
     (ref) => edits..reload = () => ref.invalidate(libraryRowsProvider),
   ),
   coverSavedProvider.overrideWith((ref) => const Stream.empty()),
+  syncAccountProvider.overrideWithValue(null),
 ];
 
 /// The Library screen in a 1100 by 800 window over [rows], with [edits] as
@@ -115,6 +117,7 @@ Future<GlobalKey> pumpLibraryShot(
       overrides: [
         libraryRowsProvider.overrideWith((ref) => rows),
         coverStoreProvider.overrideWithValue(null),
+        syncAccountProvider.overrideWithValue(null),
         coverSavedProvider.overrideWith((ref) => const Stream.empty()),
       ],
       child: shotFrame(

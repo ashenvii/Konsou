@@ -19,6 +19,7 @@ import 'filters_on_line.dart';
 import 'library_filters.dart';
 import 'library_top.dart';
 import 'list_columns.dart';
+import 'pull_to_sync.dart';
 
 /// The Library screen.
 class LibraryScreen extends ConsumerStatefulWidget {
@@ -83,15 +84,20 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ref.watch(libraryFilterOpenProvider) &&
               !hasFilterSheet(context);
           final rest = constraints.maxWidth - Tokens.filterPanelWidth;
-          return _page(
-            context,
-            // on the smallest phones the filters lie over the page: beside
-            // them nothing on it could be read
-            width: beside && rest >= Tokens.filterPageMinWidth
-                ? rest
-                : constraints.maxWidth,
-            line: line,
-            beside: beside,
+          return PullToSync(
+            top: LibraryTop.height(list: false, line: line),
+            builder: (context, room, sign) => _page(
+              context,
+              room: room,
+              sign: sign,
+              // on the smallest phones the filters lie over the page: beside
+              // them nothing on it could be read
+              width: beside && rest >= Tokens.filterPageMinWidth
+                  ? rest
+                  : constraints.maxWidth,
+              line: line,
+              beside: beside,
+            ),
           );
         },
       ),
@@ -99,12 +105,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 
   /// The page, [width] wide, with the line of filters [line] tall and the
-  /// filters' controls [beside] it.
+  /// filters' controls [beside] it. A sync by a pull holds [room] open over the
+  /// first row, with its [sign].
   Widget _page(
     BuildContext context, {
     required double width,
     required double line,
     required bool beside,
+    required double room,
+    required Widget sign,
   }) {
     final loadedRows = ref.watch(libraryShownRowsProvider);
     final failed = ref.watch(
@@ -197,12 +206,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               viewKey: key,
               columns: columns,
               gridDisplay: gridDisplay,
-              rest: rest,
+              rest: rest + room,
               onImport: widget.onImport,
               onOpen: widget.onOpen,
             ),
           ),
         ),
+        Positioned(top: rest, left: 0, right: 0, child: sign),
         Positioned(
           top: 0,
           left: 0,

@@ -11,6 +11,7 @@ import '../../components/app_button.dart';
 import '../../components/check_row.dart';
 import '../../components/confirm_sheet.dart';
 import '../../components/fading_portal.dart';
+import '../../library/count_format.dart';
 import 'settings_row.dart';
 import 'sync_words.dart';
 
@@ -50,7 +51,19 @@ class _SyncRowState extends ConsumerState<SyncRow>
   void _answer(JoinAnswer answer) =>
       ref.read(joinQuestionProvider.notifier).answer(answer);
 
-  Widget _question(ListsMet lists) => ConfirmSheet(
+  Widget _question(ListsMet lists) =>
+      lists.removed > 0 ? _removedQuestion(lists) : _listsQuestion(lists);
+
+  Widget _removedQuestion(ListsMet lists) => ConfirmSheet(
+    title: 'Bring back ${formatCountOf(lists.removed, 'title')}?',
+    text: formatRemovedQuestion(lists.removed),
+    action: 'Bring them back',
+    onConfirm: () => _answer(JoinAnswer.bringBack),
+    cancel: 'Leave them out',
+    onCancel: () => _answer(JoinAnswer.leaveOut),
+  );
+
+  Widget _listsQuestion(ListsMet lists) => ConfirmSheet(
     title: 'You have two lists',
     text: formatJoinQuestion(lists, takeDrives: _takeDrives),
     choice: CheckRow(

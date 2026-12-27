@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
+import '../net/log.dart';
 import 'send_to_google.dart';
 import 'sync_errors.dart';
 
@@ -25,6 +26,9 @@ const _retryGaps = [
   Duration(seconds: 2),
   Duration(seconds: 4),
 ];
+
+// how long the browser gets to take the last page
+const _pageLimit = Duration(seconds: 3);
 
 /// Google sign in tokens and the account's email.
 class GoogleTokens {
@@ -178,14 +182,12 @@ class GoogleSignIn {
       final query = request.uri.queryParameters;
       final code = query['code'];
       final accepted = code != null && query['state'] == state;
-      request.response
-        ..headers.contentType = ContentType.html
-        ..write(
-          accepted
-              ? _buildPage('Go back to Konsou', 'It finishes signing in there.')
-              : _buildPage('Not signed in', 'Go back to Konsou to try again.'),
-        );
-      await request.response.close();
+      await _answerBrowser(
+        request.response,
+        accepted
+            ? _buildPage('Go back to Konsou', 'It finishes signing in there.')
+            : _buildPage('Not signed in', 'Go back to Konsou to try again.'),
+      );
       await _comeBack?.call();
       if (!accepted) throw SignInCancelled();
 
@@ -214,6 +216,18 @@ class GoogleSignIn {
       // the browser may never answer; that wait must not fail on its own later
       answer.ignore();
       await server.close(force: true);
+    }
+  }
+
+  // the page may be closed already, and the sign-in goes on without it
+  Future<void> _answerBrowser(HttpResponse response, String page) async {
+    try {
+      response
+        ..headers.contentType = ContentType.html
+        ..write(page);
+      await response.close().timeout(_pageLimit);
+    } on Exception catch (error) {
+      log('sync', 'google page not answered: ${error.runtimeType}');
     }
   }
 

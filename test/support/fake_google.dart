@@ -78,11 +78,20 @@ class FakeGoogle {
           .firstMatch(url.queryParameters['q']!)!;
       return _json({
         'files': [
-          for (final MapEntry(:key, :value) in files.entries)
+          for (final MapEntry(:key, :value)
+              in url.queryParameters['orderBy'] == 'createdTime'
+                  ? files.entries
+                  : files.entries.toList().reversed)
             if (value.name == name.group(1))
               {'id': key, 'version': '${value.version}'},
         ],
       });
+    }
+    if (request.method == 'GET' && !files.containsKey(segments.last)) {
+      return http.Response('', 404);
+    }
+    if (request.method == 'GET' && url.queryParameters['alt'] != 'media') {
+      return _uploaded(segments.last);
     }
     if (request.method == 'GET') {
       return http.Response.bytes(
@@ -153,10 +162,7 @@ GoogleTokens buildTokens(FakeGoogle google) => GoogleTokens(
 /// the port Konsou listens on.
 Future<void> sayYesInBrowser(Uri url) async {
   final back = Uri.parse(url.queryParameters['redirect_uri']!).replace(
-    queryParameters: {
-      'code': 'code-1',
-      'state': url.queryParameters['state']!,
-    },
+    queryParameters: {'code': 'code-1', 'state': url.queryParameters['state']!},
   );
   unawaited(() async {
     final client = HttpClient();

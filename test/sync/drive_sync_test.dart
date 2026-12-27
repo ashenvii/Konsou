@@ -308,10 +308,7 @@ void main() {
       google.file(recordFileName)!.content,
       (await pc.readRecord()).toJson(),
     );
-    expect(
-      google.file(damagedFileName)!.content,
-      '{"format": 1, "entries": [',
-    );
+    expect(google.file(damagedFileName)!.content, '{"format": 1, "entries": [');
   });
 
   test('an upload Drive holds differently goes up again', () async {
@@ -359,7 +356,12 @@ void main() {
 
     test('are counted, and nothing changes by it', () async {
       final before = google.file(recordFileName)!.content;
-      expect(await phone.sync.compareLists(), (here: 2, onDrive: 5, onBoth: 1));
+      expect(await phone.sync.compareLists(), (
+        here: 2,
+        onDrive: 5,
+        onBoth: 1,
+        removed: 0,
+      ));
       expect(await readIds(), ['phone-5', 'phone-6']);
       expect(google.file(recordFileName)!.content, before);
       expect(google.uploads, 0);
@@ -474,7 +476,7 @@ void main() {
     expect(google.asked, isEmpty);
   });
 
-  test('coming back syncs again, but not right after a sync', () async {
+  test('coming back asks Drive for news, and syncs when there is', () async {
     final pc = await buildDevice();
     // the start's own sync comes first
     await pc.sync.runOnReturn();
@@ -482,16 +484,14 @@ void main() {
 
     await pc.sync.run();
     google.asked.clear();
-    clock = _now.add(const Duration(seconds: 59));
     await pc.sync.runOnReturn();
-    expect(google.asked, isEmpty);
+    expect(google.asked, ['GET www.googleapis.com/drive/v3/files/id-1']);
 
     google.addFile(
       recordFileName,
       SyncRecord(entries: [buildEntry('phone', malId: 9)]).toJson(),
     );
     google.files.remove('id-1');
-    clock = _now.add(const Duration(minutes: 1));
     await pc.sync.runOnReturn();
     expect((await pc.readRecord()).entries.single['entry_id'], 'phone');
   });
@@ -698,7 +698,7 @@ void main() {
     });
   });
 
-  test('a change syncs 30 seconds after the last one', () async {
+  test('a change syncs shortly after the last one', () async {
     final pc = await buildDevice();
     pc.sync.noteChange();
     pc.sync.noteChange();
@@ -706,6 +706,76 @@ void main() {
       NetTimings.syncChangeDelay,
       NetTimings.syncChangeDelay,
     ]);
+  });
+
+  group('while it is open', () {
+    late FakeDevice pc;
+    late FakeDevice phone;
+
+    setUp(() async {
+      pc = await buildDevice();
+      phone = await buildDevice();
+      await pc.sync.run();
+      await phone.sync.run();
+    });
+
+    test('another device\'s change comes in at the next look', () async {
+      await pc.save(SyncRecord(entries: [buildEntry('new', malId: 3)]));
+      await pc.sync.run();
+      phone.sync.startLooking();
+      final (gap, look) = phone.timers.last;
+      expect(gap, NetTimings.syncLookGap);
+      final asked = phone.timers.length;
+      look();
+      expect(phone.timers, hasLength(greaterThan(asked)));
+      await phone.sync.statuses.firstWhere(
+        (status) => status.phase == SyncPhase.synced,
+      );
+      expect((await phone.readRecord()).entries, hasLength(1));
+    });
+
+    test('a look with no news sends and shows nothing but the time', () async {
+      google.asked.clear();
+      clock = _now.add(const Duration(minutes: 5));
+      final phases = <SyncPhase>[];
+      phone.sync.statuses.listen((status) => phases.add(status.phase));
+      await phone.sync.look();
+      await pumpEventQueue();
+      expect(google.asked, hasLength(1));
+      expect(phases, [SyncPhase.synced]);
+      expect(phone.sync.status.lastSyncedAt, clock);
+    });
+
+    test('one look without an answer is no lost connection', () async {
+      google.driveFailure = 503;
+      await phone.sync.look();
+      expect(phone.sync.status.phase, SyncPhase.synced);
+      await phone.sync.look();
+      expect(phone.sync.status.phase, SyncPhase.waiting);
+    });
+
+    test('what old Konsou writes comes in as well', () async {
+      google.addFile(oldListFileName, writeOldList([1]));
+      await phone.sync.run();
+      expect(phone.sync.status.titles, 1);
+      google.file(oldListFileName)!
+        ..content = writeOldList([1, 2])
+        ..version += 1;
+      await phone.sync.look();
+      expect(phone.sync.status.titles, 2);
+    });
+  });
+
+  test('an old list gone from Drive is not looked for again', () async {
+    google.addFile(oldListFileName, writeOldList([1]));
+    final phone = await buildDevice();
+    await phone.sync.run();
+    google.files.remove('id-1');
+    await phone.sync.look();
+    google.asked.clear();
+    await phone.sync.look();
+    expect(google.asked, ['GET www.googleapis.com/drive/v3/files/id-2']);
+    expect(phone.sync.status.titles, 1);
   });
 
   test('Close uploads only what is not on Drive yet', () async {

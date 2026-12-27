@@ -48,7 +48,8 @@ typedef PhoneApp = ({
 
 /// The whole app on a phone's screen of [size] with system [bars] at its
 /// edges, over [rows]. Title 7 has a page, unless [titlePages] answers for
-/// others. [more] goes over the rest. Without
+/// others. [account] is a sync to use
+/// instead of one standing still at [sync]. [more] goes over the rest. Without
 /// [touch] it is the PC's window instead.
 Future<PhoneApp> pumpPhoneApp(
   WidgetTester tester, {
@@ -57,6 +58,7 @@ Future<PhoneApp> pumpPhoneApp(
   List<LibraryRow> rows = const [],
   List<QuickRow> recent = const [],
   SyncAccountState? sync,
+  FakeSyncAccount Function(List<String> calls)? account,
   int titles = 1284,
   Map<String, Object> saved = const {},
   double textScale = 1,
@@ -92,6 +94,7 @@ Future<PhoneApp> pumpPhoneApp(
           ...buildSettingsOverrides(
             calls: [],
             sync: sync,
+            account: account,
             files: noFiles,
             copies: const [],
             covers: 155189248,

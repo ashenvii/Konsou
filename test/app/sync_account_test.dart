@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/keys.dart';
+import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/services.dart';
 import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/app/toast_host.dart';
@@ -72,7 +73,10 @@ void main() {
     final container = open();
     await container.read(syncAccountProvider.notifier).syncNow();
     expect(google.file('record.json'), isNotNull);
-    expect(container.read(toastHostProvider).shown!.detail, contains('1 title'));
+    expect(
+      container.read(toastHostProvider).shown!.detail,
+      contains('1 title'),
+    );
     await until(
       () =>
           container.read(syncAccountProvider)!.status.phase == SyncPhase.synced,
@@ -150,13 +154,12 @@ void main() {
         here: 1,
         onDrive: 2,
         onBoth: 0,
+        removed: 0,
       ));
       expect(store.tokens, isNull);
       expect(await readIds(), ['phone']);
 
-      container
-          .read(joinQuestionProvider.notifier)
-          .answer(JoinAnswer.cancel);
+      container.read(joinQuestionProvider.notifier).answer(JoinAnswer.cancel);
       await signingIn;
       expect(store.tokens, isNull);
       expect(await readIds(), ['phone']);
@@ -166,9 +169,7 @@ void main() {
 
     test('puts them together', () async {
       final (signingIn,) = await askOverPhone();
-      container
-          .read(joinQuestionProvider.notifier)
-          .answer(JoinAnswer.together);
+      container.read(joinQuestionProvider.notifier).answer(JoinAnswer.together);
       await signingIn;
       expect(await readIds(), unorderedEquals(['phone', 'pc-1', 'pc-2']));
       expect(store.tokens, isNotNull);
@@ -189,10 +190,48 @@ void main() {
           .answer(JoinAnswer.takeDrives);
       await signingIn;
       expect(await readIds(), unorderedEquals(['pc-1', 'pc-2']));
-      expect(
-        (await listLocalCopies(folder)).single.titles,
-        1,
-      );
+      expect((await listLocalCopies(folder)).single.titles, 1);
+    });
+
+    group('and old Konsou\'s list, most of it removed since', () {
+      setUp(() {
+        google
+          ..file('record.json')!.content = SyncRecord(
+            entries: [buildEntry('pc-1', malId: 1)],
+            deletions: [
+              for (final id in [21, 22])
+                {'entry_id': 'legacy-$id', 'deleted_at': 1793390531001},
+            ],
+          ).toJson()
+          ..addFile('list.json', writeOldList([21, 22]));
+      });
+
+      Future<void> signInWith(JoinAnswer answer) async {
+        container = open(openBrowser: sayYesInBrowser);
+        final signingIn = container.read(syncAccountProvider.notifier).signIn();
+        await until(() => container.read(joinQuestionProvider) != null);
+        expect(container.read(joinQuestionProvider)!.removed, 2);
+        container.read(joinQuestionProvider.notifier).answer(answer);
+        await signingIn;
+      }
+
+      test('brings it back when wanted', () async {
+        await signInWith(JoinAnswer.bringBack);
+        expect(
+          await readIds(),
+          unorderedEquals(['pc-1', 'legacy-21', 'legacy-22']),
+        );
+        expect(
+          container.read(toastHostProvider).shown!.detail,
+          contains('3 titles'),
+        );
+      });
+
+      test('or leaves it out, signed in', () async {
+        await signInWith(JoinAnswer.leaveOut);
+        expect(await readIds(), ['pc-1']);
+        expect(store.tokens, isNotNull);
+      });
     });
 
     test('asks nothing when no title is only here', () async {
@@ -245,9 +284,13 @@ void main() {
     expect(shown.text, 'Sync has stopped');
     expect(shown.opensSettings, isTrue);
     container.read(toastHostProvider.notifier).dismiss();
-    await account.syncNow();
+    // as after an edit
+    await container.read(servicesProvider).sync!.run();
     await pumpEventQueue();
     expect(toast(container), isNull);
+    // asked for by hand it answers
+    await account.syncNow();
+    await until(() => toast(container) == 'Sync has stopped');
   });
 
   test('the cloud shows every state of sync', () {

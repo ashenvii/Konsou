@@ -20,6 +20,7 @@ void main() {
   tearDown(() {
     messenger.setMockMethodCallHandler(browser, null);
     messenger.setMockMethodCallHandler(shareChannel, null);
+    messenger.setMockMethodCallHandler(signInChannel, null);
   });
 
   test('a page opens in the browser', () async {
@@ -37,6 +38,26 @@ void main() {
   test('without a sheet over the app the browser opens', () async {
     answer(opens: true);
     await openBrowserSheet(page);
+    expect(opened, ['launch $page']);
+  });
+
+  test('Konsou is kept awake before Google\'s page covers it', () async {
+    answer(opens: true);
+    messenger.setMockMethodCallHandler(signInChannel, (call) async {
+      opened.add(call.method);
+      return null;
+    });
+    await openSignInTab(page);
+    expect(opened, ['stayAwake', 'launch $page']);
+  });
+
+  test('a phone that says no still opens Google\'s page', () async {
+    answer(opens: true);
+    messenger.setMockMethodCallHandler(
+      signInChannel,
+      (call) async => throw PlatformException(code: 'no'),
+    );
+    await openSignInTab(page);
     expect(opened, ['launch $page']);
   });
 

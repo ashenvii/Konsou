@@ -110,10 +110,13 @@ List<Override> buildSettingsOverrides({
   required bool canSave,
   required bool? streamer,
   required UpdateStatus? update,
+  FakeSyncAccount Function(List<String> calls)? account,
 }) {
   return [
     appUpdateProvider.overrideWith(() => FakeAppUpdate(update, calls)),
-    syncAccountProvider.overrideWith(() => FakeSyncAccount(sync, calls)),
+    syncAccountProvider.overrideWith(
+      () => account?.call(calls) ?? FakeSyncAccount(sync, calls),
+    ),
     listFilesProvider.overrideWith(() => FakeListFiles(files, calls)),
     localCopiesProvider.overrideWith((ref) async => copies),
     coversSizeProvider.overrideWith((ref) async => covers),

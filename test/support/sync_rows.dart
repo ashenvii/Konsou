@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:konsou/sync/sync_record.dart';
 
 Row buildEntry(
@@ -62,3 +64,24 @@ Row buildAlertRemoval(String id, int relatedId) => orderColumns({
   ...buildAlert(id, relatedId),
   'removed_at': 9,
 }, alertRemovalColumns);
+
+/// The old app's Drive file with the titles [ids], as that app writes it.
+String writeOldList(List<int> ids) => jsonEncode({
+  'version': 1,
+  'exported_at': 1793390531000,
+  'tombstones': <Object>[],
+  'completions': <Object>[],
+  'entries': [
+    for (final id in ids)
+      {
+        'anilist_id': id,
+        'mal_id': id,
+        'title_romaji': 'Title $id',
+        'status': 'watching',
+        'episodes_watched': 1,
+        'has_dub': false,
+        'added_at': 1669585154282,
+        'updated_at': 1793390531000,
+      },
+  ],
+});

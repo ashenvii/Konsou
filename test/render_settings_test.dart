@@ -248,10 +248,15 @@ void main() {
       textScale: 1.6,
       then: askDelete,
     );
-    for (final (name, size) in const [
-      ('phone_two_lists', Size(360, 740)),
-      ('phone_two_lists_side', Size(740, 360)),
-      ('pc_two_lists', pc),
+    const two = (here: 1238, onDrive: 19, onBoth: 12, removed: 0);
+    const removed = (here: 19, onDrive: 19, onBoth: 19, removed: 1141);
+    for (final (name, size, lists) in const [
+      ('phone_two_lists', Size(360, 740), two),
+      ('phone_two_lists_side', Size(740, 360), two),
+      ('pc_two_lists', pc, two),
+      ('phone_removed', Size(360, 740), removed),
+      ('phone_removed_side', Size(740, 360), removed),
+      ('pc_removed', pc, removed),
     ]) {
       await shoot(
         tester,
@@ -261,7 +266,7 @@ void main() {
         then: () async => unawaited(
           ProviderScope.containerOf(tester.element(find.byType(SettingsScreen)))
               .read(joinQuestionProvider.notifier)
-              .ask((here: 1238, onDrive: 19, onBoth: 12)),
+              .ask(lists),
         ),
       );
     }

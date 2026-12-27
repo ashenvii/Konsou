@@ -33,6 +33,46 @@ Future<void> removeBroughtBack(RecordDatabase record) => (record.delete(
   record.setting,
 )..where((setting) => setting.key.equals(_broughtBackKey))).go();
 
+/// The old app's list with the titles that the removals in [known] would keep
+/// out changed at [time], so they come in again, and how many those are. Their
+/// ids are the same on every device, so a later change takes a removal back.
+({SyncRecord oldList, int titles}) restoreOldTitles(
+  SyncRecord oldList,
+  SyncRecord known,
+  int time,
+) {
+  final merged = mergeRecords(known, oldList);
+  final alive = {for (final entry in merged.entries) entry['entry_id']};
+  final foldedInto = {
+    for (final row in merged.aliases) row['alias_id']: row['entry_id'],
+  };
+  final removed = {
+    for (final entry in oldList.entries)
+      if (entry['entry_id'] case final id
+          when !alive.contains(foldedInto[id] ?? id))
+        id,
+  };
+  return (
+    oldList: SyncRecord(
+      entries: [
+        for (final entry in oldList.entries)
+          removed.contains(entry['entry_id'])
+              ? {...entry, 'link_changed_at': time}
+              : entry,
+      ],
+      completions: oldList.completions,
+      completionRemovals: oldList.completionRemovals,
+      alerts: oldList.alerts,
+      alertRemovals: oldList.alertRemovals,
+      deletions: oldList.deletions,
+      declines: oldList.declines,
+      aliases: oldList.aliases,
+      settings: oldList.settings,
+    ),
+    titles: removed.length,
+  );
+}
+
 /// Merges this device's record with Drive's. A removal is final for its id,
 /// so a title among [broughtBack] that Drive's removals would take away again
 /// moves to a new id first, [newIds] by the old one. [local] is the record

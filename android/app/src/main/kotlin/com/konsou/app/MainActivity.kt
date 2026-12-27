@@ -14,6 +14,11 @@ class MainActivity : FlutterActivity() {
         return true
     }
 
+    override fun onResume() {
+        super.onResume()
+        stopService(Intent(this, SignInService::class.java))
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // the other end is lib/app/share_text.dart
@@ -24,6 +29,17 @@ class MainActivity : FlutterActivity() {
                     call.method != "shareText" -> result.notImplemented()
                     text == null -> result.error("no_text", null, null)
                     else -> shareText(text, result)
+                }
+            }
+        // the other end is lib/app/open_browser.dart
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "konsou/sign_in")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "stayAwake") {
+                    result.notImplemented()
+                } else {
+                    // Konsou is in front here, so it may start one
+                    startService(Intent(this, SignInService::class.java))
+                    result.success(null)
                 }
             }
     }

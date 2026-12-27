@@ -29,7 +29,9 @@ class DriveClient {
   final http.Client _client;
   final Future<String> Function({String? refused}) _accessToken;
 
-  Future<DriveFile?> findFile(String name) async {
+  /// The file called [name]. Of several, the oldest, or with [newest] the one
+  /// written last.
+  Future<DriveFile?> findFile(String name, {bool newest = false}) async {
     final url = Uri.parse(_files).replace(
       queryParameters: {
         'spaces': 'appDataFolder',
@@ -37,7 +39,7 @@ class DriveClient {
         'fields': 'files(id,version)',
         // two devices syncing for the first time can each create the file;
         // all of them settle on the oldest
-        'orderBy': 'createdTime',
+        'orderBy': newest ? 'modifiedTime desc' : 'createdTime',
       },
     );
     final reply = await _send(() => http.Request('GET', url), sendForMap);
@@ -46,6 +48,15 @@ class DriveClient {
     }
     throw DriveUnavailable();
   }
+
+  /// The file as it stands now, without what is in it: the cheapest question
+  /// Drive answers.
+  Future<DriveFile> readFile(String id) async => _parseFile(
+    await _send(
+      () => http.Request('GET', Uri.parse('$_files/$id?fields=id,version')),
+      sendForMap,
+    ),
+  );
 
   Future<String> downloadFile(String id) => _send(
     () => http.Request('GET', Uri.parse('$_files/$id?alt=media')),

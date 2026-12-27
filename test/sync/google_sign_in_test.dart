@@ -59,6 +59,22 @@ void main() {
     opened = null;
   });
 
+  test('a page closed before its answer still signs in', () async {
+    final signIn = buildSignIn(
+      openBrowser: (url) async {
+        final back = Uri.parse(url.queryParameters['redirect_uri']!);
+        final socket = await Socket.connect(back.host, back.port);
+        socket.write(
+          'GET ${back.path}?code=code-1&state=${url.queryParameters['state']} '
+          'HTTP/1.1\r\nHost: ${back.host}\r\n\r\n',
+        );
+        await socket.flush();
+        socket.destroy();
+      },
+    );
+    expect(await signIn.signIn(), 'owner@example.com');
+  });
+
   test('signs in through the loopback port and keeps the tokens', () async {
     final signIn = buildSignIn();
     final email = await signIn.signIn();
@@ -93,18 +109,12 @@ void main() {
     google.deafFor = 3;
     expect(await buildSignIn().signIn(), 'owner@example.com');
     google.deafFor = 4;
-    await expectLater(
-      buildSignIn().signIn(),
-      throwsA(isA<DriveUnavailable>()),
-    );
+    await expectLater(buildSignIn().signIn(), throwsA(isA<DriveUnavailable>()));
   });
 
   test('a box for Drive left empty is told apart', () async {
     google.scope = 'openid email profile';
-    await expectLater(
-      buildSignIn().signIn(),
-      throwsA(isA<DriveNotAllowed>()),
-    );
+    await expectLater(buildSignIn().signIn(), throwsA(isA<DriveNotAllowed>()));
     google.scope = googleScope;
     expect(await buildSignIn().signIn(), 'owner@example.com');
   });

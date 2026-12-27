@@ -9,7 +9,7 @@ import 'sheet_hold.dart';
 import 'sheet_layer.dart';
 
 /// A question over the dimmed page before something large: what happens in
-/// [text], Cancel, and [action] in the action's own words.
+/// [text], [cancel], and [action] in the action's own words.
 class ConfirmSheet extends StatelessWidget {
   const ConfirmSheet({
     super.key,
@@ -19,6 +19,7 @@ class ConfirmSheet extends StatelessWidget {
     required this.onConfirm,
     required this.onCancel,
     this.choice,
+    this.cancel = 'Cancel',
     this.kind = ButtonKind.primary,
   });
 
@@ -27,6 +28,9 @@ class ConfirmSheet extends StatelessWidget {
   final String action;
   final VoidCallback onConfirm;
   final VoidCallback onCancel;
+
+  /// What the key that does not do it says.
+  final String cancel;
 
   /// Something to decide along with it, such as a [CheckRow].
   final Widget? choice;
@@ -74,7 +78,7 @@ class ConfirmSheet extends StatelessWidget {
           runSpacing: Tokens.space3,
           children: [
             AppButton(
-              label: 'Cancel',
+              label: cancel,
               kind: ButtonKind.secondary,
               onPressed: onCancel,
             ),

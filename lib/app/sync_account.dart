@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart'
     show ProviderListenableSelect;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -52,8 +53,9 @@ class JoinQuestion extends _$JoinQuestion {
 }
 
 /// What becomes of the list on this device at a sign-in: put [together] with
-/// Drive's, or Drive's takes its place ([takeDrives]).
-enum JoinAnswer { together, takeDrives, cancel }
+/// Drive's, or Drive's takes its place ([takeDrives]). Asked first about the
+/// old app's titles that were removed since: [bringBack] or [leaveOut].
+enum JoinAnswer { together, takeDrives, bringBack, leaveOut, cancel }
 
 /// The email of the account signed in to, null when there is none.
 @riverpod
@@ -86,7 +88,16 @@ class SyncAccount extends _$SyncAccount {
       state = (status: status, signingIn: _signingIn);
       _tellStopped(status);
     });
-    ref.onDispose(listener.cancel);
+    final life = AppLifecycleListener(
+      onShow: sync.startLooking,
+      onHide: sync.stopLooking,
+    );
+    sync.startLooking();
+    ref.onDispose(() {
+      listener.cancel();
+      life.dispose();
+      sync.stopLooking();
+    });
     return (status: sync.status, signingIn: false);
   }
 
@@ -133,6 +144,7 @@ class SyncAccount extends _$SyncAccount {
     _showSigningIn(true);
     ToastWords? trouble;
     var answer = JoinAnswer.together;
+    var bringBack = false;
     try {
       final email = await signIn.signIn();
       // asked to sign in again to the same account: the lists are one already
@@ -142,8 +154,25 @@ class SyncAccount extends _$SyncAccount {
         final actions = ref.read(entryActionsProvider);
         await actions.finishEdits();
         await actions.finishRemovals();
-        final lists = await sync.compareLists();
+        var lists = await sync.compareLists();
         if (attempt != _attempt) return;
+        if (lists.removed > 0) {
+          final wanted = await ref
+              .read(joinQuestionProvider.notifier)
+              .ask(lists);
+          if (attempt != _attempt) return;
+          if (wanted == JoinAnswer.cancel) throw SignInCancelled();
+          bringBack = wanted == JoinAnswer.bringBack;
+          lists = bringBack
+              ? await sync.compareLists(bringBack: true)
+              : (
+                  here: lists.here,
+                  onDrive: lists.onDrive,
+                  onBoth: lists.onBoth,
+                  removed: 0,
+                );
+          if (attempt != _attempt) return;
+        }
         if (lists.here > lists.onBoth && lists.onDrive > 0) {
           answer = await ref.read(joinQuestionProvider.notifier).ask(lists);
         }
@@ -174,6 +203,7 @@ class SyncAccount extends _$SyncAccount {
     }
     final report = await sync.join(
       takeDrives: answer == JoinAnswer.takeDrives,
+      bringBack: bringBack,
     );
     if (report != null) _say(formatSignedIn(sync.status.titles ?? 0));
   }
@@ -190,6 +220,8 @@ class SyncAccount extends _$SyncAccount {
 
   /// Syncs now and says how it went.
   Future<void> syncNow() async {
+    // asked for, so what still stops it is worth saying again
+    _toldStopped = false;
     final report = await _sync();
     // asked of sync itself: its news reaches the state a moment later
     final status = ref.read(servicesProvider).sync?.status;
