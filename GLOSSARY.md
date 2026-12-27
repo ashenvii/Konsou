@@ -185,7 +185,7 @@ A later Discover tab with a title search, a Filters button and the results grid.
 _Avoid_: Advanced search
 
 **Quick search**:
-The always-available search at the top of the app (Ctrl K), on a phone a page of its own behind the search key. It looks up a title by name. On the PC it has no filters and leads on to Discover.
+The always-available search at the top of the app (Ctrl K), on a phone a page of its own behind Discover's search key. It looks up a title by name. On the PC it has no filters and leads on to Discover.
 _Avoid_: Global search
 
 **Filter**:

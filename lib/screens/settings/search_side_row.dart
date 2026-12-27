@@ -14,7 +14,7 @@ class SearchSideRow extends ConsumerWidget {
 
   static const text = SettingText(
     'Search button',
-    description: 'The side it sits on.',
+    description: 'The side it sits on in Discover.',
     words: 'left right hand thumb floating',
   );
 

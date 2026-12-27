@@ -160,7 +160,7 @@ class LibraryRowList extends StatelessWidget {
                   ),
                   child: _scroll(
                     controller,
-                    padding: PageFrame.getScrolled(context),
+                    padding: PageFrame.content,
                     sliver: SliverGrid.builder(
                       gridDelegate: cards.delegate,
                       itemCount: rows.length,
@@ -183,7 +183,7 @@ class LibraryRowList extends StatelessWidget {
                 controller,
                 // only Name's letter strip takes room on the right
                 padding: columns.pagePadding.copyWith(
-                  bottom: PageFrame.getScrolled(context).bottom,
+                  bottom: PageFrame.content.bottom,
                 ),
                 sliver: SliverFixedExtentList.builder(
                   itemExtent: columns.rowExtent,

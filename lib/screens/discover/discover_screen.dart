@@ -17,9 +17,10 @@ import '../library/library_filters.dart';
 import '../search/search_filters.dart';
 import '../search/search_results.dart';
 
-/// Discover: the search over all anime as a page, with every filter. With
-/// nothing asked for it shows the most popular titles that are not on the
-/// list. What was asked is still there when it comes up again.
+/// Discover: all anime as a page, with every filter. With nothing asked for it
+/// shows the most popular titles that are not on the list. What was asked is
+/// still there when it comes up again. Words are typed in its field, on a
+/// phone behind the search key.
 class DiscoverScreen extends ConsumerStatefulWidget {
   const DiscoverScreen({super.key, required this.onOpen});
 
@@ -30,9 +31,6 @@ class DiscoverScreen extends ConsumerStatefulWidget {
 }
 
 class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
-  // the filters stand beside the results
-  var _beside = false;
-
   // the pointer is over the rows, or the keyboard is in the field, whose
   // arrows move through them
   var _over = false;
@@ -53,16 +51,22 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (hasFilterSheet(context)) _beside = false;
+    if (hasFilterSheet(context) && ref.read(discoverFilterOpenProvider)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _closeBeside();
+      });
+    }
   }
 
-  void _closeBeside() => setState(() => _beside = false);
+  void _closeBeside() => ref.read(discoverFilterOpenProvider.notifier).close();
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(discoverSearchProvider);
     final search = ref.read(discoverSearchProvider.notifier)
       ..onOpenRow = widget.onOpen;
+    final beside =
+        ref.watch(discoverFilterOpenProvider) && !hasFilterSheet(context);
     return ColoredBox(
       color: Tokens.ground,
       child: LayoutBuilder(
@@ -70,7 +74,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
           final rest = room.maxWidth - Tokens.filterPanelWidth;
           // on the smallest screens the filters lie over the page: beside
           // them nothing on it could be read
-          final width = _beside && rest >= Tokens.filterPageMinWidth
+          final width = beside && rest >= Tokens.filterPageMinWidth
               ? rest
               : room.maxWidth;
           return Stack(
@@ -83,7 +87,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _heading(width, state, search),
+                    _heading(width, state, search, beside: beside),
                     Expanded(
                       child: MouseRegion(
                         opaque: false,
@@ -107,7 +111,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               ),
               SearchSideFilters(
                 search: search,
-                open: _beside,
+                open: beside,
                 onClose: _closeBeside,
               ),
             ],
@@ -117,7 +121,12 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     );
   }
 
-  Widget _heading(double width, QuickState state, DiscoverSearch search) {
+  Widget _heading(
+    double width,
+    QuickState state,
+    DiscoverSearch search, {
+    required bool beside,
+  }) {
     final shared = HeadingGround.maybeOf(context);
     final wide = width >= _oneLine;
     final field = KeyedSubtree(
@@ -143,8 +152,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     final keys = SearchFilterKeys(
       state: state,
       search: search,
-      isBeside: _beside,
-      onBeside: () => setState(() => _beside = !_beside),
+      isBeside: beside,
+      onBeside: ref.read(discoverFilterOpenProvider.notifier).toggle,
       edge: shared != null || wide ? 0 : PageFrame.edge,
     );
     if (shared != null) {
@@ -153,13 +162,19 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         end: PageFrame.edge,
         // the keys let what is behind them through, and falling leaves
         // behind their words cannot be read past
-        child: ColoredBox(
-          color: Tokens.railFill,
-          child: SearchLine(field: field, keys: keys),
-        ),
+        child: ColoredBox(color: Tokens.railFill, child: keys),
       );
     }
-    // a phone's bar says the page's name
+    // a phone's bar says the page's name, and its search key is the field
+    if (isPhone(context)) {
+      return Padding(
+        padding: const EdgeInsets.only(
+          top: Tokens.space2,
+          bottom: Tokens.space1,
+        ),
+        child: keys,
+      );
+    }
     const title = Padding(
       padding: EdgeInsets.only(right: Tokens.space4),
       child: PageTitle('Discover'),
@@ -187,7 +202,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             padding: const EdgeInsets.symmetric(horizontal: PageFrame.edge),
             child: Row(
               children: [
-                if (!isPhone(context)) title,
+                title,
                 Expanded(child: field),
               ],
             ),

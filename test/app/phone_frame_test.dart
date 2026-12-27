@@ -6,7 +6,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:konsou/library/library_view.dart';
+import 'package:konsou/design/tokens.dart';
+import 'package:konsou/library/quick_search.dart';
+import 'package:konsou/library/search_filter.dart';
+import 'package:konsou/screens/search/search_results.dart';
+import 'package:konsou/shell/app_rail.dart';
 import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/open_settings.dart';
 import 'package:konsou/app/providers.dart';
@@ -26,7 +30,6 @@ import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/app/toast_words.dart';
 import 'package:konsou/screens/settings/other_device_row.dart';
 import 'package:konsou/screens/library/library_filter_key.dart';
-import 'package:konsou/screens/library/library_list_row.dart';
 import 'package:konsou/screens/library/library_screen.dart';
 import 'package:konsou/components/page_title.dart';
 import 'package:konsou/components/panel_frame.dart';
@@ -82,6 +85,7 @@ void main() {
     int count = 0,
     double textScale = 1,
     Map<String, Object> saved = const {'library.layout': 'list'},
+    List<QuickRow> found = const [],
   }) async {
     final app = await pumpPhoneApp(
       tester,
@@ -91,6 +95,7 @@ void main() {
         for (var i = 0; i < count; i++) listedRow('$i', 'watching', addedAt: i),
       ],
       saved: saved,
+      found: found,
       textScale: textScale,
     );
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -354,7 +359,7 @@ void main() {
     await back(tester);
     expect(find.byType(PanelFrame), findsNothing);
 
-    await tester.tap(find.byType(SearchKey));
+    await app.container.read(quickSearchProvider.notifier).open();
     await tester.pumpAndSettle();
     expect(app.container.read(quickSearchProvider).open, isTrue);
     expect(find.text('Your list and all anime'), findsOneWidget);
@@ -372,7 +377,7 @@ void main() {
     tester,
   ) async {
     final app = await pump(tester);
-    unawaited(app.router.push('/title/7'));
+    app.router.go(discoverPath);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(SearchKey));
     await tester.pumpAndSettle();
@@ -385,7 +390,9 @@ void main() {
   });
 
   testWidgets('the search starts empty each time', (tester) async {
-    await pump(tester);
+    final app = await pump(tester);
+    app.router.go(discoverPath);
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(SearchKey));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 'frieren');
@@ -398,17 +405,31 @@ void main() {
 
   testWidgets('filters beside the page hide the search key, and turning the '
       'phone closes them', (tester) async {
-    final app = await pump(tester, size: onSide, count: 3);
-    await tester.tap(find.bySemanticsLabel('Filter'));
-    await tester.pumpAndSettle();
-    expect(app.container.read(libraryFilterOpenProvider), isTrue);
-    expect(find.byType(SearchKey), findsNothing);
-    expect(find.text('Done'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    tester.view.physicalSize = upright;
-    await tester.pumpAndSettle();
-    expect(app.container.read(libraryFilterOpenProvider), isFalse);
-    expect(find.byType(SearchKey), findsOneWidget);
+    for (final path in [libraryPath, discoverPath]) {
+      final app = await pump(tester, size: onSide, count: 3);
+      app.router.go(path);
+      await tester.pumpAndSettle();
+      final onDiscover = path == discoverPath;
+      final open = onDiscover
+          ? discoverFilterOpenProvider
+          : libraryFilterOpenProvider;
+      await tester.tap(
+        find.bySemanticsLabel(onDiscover ? 'Filters' : 'Filter'),
+      );
+      await tester.pumpAndSettle();
+      expect(app.container.read(open), isTrue);
+      expect(find.byType(SearchKey), findsNothing);
+      expect(find.text('Done'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      tester.view.physicalSize = upright;
+      await tester.pumpAndSettle();
+      expect(app.container.read(open), isFalse);
+      expect(
+        find.byType(SearchKey),
+        onDiscover ? findsOneWidget : findsNothing,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
   });
 
   testWidgets('a small phone on its side has the rail, with keys of a full '
@@ -538,12 +559,11 @@ void main() {
     expect(left, isFalse);
   });
 
-  testWidgets('a title has the search key and no bar', (tester) async {
+  testWidgets('a title has no bar', (tester) async {
     final app = await pump(tester);
     unawaited(app.router.push('/title/7'));
     await tester.pumpAndSettle();
     expect(find.byType(PhoneNav), findsNothing);
-    expect(find.byType(SearchKey), findsOneWidget);
     await back(tester);
     expect(find.byType(PhoneNav), findsOneWidget);
   });
@@ -559,24 +579,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the last row scrolls clear of the search key', (tester) async {
-    await pump(tester, count: 30);
-    await tester.fling(
-      find.byType(LibraryListRow).first,
-      const Offset(0, -4000),
-      9000,
-    );
-    await tester.pumpAndSettle();
-    expect(
-      tester.getRect(find.byType(LibraryListRow).last).bottom,
-      lessThanOrEqualTo(tester.getRect(find.byType(SearchKey)).top),
-    );
-  });
-
   testWidgets('the search key sits on the side picked in Settings', (
     tester,
   ) async {
     final app = await pump(tester);
+    app.router.go(discoverPath);
+    await tester.pumpAndSettle();
     expect(tester.getCenter(find.byType(SearchKey)).dx, greaterThan(180));
     unawaited(app.router.push('/settings?part=Controls'));
     await tester.pumpAndSettle();
@@ -593,6 +601,8 @@ void main() {
       tester,
     ) async {
       final app = await pump(tester, size: size);
+      app.router.go(discoverPath);
+      await tester.pumpAndSettle();
       app.container
           .read(toastHostProvider.notifier)
           .show(ToastMessage('Marked as Completed'));
@@ -665,34 +675,93 @@ void main() {
   });
 
   group('the search key', () {
-    bool isShown(WidgetTester tester) =>
-        tester.getRect(find.byType(SearchKey)).top <
-        tester.getRect(find.byType(PhoneNav)).top;
+    final found = [
+      for (var i = 100; i < 160; i++)
+        QuickRow(malId: i, name: 'Title $i', line: 'TV, 2023'),
+    ];
+
+    Future<PhoneApp> open(WidgetTester tester, {Size size = upright}) async {
+      final app = await pump(tester, size: size, found: found);
+      app.router.go(discoverPath);
+      await tester.pumpAndSettle();
+      return app;
+    }
+
+    // what shows of it on the page, whose edge cuts it off
+    double seen(WidgetTester tester) {
+      final key = find.byType(SearchKey);
+      final cut = tester.getRect(
+        find.ancestor(of: key, matching: find.byType(ClipRect)).first,
+      );
+      expect(cut.bottom, lessThanOrEqualTo(tester.view.physicalSize.height));
+      expect(cut.overlaps(tester.getRect(find.byType(PhoneNav))), isFalse);
+      return cut.bottom - tester.getRect(key).top;
+    }
 
     Future<void> scroll(WidgetTester tester, double by) async {
-      await tester.drag(find.byType(LibraryScreen), Offset(0, by));
+      await tester.drag(find.byType(SearchResults), Offset(0, by));
       await tester.pumpAndSettle();
     }
 
-    testWidgets('goes as the page is scrolled down, back as it is scrolled '
-        'up', (tester) async {
-      await pump(tester, count: 60);
-      expect(isShown(tester), isTrue);
-      await scroll(tester, -400);
-      expect(isShown(tester), isFalse);
-      await scroll(tester, 100);
-      expect(isShown(tester), isTrue);
+    testWidgets('is on Discover alone', (tester) async {
+      final app = await pump(tester, count: 3);
+      expect(find.byType(SearchKey), findsNothing);
+      app.router.go(discoverPath);
+      await tester.pumpAndSettle();
+      expect(find.byType(SearchKey), findsOneWidget);
+      unawaited(app.router.push('/title/7'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SearchKey).hitTestable(), findsNothing);
     });
 
-    testWidgets('is back when another list starts', (tester) async {
-      final app = await pump(tester, count: 60);
-      await scroll(tester, -400);
-      expect(isShown(tester), isFalse);
-      app.container
-          .read(libraryTabChoiceProvider.notifier)
-          .select(LibraryTab.completed);
+    for (final size in [upright, onSide]) {
+      testWidgets('is all gone as the page is scrolled down, and back as it '
+          'is scrolled up, at $size', (tester) async {
+        await open(tester, size: size);
+        expect(seen(tester), greaterThan(Tokens.searchKeySize));
+        await scroll(tester, -300);
+        expect(seen(tester), lessThanOrEqualTo(-Tokens.peekHeight));
+        await scroll(tester, 100);
+        expect(seen(tester), greaterThan(Tokens.searchKeySize));
+      });
+    }
+
+    testWidgets('does not come back for a finger that rolls', (tester) async {
+      await open(tester);
+      final finger = await tester.startGesture(const Offset(180, 500));
+      for (final by in [-60.0, -60.0, -60.0, 4.0, 5.0]) {
+        await finger.moveBy(Offset(0, by));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pump(const Duration(seconds: 1));
+      await finger.up();
       await tester.pumpAndSettle();
-      expect(isShown(tester), isTrue);
+      expect(seen(tester), lessThan(0));
+    });
+
+    testWidgets('is back at the end, clear of the last row', (tester) async {
+      await open(tester);
+      for (var i = 0; i < 30; i++) {
+        await scroll(tester, -400);
+      }
+      final last = find.text(found.last.name);
+      expect(last, findsOneWidget);
+      expect(seen(tester), greaterThan(Tokens.searchKeySize));
+      expect(
+        tester.getRect(last).bottom,
+        lessThan(tester.getRect(find.byType(SearchKey)).top),
+      );
+    });
+
+    testWidgets('is back when other rows start', (tester) async {
+      final app = await open(tester);
+      await scroll(tester, -300);
+      expect(seen(tester), lessThan(0));
+      app.container
+          .read(discoverSearchProvider.notifier)
+          .setOrder(SearchOrder.newest);
+      await tester.pumpAndSettle();
+      expect(seen(tester), greaterThan(Tokens.searchKeySize));
     });
 
     testWidgets('stays for a screen reader', (tester) async {
@@ -701,9 +770,9 @@ void main() {
       addTearDown(
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
-      await pump(tester, count: 60);
-      await scroll(tester, -400);
-      expect(isShown(tester), isTrue);
+      await open(tester);
+      await scroll(tester, -300);
+      expect(seen(tester), greaterThan(Tokens.searchKeySize));
     });
   });
 }

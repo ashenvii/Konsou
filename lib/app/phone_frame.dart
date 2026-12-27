@@ -12,7 +12,6 @@ import '../components/touch_target.dart';
 import '../design/tokens.dart';
 import '../icons/app_icons.dart';
 import '../library/count_format.dart';
-import '../screens/library/library_filters.dart';
 import '../screens/settings/settings_parts.dart';
 import '../screens/settings/sync_words.dart';
 import '../shell/app_rail.dart';
@@ -21,7 +20,6 @@ import '../shell/phone_opened_page.dart';
 import '../shell/phone_page.dart';
 import '../shell/shell_scene.dart';
 import '../shell/side_menu.dart';
-import 'library_providers.dart';
 import 'open_settings.dart';
 import 'open_support.dart';
 import 'quick_search_providers.dart';
@@ -49,9 +47,9 @@ class SearchSideChoice extends _$SearchSideChoice {
 }
 
 /// What a phone puts round each page; on the PC the page alone, whose window
-/// frame is the shell's. The pages of the bar have the whole frame, Settings
-/// and each of its parts a heading with a key back, and a title's page only
-/// the search key.
+/// frame is the shell's. The pages of the bar have the whole frame, with the
+/// search key on Discover alone. Settings and each of its parts have a heading
+/// with a key back, and a title's page has its own.
 class PhoneFrame extends ConsumerWidget {
   const PhoneFrame({
     super.key,
@@ -71,44 +69,31 @@ class PhoneFrame extends ConsumerWidget {
   final Widget? wordmark;
   final Widget? cloud;
 
-  /// Whether [location] has the search key over it.
-  static bool hasSearchKey(String location) =>
-      _isInBar(location) ||
-      location.startsWith('/title/') ||
-      location.startsWith('/entry/');
-
   static bool _isInBar(String location) => [
     ...railDestinations,
     ...hiddenDestinations,
   ].any((page) => page.path == location);
 
-  /// The room a toast keeps at each side of any page, the same whether the
-  /// page has a bar or not, so a toast never moves as one page gives way to
-  /// another: on the bar and beside the search key, on an upright phone and on
-  /// its side, and always over the keyboard. A [wide] one stands over the key
-  /// of an upright phone, for the room its stars need.
+  /// The room a toast keeps at each side of the screen, so a page pushed over
+  /// another never moves it: over an upright phone's bar or beside its rail,
+  /// always over the keyboard, and on Discover beside the search key on
+  /// [key]'s side. A [wide] one stands over the key of an upright phone, for
+  /// the room its stars need.
   static EdgeInsets getToastRoom(
-    BuildContext context,
-    SearchSide side, {
+    BuildContext context, {
+    required SearchSide? key,
     bool wide = false,
   }) {
     final upright = isUpright(context);
-    final bars = MediaQuery.paddingOf(context);
-    final beside =
-        (upright ? Tokens.space4 : FloatingSearch.getInset(context)) +
-        Tokens.searchKeySize;
-    final over = upright && wide;
-    final left = !over && side == SearchSide.left;
-    final right = !over && side == SearchSide.right;
+    final over = upright && wide && key != null;
+    const beside = Tokens.space4 + Tokens.searchKeySize;
     final room =
-        bars +
+        MediaQuery.paddingOf(context) +
         EdgeInsets.only(
           left:
               (upright ? 0 : Tokens.phoneRailWidth) +
-              (left
-                  ? (upright ? beside : Tokens.space4 + Tokens.searchKeySize)
-                  : 0),
-          right: right ? beside : 0,
+              (!over && key == SearchSide.left ? beside : 0),
+          right: !over && key == SearchSide.right ? beside : 0,
           bottom: !upright
               ? 0
               // the toast's own margin is part of the key's room
@@ -123,41 +108,42 @@ class PhoneFrame extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!TouchTarget.active) return child;
-    if (!hasSearchKey(location)) {
+    if (!_isInBar(location)) {
       return PhoneOpenedPage(
         title: location == settingsPath ? _SettingsTitle(settingsPart) : null,
         onBack: () => goBack(context),
         child: child,
       );
     }
-    final side = ref.watch(searchSideChoiceProvider).value ?? SearchSide.right;
-    void search() => ref.read(quickSearchProvider.notifier).open();
-    if (!_isInBar(location)) {
-      return PhoneOpenedPage(
-        onBack: () => goBack(context),
-        child: FloatingSearch(onPressed: search, side: side, child: child),
-      );
-    }
     final look = ref.watch(sceneLookProvider);
-    // the filters beside the Library reach down to where the key floats
-    final filtering =
-        location == libraryPath &&
-        ref.watch(libraryFilterOpenProvider) &&
-        !hasFilterSheet(context);
     return PhonePage(
       location: location,
       onSelect: (path) => context.go(path),
-      // Discover has the search on its page
-      onSearch: filtering || location == discoverPath ? null : search,
-      searchSide: side,
       look: look,
       wordmark: wordmark,
       cloud: cloud,
       menu: ({required open, required close}) =>
           _Menu(open: open, onClose: close, look: look),
-      child: child,
+      child: location == discoverPath ? _DiscoverSearchKey(child) : child,
     );
   }
+}
+
+// the search over the list and all anime, from the page for finding anime
+class _DiscoverSearchKey extends ConsumerWidget {
+  const _DiscoverSearchKey(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => FloatingSearch(
+    // the filters beside the page reach down to where the key floats
+    onPressed: ref.watch(discoverFilterOpenProvider)
+        ? null
+        : ref.read(quickSearchProvider.notifier).open,
+    side: ref.watch(searchSideChoiceProvider).value ?? SearchSide.right,
+    child: child,
+  );
 }
 
 // "Settings", or on a phone the name of the part that has the page

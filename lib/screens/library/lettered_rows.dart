@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
-import '../../components/foot_room.dart';
 import '../../components/page_frame.dart';
 import '../../components/phone_window.dart';
 import '../../components/smooth_scroll.dart';
@@ -194,12 +193,6 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
                           ],
                         ),
                       ),
-                    // the last group ends with a gap of its own
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: max(0.0, FootRoom.of(context) - Tokens.space5),
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -207,11 +200,7 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
                 valueListenable: widget.topInset,
                 builder: (context, top, strip) => Positioned(
                   top: top,
-                  // over the search key; on its side the key stands clear of
-                  // it
-                  bottom: isPhoneOnSide(context)
-                      ? Tokens.space2
-                      : max(Tokens.space2, FootRoom.of(context)),
+                  bottom: Tokens.space2,
                   // left of the scrollbar, which sits against the window edge
                   right: Tokens.scrollbarWidth + Tokens.space1,
                   child: strip!,

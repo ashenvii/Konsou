@@ -25,7 +25,6 @@ import 'package:konsou/screens/detail/franchise_section.dart';
 import 'package:konsou/screens/detail/jump_bar.dart';
 import 'package:konsou/screens/detail/missing_panel.dart';
 import 'package:konsou/screens/detail/overview_part.dart';
-import 'package:konsou/shell/search_key.dart';
 
 import '../../support/detail_app.dart';
 import '../../support/phone_app.dart';
@@ -274,7 +273,6 @@ void main() {
     tester,
   ) async {
     await pump(tester, onSide);
-    final search = tester.getRect(find.byType(SearchKey));
     for (final part in [
       find.widgetWithText(AppButton, 'Watching').hitTestable(),
       find.byType(EpisodeControl),
@@ -282,7 +280,6 @@ void main() {
     ]) {
       final rect = tester.getRect(part);
       expect(rect.bottom, lessThan(tester.getRect(find.byType(JumpBar)).top));
-      expect(rect.overlaps(search), isFalse);
     }
     expect(
       tester.getRect(find.byType(JumpBar)).bottom,
@@ -291,12 +288,12 @@ void main() {
     expect(find.byType(EntryMoreKey).hitTestable(), findsOneWidget);
   });
 
-  testWidgets('on its side the facts end above the search key', (tester) async {
+  testWidgets('on its side the facts end on the screen', (tester) async {
     await pump(tester, onSide);
     await scrollTo(tester, 1000);
     expect(
       tester.getRect(find.byType(DetailFacts)).bottom,
-      lessThanOrEqualTo(tester.getRect(find.byType(SearchKey)).top),
+      lessThanOrEqualTo(onSide.height),
     );
     expect(find.byType(EntryMoreKey).hitTestable(), findsOneWidget);
   });

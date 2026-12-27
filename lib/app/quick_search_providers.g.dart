@@ -131,3 +131,62 @@ abstract class _$DiscoverSearch extends $Notifier<QuickState> {
     return element.handleCreate(ref, build);
   }
 }
+
+/// Whether Discover's filters stand beside its results.
+
+@ProviderFor(DiscoverFilterOpen)
+final discoverFilterOpenProvider = DiscoverFilterOpenProvider._();
+
+/// Whether Discover's filters stand beside its results.
+final class DiscoverFilterOpenProvider
+    extends $NotifierProvider<DiscoverFilterOpen, bool> {
+  /// Whether Discover's filters stand beside its results.
+  DiscoverFilterOpenProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'discoverFilterOpenProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$discoverFilterOpenHash();
+
+  @$internal
+  @override
+  DiscoverFilterOpen create() => DiscoverFilterOpen();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$discoverFilterOpenHash() =>
+    r'3bf8abccc12f6a201e9a01d5de5d178003bd297b';
+
+/// Whether Discover's filters stand beside its results.
+
+abstract class _$DiscoverFilterOpen extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}

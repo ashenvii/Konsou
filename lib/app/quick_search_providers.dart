@@ -118,6 +118,17 @@ class DiscoverSearch extends _$DiscoverSearch with TitleSearch {
   }
 }
 
+/// Whether Discover's filters stand beside its results.
+@Riverpod(keepAlive: true)
+class DiscoverFilterOpen extends _$DiscoverFilterOpen {
+  @override
+  bool build() => false;
+
+  void toggle() => state = !state;
+
+  void close() => state = false;
+}
+
 /// A search's state and actions: open, type, narrow, move focus, open a row.
 mixin TitleSearch on AnyNotifier<QuickState, QuickState> {
   /// Where its state is watched, for the parts the searches share.

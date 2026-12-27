@@ -148,7 +148,10 @@ GoRouter buildRouter({
                     },
                   ),
                   const Positioned.fill(child: GoodbyePlace()),
-                  _ToastPlace(leftInset: inset),
+                  _ToastPlace(
+                    leftInset: inset,
+                    onDiscover: state.matchedLocation == discoverPath,
+                  ),
                 ],
               ),
               child: child,
@@ -235,9 +238,12 @@ Widget _backed(Widget shell) =>
 
 // the toasts clear of the rail, or of a phone's frame round the page on top
 class _ToastPlace extends ConsumerWidget {
-  const _ToastPlace({required this.leftInset});
+  const _ToastPlace({required this.leftInset, required this.onDiscover});
 
   final double leftInset;
+
+  /// The one page with the search key, on a phone.
+  final bool onDiscover;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -245,9 +251,10 @@ class _ToastPlace extends ConsumerWidget {
       return ToastLayer(room: EdgeInsets.only(left: leftInset));
     }
     final side = ref.watch(searchSideChoiceProvider).value ?? SearchSide.right;
+    final key = onDiscover ? side : null;
     return ToastLayer(
-      room: PhoneFrame.getToastRoom(context, side),
-      wideRoom: PhoneFrame.getToastRoom(context, side, wide: true),
+      room: PhoneFrame.getToastRoom(context, key: key),
+      wideRoom: PhoneFrame.getToastRoom(context, key: key, wide: true),
     );
   }
 }

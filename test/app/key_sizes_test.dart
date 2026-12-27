@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/components/app_button.dart';
 import 'package:konsou/components/choice_key.dart';
@@ -18,7 +19,6 @@ import 'package:konsou/gallery/library_rows_section.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/quick_search.dart';
 import 'package:konsou/screens/library/library_display_key.dart';
-import 'package:konsou/shell/search_key.dart';
 
 import '../support/phone_app.dart';
 
@@ -80,7 +80,7 @@ void main() {
   testWidgets('a search row ends in a key as large as a list row\'s', (
     tester,
   ) async {
-    await pumpPhoneApp(
+    final app = await pumpPhoneApp(
       tester,
       size: const Size(360, 780),
       recent: const [
@@ -94,7 +94,7 @@ void main() {
         ),
       ],
     );
-    await tester.tap(find.byType(SearchKey));
+    await app.container.read(quickSearchProvider.notifier).open();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(StatusChip), findsNWidgets(2));
     for (final chip in find.byType(StatusChip).evaluate()) {

@@ -63,15 +63,16 @@ void main() {
     });
   }
 
-  testWidgets('a phone has its field there, not a second search key', (
+  testWidgets('a phone has the search key in place of the field', (
     tester,
   ) async {
     final app = await pump(tester, const Size(360, 780));
-    expect(find.byType(SearchKey), findsOneWidget);
     app.router.go(discoverPath);
     await tester.pumpAndSettle();
-    expect(find.byType(SearchKey), findsNothing);
-    expect(find.byType(FindField), findsOneWidget);
+    expect(find.byType(FindField), findsNothing);
+    await tester.tap(find.byType(SearchKey));
+    await tester.pumpAndSettle();
+    expect(app.container.read(quickSearchProvider).open, isTrue);
   });
 
   testWidgets('the last row of Quick search leads there with the words', (

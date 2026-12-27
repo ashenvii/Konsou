@@ -6,7 +6,6 @@ import 'package:flutter/widgets.dart';
 
 import '../../components/bar_glass.dart';
 
-import '../../components/foot_room.dart';
 import '../../components/motion.dart';
 import '../../components/page_frame.dart';
 import '../../components/phone_window.dart';
@@ -299,7 +298,7 @@ class _DetailFrameState extends State<DetailFrame> {
       // under the stuck bar, a step down, where the parts start; with no
       // bar, a step under the page's top
       pinTop: (_hasBar ? _stuckHeight : PageFrame.edge) + Tokens.space5,
-      foot: _footRoom,
+      foot: Tokens.space5,
       children: [
         SizedBox(width: Tokens.detailFactsWidth, child: facts),
         column,
@@ -314,8 +313,6 @@ class _DetailFrameState extends State<DetailFrame> {
   static const _twoColumnsWidth =
       2 * (Tokens.detailFactsWidth + PageFrame.edge + Tokens.space4) +
       _factsGap;
-
-  double get _footRoom => math.max(Tokens.space5, FootRoom.of(context));
 
   Widget _page(List<DetailPart> parts, List<GlobalKey> keys) {
     final more = (_phone || _onSide) && widget.more != null
@@ -363,7 +360,7 @@ class _DetailFrameState extends State<DetailFrame> {
                 SliverToBoxAdapter(
                   child: DetailInset(
                     top: Tokens.space5 + Tokens.space2,
-                    bottom: _footRoom,
+                    bottom: Tokens.space5,
                     child: _body(parts, keys),
                   ),
                 ),
