@@ -15,8 +15,8 @@ import '../components/safe_room.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../icons/app_icon.dart';
-import '../icons/app_icons.dart';
 import '../icons/icon_def.dart';
+import 'nekomimi_logo.dart';
 import 'support_key.dart';
 import 'window_config.dart';
 
@@ -120,6 +120,13 @@ class SideMenu extends StatelessWidget {
             alignment: Alignment.bottomLeft,
             children: [
               Positioned.fill(child: scene),
+              Positioned(
+                left: bars.left + Tokens.space4,
+                bottom: 0,
+                width: Tokens.sideMenuMark,
+                height: Tokens.sceneMenuHeight,
+                child: const NekomimiLogo(size: Tokens.sideMenuMark),
+              ),
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   bars.left + Tokens.space4,
@@ -158,13 +165,8 @@ class SideMenu extends StatelessWidget {
 
   Widget _name() => Row(
     children: [
-      const AppIcon(
-        AppIcons.nekomimi,
-        size: Tokens.sideMenuMark,
-        color: Tokens.nekomimi,
-        lineColor: Tokens.nekomimiLine,
-      ),
-      const SizedBox(width: Tokens.space3),
+      // his place; he hangs on the picture's foot under it
+      const SizedBox(width: Tokens.sideMenuMark + Tokens.space3),
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

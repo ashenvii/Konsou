@@ -1,6 +1,6 @@
 import 'package:flutter/scheduler.dart';
 
-import '../../components/countdown.dart';
+import 'countdown.dart';
 import 'nekomimi_puppet.dart';
 
 /// One step of an act, [time] milliseconds long: a wait, or with [move] a

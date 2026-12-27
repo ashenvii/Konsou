@@ -16,6 +16,7 @@ import 'package:konsou/library/quick_search.dart';
 import 'package:konsou/screens/library/library_grid_card.dart';
 import 'package:konsou/screens/settings/settings_parts.dart';
 import 'package:konsou/screens/settings/shortcuts_row.dart';
+import 'package:konsou/shell/nekomimi_logo.dart';
 
 import 'support/phone_app.dart';
 import 'support/render_png.dart';
@@ -90,6 +91,14 @@ void main() {
     );
     shot('discover', (tester, app) async {
       app.router.go('/discover');
+    });
+    shot('logo', (tester, app) async {
+      await tester.tap(find.byType(NekomimiLogo));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await capturePng(tester, app.shot, '$folder/frame_logo_felt_$way.png');
+      await tester.pump(const Duration(milliseconds: 400));
+      await capturePng(tester, app.shot, '$folder/frame_logo_name_$way.png');
     });
     shot('menu', (tester, app) => tester.tap(find.bySemanticsLabel('Menu')));
     shot('search', (tester, app) async {

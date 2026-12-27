@@ -3,7 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/widgets.dart';
 
-import '../../design/tokens.dart';
+import '../design/tokens.dart';
 import 'nekomimi_player.dart';
 import 'nekomimi_props.dart';
 import 'nekomimi_puppet.dart';
@@ -24,11 +24,7 @@ class StagePlace {
   /// How wide the room of the Nekomimi on the key is.
   final double catWidth;
 
-  double get catHeight => catWidth * catShare;
-
-  /// The room's height over its width, and the units it is wide on his grid.
-  static const catShare = 62 / 84;
-  static const catGrid = 52.0;
+  double get catHeight => catWidth * NekomimiPuppet.roomShare;
 
   /// How far the room is from the key's right end.
   static double getInset(double catWidth) => lerpDouble(
@@ -40,7 +36,7 @@ class StagePlace {
 
   /// His head and neck on the key, at rest.
   Rect get cat {
-    final unit = catWidth / catGrid;
+    final unit = catWidth / NekomimiPuppet.roomGrid;
     return Rect.fromLTWH(
       key.right - getInset(catWidth) - catWidth + 6 * unit,
       key.top - catHeight + 6 * unit,

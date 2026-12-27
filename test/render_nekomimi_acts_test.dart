@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/design/tokens.dart';
-import 'package:konsou/screens/support/nekomimi_acts.dart';
+import 'package:konsou/components/nekomimi_acts.dart';
 import 'package:konsou/screens/support/nekomimi_goodbye.dart';
 
 import 'support/nekomimi_page.dart';

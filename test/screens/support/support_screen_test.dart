@@ -12,7 +12,6 @@ import 'package:konsou/app/toast_words.dart';
 import 'package:konsou/components/pressable.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/screens/library/library_screen.dart';
-import 'package:konsou/screens/support/nekomimi_acts.dart';
 import 'package:konsou/screens/support/nekomimi_goodbye.dart';
 import 'package:konsou/screens/support/nekomimi_stage.dart';
 import 'package:konsou/screens/support/support_keys.dart';

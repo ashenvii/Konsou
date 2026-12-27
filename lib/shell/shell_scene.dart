@@ -40,6 +40,9 @@ class SceneLook {
 class ShellScene extends StatelessWidget {
   const ShellScene({super.key, this.look = const SceneLook()});
 
+  /// The top of the beam in the title bar, which the Nekomimi holds on to.
+  static const double beam = _bar / 2 + 11.5;
+
   final SceneLook look;
 
   @override
@@ -219,7 +222,6 @@ class _ScenePainter extends _SceneParts {
     canvas.restore();
   }
 
-  static const _seat = _bar / 2 + 11.5;
   static final _lampArm = buildPath(
     'M8,${_lampY - 3}C18,${_lampY - 12} 28,${_lampY - 11} 31,${_lampY - 4}'
     'L29.3,${_lampY - 3}C26,${_lampY - 9} 18,${_lampY - 9} 8,${_lampY + 1}Z',
@@ -236,13 +238,13 @@ class _ScenePainter extends _SceneParts {
     '35.5,${_lampY + 4}Z',
   );
 
-  // the pole the Nekomimi sits on, its lamp, and the line over Settings
+  // the pole the Nekomimi hangs on, its lamp, and the line over Settings
   void _paintRail(Canvas canvas, double height) {
     final foot =
         height - Tokens.railItemSize - Tokens.space2 * 2 - Tokens.space1;
     canvas
       ..drawRect(Rect.fromLTWH(3, 2, 5, foot), _pole)
-      ..drawRect(const Rect.fromLTWH(0, _seat, 47, 2.8), _pole)
+      ..drawRect(const Rect.fromLTWH(0, ShellScene.beam, 47, 2.8), _pole)
       ..drawPath(_lampArm, _pole)
       ..drawPath(_lampShade, buildFill(_tones.roof))
       ..drawPath(_bulb, buildFill(look.lit ? _tones.lit : Tokens.sceneDark))

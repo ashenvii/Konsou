@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/scene_look.dart';
 import 'package:konsou/app/open_support.dart';
 import 'package:konsou/gallery/library_rows_section.dart';
-import 'package:konsou/screens/support/nekomimi_acts.dart';
+import 'package:konsou/screens/support/nekomimi_stage.dart';
 
 import 'support/nekomimi_page.dart';
 import 'support/phone_app.dart';

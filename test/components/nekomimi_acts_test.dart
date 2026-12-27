@@ -4,12 +4,12 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:konsou/screens/support/nekomimi_acts.dart';
-import 'package:konsou/screens/support/nekomimi_player.dart';
-import 'package:konsou/screens/support/nekomimi_puppet.dart';
-import 'package:konsou/screens/support/nekomimi_set.dart';
+import 'package:konsou/components/nekomimi_acts.dart';
+import 'package:konsou/components/nekomimi_player.dart';
+import 'package:konsou/components/nekomimi_puppet.dart';
+import 'package:konsou/components/nekomimi_set.dart';
 
-import '../../support/nekomimi_page.dart';
+import '../support/nekomimi_page.dart';
 
 /// He plays on a stage of numbers here, with no page round it.
 class _Stage {

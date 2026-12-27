@@ -205,7 +205,7 @@ A reusable piece of interface with fixed spacing, size and type. A new need gets
 _Avoid_: Widget, element
 
 **Nekomimi**:
-The mascot, a square cat head. It sits beside the Konsou wordmark, and a small one hangs on the Donate key of the Support page.
+The mascot, a square cat head. It hangs by its paws beside the Konsou wordmark, and a small one hangs on the Donate key of the Support page.
 _Avoid_: Logo cat, cat icon
 
 **Sync cloud**:

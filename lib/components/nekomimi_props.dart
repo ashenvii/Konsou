@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import '../../design/tokens.dart';
+import '../design/tokens.dart';
 import 'nekomimi_puppet.dart';
 
 /// Something an act puts on the page beside the Nekomimi on the key.

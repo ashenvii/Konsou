@@ -1,16 +1,15 @@
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../design/tokens.dart';
+import '../design/tokens.dart';
 import 'nekomimi_player.dart';
 import 'nekomimi_props.dart';
 import 'nekomimi_puppet.dart';
 import 'nekomimi_set.dart';
 import 'shuffle_bag.dart';
 
-/// Everything the Nekomimi does on the Support page.
+/// Everything the Nekomimi does, on the Support page and in the logo.
 enum NekomimiAct {
   dot,
   pop,
@@ -65,10 +64,6 @@ class NekomimiLuck {
     NekomimiAct.huge,
   ], random: random);
 }
-
-/// The one [NekomimiLuck] of a run of the app, so the next visit to the page
-/// goes on where the last one stopped.
-final nekomimiLuckProvider = Provider<NekomimiLuck>((ref) => NekomimiLuck());
 
 /// The acts as they were drawn for the page: poses, distances, order, times.
 /// Every act starts at rest; whoever plays it puts him back to rest after.

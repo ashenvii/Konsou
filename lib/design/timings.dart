@@ -76,6 +76,11 @@ abstract final class Timings {
   // how long nobody touches the Support page before one long scene plays
   static const Duration nekomimiAlone = Duration(seconds: 60);
 
+  // how long the one in the logo keeps still on his own: this and up to as
+  // much again. And how long his name stays after a tap on a phone
+  static const Duration nekomimiStill = Duration(seconds: 40);
+  static const Duration nekomimiName = Duration(milliseconds: 1600);
+
   // how often what falls through the bar's picture takes its next small step
   static const Duration seasonAirStep = Duration(milliseconds: 50);
 }

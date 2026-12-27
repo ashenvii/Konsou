@@ -3,11 +3,11 @@ import 'dart:ui' show PointMode;
 
 import 'package:flutter/widgets.dart';
 
-import '../../design/tokens.dart';
-import '../../icons/app_icons.dart';
-import '../../icons/icon_def.dart';
+import '../design/tokens.dart';
+import '../icons/app_icons.dart';
+import '../icons/icon_def.dart';
 
-/// The time everything on the Support page's stage moves by, in milliseconds.
+/// The time everything on his stage moves by, in milliseconds.
 /// Painters listen to it, and [movingUntil] says when the last move is over.
 class StageClock extends ChangeNotifier {
   double now = 0;
@@ -128,7 +128,8 @@ class NekomimiPuppet {
   final List<Eased> _eyes;
   final Eased _open;
 
-  /// Each paw's way down and its turn, in pixels and degrees.
+  /// Each paw's way down and its turn, in degrees. The way is in pixels of a
+  /// room as wide as [Tokens.nekomimiWidth].
   final List<Eased> paws;
   final Eased pawsShown;
 
@@ -296,6 +297,63 @@ class NekomimiPuppet {
     canvas.drawPoints(PointMode.lines, _mouth, _stroke);
   }
 
+  /// The room he has over an edge: its height over its width, and how many
+  /// units of his grid it is wide.
+  static const roomShare = 62 / 84;
+  static const roomGrid = 52.0;
+  static const _roomMargin = Offset(6, 6);
+
+  /// The room of a head [wide] pixels wide, its left side over [foot].
+  static Rect getRoom(double wide, Offset foot) {
+    final unit = wide / _icon.columns;
+    final width = roomGrid * unit;
+    return Rect.fromLTWH(
+      foot.dx - _roomMargin.dx * unit,
+      foot.dy - width * roomShare,
+      width,
+      width * roomShare,
+    );
+  }
+
+  /// Draws his head in [room], behind the edge that is the room's foot.
+  void drawHeadIn(Canvas canvas, Rect room) {
+    canvas.save();
+    canvas.clipRect(room);
+    canvas.translate(
+      room.left,
+      room.top + room.height * 1.1 * rise.value.single,
+    );
+    canvas.scale(room.width / roomGrid);
+    canvas.translate(_roomMargin.dx, _roomMargin.dy);
+    draw(canvas);
+    canvas.restore();
+  }
+
+  /// Draws his paws on the edge at the foot of [room].
+  void drawPawsOn(Canvas canvas, Rect room) {
+    final alpha = pawsShown.value.single.clamp(0.0, 1.0);
+    if (alpha <= 0) return;
+    final unit = room.width / Tokens.nekomimiWidth;
+    final wide = 18 * unit;
+    final half = pawGrid.center;
+    for (final (i, left) in const [12, 54].indexed) {
+      final [down, turn] = paws[i].value;
+      canvas.save();
+      canvas.translate(
+        room.left + (left + 9) * unit,
+        room.bottom + (1 + down) * unit,
+      );
+      canvas.rotate(turn * math.pi / 180);
+      canvas.scale(wide / pawGrid.width);
+      canvas.translate(-half.dx, -half.dy);
+      drawPaw(canvas, alpha: alpha, toes: wide >= _toesFrom);
+      canvas.restore();
+    }
+  }
+
+  // the lines between the toes are only a smudge on a narrower paw
+  static const _toesFrom = 7.0;
+
   /// A paw's own grid.
   static const pawGrid = Rect.fromLTWH(0, 0, 26, 23);
   static final _paw = Path()
@@ -318,11 +376,12 @@ class NekomimiPuppet {
   static final _toe = Paint()..strokeWidth = 2;
 
   /// Draws one paw on its own grid.
-  static void drawPaw(Canvas canvas, {double alpha = 1}) {
+  static void drawPaw(Canvas canvas, {double alpha = 1, bool toes = true}) {
     canvas.drawPath(
       _paw,
       _fill..color = Tokens.nekomimi.withValues(alpha: alpha),
     );
+    if (!toes) return;
     canvas.drawPoints(
       PointMode.lines,
       _toes,

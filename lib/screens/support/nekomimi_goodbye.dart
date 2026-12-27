@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../../design/tokens.dart';
-import 'nekomimi_puppet.dart';
+import '../../components/nekomimi_puppet.dart';
 
 /// The Nekomimi waving from the bottom edge, near the right, after somebody
 /// left the Support page. [onGone] is called when he has ducked again, and at

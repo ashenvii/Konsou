@@ -4,9 +4,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/design/tokens.dart';
-import 'package:konsou/screens/support/nekomimi_acts.dart';
+import 'package:konsou/components/nekomimi_acts.dart';
 import 'package:konsou/screens/support/nekomimi_stage.dart';
-import 'package:konsou/screens/support/shuffle_bag.dart';
+import 'package:konsou/components/shuffle_bag.dart';
 
 import 'pump_widget.dart';
 

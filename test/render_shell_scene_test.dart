@@ -10,6 +10,7 @@ import 'package:konsou/design/tokens.dart';
 import 'package:konsou/screens/settings/sync_words.dart';
 import 'package:konsou/shell/app_rail.dart';
 import 'package:konsou/shell/app_shell.dart';
+import 'package:konsou/shell/nekomimi_logo.dart';
 import 'package:konsou/shell/shell_scene.dart';
 import 'package:konsou/shell/support_key.dart';
 import 'package:konsou/shell/sync_cloud.dart';
@@ -197,6 +198,33 @@ void main() {
     );
     await capturePng(tester, key, '$folder/cloud_all.png');
     await tester.pumpWidget(const SizedBox.shrink());
+  }, skip: folder == null);
+
+  testWidgets('render the logo, played with', (tester) async {
+    final key = await pumpShell(tester, const Size(960, 600), lit: true);
+    final shoot = frameShooter(tester, key, '$folder/logo');
+    final logo = tester.getCenter(find.byType(NekomimiLogo));
+    final mouse = await hoverMouse(tester);
+    for (final at in const [Offset(90, 60), Offset(0, 90), Offset(60, -10)]) {
+      await mouse.moveTo(logo + at);
+      await tester.pump(const Duration(milliseconds: 400));
+      await shoot();
+    }
+    await mouse.moveTo(logo);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 400));
+    await shoot();
+    // each of his acts, as they come
+    for (var i = 0; i < 6; i++) {
+      await mouse.down(logo);
+      await tester.pump();
+      await mouse.up();
+      await tester.pump();
+      for (var frame = 0; frame < 8; frame++) {
+        await tester.pump(const Duration(milliseconds: 150));
+        await shoot();
+      }
+    }
   }, skip: folder == null);
 
   testWidgets('render the heart opening and closing', (tester) async {

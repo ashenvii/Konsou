@@ -5,7 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:konsou/screens/support/nekomimi_acts.dart';
+import 'package:konsou/components/nekomimi_acts.dart';
 import 'package:konsou/screens/support/nekomimi_goodbye.dart';
 import 'package:konsou/screens/support/nekomimi_stage.dart';
 

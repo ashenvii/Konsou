@@ -1,8 +1,8 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:konsou/screens/support/nekomimi_acts.dart';
-import 'package:konsou/screens/support/shuffle_bag.dart';
+import 'package:konsou/components/nekomimi_acts.dart';
+import 'package:konsou/components/shuffle_bag.dart';
 
 void main() {
   List<int> drawRound(ShuffleBag<int> bag, int size) => [

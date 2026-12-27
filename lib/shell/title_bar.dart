@@ -3,10 +3,10 @@ import 'package:window_manager/window_manager.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
-import '../icons/app_icon.dart';
-import '../icons/app_icons.dart';
 import 'maximize_button_link.dart';
+import 'nekomimi_logo.dart';
 import 'quick_search_field.dart';
+import 'shell_scene.dart';
 import 'support_key.dart';
 import 'title_bar_room.dart';
 import 'window_buttons.dart';
@@ -70,18 +70,17 @@ class TitleBar extends StatelessWidget {
                           onSecondaryTapUp: fullScreen
                               ? null
                               : (_) => windowManager.popUpWindowMenu(),
-                          // over the rail icons; the wordmark is at the rail edge
+                          // over the rail icons; the wordmark is at the rail
+                          // edge. In the drag area, so the window can be
+                          // dragged by him too
                           child: const Align(
-                            alignment: Alignment.centerLeft,
+                            alignment: Alignment.topLeft,
                             child: SizedBox(
                               width: Tokens.railWidth,
-                              child: Center(
-                                child: AppIcon(
-                                  AppIcons.nekomimi,
-                                  size: Tokens.iconSize,
-                                  color: Tokens.nekomimi,
-                                  lineColor: Tokens.nekomimiLine,
-                                ),
+                              height: ShellScene.beam,
+                              child: NekomimiLogo(
+                                size: Tokens.iconSize,
+                                left: (Tokens.railWidth - Tokens.iconSize) / 2,
                               ),
                             ),
                           ),

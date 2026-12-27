@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -9,10 +7,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../components/countdown.dart';
 import '../../design/timings.dart';
 import '../../design/tokens.dart';
-import 'nekomimi_acts.dart';
-import 'nekomimi_player.dart';
-import 'nekomimi_puppet.dart';
-import 'nekomimi_set.dart';
+import '../../components/nekomimi_acts.dart';
+import '../../components/nekomimi_player.dart';
+import '../../components/nekomimi_puppet.dart';
+import '../../components/nekomimi_set.dart';
+
+/// The one [NekomimiLuck] of a run of the app, so the next visit to the page
+/// goes on where the last one stopped.
+final nekomimiLuckProvider = Provider<NekomimiLuck>((ref) => NekomimiLuck());
 
 /// The page or panel the Nekomimi plays on. He does something when it opens
 /// and now and then after that; left alone for a while he plays one long
@@ -513,7 +515,7 @@ class NekomimiOnKey extends StatefulWidget {
   /// How far he stands over the key, or nothing without a [NekomimiStage].
   static double getRoom(BuildContext context) => _StageScope.of(context) == null
       ? 0
-      : _getCatWidth(context) * StagePlace.catShare;
+      : _getCatWidth(context) * NekomimiPuppet.roomShare;
 
   @override
   State<NekomimiOnKey> createState() => _NekomimiOnKeyState();
@@ -561,7 +563,7 @@ class _NekomimiOnKeyState extends State<NekomimiOnKey> {
 /// The room he hangs in over a key [keyWidth] wide, from the key's corner.
 Rect _getHeadRoom(NekomimiSet set, double keyWidth, double catWidth) {
   final [x, y] = set.cat.hop.value;
-  final high = catWidth * StagePlace.catShare;
+  final high = catWidth * NekomimiPuppet.roomShare;
   return Rect.fromLTWH(
     keyWidth - StagePlace.getInset(catWidth) - catWidth + x,
     y - high,
@@ -578,17 +580,7 @@ class _HeadPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final room = _getHeadRoom(set, size.width, catWidth);
-    canvas.save();
-    canvas.clipRect(room);
-    canvas.translate(
-      room.left,
-      room.top + room.height * 1.1 * set.cat.rise.value.single,
-    );
-    canvas.scale(catWidth / StagePlace.catGrid);
-    canvas.translate(6, 6);
-    set.cat.draw(canvas);
-    canvas.restore();
+    set.cat.drawHeadIn(canvas, _getHeadRoom(set, size.width, catWidth));
   }
 
   @override
@@ -604,24 +596,7 @@ class _PawsPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final alpha = set.cat.pawsShown.value.single.clamp(0.0, 1.0);
-    if (alpha <= 0) return;
-    final room = _getHeadRoom(set, size.width, catWidth);
-    final unit = catWidth / Tokens.nekomimiWidth;
-    final half = NekomimiPuppet.pawGrid.center;
-    for (final (i, left) in const [12, 54].indexed) {
-      final [down, turn] = set.cat.paws[i].value;
-      canvas.save();
-      canvas.translate(
-        room.left + (left + 9) * unit,
-        room.bottom + unit + down,
-      );
-      canvas.rotate(turn * math.pi / 180);
-      canvas.scale(18 * unit / NekomimiPuppet.pawGrid.width);
-      canvas.translate(-half.dx, -half.dy);
-      NekomimiPuppet.drawPaw(canvas, alpha: alpha);
-      canvas.restore();
-    }
+    set.cat.drawPawsOn(canvas, _getHeadRoom(set, size.width, catWidth));
   }
 
   @override
