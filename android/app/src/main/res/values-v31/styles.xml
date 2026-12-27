@@ -6,6 +6,9 @@
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowBackground">@color/ground</item>
         <item name="android:windowSplashScreenBackground">@color/ground</item>
+        <!-- his head alone: the icon's ledge would end in the open here -->
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/start_nekomimi</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/ground</item>
     </style>
     <!-- the same in White, and going by the phone (MainActivity.kt) -->
     <style name="WhiteLaunchTheme" parent="LaunchTheme">

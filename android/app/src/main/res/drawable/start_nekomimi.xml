@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AppIcons.nekomimi, which stands while Konsou starts. Its ears, eyes and
+     mouth are cut out -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="1.1429"
+        android:scaleY="1.1429"
+        android:translateX="31.14"
+        android:translateY="30">
+        <path
+            android:fillColor="@color/live"
+            android:fillType="evenOdd"
+            android:pathData="M0,0 L13,13 L27,13 L40,0 L40,42 L0,42 Z
+            M2,8 L2,13 L7,13 Z
+            M38,8 L38,13 L33,13 Z
+            M6.53,25 L12,19.53 L17.47,25 L15,27.47 L12,24.47 L9,27.47 Z
+            M22.53,25 L28,19.53 L33.47,25 L31,27.47 L28,24.47 L25,27.47 Z
+            M15.59,33 L17,31.59 L18,32.59 L20,30.59 L22,32.59 L23,31.59 L24.41,33 L22,35.41 L20,33.41 L18,35.41 Z" />
+    </group>
+</vector>

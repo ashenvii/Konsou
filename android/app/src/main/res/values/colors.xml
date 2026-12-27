@@ -5,6 +5,8 @@
 <resources>
     <color name="ground">#111113</color>
     <color name="live">#3DD6A0</color>
+    <!-- what the Nekomimi holds on to in the icon -->
+    <color name="ledge">#26242A</color>
     <color name="whiteGround">#F4F2F3</color>
     <color name="startGround">@color/whiteGround</color>
 </resources>
