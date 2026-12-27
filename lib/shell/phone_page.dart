@@ -177,6 +177,7 @@ class _PhonePageState extends State<PhonePage> {
           child: Presence(
             visible: _menuOpen,
             spring: true,
+            slides: true,
             child: widget.menu(
               open: _menuOpen,
               close: () => _showMenu(open: false),

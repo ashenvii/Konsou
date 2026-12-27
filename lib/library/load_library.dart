@@ -42,6 +42,10 @@ Future<List<LibraryEntry>> _readEntries(
         FROM json_each(detail.json, '\$.studios')) AS studios,
       coalesce(entry.notes, '') != '' AS has_notes,
       json_type(detail.json, '\$.studios') IS NOT NULL AS has_genres,
+      json_extract(detail.json, '\$.source') AS source,
+      json_extract(detail.json, '\$.rating') AS age_rating,
+      json_extract(detail.json, '\$.average_episode_duration') AS seconds,
+      json_extract(detail.json, '\$.num_list_users') AS members,
       link.franchise_provider_id, link.is_extra
     FROM $entryWithMalDetails
     LEFT JOIN details.franchise_link link
@@ -73,6 +77,10 @@ Future<List<LibraryEntry>> _readEntries(
         studios: _readNames(row, 'studios'),
         hasNotes: row.read<bool>('has_notes'),
         hasGenres: row.read<bool>('has_genres'),
+        source: row.read<String?>('source'),
+        ageRating: row.read<String?>('age_rating'),
+        secondsPerEpisode: row.read<int?>('seconds'),
+        members: row.read<int?>('members'),
         // a finished title has every episode out
         airedEpisodes: row.read<String?>('airing_status') == 'finished_airing'
             ? row.read<int?>('episodes')

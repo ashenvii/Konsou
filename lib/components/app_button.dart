@@ -62,6 +62,7 @@ class AppButton extends StatelessWidget {
       onPressed: onPressed,
       focusColor: primary && enabled ? Tokens.onPop : Tokens.ink,
       builder: (context, state) => FlatKey(
+        words: true,
         face: true,
         // red turns to a red face with light words: red on grey is too faint
         tint: danger ? Tokens.red : Tokens.ink,

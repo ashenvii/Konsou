@@ -49,6 +49,7 @@ class DonateKey extends StatelessWidget {
           ],
         ),
         child: FlatKey(
+          words: true,
           main: true,
           lit: state.hovered,
           sunk: state.pressed || tapped,

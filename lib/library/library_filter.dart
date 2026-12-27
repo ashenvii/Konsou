@@ -4,7 +4,8 @@ import 'library_row.dart';
 import 'library_view.dart';
 import 'row_labels.dart';
 
-/// What the Library's Filter panel can narrow the rows by, in its order.
+/// What the filters can narrow titles by. The Library offers [filterGroups],
+/// a search over all anime the ones in `search_filter.dart`.
 enum FilterField {
   airing,
   type,
@@ -17,10 +18,18 @@ enum FilterField {
   watched,
   malScore,
   other,
+  list,
+  forYou,
+  without,
+  source,
+  ageRating,
+  episodeLength,
+  timeToFinish,
+  popularity,
 }
 
-/// The fields in the order the filters stand in, kept together by what they
-/// ask: when, what kind, how long, how good.
+/// The Library's fields in the order they stand in, kept together by what
+/// they ask: when, what kind, how long, how good.
 const filterGroups = [
   (
     name: 'When',
@@ -35,10 +44,50 @@ const filterGroups = [
   (name: 'More', fields: [FilterField.other]),
 ];
 
+/// What a filter panel offers: its [groups] of fields, the [values] of a field
+/// whose titles are not all in hand, how far a range [reaches] in the same
+/// case, and whether each value [counts] the titles it would show.
+class FilterOffer {
+  const FilterOffer({
+    required this.groups,
+    this.values = const {},
+    this.reaches = const {},
+    this.counts = true,
+  });
+
+  final List<({String name, List<FilterField> fields})> groups;
+  final Map<FilterField, List<String>> values;
+  final Map<FilterField, ({num min, num max})> reaches;
+  final bool counts;
+
+  /// Every value [field] offers over [rows], each with its count, or with
+  /// none where they are not counted.
+  List<({String value, int? count})> listValues(
+    List<LibraryRow> rows,
+    LibraryFilter filter,
+    FilterField field,
+  ) {
+    if (counts) return countFilterValues(rows, filter, field);
+    final all = {
+      ...?values[field] ?? _fixedValues[field],
+      ...filter.pickedIn(field),
+    };
+    return [for (final value in all) (value: value, count: null)];
+  }
+
+  ({num min, num max}) readReach(List<LibraryRow> rows, FilterField field) =>
+      reaches[field] ?? readFilterReach(rows, field);
+}
+
+/// What the Library's filters offer.
+const libraryOffer = FilterOffer(groups: filterGroups);
+
 /// Whether a field's values come from MAL without end, so they have a page of
 /// their own to search; the other fields have a handful.
 bool hasManyValues(FilterField field) =>
-    field == FilterField.genre || field == FilterField.studio;
+    field == FilterField.genre ||
+    field == FilterField.without ||
+    field == FilterField.studio;
 
 /// A field's name, as its label reads.
 String formatFilterField(FilterField field) => switch (field) {
@@ -53,6 +102,14 @@ String formatFilterField(FilterField field) => switch (field) {
   FilterField.watched => 'Watched',
   FilterField.malScore => 'MAL score',
   FilterField.other => 'Other',
+  FilterField.list => 'Your list',
+  FilterField.forYou => 'For you',
+  FilterField.without => 'Without genre',
+  FilterField.source => 'Made from',
+  FilterField.ageRating => 'Age rating',
+  FilterField.episodeLength => 'Episode length',
+  FilterField.timeToFinish => 'Time to finish',
+  FilterField.popularity => 'Popularity',
 };
 
 /// Whether a field takes a From and To instead of picked values.
@@ -81,7 +138,80 @@ const _fixedValues = {
   FilterField.airing: ['Airing', 'Not yet aired', 'Finished'],
   FilterField.season: ['Winter', 'Spring', 'Summer', 'Fall'],
   FilterField.other: [behindOnEpisodes, hasNotes],
+  FilterField.list: [onYourList, notOnYourList],
+  FilterField.forYou: [inYourFranchise, byLikedStudio],
+  FilterField.ageRating: ['G', 'PG', 'PG-13', 'R 17+', 'R+', 'Rx'],
+  FilterField.episodeLength: [
+    'Under 10 min',
+    '10 to 19 min',
+    '20 to 30 min',
+    'Over 30 min',
+  ],
+  FilterField.timeToFinish: [
+    'Up to 2 hours',
+    '2 to 6 hours',
+    '6 to 12 hours',
+    '12 to 25 hours',
+    'Over 25 hours',
+  ],
+  FilterField.popularity: [
+    'Over 1 million',
+    '100,000 to 1 million',
+    '10,000 to 100,000',
+    'Under 10,000',
+  ],
 };
+
+/// A value of Your list: a title on it.
+const onYourList = 'On your list';
+
+/// The other value of Your list: any title that is not on it.
+const notOnYourList = 'Not on your list';
+
+/// A value of For you: another part of something on the list.
+const inYourFranchise = 'In a franchise you have';
+
+/// A value of For you: by a studio whose titles the user scores high.
+const byLikedStudio = 'By a studio you rate high';
+
+/// MAL's age ratings by the short names the filter has.
+const _ageNames = {
+  'g': 'G',
+  'pg': 'PG',
+  'pg_13': 'PG-13',
+  'r': 'R 17+',
+  'r+': 'R+',
+  'rx': 'Rx',
+};
+
+String? _readEpisodeLength(int? seconds) {
+  if (seconds == null || seconds <= 0) return null;
+  final minutes = (seconds / 60).round();
+  final names = _fixedValues[FilterField.episodeLength]!;
+  if (minutes < 10) return names[0];
+  if (minutes < 20) return names[1];
+  return minutes <= 30 ? names[2] : names[3];
+}
+
+// null while the count or the length is not known
+String? _readTimeToFinish(int? episodes, int? seconds) {
+  if (episodes == null || episodes <= 0) return null;
+  if (seconds == null || seconds <= 0) return null;
+  final hours = episodes * seconds / 3600;
+  final names = _fixedValues[FilterField.timeToFinish]!;
+  if (hours <= 2) return names[0];
+  if (hours <= 6) return names[1];
+  if (hours <= 12) return names[2];
+  return hours <= 25 ? names[3] : names[4];
+}
+
+String? _readPopularity(int? members) {
+  if (members == null) return null;
+  final names = _fixedValues[FilterField.popularity]!;
+  if (members > 1000000) return names[0];
+  if (members >= 100000) return names[1];
+  return members >= 10000 ? names[2] : names[3];
+}
 
 /// A range filter: From and To, either one open (no limit), or for Your
 /// score only the titles you have not scored.
@@ -105,7 +235,8 @@ class FilterRange {
   int get hashCode => Object.hash(from, to, unrated);
 }
 
-/// The filters set on the Library: values picked per field and ranges.
+/// The filters set on the Library or on a search: values picked per field and
+/// ranges.
 class LibraryFilter {
   const LibraryFilter({this.picked = const {}, this.ranges = const {}});
 
@@ -131,6 +262,10 @@ class LibraryFilter {
     values.contains(value) ? values.remove(value) : values.add(value);
     return LibraryFilter(picked: {...picked, field: values}, ranges: ranges);
   }
+
+  /// The filter with [values] and nothing else picked in [field].
+  LibraryFilter withPicked(FilterField field, Set<String> values) =>
+      LibraryFilter(picked: {...picked, field: values}, ranges: ranges);
 
   LibraryFilter withRange(FilterField field, FilterRange range) =>
       LibraryFilter(picked: picked, ranges: {...ranges, field: range});
@@ -192,7 +327,7 @@ List<String> _readFilterValues(LibraryRow row, FilterField field) {
       if (entry.mediaType case final type? when type.isNotEmpty)
         formatType(type),
     ],
-    FilterField.genre => entry.genres,
+    FilterField.genre || FilterField.without => entry.genres,
     FilterField.studio => entry.studios,
     FilterField.season => [
       if (entry.season case final season? when season.isNotEmpty)
@@ -202,6 +337,18 @@ List<String> _readFilterValues(LibraryRow row, FilterField field) {
       if (isBehind(row)) behindOnEpisodes,
       if (entry.hasNotes) hasNotes,
     ],
+    FilterField.list => [entry.isListed ? onYourList : notOnYourList],
+    FilterField.forYou => entry.forYou,
+    FilterField.source => [
+      if (entry.source case final source? when source.isNotEmpty)
+        formatSource(source),
+    ],
+    FilterField.ageRating => [?_ageNames[entry.ageRating]],
+    FilterField.episodeLength => [?_readEpisodeLength(entry.secondsPerEpisode)],
+    FilterField.timeToFinish => [
+      ?_readTimeToFinish(entry.episodes, entry.secondsPerEpisode),
+    ],
+    FilterField.popularity => [?_readPopularity(entry.members)],
     _ => const [],
   };
 }
@@ -228,8 +375,9 @@ List<FilterField> _listOn(LibraryFilter filter, {FilterField? skip}) => [
     if (field != skip && filter.isOn(field)) field,
 ];
 
-/// Whether [row] passes the filters of the fields in [on]. Picked values pass on any
-/// one, except Other, where every picked value must hold.
+/// Whether [row] passes the filters of the fields in [on]. Picked values pass
+/// on any one, except Other, where every picked value must hold, and Without
+/// genre, where none may.
 bool _matchesFilter(
   LibraryRow row,
   LibraryFilter filter,
@@ -249,13 +397,21 @@ bool _matchesFilter(
     } else {
       final has = _readFilterValues(row, field);
       final picked = filter.pickedIn(field);
-      final passes = field == FilterField.other
-          ? picked.every(has.contains)
-          : picked.any(has.contains);
+      final passes = switch (field) {
+        FilterField.other => picked.every(has.contains),
+        FilterField.without => !picked.any(has.contains),
+        _ => picked.any(has.contains),
+      };
       if (!passes) return false;
     }
   }
   return true;
+}
+
+/// A test for rows that pass every filter in [filter].
+bool Function(LibraryRow row) buildFilterTest(LibraryFilter filter) {
+  final on = _listOn(filter);
+  return (row) => _matchesFilter(row, filter, on);
 }
 
 /// The rows that pass every filter, plus any kept in view.
@@ -274,7 +430,16 @@ List<LibraryRow> filterRows(
 
 /// The fields whose values read in their own order (the year's seasons, a
 /// show's run), not A to Z (owner, 2026-12-01).
-const _naturalOrder = {FilterField.airing, FilterField.season};
+const _naturalOrder = {
+  FilterField.airing,
+  FilterField.season,
+  FilterField.list,
+  FilterField.forYou,
+  FilterField.ageRating,
+  FilterField.episodeLength,
+  FilterField.timeToFinish,
+  FilterField.popularity,
+};
 
 /// Every value a field offers, with how many of [rows] would show if it were
 /// picked as well as the other filters. A value that is on is offered even

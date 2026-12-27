@@ -61,7 +61,12 @@ class MenuSwitcher extends StatelessWidget {
             ),
           );
           // the key stays washed while its menu is open
-          return FlatKey(lit: lit, sunk: state.pressed, child: content);
+          return FlatKey(
+            words: true,
+            lit: lit,
+            sunk: state.pressed,
+            child: content,
+          );
         },
       ),
       popoverBuilder: (context, handle) => AppMenu(

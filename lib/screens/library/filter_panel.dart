@@ -26,6 +26,17 @@ import 'filter_value_page.dart';
 import 'preset_name_editor.dart';
 import 'preset_row.dart';
 
+/// The saved presets and what can be done with them. `apply` puts one's
+/// filters in place of the ones on, or takes them off when it is the one on;
+/// `save` keeps the filters that are on under a name.
+typedef PresetCalls = ({
+  List<FilterPreset> saved,
+  ValueChanged<FilterPreset> apply,
+  void Function(String id, String name) rename,
+  ValueChanged<String> remove,
+  ValueChanged<String> save,
+});
+
 /// The filters in framed parts, as Settings is: the presets, then every field
 /// with its control, kept together by what it asks. Genre and Studio, which
 /// have values without end, say what they are set to and open a page of their
@@ -33,7 +44,8 @@ import 'preset_row.dart';
 /// match and Save preset. It stands beside the page while filters are set, or
 /// on a phone ([sheet]) is a sheet up from the foot with Done in its head.
 /// Nothing in it moves as filters are set: a name being typed and a delete
-/// being asked lie over its foot.
+/// being asked lie over its foot. A search has no presets: the [lead] stands
+/// in their place, and its own [tally] in the foot.
 class FilterPanel extends StatefulWidget {
   const FilterPanel({
     super.key,
@@ -44,11 +56,10 @@ class FilterPanel extends StatefulWidget {
     required this.onRange,
     required this.onClear,
     required this.onClearAll,
-    required this.onApplyPreset,
-    required this.onRenamePreset,
-    required this.onRemovePreset,
-    required this.onSavePreset,
     required this.onDone,
+    this.offer = libraryOffer,
+    this.lead,
+    this.tally,
     this.sheet = false,
     this.jump,
   });
@@ -56,20 +67,21 @@ class FilterPanel extends StatefulWidget {
   /// The tab's rows after Find, before the filters.
   final List<LibraryRow> rows;
   final LibraryFilter filter;
-  final List<FilterPreset> presets;
+  final FilterOffer offer;
+
+  /// Null for none.
+  final PresetCalls? presets;
+
+  /// A part over the filters, under its name. When it `isSet` Clear all takes
+  /// that back too.
+  final ({String name, bool isSet, Widget child})? lead;
+
+  /// What the foot says in place of how many of [rows] match.
+  final String? tally;
   final void Function(FilterField field, String value) onToggle;
   final void Function(FilterField field, FilterRange range) onRange;
   final ValueChanged<FilterField> onClear;
   final VoidCallback onClearAll;
-
-  /// Puts the preset's filters in place of the ones on, or takes them off
-  /// when it is the one on.
-  final ValueChanged<FilterPreset> onApplyPreset;
-  final void Function(String id, String name) onRenamePreset;
-  final ValueChanged<String> onRemovePreset;
-
-  /// The filters that are on, saved as a preset under the name given.
-  final ValueChanged<String> onSavePreset;
 
   /// Closes it, as Done on a phone does.
   final VoidCallback onDone;
@@ -143,6 +155,8 @@ class _FilterPanelState extends State<FilterPanel> {
     });
   }
 
+  List<FilterPreset> get _saved => widget.presets?.saved ?? const [];
+
   void _openPage(FilterField field) => setState(() => _page = field);
   void _closePage() => setState(() => _page = null);
 
@@ -156,17 +170,24 @@ class _FilterPanelState extends State<FilterPanel> {
     if (widget.jump != old.jump) _follow(slide: true);
     final stale = switch (_mode) {
       _Saving() =>
-        widget.filter.isEmpty ||
-            findLitPreset(widget.presets, widget.filter) != null,
-      _Renaming(:final preset) || _Deleting(:final preset) =>
-        !widget.presets.any((each) => each.id == preset.id),
+        widget.filter.isEmpty || findLitPreset(_saved, widget.filter) != null,
+      _Renaming(:final preset) ||
+      _Deleting(:final preset) => !_saved.any((each) => each.id == preset.id),
       _Listing() => false,
     };
     if (stale) _mode = const _Listing();
   }
 
+  // on a phone's side the keyboard leaves less than this, and the values
+  // take all of it
+  static const _least = Tokens.touchTarget * 3;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, room) => _build(isLow: room.maxHeight < _least),
+  );
+
+  Widget _build({required bool isLow}) {
     return Stack(
       children: [
         Column(
@@ -182,7 +203,12 @@ class _FilterPanelState extends State<FilterPanel> {
                       excluding: _page != null,
                       child: ExcludeSemantics(
                         excluding: _page != null,
-                        child: _all(),
+                        // clipped where it is low, never squeezed
+                        child: OverflowBox(
+                          alignment: Alignment.topCenter,
+                          maxHeight: isLow ? _least : null,
+                          child: _all(),
+                        ),
                       ),
                     ),
                     Presence(
@@ -197,8 +223,7 @@ class _FilterPanelState extends State<FilterPanel> {
                 ),
               ),
             ),
-            const Hairline.inPanel(),
-            _foot(),
+            if (!isLow) ...[const Hairline.inPanel(), _foot()],
           ],
         ),
         if (_overFoot() case final over?)
@@ -230,7 +255,9 @@ class _FilterPanelState extends State<FilterPanel> {
       PanelHead(
         title: 'Filters',
         action: 'Clear all',
-        onAction: widget.filter.isEmpty ? null : widget.onClearAll,
+        onAction: widget.filter.isEmpty && !(widget.lead?.isSet ?? false)
+            ? null
+            : widget.onClearAll,
         trailing: _done,
       ),
       Expanded(
@@ -240,9 +267,25 @@ class _FilterPanelState extends State<FilterPanel> {
           child: PanelScroll(
             padding: const EdgeInsets.all(Tokens.space3),
             children: [
-              _presets(),
-              for (final (:name, :fields) in filterGroups) ...[
+              if (widget.lead case (:final name, isSet: _, :final child)?) ...[
+                SectionFrame(
+                  head: _head(name),
+                  rows: [
+                    Padding(
+                      padding: const EdgeInsets.all(Tokens.space4),
+                      child: child,
+                    ),
+                  ],
+                ),
                 const SizedBox(height: Tokens.space3),
+              ],
+              if (widget.presets case final presets?) ...[
+                _presets(presets),
+                const SizedBox(height: Tokens.space3),
+              ],
+              for (final (index, (:name, :fields))
+                  in widget.offer.groups.indexed) ...[
+                if (index > 0) const SizedBox(height: Tokens.space3),
                 SectionFrame(
                   head: _head(name),
                   rows: [
@@ -263,6 +306,7 @@ class _FilterPanelState extends State<FilterPanel> {
     field: field,
     rows: widget.rows,
     filter: widget.filter,
+    offer: widget.offer,
     onToggle: (value) => widget.onToggle(field, value),
     onClear: () => widget.onClear(field),
     onBack: _closePage,
@@ -282,8 +326,8 @@ class _FilterPanelState extends State<FilterPanel> {
     ),
   );
 
-  Widget _presets() {
-    final presets = widget.presets;
+  Widget _presets(PresetCalls calls) {
+    final presets = calls.saved;
     final lit = findLitPreset(presets, widget.filter);
     return SectionFrame(
       head: _head('Presets'),
@@ -300,7 +344,7 @@ class _FilterPanelState extends State<FilterPanel> {
           PresetRow(
             preset: preset,
             on: preset == lit,
-            onApply: () => widget.onApplyPreset(preset),
+            onApply: () => calls.apply(preset),
             onRename: () => setState(() => _mode = _Renaming(preset)),
             onRemove: () => setState(() => _mode = _Deleting(preset)),
           ),
@@ -347,6 +391,7 @@ class _FilterPanelState extends State<FilterPanel> {
         field: field,
         rows: widget.rows,
         filter: widget.filter,
+        offer: widget.offer,
         onToggle: widget.onToggle,
         onRange: widget.onRange,
       ),
@@ -361,9 +406,9 @@ class _FilterPanelState extends State<FilterPanel> {
         initial: suggested,
         action: 'Save',
         fallback: suggested,
-        taken: {for (final preset in widget.presets) preset.name},
+        taken: {for (final preset in _saved) preset.name},
         onDone: (name) {
-          widget.onSavePreset(name);
+          widget.presets?.save(name);
           _list();
         },
         onCancel: _list,
@@ -373,11 +418,11 @@ class _FilterPanelState extends State<FilterPanel> {
         initial: preset.name,
         action: 'Rename',
         taken: {
-          for (final other in widget.presets)
+          for (final other in _saved)
             if (other.id != preset.id) other.name,
         },
         onDone: (name) {
-          if (name.isNotEmpty) widget.onRenamePreset(preset.id, name);
+          if (name.isNotEmpty) widget.presets?.rename(preset.id, name);
           _list();
         },
         onCancel: _list,
@@ -412,7 +457,7 @@ class _FilterPanelState extends State<FilterPanel> {
                 label: 'Delete',
                 kind: ButtonKind.secondary,
                 onPressed: () {
-                  widget.onRemovePreset(preset.id);
+                  widget.presets?.remove(preset.id);
                   _list();
                 },
               ),
@@ -425,9 +470,7 @@ class _FilterPanelState extends State<FilterPanel> {
 
   Widget _foot() {
     final filter = widget.filter;
-    final shown = filterRows(widget.rows, filter).length;
-    final can =
-        !filter.isEmpty && findLitPreset(widget.presets, filter) == null;
+    final can = !filter.isEmpty && findLitPreset(_saved, filter) == null;
     return Padding(
       padding: const EdgeInsets.all(Tokens.space1),
       // the keys go under the count when they cannot fit beside it, as at a
@@ -444,21 +487,24 @@ class _FilterPanelState extends State<FilterPanel> {
               alignment: Alignment.centerLeft,
               widthFactor: 1,
               child: CapCenteredText(
-                '${formatCount(shown)} of ${formatCountOf(widget.rows.length, 'title')}',
+                widget.tally ??
+                    '${formatCount(filterRows(widget.rows, filter).length)}'
+                        ' of ${formatCountOf(widget.rows.length, 'title')}',
                 style: AppText.label(Tokens.inkSoft),
               ),
             ),
           ),
-          Wrap(
-            children: [
-              TextAction(
-                label: 'Save preset...',
-                onPressed: can
-                    ? () => setState(() => _mode = const _Saving())
-                    : null,
-              ),
-            ],
-          ),
+          if (widget.presets != null)
+            Wrap(
+              children: [
+                TextAction(
+                  label: 'Save preset...',
+                  onPressed: can
+                      ? () => setState(() => _mode = const _Saving())
+                      : null,
+                ),
+              ],
+            ),
         ],
       ),
     );

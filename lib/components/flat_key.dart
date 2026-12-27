@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../design/tokens.dart';
 import 'motion.dart';
 import 'spring_to.dart';
+import 'touch_target.dart';
 
 /// The app's one button face; every button is drawn on it. At rest it shows
 /// a faint [face], or nothing where it sits in a bar, a field or a menu. The
@@ -25,6 +26,7 @@ class FlatKey extends StatefulWidget {
     double? sunkAlpha,
     this.corners = Tokens.keyCorners,
     this.shrink = true,
+    this.words = false,
   }) : litAlpha =
            litAlpha ?? (face ? Tokens.faceHoverAlpha : Tokens.flatHoverAlpha),
        sunkAlpha =
@@ -52,6 +54,10 @@ class FlatKey extends StatefulWidget {
 
   /// Shrinks while pressed. Off for a menu row, which only deepens.
   final bool shrink;
+
+  /// Holds words, whose letters wobble as they change size: under a finger it
+  /// only deepens.
+  final bool words;
 
   @override
   State<FlatKey> createState() => _FlatKeyState();
@@ -139,7 +145,8 @@ class _FlatKeyState extends State<FlatKey> with SingleTickerProviderStateMixin {
                 ? Tokens.motionHoverIn
                 : Tokens.motionHoverOut,
           );
-    final sunk = widget.sunk && widget.shrink;
+    final sunk =
+        widget.sunk && widget.shrink && !(widget.words && TouchTarget.active);
     // the shrink is a spring, so a press let go halfway turns straight back
     return SpringTo(
       value: sunk ? Tokens.pressScale : 1,

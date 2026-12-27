@@ -24,8 +24,9 @@ class Presence extends StatefulWidget {
     this.slides = false,
   });
 
-  /// With [spring], a sheet that comes up from the window's foot: slower than
-  /// a popover, as it goes further, and a finger can hold it ([holdOf]).
+  /// With [spring], a sheet that comes up from the window's foot, or a menu in
+  /// from its side: slower than a popover, as it goes further, and a finger
+  /// can hold it ([holdOf]).
   final bool slides;
 
   /// Arrives and leaves on a spring instead of a fade.
@@ -129,10 +130,7 @@ class _PresenceState extends State<Presence>
     } else if (_reduced) {
       _controller.value = 1;
     } else {
-      _springTo(
-        1,
-        _slides ? Tokens.springResponse : Tokens.popoverOpenResponse,
-      );
+      _springTo(1, _slides ? Motion.panelResponse : Motion.popoverOpenResponse);
     }
   }
 
@@ -146,7 +144,7 @@ class _PresenceState extends State<Presence>
     } else {
       _springTo(
         0,
-        _slides ? Tokens.springResponse : Tokens.popoverCloseResponse,
+        _slides ? Motion.panelResponse : Motion.popoverCloseResponse,
         speed: _thrown,
       );
     }
@@ -172,7 +170,7 @@ class _PresenceState extends State<Presence>
     } else if (_reduced) {
       _controller.value = 1;
     } else {
-      _springTo(1, Tokens.springResponse, speed: speed);
+      _springTo(1, Motion.panelResponse, speed: speed);
     }
   }
 

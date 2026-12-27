@@ -264,8 +264,10 @@ void main() {
             child: Overlay(
               initialEntries: [
                 OverlayEntry(
-                  builder: (_) =>
-                      SideFilters(open: true, rows: const [], onDone: () {}),
+                  builder: (_) => SideFilters(
+                    open: true,
+                    child: LibraryFilters(rows: const [], onDone: () {}),
+                  ),
                 ),
               ],
             ),

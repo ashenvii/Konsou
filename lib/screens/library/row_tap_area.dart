@@ -1,9 +1,11 @@
 import 'package:flutter/widgets.dart';
 
+import '../../components/press_wash.dart';
 import '../../components/pressable.dart';
 
 /// What a Library row or card does under the pointer: a click opens it, a
-/// right click or a long press asks for its menu at that position.
+/// right click or a long press asks for its menu at that position. A finger
+/// washes it ([PressWash]).
 class RowTapArea extends StatelessWidget {
   const RowTapArea({
     super.key,
@@ -28,7 +30,7 @@ class RowTapArea extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onSecondaryTapDown: (details) => onContextMenu(details.globalPosition),
         onLongPressStart: (details) => onContextMenu(details.globalPosition),
-        child: builder(context, state),
+        child: PressWash(child: builder(context, state)),
       ),
     );
   }

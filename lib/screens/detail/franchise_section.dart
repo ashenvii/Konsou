@@ -11,6 +11,7 @@ import '../../app/providers.dart';
 import '../../app/shown_entries.dart';
 import '../../components/app_checkbox.dart';
 import '../../components/measure_text.dart';
+import '../../components/press_wash.dart';
 import '../../components/pressable.dart';
 import '../../components/row_glide.dart';
 import '../../components/row_titles.dart';
@@ -443,16 +444,18 @@ class _FranchiseRow extends ConsumerWidget {
             behavior: HitTestBehavior.opaque,
             onSecondaryTapUp: (_) => openPanel(),
             onLongPress: openPanel,
-            child: RowGlide(
-              on: state.hovered || state.focused || held,
-              rests: row.isOpenTitle,
-              child: _frame(
-                context,
-                ref,
-                lit: state.hovered || state.focused || held,
-                completed: completed,
-                textScaler: textScaler,
-                onStatus: openPanel,
+            child: PressWash(
+              child: RowGlide(
+                on: state.hovered || state.focused || held,
+                rests: row.isOpenTitle,
+                child: _frame(
+                  context,
+                  ref,
+                  lit: state.hovered || state.focused || held,
+                  completed: completed,
+                  textScaler: textScaler,
+                  onStatus: openPanel,
+                ),
               ),
             ),
           ),

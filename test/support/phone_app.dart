@@ -9,8 +9,10 @@ import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/components/touch_target.dart';
+import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:konsou/library/quick_search.dart';
+import 'package:konsou/library/search_filter.dart';
 import 'package:konsou/main.dart';
 import 'package:konsou/shell/sync_cloud.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,20 +22,79 @@ import 'render_png.dart';
 import 'settings_app.dart';
 import 'title_page_overrides.dart';
 
-/// Quick search with its results standing still.
+/// Quick search with its results standing still: [found] answers any words.
 class FakeQuickSearch extends QuickSearch {
-  FakeQuickSearch(this.recent);
+  FakeQuickSearch(this.recent, {this.found = const []});
 
   final List<QuickRow> recent;
+  final List<QuickRow> found;
+
+  /// The names an episode was added to.
+  final added = <String>[];
 
   @override
   QuickState build() => const QuickState();
 
   @override
-  Future<void> open() async => state = QuickState(open: true, recent: recent);
+  Future<void> open() async => state = QuickState(
+    open: true,
+    recent: recent,
+    grouped: TouchTarget.active,
+  );
+
+  /// Puts up the state MAL being out of reach leaves.
+  void fail() => state = state.copyWith(
+    online: const [],
+    failed: true,
+    lookedAt: 0,
+    canLookFurther: false,
+  );
 
   @override
-  void setQuery(String text) => state = state.copyWith(query: text.trim());
+  void setQuery(String text) => state = state.copyWith(
+    query: text.trim(),
+    mine: [
+      for (final row in found)
+        if (row.onList) row,
+    ],
+    online: [
+      for (final row in found)
+        if (!row.onList) row,
+    ],
+  );
+
+  @override
+  void setFilter(LibraryFilter filter, {Duration wait = Duration.zero}) =>
+      _ask(filter, state.order);
+
+  @override
+  void setOrder(SearchOrder order) => _ask(state.filter, order);
+
+  @override
+  void clearFilters() => _ask(const LibraryFilter(), SearchOrder.top);
+
+  void _ask(LibraryFilter filter, SearchOrder order) {
+    state = state.copyWith(
+      filter: filter,
+      order: order,
+      lookedAt: 500,
+      canLookFurther: !state.typing,
+    );
+    setQuery(state.query);
+  }
+
+  /// How often Look further was pressed.
+  var looks = 0;
+
+  @override
+  void lookFurther() => looks++;
+
+  // there is no list to read again
+  @override
+  void menuChanged(bool open, VoidCallback close) {}
+
+  @override
+  Future<void> addEpisode(QuickRow row) async => added.add(row.name);
 
   @override
   void close() => state = const QuickState();
@@ -57,6 +118,7 @@ Future<PhoneApp> pumpPhoneApp(
   EdgeInsets bars = EdgeInsets.zero,
   List<LibraryRow> rows = const [],
   List<QuickRow> recent = const [],
+  List<QuickRow> found = const [],
   SyncAccountState? sync,
   FakeSyncAccount Function(List<String> calls)? account,
   int titles = 1284,
@@ -107,7 +169,9 @@ Future<PhoneApp> pumpPhoneApp(
           coverStoreProvider.overrideWithValue(null),
           coverSavedProvider.overrideWith((ref) => const Stream.empty()),
           syncCloudStateProvider.overrideWithValue(SyncCue.synced),
-          quickSearchProvider.overrideWith(() => FakeQuickSearch(recent)),
+          quickSearchProvider.overrideWith(
+            () => FakeQuickSearch(recent, found: found),
+          ),
           ...titlePages ?? buildTitlePageOverrides(),
           ...more,
         ],

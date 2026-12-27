@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:konsou/app/quiet_page.dart';
 import 'package:konsou/components/cover_hero.dart';
 import 'package:konsou/components/app_popover.dart';
+import 'package:konsou/components/touch_target.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:konsou/screens/library/library_row_menu.dart';
@@ -219,4 +220,93 @@ void main() {
       await shootFrames(tester, shoot, 28);
     }, skip: folder == null);
   }
+
+  testWidgets(
+    'render a row\'s cover flying to a phone\'s page frame by frame',
+    (tester) async {
+      TouchTarget.debugForce = true;
+      addTearDown(() => TouchTarget.debugForce = null);
+      await loadAppFonts();
+      const size = Size(360, 420);
+      setWindow(tester, size);
+      final key = GlobalKey();
+      Widget ground(Widget child) =>
+          ColoredBox(color: Tokens.ground, child: child);
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            pageBuilder: (context, state) => QuietPage(
+              child: ground(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (var i = 0; i < 5; i++)
+                      Padding(
+                        padding: const EdgeInsets.all(Tokens.space3),
+                        child: Row(
+                          spacing: Tokens.space3,
+                          children: [
+                            CoverHero(
+                              entryId: '$i',
+                              child: cover(i, width: Tokens.listCoverWidth),
+                            ),
+                            Text('Title $i'),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/title',
+            pageBuilder: (context, state) => QuietPage(
+              fades: true,
+              child: ground(
+                Align(
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                    width: size.width,
+                    height: 300,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          child: cover(2, width: size.width),
+                        ),
+                        const CoverHero.melting(entryId: '2'),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        frame(
+          key,
+          WidgetsApp.router(
+            debugShowCheckedModeBanner: false,
+            color: Tokens.ground,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      final shoot = frameShooter(tester, key, '$folder/row');
+      await shoot();
+      router.push('/title');
+      await shootFrames(tester, shoot, 22);
+      router.pop();
+      await shootFrames(tester, shoot, 19);
+    },
+    skip: folder == null,
+  );
 }

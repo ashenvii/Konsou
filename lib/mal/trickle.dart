@@ -15,15 +15,17 @@ const trickleOrder = '''
     WHEN 'completed' THEN 3 ELSE 4
   END, entry.updated_at DESC''';
 
-// saved, but from before the short field list asked for studios
-const _savedBeforeStudios =
-    "detail.provider_id IS NOT NULL AND json_type(detail.json, '\$.studios') IS NULL";
+// saved, but from before the short field list asked for studios, or for how
+// many have it on their list, which came with its source and age rating
+const _savedBeforeFilters = '''
+  detail.provider_id IS NOT NULL
+  AND (json_type(detail.json, '\$.studios') IS NULL
+    OR json_type(detail.json, '\$.num_list_users') IS NULL)''';
 
 /// Fetches details in the background, one title at a time, for entries that
 /// have none yet or only a search row's, which has no related titles, then
 /// matches not-linked entries, then fetches again the
-/// saved titles from before genres and studios were asked for, which the
-/// Library's filters need. It keeps no progress of its own: what is still
+/// saved titles from before what the filters read was asked for. It keeps no progress of its own: what is still
 /// missing is what is left. Any other newer field is not its work:
 /// `ScoreFill` asks for it when it is on screen.
 class Trickle {
@@ -93,7 +95,7 @@ class Trickle {
       FROM entry
       JOIN $malReferenceJoin
       LEFT JOIN $malDetailJoin
-      WHERE ${refetch ? _savedBeforeStudios : 'NOT COALESCE(detail.has_relations, 0)'}
+      WHERE ${refetch ? _savedBeforeFilters : 'NOT COALESCE(detail.has_relations, 0)'}
         AND reference.provider_id NOT IN (${passOver.join(', ')})
       ORDER BY $trickleOrder
       LIMIT 1

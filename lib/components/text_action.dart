@@ -41,6 +41,7 @@ class TextAction extends StatelessWidget {
     return Pressable(
       onPressed: onPressed,
       builder: (context, state) => FlatKey(
+        words: true,
         lit: state.hovered || state.focused,
         sunk: state.pressed,
         child: Container(

@@ -61,10 +61,8 @@ String? _formatRating(String? rating) =>
     rating == null || rating.isEmpty ? null : _ratings[rating] ?? rating;
 
 /// "light_novel" as "Light novel".
-String? _formatSource(String? source) {
-  if (source == null || source.isEmpty) return null;
-  return capitalise(source.replaceAll('_', ' '));
-}
+String? _formatSource(String? source) =>
+    source == null || source.isEmpty ? null : formatSource(source);
 
 /// MAL's airing status in its own words.
 String? _formatAiring(String? status) => switch (status) {

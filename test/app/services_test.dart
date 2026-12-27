@@ -27,6 +27,7 @@ void main() {
   late FakeGoogle google;
   late MemoryTokenStore store;
   late List<String> asked;
+  final built = <Services>[];
 
   setUp(() async {
     folder = Directory.systemTemp.createTempSync('konsou_services_test');
@@ -37,6 +38,16 @@ void main() {
   });
 
   tearDown(() async {
+    // a test ends on what it waited for, with the rest of a run still at the
+    // databases
+    for (final services in built) {
+      await services.stop();
+    }
+    built.clear();
+    for (var turn = 0; turn < 5; turn++) {
+      await databases.record.customSelect('SELECT 1').get();
+      await databases.details.customSelect('SELECT 1').get();
+    }
     await databases.close();
     folder.deleteSync(recursive: true);
   });
@@ -46,15 +57,19 @@ void main() {
   http.Client routed({void Function()? onMal}) =>
       _RoutedClient(google.client, asked, onMal: onMal);
 
-  Services build(Keys keys, {void Function()? onMal}) => Services(
-    databases: databases,
-    keys: keys,
-    coversFolder: Directory('${folder.path}/covers'),
-    client: routed(onMal: onMal),
-    tokenStore: store,
-    openBrowser: (_) async {},
-    gate: RequestGate(wait: (_) async {}),
-  );
+  Services build(Keys keys, {void Function()? onMal}) {
+    final services = Services(
+      databases: databases,
+      keys: keys,
+      coversFolder: Directory('${folder.path}/covers'),
+      client: routed(onMal: onMal),
+      tokenStore: store,
+      openBrowser: (_) async {},
+      gate: RequestGate(wait: (_) async {}),
+    );
+    built.add(services);
+    return services;
+  }
 
   test('syncs first, then fetches details', () async {
     await addEntry(databases, 'a', malId: 1);
@@ -106,7 +121,7 @@ void main() {
   Future<void> addDetailWithCover(int malId) => addDetail(
     databases,
     malId,
-    '{"num_scoring_users": 0, "studios": [], "related_anime": [], '
+    '{"num_scoring_users": 0, "studios": [], "num_list_users": 1, "related_anime": [], '
     '"main_picture": {"medium": '
     '"https://cdn.myanimelist.net/images/anime/1/$malId.webp"}}',
   );

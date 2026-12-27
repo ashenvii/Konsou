@@ -11,7 +11,8 @@ import 'row_small_line.dart';
 
 /// A row's name over its small line, as Library list rows and Quick search
 /// rows show them. [withScore] and [malScore] go to the [RowSmallLine]. With
-/// [typed], the start of each name word the person typed is bold.
+/// [typed], the start of each name word the person typed is bold; with
+/// [nameLines], a long name runs onto that many lines before it is cut.
 class RowTitles extends StatelessWidget {
   const RowTitles({
     super.key,
@@ -24,6 +25,7 @@ class RowTitles extends StatelessWidget {
     this.yourScore,
     this.last,
     this.typed,
+    this.nameLines = 1,
     this.wrapName = false,
     this.nameTrailing = const [],
   });
@@ -41,6 +43,7 @@ class RowTitles extends StatelessWidget {
   /// The small line's [RowSmallLine.last].
   final String? last;
   final String? typed;
+  final int nameLines;
 
   /// The name runs onto more lines rather than ending in an ellipsis, with
   /// [nameTrailing] after it, as a Franchise row shows a long title whole.
@@ -53,24 +56,27 @@ class RowTitles extends StatelessWidget {
       Tokens.space2 +
       MalScoreLine.heightFor(textScaler);
 
+  TextSpan _spanFor(String typed, TextStyle style) => TextSpan(
+    style: style,
+    children: [
+      for (final run in splitTypedMatch(name, typed))
+        TextSpan(text: run.text, style: run.bold ? AppText.typedMatch : null),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      if (typed case final typed?)
-        OneLineText.rich(
-          TextSpan(
-            style: AppText.label(nameColor),
-            children: [
-              for (final run in splitTypedMatch(name, typed))
-                TextSpan(
-                  text: run.text,
-                  style: run.bold ? AppText.typedMatch : null,
-                ),
-            ],
-          ),
+      if (nameLines > 1)
+        Text.rich(
+          _spanFor(typed ?? '', AppText.label(nameColor).wrapped),
+          maxLines: nameLines,
+          overflow: TextOverflow.ellipsis,
         )
+      else if (typed case final typed?)
+        OneLineText.rich(_spanFor(typed, AppText.label(nameColor)))
       else if (wrapName)
         Wrap(
           spacing: Tokens.space2,

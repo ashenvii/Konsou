@@ -269,8 +269,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             width: Tokens.filterPanelWidth,
             child: SideFilters(
               open: beside,
-              rows: inTab ?? const [],
-              onDone: ref.read(libraryFilterOpenProvider.notifier).close,
+              child: LibraryFilters(
+                rows: inTab ?? const [],
+                onDone: ref.read(libraryFilterOpenProvider.notifier).close,
+              ),
             ),
           ),
         ],

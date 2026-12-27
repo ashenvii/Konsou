@@ -8,7 +8,8 @@ import '../../design/tokens.dart';
 import '../../library/count_format.dart';
 
 /// A filter's handful of values as chips, in [values]' order, each with how
-/// many titles it would show. One that would show none is off, unless it is on.
+/// many titles it would show where that is known. One that would show none is
+/// off, unless it is on.
 class FilterValues extends StatelessWidget {
   const FilterValues({
     super.key,
@@ -18,7 +19,7 @@ class FilterValues extends StatelessWidget {
     required this.onToggle,
   });
 
-  final List<({String value, int count})> values;
+  final List<({String value, int? count})> values;
   final Set<String> picked;
 
   /// The most a count can be, so a chip keeps its width as its count changes.
@@ -26,8 +27,9 @@ class FilterValues extends StatelessWidget {
   final ValueChanged<String> onToggle;
 
   /// Whether a value [count] titles would show for can be pressed: one that
-  /// is [on] can always be taken off.
-  static bool canToggle(int count, {required bool on}) => on || count > 0;
+  /// is [on] can always be taken off, and one with no count may have some.
+  static bool canToggle(int? count, {required bool on}) =>
+      on || count == null || count > 0;
 
   static final _count = AppText.tally(Tokens.ink, size: Tokens.text1);
 
@@ -45,19 +47,21 @@ class FilterValues extends StatelessWidget {
         for (final (:value, :count) in values)
           ToggleChip(
             label: value,
-            spokenLabel: '$value, ${formatCount(count)}',
+            spokenLabel: count == null ? null : '$value, ${formatCount(count)}',
             on: picked.contains(value),
             onPressed: canToggle(count, on: picked.contains(value))
                 ? () => onToggle(value)
                 : null,
-            trailing: (color) => SizedBox(
-              width: countWidth,
-              child: OneLineText(
-                formatCount(count),
-                align: TextAlign.end,
-                style: _count.copyWith(color: color),
-              ),
-            ),
+            trailing: count == null
+                ? null
+                : (color) => SizedBox(
+                    width: countWidth,
+                    child: OneLineText(
+                      formatCount(count),
+                      align: TextAlign.end,
+                      style: _count.copyWith(color: color),
+                    ),
+                  ),
           ),
       ],
     );

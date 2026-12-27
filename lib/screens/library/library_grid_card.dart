@@ -509,9 +509,12 @@ class LibraryGridCard extends StatelessWidget {
                 large: _hasLargeName(width, display),
               )
             : _lines(textScaler, pointed: pointed);
-        // a spring: a press let go halfway turns back from where the card is
+        // a spring: a press let go halfway turns back from where the card is.
+        // Under a finger its words would wobble, so it is only washed
         return SpringTo(
-          value: state.pressed ? Tokens.cardPressScale : 1,
+          value: state.pressed && !TouchTarget.active
+              ? Tokens.cardPressScale
+              : 1,
           response: Tokens.springPressResponse,
           builder: (context, scale, child) =>
               Transform.scale(scale: scale, child: child),

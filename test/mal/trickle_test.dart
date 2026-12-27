@@ -11,7 +11,8 @@ import '../support/test_matching.dart';
 final _now = DateTime.utc(2026, 11, 8, 12);
 
 /// A saved row of title 1 with its studios and related titles.
-const _savedRow = '{"id": 1, "studios": [], "related_anime": []}';
+const _savedRow =
+    '{"id": 1, "studios": [], "num_list_users": 1, "related_anime": []}';
 
 void main() {
   late Databases databases;
@@ -125,7 +126,7 @@ void main() {
       (malId) => malId == 9
           ? http.Response('', 403)
           : http.Response(
-              '{"id": $malId, "num_scoring_users": 0, "studios": []}',
+              '{"id": $malId, "num_scoring_users": 0, "studios": [], "num_list_users": 1}',
               200,
             ),
     ).run();
@@ -165,7 +166,7 @@ void main() {
     await trickleAnswering(
       asked,
       (malId) => http.Response(
-        '{"id": $malId, "num_scoring_users": 0, "studios": []}',
+        '{"id": $malId, "num_scoring_users": 0, "studios": [], "num_list_users": 1}',
         200,
       ),
     ).run();
@@ -200,18 +201,20 @@ void main() {
     },
   );
 
-  test('fetches again, once, titles saved before studios were asked for, '
-      'after matching', () async {
+  test('fetches again, once, titles saved before the filters read all '
+      'they do, after matching', () async {
     await addEntry(databases, 'old', malId: 1, status: 'completed');
     await addEntry(databases, 'new', malId: 2, changedAt: 2);
+    await addEntry(databases, 'no list users', malId: 3, status: 'dropped');
     await addEntry(databases, 'not linked', changedAt: 3);
     final details = databases.details;
     for (final (id, json) in [
       (1, '{"id": 1, "num_scoring_users": 0, "related_anime": []}'),
       (
         2,
-        '{"id": 2, "num_scoring_users": 0, "studios": [], "related_anime": []}',
+        '{"id": 2, "num_scoring_users": 0, "studios": [], "num_list_users": 1, "related_anime": []}',
       ),
+      (3, '{"id": 3, "studios": [], "related_anime": []}'),
     ]) {
       await addDetail(databases, id, json);
     }
@@ -226,7 +229,7 @@ void main() {
       ),
     ).run();
 
-    expect(asked, [1]);
+    expect(asked, [1, 3]);
     final attempts = await details.select(details.matchAttempt).get();
     expect(attempts.single.entryId, 'not linked');
   });
@@ -237,18 +240,21 @@ void main() {
     await addDetail(
       databases,
       1,
-      '{"id": 1, "title": "From a search", "studios": []}',
+      '{"id": 1, "title": "From a search", "studios": [], "num_list_users": 1}',
     );
     await addDetail(
       databases,
       77,
-      '{"id": 77, "title": "Only searched", "studios": []}',
+      '{"id": 77, "title": "Only searched", "studios": [], "num_list_users": 1}',
     );
     final asked = <int>[];
 
     await trickleAnswering(
       asked,
-      (malId) => http.Response('{"id": $malId, "studios": []}', 200),
+      (malId) => http.Response(
+        '{"id": $malId, "studios": [], "num_list_users": 1}',
+        200,
+      ),
     ).run();
 
     expect(asked, [1]);

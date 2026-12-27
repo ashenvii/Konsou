@@ -1,19 +1,24 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:ui' show VoidCallback;
 
 import 'package:flutter/foundation.dart' show ValueNotifier, setEquals;
 
-import 'package:drift/drift.dart' show BooleanExpressionOperators;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../components/touch_target.dart';
 import '../design/timings.dart';
+import '../detail/streamer_mode.dart';
 import '../library/earlier_titles.dart';
 import '../library/entry_status.dart';
+import '../library/library_filter.dart';
 import '../library/library_row.dart';
 import '../library/load_library.dart';
 import '../library/quick_search.dart';
+import '../library/search_filter.dart';
 import '../library/title_language.dart';
+import '../mal/detail_request.dart' show browseFields;
+import '../mal/matching.dart';
+import '../mal/read_franchise.dart';
 import '../mal/search_request.dart';
 import '../net/log.dart';
 import '../search/entry_search.dart';
@@ -47,7 +52,17 @@ ShownValues? findShownRow(ShownEntries? shown, QuickRow row) {
   return malId == null ? null : shown.findTitle(malId);
 }
 
-/// Quick search's state and actions: open, type, move focus, open a row.
+/// How many titles found online a search with filters is after before it stops
+/// asking for more, and how many it goes through at most to get them.
+const _wantedRows = 24;
+const _lookMost = 3000;
+
+/// How many times it asks for that at most, since an old season has only a
+/// few titles.
+const _askMost = 12;
+
+/// Quick search's state and actions: open, type, narrow, move focus, open a
+/// row.
 @Riverpod(keepAlive: true)
 class QuickSearch extends _$QuickSearch {
   Timer? _debounce;
@@ -56,9 +71,23 @@ class QuickSearch extends _$QuickSearch {
   // a newer search or a close makes an older answer stale
   int _run = 0;
 
-  // the last answer, filtered again whenever the list changes
-  List<Map<String, dynamic>> _pages = const [];
+  // the titles found online so far, narrowed again whenever the list or the
+  // filters change, and MAL's own words for those not saved yet
+  List<QuickRow> _pool = const [];
+  final _unsaved = <int, Map<String, dynamic>>{};
   int _answeredRun = 0;
+
+  // where the titles come from, the next part of it to ask for, and how far
+  // to go on before it is enough
+  SearchSource? _source;
+  var _part = 0;
+  var _wanted = _wantedRows;
+  var _stopAt = _lookMost;
+
+  // what the user's own list says for a title: the studios they rate high,
+  // and the rest of the franchises they have, read once one of the filters asks
+  Set<String> _studios = const {};
+  Set<int>? _franchise;
 
   // a filter that ends after a newer one began read an older list
   int _shown = 0;
@@ -115,7 +144,12 @@ class QuickSearch extends _$QuickSearch {
 
   Future<void> open() async {
     if (state.open) return;
-    state = QuickState(open: true, recent: _recent, hidden: _hiddenNow());
+    state = QuickState(
+      open: true,
+      recent: _recent,
+      hidden: _hiddenNow(),
+      grouped: TouchTarget.active,
+    );
     // the first open, before the list was ever read, has to wait for it;
     // after that the list is read again once the panel has settled, not
     // while it grows
@@ -128,7 +162,7 @@ class QuickSearch extends _$QuickSearch {
     }
     if (!state.open) return;
     await _showRecent();
-    if (state.typing) setQuery(state.query);
+    if (state.asking) _find(state.query, wait: Timings.searchDebounce);
   }
 
   Future<void> _loadRecent() async {
@@ -176,6 +210,7 @@ class QuickSearch extends _$QuickSearch {
     _run++;
     _dropOnline();
     _added.clear();
+    _franchise = null;
     state = const QuickState();
     if (_picked) {
       _picked = false;
@@ -190,7 +225,17 @@ class QuickSearch extends _$QuickSearch {
     if (search == null) return;
     _picked = true;
     final pick = (entryId: row.entryId, malId: row.malId);
-    _saving = _saving.then((_) => search.addPick(pick)).catchError((
+    final page = _unsaved.remove(row.malId);
+    Future<void> save() async {
+      if (page != null) {
+        await ref.read(servicesProvider).matching?.searchRequest.savePages([
+          page,
+        ], fields: browseFields);
+      }
+      await search.addPick(pick);
+    }
+
+    _saving = _saving.then((_) => save()).catchError((
       Object error,
       StackTrace stack,
     ) {
@@ -211,51 +256,104 @@ class QuickSearch extends _$QuickSearch {
 
   void toggle() => state.open ? close() : open();
 
+  /// Narrows the rows to [filter], after [wait] where that means asking MAL
+  /// something else, as a slider being dragged does at every step.
+  void setFilter(LibraryFilter filter, {Duration wait = Duration.zero}) =>
+      _narrow(filter, state.order, wait: wait);
+
+  void setOrder(SearchOrder order) => _narrow(state.filter, order);
+
+  void _narrow(
+    LibraryFilter filter,
+    SearchOrder order, {
+    Duration wait = Duration.zero,
+  }) {
+    if (filter == state.filter && order == state.order) return;
+    final was = state;
+    state = state.copyWith(filter: filter, order: order);
+    if (was.asking &&
+        state.asking &&
+        !(was.failed && !was.canLookFurther) &&
+        _planFor(was) == _planFor(state) &&
+        _asksFranchise(was.filter) == _asksFranchise(filter)) {
+      // the titles in hand answer it, or the ones on their way will
+      _wanted = _wantedRows;
+      _stopAt = state.lookedAt + _lookMost;
+      if (!state.searching && !state.looking) {
+        _debounce?.cancel();
+        _debounce = Timer(wait, _goOn);
+      }
+      return;
+    }
+    _dropOnline();
+    state = state.copyWith(mine: const [], online: const []);
+    _find(state.query, wait: wait);
+  }
+
+  /// Takes off every filter, and the order with them.
+  void clearFilters() => _narrow(const LibraryFilter(), SearchOrder.top);
+
+  static bool _asksFranchise(LibraryFilter filter) =>
+      filter.pickedIn(FilterField.forYou).contains(inYourFranchise);
+
+  /// Where the titles [state] asks for come from, or null when the list alone
+  /// answers it.
+  SearchSource? _planFor(QuickState state) {
+    if (ref.read(servicesProvider).matching == null) return null;
+    if (state.typing && state.query.runes.length < minQueryLength) return null;
+    return planSearch(
+      typed: state.typing,
+      filter: state.filter,
+      order: state.order,
+      now: DateTime.now(),
+    );
+  }
+
   void setQuery(String text) {
+    // a space more asks for nothing new
+    if (text.trim() == state.query && !state.failed) return;
+    _find(text, wait: Timings.searchDebounce);
+  }
+
+  void _find(String text, {required Duration wait}) {
     final query = text.trim();
     _debounce?.cancel();
     _listWait?.cancel();
     final run = ++_run;
-    if (query.isEmpty) {
+    // without words the rows on screen are no part of what comes
+    final blank = query.isEmpty && state.typing;
+    state = state.copyWith(
+      query: query,
+      mine: blank ? const [] : null,
+      online: blank ? const [] : null,
+      looking: false,
+      canLookFurther: false,
+      lookedAt: 0,
+      failed: false,
+    );
+    if (!state.asking || _planFor(state) == null) {
       _dropOnline();
       state = state.copyWith(
-        query: '',
-        mine: const [],
+        mine: state.asking ? _mineRows(query) : const [],
         online: const [],
         searching: false,
-        failed: false,
-        focus: 0,
-      );
-      return;
-    }
-    final online =
-        query.runes.length >= minQueryLength &&
-        ref.read(servicesProvider).matching != null;
-    if (!online) {
-      _dropOnline();
-      state = state.copyWith(
-        query: query,
-        mine: _mineRows(query),
-        online: const [],
-        searching: false,
-        failed: false,
         focus: 0,
       );
       return;
     }
     // the list's rows wait for MAL's, and the rows on screen stay still
     // until both are in, so nothing pops in or jumps (owner, 2026-12-10)
-    state = state.copyWith(query: query, searching: true, failed: false);
-    _debounce = Timer(Timings.searchDebounce, () => _fetch(query, run));
+    state = state.copyWith(searching: true);
+    _debounce = Timer(wait, () => _fetch(query, run));
     _listWait = Timer(
-      Timings.searchDebounce + Timings.searchListWait,
+      wait + Timings.searchListWait,
       () => _showListAlone(query, run),
     );
   }
 
   // MAL is slow: the list's rows show without it, and MAL's follow
   void _showListAlone(String query, int run) {
-    if (run != _run || !state.waiting) return;
+    if (run != _run || !(state.waiting || state.found.isEmpty)) return;
     state = state.copyWith(mine: _mineRows(query), online: const [], focus: 0);
   }
 
@@ -311,6 +409,14 @@ class QuickSearch extends _$QuickSearch {
     }
   }
 
+  /// One episode more of a title on the list, from its row.
+  Future<void> addEpisode(QuickRow row) async {
+    final entryId = _shownRow(row)?.entryId ?? row.entryId;
+    if (entryId == null) return;
+    _remember(row);
+    await ref.read(entryActionsProvider).addEpisode(entryId);
+  }
+
   /// A pick in a row's status menu: sets [status] on a title on the list, or
   /// adds a title found online with it.
   Future<void> setStatus(QuickRow row, EntryStatus status) {
@@ -328,7 +434,9 @@ class QuickSearch extends _$QuickSearch {
     if (entryId != null) {
       await actions.setStatus(entryId, status);
     } else if (malId != null) {
-      _added[malId] = row.key;
+      _added[malId] = row;
+      // its details first, so the entry has its type and cover from the start
+      await _saving;
       await actions.add(
         EarlierTitle(
           malId: malId,
@@ -348,8 +456,8 @@ class QuickSearch extends _$QuickSearch {
 
   Future<void> _fetch(String query, int run) async {
     final matching = ref.read(servicesProvider).matching;
-    final search = _search;
-    if (matching == null || search == null) {
+    final source = _planFor(state);
+    if (matching == null || source == null || _search == null) {
       if (run == _run) {
         _listWait?.cancel();
         state = state.copyWith(
@@ -361,65 +469,239 @@ class QuickSearch extends _$QuickSearch {
       }
       return;
     }
-    final found = await matching.searchPages(
-      query,
-      correct: search.correctedQuery,
-      limit: quickFetch,
-    );
-    if (run != _run) return;
-    _listWait?.cancel();
-    final pages = found?.results;
-    if (pages == null) {
-      _dropOnline();
-      state = state.copyWith(
-        mine: _mineRows(query),
-        online: const [],
-        searching: false,
-        failed: true,
-        focus: 0,
-      );
+    // a title added keeps its place among the answers it was found in
+    if (source != _source) _added.clear();
+    _source = source;
+    _part = 0;
+    _wanted = _wantedRows;
+    _stopAt = _lookMost;
+    await _look(run);
+  }
+
+  /// Look further, under the last row: goes through more of MAL's list, or
+  /// asks again when its first answer never came.
+  void lookFurther() {
+    if (state.searching || state.looking) return;
+    if (state.failed && !state.canLookFurther) {
+      _find(state.query, wait: Duration.zero);
       return;
     }
-    _pages = pages;
-    _answeredRun = run;
-    final online = await _filterOnline(search);
-    if (online == null || run != _run) return;
+    if (!state.canLookFurther) return;
+    _wanted = state.foundOnline + _wantedRows;
+    _stopAt = state.lookedAt + _lookMost;
+    _goOn();
+  }
+
+  // asks for the next parts if the rows are too few for the filters
+  void _goOn() {
+    if (!state.canLookFurther || state.foundOnline >= _wanted) return;
+    state = state.copyWith(looking: true, failed: false);
+    unawaited(_look(_run));
+  }
+
+  Future<void> _look(int run) async {
+    try {
+      await _askParts(run);
+    } catch (error, stack) {
+      logError('search', 'answer not read', error, stack);
+      if (ref.mounted && run == _run) _fail();
+    }
+  }
+
+  // what is in hand stays, and the first part shows the list alone
+  void _fail() {
+    _listWait?.cancel();
+    final first = state.searching;
+    if (first) _dropOnline();
     state = state.copyWith(
-      mine: _mineRows(query),
-      online: online,
+      mine: first ? _mineRows(state.query) : null,
+      online: first ? const [] : null,
       searching: false,
-      failed: false,
-      focus: 0,
+      looking: false,
+      failed: true,
+      focus: first ? 0 : null,
     );
   }
 
+  // asks part after part until there are enough rows, each shown as it comes
+  Future<void> _askParts(int run) async {
+    final matching = ref.read(servicesProvider).matching!;
+    var asks = 0;
+    if (_asksFranchise(state.filter) && _franchise == null) {
+      final franchise = await readFranchiseTitles(
+        ref.read(servicesProvider).databases,
+        {for (final entry in _entries.values) ?entry.malId},
+      );
+      if (run != _run) return;
+      _franchise = franchise;
+    }
+    while (true) {
+      final part = await _askPart(matching, _source!, _part, run);
+      if (run != _run) return;
+      if (part == null) return _fail();
+      _listWait?.cancel();
+      final first = state.searching;
+      final (:rows, :pages, :asked, :isLast) = part;
+      // the last search's titles stand until this one has some
+      if (_part == 0) _dropOnline();
+      _pool = [..._pool, ...rows];
+      for (final page in pages) {
+        _unsaved[page['id'] as int] = page;
+      }
+      ref.read(hiddenTitlesProvider.notifier).addFound([
+        for (final page in pages)
+          if (adultMarks.contains(page['nsfw'])) page['id'] as int,
+      ]);
+      _part++;
+      _answeredRun = run;
+      final online = await _filterOnline(_search!);
+      if (run != _run) return;
+      // a newer reading of the list has these rows in hand and shows them
+      state = state.copyWith(
+        // the answer can tell more of a title on the list
+        mine: online != null ? _mineRows(state.query) : null,
+        online: online,
+        searching: online == null ? null : false,
+        failed: false,
+        focus: first && online != null ? 0 : null,
+        lookedAt: state.lookedAt + asked,
+        canLookFurther: !isLast,
+      );
+      final goesOn =
+          !isLast &&
+          ++asks < _askMost &&
+          state.foundOnline < _wanted &&
+          state.lookedAt < _stopAt;
+      state = state.copyWith(looking: goesOn);
+      if (!goesOn) return;
+    }
+  }
+
+  // one part of [source] as rows, with MAL's words for those that are not
+  // saved and how many titles it was read from
+  Future<
+    ({
+      List<QuickRow> rows,
+      List<Map<String, dynamic>> pages,
+      int asked,
+      bool isLast,
+    })?
+  >
+  _askPart(Matching matching, SearchSource source, int part, int run) async {
+    final request = matching.searchRequest;
+    bool wanted() => run == _run;
+    String? under;
+    int? asked;
+    final List<Map<String, dynamic>>? pages;
+    final bool isLast;
+    switch (source) {
+      case WordSource():
+        final found = await matching.searchPages(
+          state.query,
+          correct: _search!.correctedQuery,
+          limit: state.grouped ? searchPageSize : quickFetch,
+        );
+        pages = found?.results;
+        isLast = true;
+      case RankedSource(:final ranking):
+        pages = await request.listRanked(
+          ranking,
+          offset: part * listPageSize,
+          wanted: wanted,
+        );
+        isLast = pages != null && pages.length < listPageSize;
+      case SeasonSource(:final seasons):
+        // filters can leave no season at all, as a year still to come does
+        if (seasons.isEmpty) {
+          return (
+            rows: const <QuickRow>[],
+            pages: const <Map<String, dynamic>>[],
+            asked: 0,
+            isLast: true,
+          );
+        }
+        final season = seasons[part];
+        final name = getSeasonName(season);
+        under = formatAnimeSeason(season);
+        final all = await request.listSeason(season.year, name, wanted: wanted);
+        asked = all?.length;
+        // MAL gives what went on in it too, which has a season of its own
+        pages = all?.where((page) {
+          final began = page['start_season'];
+          return began is Map &&
+              began['year'] == season.year &&
+              began['season'] == name;
+        }).toList();
+        isLast = part + 1 >= seasons.length;
+      case FranchiseSource():
+        final saved = await readSavedPages(
+          ref.read(servicesProvider).databases,
+          _franchise ?? const {},
+        );
+        pages = saved.values.toList();
+        // the list's franchises, not a part of something larger
+        asked = 0;
+        isLast = true;
+    }
+    if (pages == null || run != _run) return null;
+    return (
+      rows: [
+        for (final page in pages)
+          buildQuickRowFromPage(
+            page,
+            _language,
+            batch: part,
+            under: under,
+            findReasons: _findReasons,
+          ),
+      ],
+      pages: source is RankedSource || source is SeasonSource
+          ? pages
+          : const <Map<String, dynamic>>[],
+      asked: asked ?? pages.length,
+      isLast: isLast,
+    );
+  }
+
+  List<String> _findReasons(int malId, List<String> studios) => [
+    if (_franchise?.contains(malId) ?? false) inYourFranchise,
+    if (studios.any(_studios.contains)) byLikedStudio,
+  ];
+
   void _dropOnline() {
-    _pages = const [];
+    _pool = const [];
+    _unsaved.clear();
+    _part = 0;
     _shown++;
   }
 
   // null when a newer filter began while this one waited
   Future<List<QuickRow>?> _filterOnline(EntrySearch search) async {
     final shown = ++_shown;
-    final pages = _pages;
+    final pool = _pool;
     final unlisted = (await search.dropListed([
-      for (final page in pages) page['id'] as int,
+      for (final row in pool) row.malId!,
     ])).toSet();
     if (shown != _shown) return null;
     // MAL may repeat a page; two rows with one key break the list
     final seen = <int>{};
     return [
-      for (final page in pages)
-        if (unlisted.contains(page['id'] as int) && seen.add(page['id'] as int))
-          buildQuickRowFromPage(page, _language),
+      for (final row in pool)
+        if (unlisted.contains(row.malId) && seen.add(row.malId!)) row,
     ];
   }
+
+  /// The studios of the titles on the list, for the filters to offer.
+  Set<String> listStudios() => {
+    for (final entry in _entries.values) ...entry.studios,
+  };
 
   Future<void> _readList() async {
     final databases = ref.read(servicesProvider).databases;
     _language = await readTitleLanguage(databases.record);
     final entries = await loadLibraryEntries(databases, _language);
     _entries = {for (final entry in entries) entry.entryId: entry};
+    _studios = findLikedStudios(entries);
     _search = await readEntrySearch(ref);
     _hide();
   }
@@ -429,46 +711,43 @@ class QuickSearch extends _$QuickSearch {
   Future<List<QuickRow>> _recentRows() async {
     if (_picks.isEmpty) return [];
     final byMal = {for (final entry in _entries.values) ?entry.malId: entry};
-    final details = ref.read(servicesProvider).databases.details;
-    final saved = {
-      for (final row
-          in await (details.select(details.detail)..where(
-                (row) =>
-                    row.provider.equals('mal') &
-                    row.providerId.isIn([
-                      for (final pick in _picks) ?pick.malId,
-                    ]),
-              ))
-              .get())
-        row.providerId: row.json,
-    };
+    final saved = await readSavedPages(ref.read(servicesProvider).databases, [
+      for (final pick in _picks) ?pick.malId,
+    ]);
     QuickRow? rowFor(SearchPick pick) {
       final entry = _entries[pick.entryId] ?? byMal[pick.malId];
       if (entry != null) return _rowOf(entry);
-      final json = saved[pick.malId];
-      if (json == null) return null;
-      return buildQuickRowFromPage({
-        ...jsonDecode(json) as Map<String, dynamic>,
-        'id': pick.malId,
-      }, _language);
+      final page = saved[pick.malId];
+      return page == null ? null : buildQuickRowFromPage(page, _language);
     }
 
     return [for (final pick in _picks) ?rowFor(pick)];
   }
 
-  List<QuickRow> _mineRows(String query) => [
-    for (final id in _search?.findEntries(query) ?? const <String>[])
-      if (_entries[id] case final entry?) _rowOf(entry),
-  ];
+  // the entries the words match, or without words all of them, for the filters
+  List<QuickRow> _mineRows(String query) {
+    final found = {for (final row in _pool) row.malId: ?row.page};
+    QuickRow build(LibraryEntry entry) => _rowOf(
+      entry.withFound(
+        found[entry.malId],
+        forYou: _findReasons(0, entry.studios),
+      ),
+    );
+    if (query.isEmpty) return _entries.values.map(build).toList();
+    return [
+      for (final id in _search?.findEntries(query) ?? const <String>[])
+        if (_entries[id] case final entry?) build(entry),
+    ];
+  }
 
-  // the MAL pages added from the online rows while the search is open: their
-  // row keeps its key, so the panel open on it stays open
-  final _added = <int, String>{};
+  // the titles added from the online rows while the search is open: their row
+  // stays where it was and keeps its key, so the panel open on it stays open
+  final _added = <int, QuickRow>{};
 
   QuickRow _rowOf(LibraryEntry entry) {
     final row = buildQuickRowFromEntry(entry);
-    final kept = _added[entry.malId];
-    return kept == null ? row : row.withKey(kept);
+    final found = _added[entry.malId];
+    return found == null ? row : row.inPlaceOf(found);
   }
 
   // the entries the rows may hold that are off the list; none before the
@@ -489,7 +768,7 @@ class QuickSearch extends _$QuickSearch {
     // only once the words typed have their answer: one still coming filters
     // its own rows
     bool answered() =>
-        state.open && state.typing && !state.searching && _answeredRun == _run;
+        state.open && state.asking && !state.searching && _answeredRun == _run;
     if (search == null || !answered()) return;
     final online = await _filterOnline(search);
     if (online == null || !answered()) return;
@@ -508,7 +787,7 @@ class QuickSearch extends _$QuickSearch {
     final held = state.waiting && _answeredRun != _run;
     state = state.copyWith(
       recent: _recent,
-      mine: state.typing && !held ? _mineRows(state.query) : null,
+      mine: state.asking && !held ? _mineRows(state.query) : null,
       online: held ? null : online,
       // the answer shown may be one whose own filter lost its turn
       searching: online != null && _answeredRun == _run ? false : null,

@@ -13,11 +13,10 @@ import 'save_details.dart';
 const _listFields =
     'id,title,main_picture,alternative_titles,start_date,end_date,nsfw,'
     'media_type,status,num_episodes,average_episode_duration,start_season,'
-    'broadcast,mean,num_scoring_users,genres,studios';
+    'broadcast,mean,num_scoring_users,genres,studios,source,rating,'
+    'num_list_users';
 
-const _pageFields =
-    'synopsis,rank,popularity,num_list_users,created_at,updated_at,source,'
-    'rating';
+const _pageFields = 'synopsis,rank,popularity,created_at,updated_at';
 
 /// The MAL fields a list row, the Library's filters and the franchise scan
 /// need, with each related title's format, status, start and episodes.
@@ -32,6 +31,13 @@ const fullDetailFields =
 
 /// Every field MAL's search and lists can carry of a title: asking for one they ignore would clear it from a saved row.
 const listFields = '$_listFields,$_pageFields';
+
+/// The fields a search's row shows and its filters read, for the long lists:
+/// MAL sends 500 titles with these in under a second (measured 2026-12-27).
+const browseFields =
+    'id,title,main_picture,alternative_titles,start_date,nsfw,media_type,'
+    'status,num_episodes,average_episode_duration,start_season,mean,'
+    'num_scoring_users,genres,studios,source,rating,num_list_users';
 
 /// How a detail fetch went.
 enum FetchOutcome {

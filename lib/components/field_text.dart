@@ -20,6 +20,7 @@ class FieldText extends StatefulWidget {
     required this.style,
     this.autofocus = false,
     this.multiline = false,
+    this.action,
     this.onChanged,
     this.onSubmitted,
     this.onTapOutside,
@@ -37,6 +38,9 @@ class FieldText extends StatefulWidget {
   final TextStyle style;
   final bool autofocus;
   final bool multiline;
+
+  /// What the key at the end of a phone's keyboard is for.
+  final TextInputAction? action;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final TapRegionCallback? onTapOutside;
@@ -140,6 +144,7 @@ class _FieldTextState extends State<FieldText>
             selectionColor: Tokens.popSelect,
             maxLines: multiline ? null : 1,
             keyboardType: multiline ? TextInputType.multiline : null,
+            textInputAction: widget.action,
             onChanged: widget.onChanged,
             onSubmitted: widget.onSubmitted,
             onTapOutside: widget.onTapOutside,

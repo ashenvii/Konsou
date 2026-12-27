@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/screens/library/card_details.dart';
 import 'package:konsou/components/hover_mark.dart';
+import 'package:konsou/components/press_wash.dart';
 import 'package:konsou/components/progress_bar.dart';
+import 'package:konsou/components/touch_target.dart';
 import 'package:konsou/components/row_glide.dart';
 import 'package:konsou/components/mal_score_line.dart';
 import 'package:konsou/components/app_checkbox.dart';
@@ -923,6 +925,37 @@ void main() {
         tester.getRect(find.byType(CoverImage)).width,
         closeTo(rest, 0.01),
       );
+    });
+
+    testWidgets('a finger washes the card and shrinks nothing', (tester) async {
+      TouchTarget.debugForce = true;
+      addTearDown(() => TouchTarget.debugForce = null);
+      await pumpCard(tester, card(row(malId: 1)));
+      final rest = tester.getRect(find.byType(CoverImage));
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(CoverImage)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.getRect(find.byType(CoverImage)), rest);
+      expect(
+        find.descendant(
+          of: find.byType(PressWash),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is CustomPaint && widget.foregroundPainter != null,
+          ),
+        ),
+        // over the plate and what is on it
+        paints..something(
+          (method, arguments) =>
+              method == #drawRRect &&
+              (arguments[1] as Paint).color.a.toStringAsFixed(3) ==
+                  Tokens.flatHoverAlpha.toStringAsFixed(3),
+        ),
+      );
+      await finger.up();
+      await tester.pumpAndSettle();
     });
 
     testWidgets('loading details: skeletons, and it says so', (tester) async {

@@ -391,6 +391,7 @@ class _StatusKey extends StatelessWidget {
         builder: (context, state) => NekomimiPeek(
           up: current,
           child: FlatKey(
+            words: true,
             face: true,
             on: current,
             lit: state.hovered && !current,

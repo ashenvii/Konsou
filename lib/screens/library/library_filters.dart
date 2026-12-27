@@ -40,19 +40,21 @@ class LibraryFilters extends ConsumerWidget {
     return FilterPanel(
       rows: rows,
       filter: filter,
-      presets: presets,
+      presets: (
+        saved: presets,
+        // the one on comes off; any other takes the place of the filters on
+        apply: (preset) =>
+            preset == lit ? choice.clearAll() : choice.apply(preset.filter),
+        rename: presetChoice.rename,
+        remove: presetChoice.remove,
+        save: (name) => presetChoice.add(name, filter),
+      ),
       sheet: sheet,
       jump: ref.watch(libraryFilterJumpProvider),
       onToggle: choice.toggle,
       onRange: choice.setRange,
       onClear: choice.clear,
       onClearAll: choice.clearAll,
-      // the one on comes off; any other takes the place of the filters on
-      onApplyPreset: (preset) =>
-          preset == lit ? choice.clearAll() : choice.apply(preset.filter),
-      onRenamePreset: presetChoice.rename,
-      onRemovePreset: presetChoice.remove,
-      onSavePreset: (name) => presetChoice.add(name, filter),
       onDone: onDone,
     );
   }
@@ -61,16 +63,10 @@ class LibraryFilters extends ConsumerWidget {
 /// The filters beside the page, sliding in from the window's right edge and
 /// back out to it.
 class SideFilters extends StatelessWidget {
-  const SideFilters({
-    super.key,
-    required this.open,
-    required this.rows,
-    required this.onDone,
-  });
+  const SideFilters({super.key, required this.open, required this.child});
 
   final bool open;
-  final List<LibraryRow> rows;
-  final VoidCallback onDone;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) => Presence(
@@ -96,9 +92,7 @@ class SideFilters extends StatelessWidget {
                 right: 0,
                 // a phone's keyboard would lie over a name being typed
                 bottom: MediaQuery.viewInsetsOf(context).bottom,
-                child: RepaintBoundary(
-                  child: LibraryFilters(rows: rows, onDone: onDone),
-                ),
+                child: RepaintBoundary(child: child),
               ),
             ],
           ),

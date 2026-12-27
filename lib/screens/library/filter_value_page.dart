@@ -33,6 +33,7 @@ class FilterValuePage extends StatefulWidget {
     required this.onBack,
     this.trailing,
     this.autofocus = true,
+    this.offer = libraryOffer,
   });
 
   final FilterField field;
@@ -48,6 +49,8 @@ class FilterValuePage extends StatefulWidget {
   /// keyboard would cover the list.
   final bool autofocus;
 
+  final FilterOffer offer;
+
   /// As [PanelHead.trailing].
   final Widget? trailing;
 
@@ -58,8 +61,17 @@ class FilterValuePage extends StatefulWidget {
 class _FilterValuePageState extends State<FilterValuePage> {
   var _query = '';
 
+  // it moves into the list where the page is low, and keeps its words there
+  final _heading = GlobalKey();
+
+  // the least height the heading leaves the list room in
+  static const _roomy = Tokens.touchTarget * 5;
+
   // while the details are still coming in, the list is not whole yet
   String _note(int found, int all) {
+    if (!widget.offer.counts) {
+      return '${formatCount(found)} of ${formatCount(all)}';
+    }
     final facts = countGenreFacts(widget.rows);
     return facts.saved == facts.linked
         ? '${formatCount(found)} of ${formatCount(all)}'
@@ -70,7 +82,7 @@ class _FilterValuePageState extends State<FilterValuePage> {
   @override
   Widget build(BuildContext context) {
     final field = widget.field;
-    final values = countFilterValues(widget.rows, widget.filter, field);
+    final values = widget.offer.listValues(widget.rows, widget.filter, field);
     final picked = widget.filter.pickedIn(field);
     final query = foldTitle(_query);
     final found = [
@@ -82,92 +94,109 @@ class _FilterValuePageState extends State<FilterValuePage> {
       onBack: widget.onBack,
       child: CloseOnEscape(
         onClose: widget.onBack,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PanelHead(
-              title: name,
-              action: 'Clear',
-              onAction: picked.isEmpty ? null : widget.onClear,
-              leading: IconSquareButton(
-                icon: AppIcons.chevronLeft,
-                label: 'Back to all filters',
-                flat: true,
-                onPressed: widget.onBack,
+        child: LayoutBuilder(
+          builder: (context, room) {
+            final isLow = room.maxHeight < _roomy;
+            final heading = Column(
+              key: _heading,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PanelHead(
+                  title: name,
+                  action: 'Clear',
+                  onAction: picked.isEmpty ? null : widget.onClear,
+                  leading: IconSquareButton(
+                    icon: AppIcons.chevronLeft,
+                    label: 'Back to all filters',
+                    flat: true,
+                    onPressed: widget.onBack,
+                  ),
+                  trailing: widget.trailing,
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Tokens.space3,
+                    Tokens.space3,
+                    Tokens.space3,
+                    Tokens.space2,
+                  ),
+                  child: FindField(
+                    initial: _query,
+                    hint: 'Find ${name.toLowerCase()}',
+                    width: double.infinity,
+                    closeWhenEmpty: false,
+                    // seen on the panel's own shade
+                    fill: Tokens.ground,
+                    autofocus: widget.autofocus,
+                    onChanged: (text) => setState(() => _query = text),
+                    onClose: widget.onBack,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Tokens.space4,
+                  ),
+                  child: OneLineText(
+                    _note(found.length, values.length),
+                    style: AppText.caption(Tokens.inkMuted),
+                  ),
+                ),
+                const SizedBox(height: Tokens.space2),
+              ],
+            );
+            final nothing = Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Tokens.space4,
+                vertical: Tokens.space2,
               ),
-              trailing: widget.trailing,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Tokens.space3,
-                Tokens.space3,
-                Tokens.space3,
-                Tokens.space2,
+              child: Text(
+                values.isEmpty
+                    ? 'No ${name.toLowerCase()} saved yet.'
+                    : 'Nothing matches.',
+                style: AppText.label(Tokens.inkSoft),
               ),
-              child: FindField(
-                initial: _query,
-                hint: 'Find ${name.toLowerCase()}',
-                width: double.infinity,
-                closeWhenEmpty: false,
-                // seen on the panel's own shade
-                fill: Tokens.ground,
-                autofocus: widget.autofocus,
-                onChanged: (text) => setState(() => _query = text),
-                onClose: widget.onBack,
+            );
+            final over = [if (isLow) heading, if (found.isEmpty) nothing];
+            final list = RowGlideScope(
+              inset: RowGlideScope.panelInset,
+              child: SmoothScroll(
+                // a new search starts at the top
+                restart: query,
+                builder: (context, controller) => ListView.builder(
+                  controller: controller,
+                  padding: const EdgeInsets.only(bottom: Tokens.space2),
+                  itemCount: over.length + found.length,
+                  itemBuilder: (context, index) {
+                    if (index < over.length) return over[index];
+                    final (:value, :count) = found[index - over.length];
+                    return CheckRow(
+                      key: ValueKey(value),
+                      label: value,
+                      count: count,
+                      inset: true,
+                      checked: picked.contains(value),
+                      onPressed:
+                          FilterValues.canToggle(
+                            count,
+                            on: picked.contains(value),
+                          )
+                          ? () => widget.onToggle(value)
+                          : null,
+                    );
+                  },
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
-              child: OneLineText(
-                _note(found.length, values.length),
-                style: AppText.caption(Tokens.inkMuted),
-              ),
-            ),
-            const SizedBox(height: Tokens.space2),
-            Expanded(
-              child: found.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Tokens.space4,
-                        vertical: Tokens.space2,
-                      ),
-                      child: Text(
-                        values.isEmpty
-                            ? 'No ${name.toLowerCase()} saved yet.'
-                            : 'Nothing matches.',
-                        style: AppText.label(Tokens.inkSoft),
-                      ),
-                    )
-                  : RowGlideScope(
-                      inset: RowGlideScope.panelInset,
-                      child: SmoothScroll(
-                        // a new search starts at the top
-                        restart: query,
-                        builder: (context, controller) => ListView.builder(
-                          controller: controller,
-                          padding: const EdgeInsets.only(bottom: Tokens.space2),
-                          itemCount: found.length,
-                          itemBuilder: (context, index) {
-                            final (:value, :count) = found[index];
-                            return CheckRow(
-                              key: ValueKey(value),
-                              label: value,
-                              count: count,
-                              checked: picked.contains(value),
-                              onPressed:
-                                  FilterValues.canToggle(
-                                    count,
-                                    on: picked.contains(value),
-                                  )
-                                  ? () => widget.onToggle(value)
-                                  : null,
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-            ),
-          ],
+            );
+            return isLow
+                ? list
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      heading,
+                      Expanded(child: list),
+                    ],
+                  );
+          },
         ),
       ),
     );

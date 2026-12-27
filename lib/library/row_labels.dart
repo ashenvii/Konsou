@@ -45,6 +45,9 @@ String formatTypeYear(String? type, String? date) =>
 String formatTypeWhen(String? type, String? date, {required bool notAired}) =>
     joinParts([_typeWords(type), formatCardWhen(date, notAired: notAired)]);
 
+/// What a title was made from, "Light novel" from "light_novel".
+String formatSource(String source) => capitalise(source.replaceAll('_', ' '));
+
 /// The text with its first letter in upper case.
 String capitalise(String text) => text[0].toUpperCase() + text.substring(1);
 

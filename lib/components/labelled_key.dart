@@ -58,6 +58,7 @@ class LabelledKey extends StatelessWidget {
         ? Tokens.onPop
         : Tokens.ink;
     return FlatKey(
+      words: !iconOnly || trailing != null,
       face: !bare,
       on: on,
       lit: lit,

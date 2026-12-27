@@ -575,7 +575,7 @@ void main() {
       await openBar(tester);
       await tester.pump(const Duration(milliseconds: 400));
       List<Rect> places() => [
-        for (final field in FilterField.values)
+        for (final field in filterGroups.expand((group) => group.fields))
           if (!hasManyValues(field))
             tester.getRect(fieldGroup(formatFilterField(field))),
         // the chip after the one picked, which lands like a stamp

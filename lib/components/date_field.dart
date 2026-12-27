@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
+import 'app_scroll_behavior.dart';
 import 'app_popover.dart';
 import 'floating_panel.dart';
 import 'hairline.dart';
@@ -257,10 +258,8 @@ class _MonthGridState extends State<_MonthGrid> {
         Flexible(
           child: ScrollConfiguration(
             // still while all of it fits
-            behavior: ScrollConfiguration.of(context).copyWith(
-              scrollbars: false,
-              physics: const BouncingScrollPhysics(),
-            ),
+            behavior: ScrollConfiguration.of(context)
+                .copyWith(scrollbars: false, physics: AppScrollBehavior.bounce),
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

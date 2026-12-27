@@ -2,10 +2,14 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/library/entry_status.dart';
+import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:konsou/library/quick_search.dart';
+import 'package:konsou/library/search_filter.dart';
 import 'package:konsou/library/title_language.dart';
 import 'package:konsou/search/title_tree.dart';
+
+import '../support/search_rows.dart';
 
 void main() {
   // a MAL search answer of title 1 with [page]'s fields
@@ -61,7 +65,7 @@ void main() {
     }, TitleLanguage.romaji);
 
     expect(buildPanelRow(row).current.malScore, 8.5);
-    expect(buildPanelRow(row.withKey('m1')).current.malScore, 8.5);
+    expect(buildPanelRow(row.inPlaceOf(row)).current.malScore, 8.5);
     expect(buildPanelRow(noScore).current.malScore, isNull);
   });
 
@@ -347,6 +351,109 @@ void main() {
         );
       },
     );
+
+    test('a phone has the list first, then the rest, by its filter', () {
+      final rows = [
+        buildFoundRow(1, 'Black'),
+        buildListedRow('a', 'Black Lagoon', EntryStatus.planned),
+        buildListedRow(
+          'b',
+          'Black Butler',
+          EntryStatus.planned,
+          mediaType: 'movie',
+        ),
+        // added from the search a moment ago
+        buildListedRow(
+          'c',
+          'Black Cat',
+          EntryStatus.planned,
+          malId: 3,
+        ).inPlaceOf(buildFoundRow(3, 'Black Cat')),
+        for (var i = 0; i < 12; i++)
+          buildFoundRow(10 + i, 'Black extra $i', type: 'ova'),
+      ];
+      List<String> names(QuickFilter? key) => [
+        for (final row in groupQuickRows(
+          'black',
+          rows,
+          key?.press(const LibraryFilter()) ?? const LibraryFilter(),
+          SearchOrder.top,
+        ).rows)
+          row.name,
+      ];
+      final all = names(null);
+      expect(all.take(4), [
+        'Black Lagoon',
+        'Black Butler',
+        'Black',
+        'Black Cat',
+      ]);
+      expect(all, hasLength(rows.length));
+      expect(names(QuickFilter.tv), ['Black Lagoon', 'Black', 'Black Cat']);
+      expect(names(QuickFilter.movie), ['Black Butler']);
+      expect(names(QuickFilter.mine), [
+        'Black Cat',
+        'Black Lagoon',
+        'Black Butler',
+      ]);
+    });
+
+    test('the list gives a few titles and says how many it has, unless it is '
+        'all that is asked for', () {
+      final rows = [
+        for (var i = 0; i < 9; i++)
+          buildListedRow('$i', 'Black $i', EntryStatus.planned),
+      ];
+      final all = groupQuickRows(
+        'black',
+        rows,
+        const LibraryFilter(),
+        SearchOrder.top,
+      );
+      expect(all.rows, hasLength(listedLimit));
+      expect(all.listed, 9);
+      final mine = QuickFilter.mine.press(const LibraryFilter());
+      expect(
+        groupQuickRows('black', rows, mine, SearchOrder.top).rows,
+        hasLength(9),
+      );
+    });
+
+    test('a later answer never lands above an earlier one, and each is in '
+        'its order', () {
+      final rows = [
+        buildFoundRow(1, 'A', members: 10, score: 6),
+        buildFoundRow(2, 'B', members: 30, score: null),
+        buildFoundRow(3, 'C', members: 20, score: 9),
+        buildFoundRow(4, 'D', members: 99, score: 10, batch: 1),
+      ];
+      List<String> names(SearchOrder order) => [
+        for (final row in groupQuickRows(
+          '',
+          rows,
+          const LibraryFilter(),
+          order,
+        ).rows)
+          row.name,
+      ];
+      expect(names(SearchOrder.top), ['B', 'C', 'A', 'D']);
+      // what has no score comes last of its answer
+      expect(names(SearchOrder.score), ['C', 'A', 'B', 'D']);
+    });
+
+    test('a new filter ranks the rows in hand again', () {
+      const state = QuickState(open: true, grouped: true, query: 'black');
+      final movies = QuickFilter.movie.press(const LibraryFilter());
+      final found = state.copyWith(
+        mine: [buildListedRow('a', 'Black A', EntryStatus.planned)],
+        online: [buildFoundRow(2, 'Black B', type: 'movie')],
+      );
+      expect(found.rows, hasLength(2));
+      expect(found.copyWith(filter: movies).rows.single.malId, 2);
+      // without words or filters the recent titles show
+      expect(found.copyWith(query: '').rows, isEmpty);
+      expect(found.copyWith(query: '', filter: movies).rows, hasLength(1));
+    });
 
     test('the whole title comes first, then those that start with it', () {
       expect(

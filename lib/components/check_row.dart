@@ -17,7 +17,8 @@ class CheckRow extends StatelessWidget {
     required this.checked,
     required this.onPressed,
     this.count,
-  });
+    bool? inset,
+  }) : inset = inset ?? count != null;
 
   final String label;
   final bool checked;
@@ -27,6 +28,9 @@ class CheckRow extends StatelessWidget {
 
   /// How many titles it would show.
   final int? count;
+
+  /// Stands in from the panel's edges, for a row that is as wide as it.
+  final bool inset;
 
   // wraps in a narrow sheet with large text
   static final _style = AppText.label(Tokens.ink).wrapped;
@@ -45,7 +49,7 @@ class CheckRow extends StatelessWidget {
           child: Container(
             constraints: const BoxConstraints(minHeight: Tokens.controlHeight),
             padding: EdgeInsets.symmetric(
-              horizontal: count == null ? 0 : Tokens.space4,
+              horizontal: inset ? Tokens.space4 : 0,
             ),
             child: Row(
               children: [

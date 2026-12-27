@@ -177,6 +177,7 @@ class SideMenu extends StatelessWidget {
   Widget _support() => Pressable(
     onPressed: onSupport,
     builder: (context, state) => FlatKey(
+      words: true,
       face: true,
       lit: state.hovered || state.focused,
       sunk: state.pressed,

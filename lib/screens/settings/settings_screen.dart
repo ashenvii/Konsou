@@ -7,9 +7,9 @@ import '../../app/settings_providers.dart';
 import '../../app/sync_account.dart';
 import '../../components/find_field.dart';
 import '../../components/message.dart';
-import '../../components/motion.dart';
 import '../../components/phone_window.dart';
 import '../../components/section_frame.dart';
+import '../../components/slide_to.dart';
 import '../../components/smooth_scroll.dart';
 import '../../components/touch_target.dart';
 import '../../design/tokens.dart';
@@ -181,13 +181,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       0.0,
       _scroll.position.maxScrollExtent,
     );
-    final duration = slides
-        ? chooseMotionDuration(context, Tokens.motionSlide)
-        : Duration.zero;
-    if (duration == Duration.zero) {
-      _scroll.jumpTo(to);
+    if (slides) {
+      await _scroll.slideTo(context, to);
     } else {
-      await _scroll.animateTo(to, duration: duration, curve: Curves.easeInOut);
+      _scroll.jumpTo(to);
     }
     // a newer pick has its own resting place
     if (mounted && _picked == index) _restsAt = _scroll.offset;

@@ -43,6 +43,10 @@ class RowGlideScope extends StatefulWidget {
   static const panelInset = Tokens.space1;
   static const pageInset = -Tokens.space3;
 
+  /// The scope whose highlight the rows under [context] share.
+  static RowGlideScope? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_GlideHost>()?.scope?.widget;
+
   @override
   State<RowGlideScope> createState() => _RowGlideScopeState();
 }

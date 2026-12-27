@@ -89,6 +89,7 @@ class SettingsList extends StatelessWidget {
         return RowGlide(
           on: state.hovered && !here,
           child: FlatKey(
+            words: true,
             // the one picked lands, the ones the scroll passes only light up
             on: here && picked,
             main: here && !picked,

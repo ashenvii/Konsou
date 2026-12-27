@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:konsou/app/quiet_page.dart';
 import 'package:konsou/components/cover_hero.dart';
+import 'package:konsou/components/touch_target.dart';
 import 'package:konsou/design/tokens.dart';
 
 void main() {
@@ -138,4 +139,112 @@ void main() {
     expect(find.text('title'), findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
   });
+
+  // a list's cover [small] wide that flies to a picture 400 wide
+  Future<GoRouter> pumpFlight(WidgetTester tester, double small) async {
+    Widget page(Widget child, {bool fades = false}) =>
+        Align(alignment: Alignment.topLeft, child: child);
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          pageBuilder: (context, state) => QuietPage(
+            child: page(
+              CoverHero(
+                entryId: 'a',
+                child: SizedBox(
+                  key: const Key('cover'),
+                  width: small,
+                  height: small * 1.5,
+                ),
+              ),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/title',
+          pageBuilder: (context, state) => QuietPage(
+            fades: true,
+            child: page(
+              const SizedBox(
+                width: 400,
+                height: 300,
+                child: CoverHero.melting(entryId: 'a'),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      WidgetsApp.router(color: const Color(0xFF000000), routerConfig: router),
+    );
+    return router;
+  }
+
+  for (final small in [40.0, 120.0]) {
+    testWidgets('under a finger a cover $small wide is never seen stretched to '
+        'over twice its size, out or home', (tester) async {
+      TouchTarget.debugForce = true;
+      addTearDown(() => TouchTarget.debugForce = null);
+      final router = await pumpFlight(tester, small);
+      final flying = find.descendant(
+        of: find.byType(FittedBox),
+        matching: find.byKey(const Key('cover')),
+      );
+
+      // the widest it is seen on the way
+      Future<double> fly() async {
+        var widest = 0.0;
+        await tester.pump();
+        for (var time = 0; time < 400; time += 8) {
+          if (flying.evaluate().isNotEmpty) {
+            final fade = tester.widget<FadeTransition>(
+              find
+                  .ancestor(
+                    of: find.byType(FittedBox),
+                    matching: find.byType(FadeTransition),
+                  )
+                  .first,
+            );
+            final width = tester.getRect(flying).width;
+            if (fade.opacity.value > 0.01 && width > widest) widest = width;
+          }
+          await tester.pump(const Duration(milliseconds: 8));
+        }
+        return widest;
+      }
+
+      router.push('/title');
+      expect(await fly(), inExclusiveRange(small * 1.2, small * 2.01));
+      router.pop();
+      expect(await fly(), inExclusiveRange(small * 1.2, small * 2.01));
+    });
+  }
+
+  for (final (touch, out, home) in [(true, 300, 250), (false, 420, 360)]) {
+    testWidgets('a title page is in after $out ms and out after $home', (
+      tester,
+    ) async {
+      TouchTarget.debugForce = touch;
+      addTearDown(() => TouchTarget.debugForce = null);
+      final router = await pumpFlight(tester, 40);
+      Future<void> takes(int time) async {
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(Duration(milliseconds: time - 1));
+        expect(find.byType(FittedBox), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 2));
+        await tester.pump();
+        expect(find.byType(FittedBox), findsNothing);
+      }
+
+      router.push('/title');
+      await takes(out);
+      await tester.pumpAndSettle();
+      router.pop();
+      await takes(home);
+    });
+  }
 }

@@ -7,11 +7,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../components/cap_centered_text.dart';
 import '../components/close_only_guard.dart';
 import '../components/group_heading.dart';
+import '../components/lamp.dart';
 import '../components/message.dart';
 import '../components/page_dim.dart';
 import '../components/app_checkbox.dart';
 import '../components/app_popover.dart';
 import '../components/back_guard.dart';
+import '../components/choice_key.dart';
+import '../components/phone_window.dart';
 import '../components/find_field.dart';
 import '../screens/library/library_row_menu.dart';
 import 'shown_entries.dart';
@@ -29,12 +32,20 @@ import '../components/arrive_in.dart';
 import '../components/skeleton.dart';
 import '../components/skeleton_lines.dart';
 import '../components/smooth_scroll.dart';
+import '../components/press_wash.dart';
 import '../components/row_glide.dart';
 import '../design/text_styles.dart';
 import '../components/text_action.dart';
 import '../design/tokens.dart';
+import '../library/count_format.dart';
 import '../library/entry_status.dart';
+import '../library/library_filter.dart';
+import '../library/library_row.dart';
 import '../library/quick_search.dart';
+import '../library/row_labels.dart';
+import '../library/search_filter.dart';
+import '../screens/library/library_filters.dart';
+import '../screens/search/search_filters.dart';
 import '../shell/phone_opened_page.dart';
 import '../shell/quick_search_field.dart';
 import 'cover_view.dart';
@@ -103,9 +114,11 @@ class _QuickSearchLayerState extends ConsumerState<QuickSearchLayer> {
   }
 }
 
-/// The search as a page of its own on a phone: a key back and the field over
-/// the results, over everything else. It fades in on the [Presence] above.
-class _PhoneSearch extends StatelessWidget {
+/// The search as a page of its own on a phone: a key back, the field and the
+/// keys that narrow it over the results, over everything else. On its side
+/// those keys stand beside the field, and the filters beside the results. It
+/// fades in on the [Presence] above.
+class _PhoneSearch extends StatefulWidget {
   const _PhoneSearch({
     super.key,
     required this.open,
@@ -121,32 +134,184 @@ class _PhoneSearch extends StatelessWidget {
   final SmoothScrollController scroll;
 
   @override
-  Widget build(BuildContext context) => FadeTransition(
-    opacity: Presence.heldOf(context)!,
-    alwaysIncludeSemantics: true,
-    child: BackGuard(
-      on: open,
-      onBack: search.close,
-      child: BlockSemantics(
-        child: PhoneOpenedPage(
-          onBack: search.close,
-          title: FindField(
-            initial: '',
-            hint: 'Your list and all anime',
-            width: double.infinity,
-            closeWhenEmpty: false,
-            onChanged: search.setQuery,
-            onClose: search.close,
-          ),
-          child: SingleChildScrollView(
-            controller: scroll,
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.viewInsetsOf(context).bottom + Tokens.space4,
+  State<_PhoneSearch> createState() => _PhoneSearchState();
+}
+
+class _PhoneSearchState extends State<_PhoneSearch> {
+  // the filters stand beside the results
+  var _beside = false;
+
+  // it stands elsewhere on a phone's side, and keeps its words there
+  final _field = GlobalKey();
+
+  void _closeBeside() => setState(() => _beside = false);
+
+  // turned upright they are a sheet
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (hasFilterSheet(context)) _beside = false;
+  }
+
+  // other rows start at their top
+  @override
+  void didUpdateWidget(_PhoneSearch old) {
+    super.didUpdateWidget(old);
+    final was = old.state;
+    final now = widget.state;
+    if (was.query == now.query &&
+        was.filter == now.filter &&
+        was.order == now.order) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.scroll.hasClients) widget.scroll.jumpTo(0);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final _PhoneSearch(:open, :state, :search, :scroll) = widget;
+    final field = FindField(
+      key: _field,
+      initial: '',
+      hint: 'Your list and all anime',
+      width: double.infinity,
+      height: Tokens.touchTarget,
+      closeWhenEmpty: false,
+      onChanged: search.setQuery,
+      onClose: search.close,
+    );
+    final filters = _FilterKeys(
+      state: state,
+      search: search,
+      isBeside: _beside,
+      onBeside: () => setState(() => _beside = !_beside),
+    );
+    final onSide = isPhoneOnSide(context);
+    return FadeTransition(
+      opacity: Presence.heldOf(context)!,
+      alwaysIncludeSemantics: true,
+      child: BackGuard(
+        on: open,
+        onBack: search.close,
+        child: BlockSemantics(
+          child: PhoneOpenedPage(
+            onBack: search.close,
+            title: onSide
+                ? LayoutBuilder(
+                    builder: (context, room) => Row(
+                      children: [
+                        Expanded(child: field),
+                        const SizedBox(width: Tokens.space2),
+                        ConstrainedBox(
+                          // large text never leaves the field without room
+                          constraints: BoxConstraints(
+                            maxWidth: room.maxWidth * _filtersShare,
+                          ),
+                          child: filters,
+                        ),
+                      ],
+                    ),
+                  )
+                : field,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!onSide)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: Tokens.space1,
+                    ),
+                    child: filters,
+                  ),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        right: _beside ? Tokens.filterPanelWidth : 0,
+                        child: _Results(
+                          state: state,
+                          search: search,
+                          scroll: scroll,
+                          beside: _beside ? Tokens.filterPanelWidth : 0,
+                        ),
+                      ),
+                      Positioned(
+                        top: 0,
+                        bottom: 0,
+                        right: 0,
+                        width: Tokens.filterPanelWidth,
+                        child: BackGuard(
+                          on: _beside,
+                          onBack: _closeBeside,
+                          child: SideFilters(
+                            open: _beside,
+                            child: SearchFilters(onDone: _closeBeside),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            child: _Results(state: state, search: search),
           ),
         ),
       ),
+    );
+  }
+
+  // the most of the heading the filters take on its side
+  static const _filtersShare = 0.6;
+}
+
+/// What a phone's search is narrowed to: the key to every filter, then one
+/// for each of the most used, those that are on garnet, in a row that swipes
+/// where they do not fit.
+class _FilterKeys extends StatelessWidget {
+  const _FilterKeys({
+    required this.state,
+    required this.search,
+    required this.isBeside,
+    required this.onBeside,
+  });
+
+  final QuickState state;
+  final QuickSearch search;
+  final bool isBeside;
+
+  /// Opens the filters beside the results, or closes them.
+  final VoidCallback onBeside;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: isPhoneOnSide(context)
+        ? EdgeInsets.zero
+        : const EdgeInsets.symmetric(horizontal: Tokens.space4),
+    child: Row(
+      spacing: Tokens.space2,
+      children: [
+        SearchFilterKey(
+          count: countSearchFilters(state),
+          isBeside: isBeside,
+          onBeside: onBeside,
+        ),
+        for (final each in QuickFilter.values)
+          if (each == QuickFilter.all)
+            ChoiceKey.chip(
+              label: each.label,
+              on: countSearchFilters(state) == 0,
+              onPressed: search.clearFilters,
+            )
+          else
+            ChoiceKey.chip(
+              label: each.label,
+              on: each.isOn(state.filter),
+              onPressed: () => search.setFilter(each.press(state.filter)),
+            ),
+      ],
     ),
   );
 }
@@ -261,24 +426,46 @@ class _Open extends StatelessWidget {
 /// An answer already in, like the list's own titles for a short word, shows
 /// at once with no skeleton.
 bool _holding(QuickState state) =>
-    state.typing && (state.waiting || (state.searching && state.rows.isEmpty));
+    state.asking && (state.waiting || (state.searching && state.rows.isEmpty));
 
+/// The rows of a search with their headings. With a [scroll] it scrolls by
+/// itself and draws only the rows on screen, since a phone's search can hold
+/// thousands.
 class _Results extends StatefulWidget {
-  const _Results({required this.state, required this.search});
+  const _Results({
+    required this.state,
+    required this.search,
+    this.scroll,
+    this.beside = 0,
+  });
 
   final QuickState state;
   final QuickSearch search;
+  final ScrollController? scroll;
+
+  /// How much of the window's width something beside the rows takes.
+  final double beside;
 
   @override
   State<_Results> createState() => _ResultsState();
 }
 
 class _ResultsState extends State<_Results> {
+  // the least width a row on a phone reads well at, with ordinary text
+  static const _nameRoom = 240.0;
+
+  // the rows that arrive one after another; the ones under them are not on
+  // screen yet
+  static const _arriving = 12;
+
   // the skeleton has been up long enough to be seen, so the rows that
   // replace it arrive; an answer quicker than the skeleton's wait just shows
   Timer? _seenTimer;
   var _seen = false;
   var _arrive = false;
+
+  // the rows that have, so none does again as it is scrolled back to
+  final _arrived = <int>{};
 
   @override
   void initState() {
@@ -303,6 +490,7 @@ class _ResultsState extends State<_Results> {
     } else if (was && !now) {
       _seenTimer?.cancel();
       _arrive = _seen;
+      _arrived.clear();
     } else if (!now && old.state.query != widget.state.query) {
       // a new word answered at once: its rows show, they do not arrive
       _arrive = false;
@@ -319,83 +507,219 @@ class _ResultsState extends State<_Results> {
   Widget build(BuildContext context) {
     final state = widget.state;
     final search = widget.search;
-    final children = <Widget>[];
+    // each built only once it is on screen
+    final parts = <Widget Function()>[];
     final holding = _holding(state);
     final rows = holding ? const <QuickRow>[] : state.rows;
     final typed = state.typing ? state.rankedFor : null;
-    if (!state.typing) {
-      children.add(
-        _GroupLabel(
+    if (!state.asking) {
+      parts.add(
+        () => _GroupLabel(
           'Recent',
           onClear: rows.isEmpty ? null : search.clearRecent,
         ),
       );
       if (rows.isEmpty) {
-        children.add(
-          const _Note('Type a title to search your list and all anime.'),
+        parts.add(
+          () => const _Note('Type a title to search your list and all anime.'),
         );
       }
     }
-    for (final (index, row) in rows.indexed) {
-      children.add(
-        ArriveIn(
-          key: ValueKey(row.key),
-          arrive: _arrive,
-          order: index,
-          child: ScoreFill(
-            malId: row.malId,
-            pending: row.isScorePending,
-            child: _ResultRow(
-              row: row,
-              typed: typed,
-              // no arrow keys on a phone, so no row is lit
-              focused: !TouchTarget.active && index == state.focus,
-              onFocus: () => search.focusRow(index),
-              onOpen: () => search.openRow(row),
-              onTick: () => search.toggleComplete(row),
-              onAdd: (status) => search.setStatus(row, status),
-              onMenu: search.menuChanged,
-              menuAsked: search.menuAsked,
-            ),
+    Widget buildRow(int index) {
+      final row = rows[index];
+      return ArriveIn(
+        key: ValueKey(row.key),
+        arrive: _arrive && index < _arriving && _arrived.add(index),
+        order: index,
+        child: ScoreFill(
+          malId: row.malId,
+          pending: row.isScorePending,
+          child: _ResultRow(
+            row: row,
+            typed: typed,
+            // no arrow keys on a phone, so no row is lit
+            focused: !TouchTarget.active && index == state.focus,
+            onFocus: () => search.focusRow(index),
+            onOpen: () => search.openRow(row),
+            onTick: () => search.toggleComplete(row),
+            onPlus: () => search.addEpisode(row),
+            onAdd: (status) => search.setStatus(row, status),
+            onMenu: search.menuChanged,
+            menuAsked: search.menuAsked,
           ),
         ),
       );
     }
-    if (state.typing) {
-      // until the words typed have their answer, skeleton rows hold the
-      // list, so old rows never stand in for new ones and nothing flashes
-      if (holding) {
-        children.addAll(
-          List.generate(quickSkeletons, (_) => const _SkeletonRow()),
-        );
-      } else if (rows.isEmpty && !state.searching) {
-        children.add(
-          _Note(
-            state.failed
-                ? 'The online search could not be reached.'
-                : 'No titles match "${state.query}".',
+
+    // a phone's rows are in parts, and on its side two stand across where the
+    // text leaves each a name's room
+    final half = (MediaQuery.sizeOf(context).width - widget.beside) / 2;
+    final roomy = half >= MediaQuery.textScalerOf(context).scale(_nameRoom);
+    final across = isPhoneOnSide(context) && roomy ? 2 : 1;
+    void addRows(int from, int to) =>
+        parts.addAll(_layAcross(from, to, across, buildRow));
+    if (!state.grouped || !state.asking) {
+      addRows(0, rows.length);
+    } else {
+      var listed = 0;
+      while (listed < rows.length && isListedRow(rows[listed], state.filter)) {
+        listed++;
+      }
+      if (listed > 0) parts.add(() => const _GroupLabel('On your list'));
+      addRows(0, listed);
+      if (state.listed > listedLimit && !isListOnly(state.filter)) {
+        parts.add(
+          () => _EndRow(
+            action: 'All ${formatCount(state.listed)} on your list',
+            onPressed: () => search.setFilter(
+              state.filter.withPicked(FilterField.list, {onYourList}),
+            ),
           ),
         );
-      } else if (state.failed && !state.searching) {
-        children.add(const _Note('The online search could not be reached.'));
+      }
+      for (var from = listed; from < rows.length;) {
+        final under = rows[from].under;
+        var to = from + 1;
+        while (to < rows.length && rows[to].under == under) {
+          to++;
+        }
+        parts.add(() => _GroupLabel(under ?? 'All anime'));
+        addRows(from, to);
+        from = to;
+      }
+    }
+    if (state.asking) {
+      // until what is asked has its answer, skeleton rows hold the list, so
+      // old rows never stand in for new ones and nothing flashes
+      if (holding) {
+        parts.addAll(
+          _layAcross(0, quickSkeletons, across, (_) => const _SkeletonRow()),
+        );
+      } else {
+        final failed = state.failed && !isListOnly(state.filter);
+        if (rows.isEmpty && !state.searching && !state.looking && !failed) {
+          parts.add(() => _Note(_sayNothingFound(state)));
+        }
+        if (failed && !state.searching) {
+          parts.add(
+            () => const _Note('The online search could not be reached.'),
+          );
+        }
+        final canRetry = failed && !state.searching;
+        if (state.looking || state.canLookFurther || canRetry) {
+          parts.add(
+            () => _EndRow(
+              text: canRetry ? null : formatSearchTally(state),
+              action: state.looking
+                  ? null
+                  : canRetry
+                  ? 'Try again'
+                  : 'Look further',
+              onPressed: search.lookFurther,
+            ),
+          );
+        }
       }
     }
     // the rows share one highlight that glides to the row in focus
     return RowGlideScope(
       inset: RowGlideScope.panelInset,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      ),
+      child: switch (widget.scroll) {
+        null => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [for (final part in parts) part()],
+        ),
+        final scroll => ListView.builder(
+          controller: scroll,
+          // moving through the results puts the keyboard away, which covers
+          // half of them
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom + Tokens.space4,
+          ),
+          itemCount: parts.length,
+          itemBuilder: (context, index) => parts[index](),
+        ),
+      },
     );
   }
 }
 
-// the room kept for a row's status well: open to its longest word where rows
-// light up, shut and as wide as a finger on a phone
-double _statusWidth(BuildContext context) => TouchTarget.active
-    ? Tokens.touchTarget
-    : StatusChip.widest(MediaQuery.textScalerOf(context));
+String _sayNothingFound(QuickState state) => !state.typing
+    ? 'No title fits these filters.'
+    : state.filter.isEmpty
+    ? 'No titles match "${state.query}".'
+    : 'No titles match "${state.query}" under these filters.';
+
+/// The row under a part of a phone's results: what was gone through, and the
+/// key for more, or a lamp while more is on its way.
+class _EndRow extends StatelessWidget {
+  const _EndRow({this.text, this.action, required this.onPressed});
+
+  final String? text;
+
+  /// Null while it is being done.
+  final String? action;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: Tokens.touchTarget),
+    padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+    // the key goes under the text where they do not fit beside each other
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: Tokens.space2,
+      children: [
+        if (text case final text?)
+          Text.rich(
+            TextSpan(
+              children: [
+                if (action == null)
+                  const WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Padding(
+                      padding: EdgeInsets.only(right: Tokens.space2),
+                      child: Lamp(lit: Tokens.live, pulse: true),
+                    ),
+                  ),
+                TextSpan(text: text),
+              ],
+            ),
+            style: AppText.caption(Tokens.inkSoft).wrapped,
+          ),
+        if (action case final action?)
+          TextAction(label: action, onPressed: onPressed),
+      ],
+    ),
+  );
+}
+
+// the rows [from] up to [to] under each other, or in lines of more than one
+// [across]
+List<Widget Function()> _layAcross(
+  int from,
+  int to,
+  int across,
+  Widget Function(int index) build,
+) => [
+  for (var at = from; at < to; at += across)
+    across == 1
+        ? () => build(at)
+        : () => Row(
+            children: [
+              for (var beside = at; beside < at + across; beside++)
+                Expanded(
+                  child: beside < to ? build(beside) : const SizedBox.shrink(),
+                ),
+            ],
+          ),
+];
+
+// the cover a row has: larger under a finger, where the row is taller
+double get _coverWidth =>
+    TouchTarget.active ? Tokens.listCoverWidth : Tokens.quickCoverWidth;
 
 class _GroupLabel extends StatelessWidget {
   const _GroupLabel(this.text, {this.onClear});
@@ -511,20 +835,50 @@ class _RowFrameState extends State<_RowFrame> with _KeepsInView<_RowFrame> {
           onTap: widget.onTap,
           onSecondaryTap: widget.onContextMenu,
           onLongPress: widget.onContextMenu,
-          child: RowGlide(
-            on: widget.focused,
-            child: SizedBox(
-              height: Tokens.quickRowHeight,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
-                child: Row(children: widget.children),
-              ),
+          child: PressWash(
+            child: RowGlide(
+              on: widget.focused,
+              child: _RowBox(children: widget.children),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// A row's height and the room at its ends. Under a finger it is taller, grows
+/// with the text, and its key is hit past its drawn edge, so the row's right
+/// edge holds only what is left of the room.
+class _RowBox extends StatelessWidget {
+  const _RowBox({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => TouchTarget.active
+      ? ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Tokens.listRowHeight),
+          child: Padding(
+            padding: const EdgeInsets.only(
+              left: Tokens.space4,
+              top: Tokens.space1,
+              right: _touchEnd,
+              bottom: Tokens.space1,
+            ),
+            child: Row(children: children),
+          ),
+        )
+      : SizedBox(
+          height: Tokens.quickRowHeight,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+            child: Row(children: children),
+          ),
+        );
+
+  static const _touchEnd =
+      Tokens.space4 - (Tokens.touchTarget - Tokens.controlHeight) / 2;
 }
 
 class _ResultRow extends ConsumerStatefulWidget {
@@ -535,6 +889,7 @@ class _ResultRow extends ConsumerStatefulWidget {
     required this.onFocus,
     required this.onOpen,
     required this.onTick,
+    required this.onPlus,
     required this.onAdd,
     required this.onMenu,
     required this.menuAsked,
@@ -548,6 +903,9 @@ class _ResultRow extends ConsumerStatefulWidget {
   final VoidCallback onFocus;
   final VoidCallback onOpen;
   final VoidCallback onTick;
+
+  /// One episode more, from the key a title being watched has on a phone.
+  final VoidCallback onPlus;
 
   /// A status picked in the panel of a title not on the list.
   final ValueChanged<EntryStatus> onAdd;
@@ -567,14 +925,17 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
 
   // where the cover lies in the row, so the panel opens beside it as on a
   // grid card
-  static Rect _coverOf(Rect item) => Rect.fromLTWH(
-    item.left + Tokens.space4 + Tokens.checkboxSize + Tokens.space3,
-    item.top +
-        (Tokens.quickRowHeight - CoverImage.heightFor(Tokens.quickCoverWidth)) /
-            2,
-    Tokens.quickCoverWidth,
-    CoverImage.heightFor(Tokens.quickCoverWidth),
-  );
+  static Rect _coverOf(Rect item) {
+    final height = CoverImage.heightFor(_coverWidth);
+    return Rect.fromLTWH(
+      item.left +
+          Tokens.space4 +
+          (TouchTarget.active ? 0 : Tokens.checkboxSize + Tokens.space3),
+      item.top + (item.height - height) / 2,
+      _coverWidth,
+      height,
+    );
+  }
 
   @override
   void initState() {
@@ -628,8 +989,9 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
     // status is picked; its key stays the same once it is on the list, and
     // once its add is saved the panel edits the entry it made
     final added = row.entry == null ? shown : null;
+    final listRow = row.libraryRow ?? buildPanelRow(row, added: added);
     return LibraryRowMenu(
-      row: row.libraryRow ?? buildPanelRow(row, added: added),
+      row: listRow,
       menuKey: ValueKey(row.key),
       onAdd: row.entry == null && added == null ? widget.onAdd : null,
       grid: false,
@@ -640,8 +1002,61 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
       onOpenChanged: (open, handle) => widget.onMenu(open, handle.close),
       builder: (context, handle, held) {
         _handle = handle;
-        return _frame(row, handle);
+        return TouchTarget.active
+            ? _touchFrame(row, listRow, handle)
+            : _frame(row, handle);
       },
+    );
+  }
+
+  // on a phone the row has one key, for what is done most: an episode more of
+  // a title being watched, else its status. Holding the row opens the panel
+  Widget _touchFrame(QuickRow row, LibraryRow listRow, PopoverHandle handle) {
+    final status = row.status;
+    final watching = status != null && status.isWatching;
+    final count = countLibraryRow(listRow);
+    return _RowFrame(
+      focused: false,
+      onFocus: widget.onFocus,
+      onTap: widget.onOpen,
+      onContextMenu: _openPanel,
+      children: [
+        CoverView(
+          malId: row.malId,
+          width: _coverWidth,
+          pictureUrl: row.pictureUrl,
+        ),
+        const SizedBox(width: Tokens.space3),
+        Expanded(
+          child: RowTitles(
+            name: HiddenTitles.nameFor(ref, row.malId, row.name),
+            nameLines: 2,
+            typed: widget.typed,
+            status: watching ? status : null,
+            line: watching ? '${count.done} / ${count.total}' : row.line,
+            last: watching ? row.line : null,
+            withScore: row.malId != null,
+            malScore: row.malScore ?? row.entry?.malScore,
+            yourScore: listRow.score,
+          ),
+        ),
+        const SizedBox(width: Tokens.space2),
+        SizedBox(
+          width: Tokens.touchTarget,
+          child: Center(
+            child: watching
+                ? IconSquareButton(
+                    icon: AppIcons.plus,
+                    label: 'One episode more',
+                    onPressed: widget.onPlus,
+                  )
+                : StatusChip(
+                    status: status,
+                    onPressed: () => _openPanel(atEnd: true),
+                  ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -688,7 +1103,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
         // every row ends in a status well that opens to its word on the
         // highlighted row; a title not on the list has a ringed plus
         SizedBox(
-          width: _statusWidth(context),
+          width: StatusChip.widest(MediaQuery.textScalerOf(context)),
           child: Align(
             alignment: Alignment.centerRight,
             child: StatusChip(
@@ -698,13 +1113,12 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
             ),
           ),
         ),
-        // on a phone the well opens the same panel, and the name needs the room
-        if (handle != null && !TouchTarget.active) ...[
+        if (handle != null) ...[
           const SizedBox(width: Tokens.space2),
-          // the panel's key shows on the highlighted row (always on touch)
-          // and keeps its place on the others so nothing shifts
+          // the panel's key shows on the highlighted row and keeps its place
+          // on the others so nothing shifts
           Visibility(
-            visible: widget.focused || handle.isOpen || TouchTarget.active,
+            visible: widget.focused || handle.isOpen,
             maintainSize: true,
             maintainAnimation: true,
             maintainState: true,
@@ -721,53 +1135,51 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
   }
 }
 
-/// A row of the same shape while a search runs, so nothing pops in: a faint
-/// ring where the checkbox goes, the cover, the title and its small line
+/// A row of the same shape while a search runs, so nothing pops in: on the PC
+/// a faint ring where the checkbox goes, then the cover, the title and its small line
 /// shaped like text, and a faint well where the status goes.
 class _SkeletonRow extends StatelessWidget {
   const _SkeletonRow();
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: Tokens.quickRowHeight,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
-        child: Row(
-          children: [
-            Container(
-              width: Tokens.checkboxSize,
-              height: Tokens.checkboxSize,
-              decoration: BoxDecoration(
-                borderRadius: Tokens.checkboxCorners,
-                border: Border.all(
-                  color: Tokens.panelEdge,
-                  width: Tokens.checkboxRing,
-                ),
+    final touch = TouchTarget.active;
+    return _RowBox(
+      children: [
+        if (!touch) ...[
+          Container(
+            width: Tokens.checkboxSize,
+            height: Tokens.checkboxSize,
+            decoration: BoxDecoration(
+              borderRadius: Tokens.checkboxCorners,
+              border: Border.all(
+                color: Tokens.panelEdge,
+                width: Tokens.checkboxRing,
               ),
             ),
-            const SizedBox(width: Tokens.space3),
-            const CoverImage(width: Tokens.quickCoverWidth, loading: true),
-            const SizedBox(width: Tokens.space3),
-            const Expanded(child: SkeletonLines()),
-            const SizedBox(width: Tokens.space3),
-            SizedBox(
-              width: _statusWidth(context),
-              child: const Align(
-                alignment: Alignment.centerRight,
-                child: Skeleton(
-                  width: Tokens.statusChipHeight,
-                  height: Tokens.statusChipHeight,
-                  radius: Tokens.checkboxRadius,
-                ),
-              ),
+          ),
+          const SizedBox(width: Tokens.space3),
+        ],
+        CoverImage(width: _coverWidth, loading: true),
+        const SizedBox(width: Tokens.space3),
+        const Expanded(child: SkeletonLines()),
+        const SizedBox(width: Tokens.space3),
+        SizedBox(
+          width: touch
+              ? Tokens.touchTarget
+              : StatusChip.widest(MediaQuery.textScalerOf(context)),
+          child: Align(
+            alignment: touch ? Alignment.center : Alignment.centerRight,
+            child: const Skeleton(
+              width: Tokens.statusChipHeight,
+              height: Tokens.statusChipHeight,
+              radius: Tokens.checkboxRadius,
             ),
-            // the room the three dots take on a result row
-            if (!TouchTarget.active)
-              const SizedBox(width: Tokens.space2 + Tokens.controlHeight),
-          ],
+          ),
         ),
-      ),
+        // the room the three dots take on a result row
+        if (!touch) const SizedBox(width: Tokens.space2 + Tokens.controlHeight),
+      ],
     );
   }
 }

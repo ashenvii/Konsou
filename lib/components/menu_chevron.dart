@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../design/tokens.dart';
 import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
+import 'motion.dart';
 import 'spring_to.dart';
 
 /// The chevron after the label of something that opens a menu. It turns up
@@ -31,7 +32,7 @@ class MenuChevron extends StatelessWidget {
       // under it and turns straight back on a click mid way
       child: SpringTo(
         value: open ? 0.5 : 0,
-        response: Tokens.popoverOpenResponse,
+        response: Motion.popoverOpenResponse,
         builder: (context, turns, child) =>
             Transform.rotate(angle: turns * 2 * pi, child: child),
         child: AppIcon(

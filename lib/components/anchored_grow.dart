@@ -4,13 +4,15 @@ import 'package:flutter/widgets.dart';
 import '../design/tokens.dart';
 import 'layer_fade.dart';
 import 'popover_placement.dart';
+import 'touch_target.dart';
 
 /// Lays a popover out next to its anchor by [place], as [AnchoredLayout]
 /// does, and grows it out of the anchor as [shown] runs from 0 to 1: it scales
 /// up from [Tokens.popoverGrowScale] about the point of its edge nearest the
 /// anchor, and fades in over the first [Tokens.popoverFadeShare] of the way.
-/// Leaving runs the same path back. One that [slides] comes up from under the
-/// area's foot instead. Only the layer moves and fades; nothing
+/// Leaving runs the same path back. Under a finger its words do not change
+/// size: it fades in as it moves [_step] away from the anchor. One that
+/// [slides] comes up from under the area's foot instead. Only the layer moves and fades; nothing
 /// is laid out or painted again per frame. It keeps clear of [bars] at the
 /// area's edges and is never taller than what they leave.
 class AnchoredGrow extends SingleChildRenderObjectWidget {
@@ -21,9 +23,14 @@ class AnchoredGrow extends SingleChildRenderObjectWidget {
     required this.place,
     this.bars = EdgeInsets.zero,
     this.slides = false,
+    required this.pixelRatio,
     required this.shown,
     required super.child,
   });
+
+  /// Device pixels a point: it rests on whole ones, so its edges and pictures
+  /// are sharp.
+  final double pixelRatio;
 
   final bool slides;
 
@@ -43,6 +50,7 @@ class AnchoredGrow extends SingleChildRenderObjectWidget {
         place: place,
         bars: bars,
         slides: slides,
+        pixelRatio: pixelRatio,
         shown: shown,
       );
 
@@ -57,6 +65,7 @@ class AnchoredGrow extends SingleChildRenderObjectWidget {
       ..place = place
       ..bars = bars
       ..slides = slides
+      ..pixelRatio = pixelRatio
       ..shown = shown;
   }
 }
@@ -69,6 +78,7 @@ class RenderAnchoredGrow extends RenderShiftedBox {
     required this._place,
     required this._bars,
     required this._slides,
+    required this._pixelRatio,
     required this._shown,
   }) : super(null);
 
@@ -104,7 +114,14 @@ class RenderAnchoredGrow extends RenderShiftedBox {
   set slides(bool value) {
     if (value == _slides) return;
     _slides = value;
-    markNeedsPaint();
+    markNeedsLayout();
+  }
+
+  double _pixelRatio;
+  set pixelRatio(double value) {
+    if (value == _pixelRatio) return;
+    _pixelRatio = value;
+    markNeedsLayout();
   }
 
   Animation<double> _shown;
@@ -123,6 +140,11 @@ class RenderAnchoredGrow extends RenderShiftedBox {
 
   // where it grows from, in its own coordinates
   Offset _origin = Offset.zero;
+
+  // and which way it moves from the anchor under a finger; nowhere when it
+  // lies over it
+  Offset _away = Offset.zero;
+  static const _step = Tokens.space2;
 
   @override
   void attach(PipelineOwner owner) {
@@ -162,12 +184,16 @@ class RenderAnchoredGrow extends RenderShiftedBox {
       gap: _gap,
     );
     // on whole pixels, so its edges and lines are sharp wherever the anchor
-    // is; a sheet keeps its foot on the window's
-    final onFoot = spot.dy + child.size.height >= size.height;
-    final at = Offset(
-      spot.dx.roundToDouble(),
-      onFoot ? spot.dy : spot.dy.roundToDouble(),
-    );
+    // is. A sheet goes down to the next one, so no gap shows at the window's
+    // foot; a hair over a whole one is only rounding
+    final at =
+        Offset(
+          (spot.dx * _pixelRatio).roundToDouble(),
+          _slides
+              ? (spot.dy * _pixelRatio - 0.01).ceilToDouble()
+              : (spot.dy * _pixelRatio).roundToDouble(),
+        ) /
+        _pixelRatio;
     (child.parentData! as BoxParentData).offset = at;
     final box = at & child.size;
     // the anchor's centre held inside the popover: the nearest point of its
@@ -178,12 +204,25 @@ class RenderAnchoredGrow extends RenderShiftedBox {
           _anchor.center.dy.clamp(box.top, box.bottom),
         ) -
         at;
+    _away = _anchor.bottom < box.top + 1
+        ? const Offset(0, 1)
+        : _anchor.top > box.bottom - 1
+        ? const Offset(0, -1)
+        : _anchor.right < box.left + 1
+        ? const Offset(1, 0)
+        : _anchor.left > box.right - 1
+        ? const Offset(-1, 0)
+        : Offset.zero;
   }
 
   Matrix4 _matrix() {
     if (_slides) {
       final under = 1 - _shown.value.clamp(0.0, 1.0);
       return Matrix4.translationValues(0, under * child!.size.height, 0);
+    }
+    if (TouchTarget.active) {
+      final back = _away * (_step * (_shown.value - 1));
+      return Matrix4.translationValues(back.dx, back.dy, 0);
     }
     final scale =
         Tokens.popoverGrowScale + (1 - Tokens.popoverGrowScale) * _shown.value;

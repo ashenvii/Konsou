@@ -22,6 +22,8 @@ abstract final class Timings {
   // holding minus or plus: the wait before it repeats, the gap between steps
   // at first, then quicker, then five at a time, and when each pace begins
   static const Duration holdDelay = Duration(milliseconds: 500);
+  // a finger's, as long as Android itself waits
+  static const Duration touchHoldDelay = Duration(milliseconds: 400);
   static const Duration holdGap = Duration(milliseconds: 150);
   static const Duration holdGapQuick = Duration(milliseconds: 80);
   static const Duration holdGapJump = Duration(milliseconds: 120);

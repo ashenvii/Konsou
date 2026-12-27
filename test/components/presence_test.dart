@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/presence.dart';
+import 'package:konsou/components/touch_target.dart';
 
 void main() {
   Widget host({required bool visible, VoidCallback? gone}) => Directionality(
@@ -96,6 +97,66 @@ void main() {
       await tester.pumpAndSettle();
       expect(shown(tester), moreOrLessEquals(1, epsilon: 0.01));
     });
+
+    // how long it takes to stand within a hundredth of where it goes
+    Future<int> settleTime(
+      WidgetTester tester, {
+      required bool slides,
+      required bool visible,
+    }) async {
+      Widget build(bool visible) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Presence(
+          visible: visible,
+          spring: true,
+          slides: slides,
+          child: const SizedBox(key: Key('box')),
+        ),
+      );
+      await tester.pumpWidget(const SizedBox());
+      if (!visible) {
+        await tester.pumpWidget(build(true));
+        await tester.pumpAndSettle();
+      }
+      await tester.pumpWidget(build(visible));
+      final box = find.byKey(const Key('box'));
+      var time = 0;
+      while (box.evaluate().isNotEmpty &&
+          (shown(tester) - (visible ? 1 : 0)).abs() > 0.01) {
+        await tester.pump(const Duration(milliseconds: 1));
+        time++;
+        // never past its end, where a sheet would lift off the foot
+        if (box.evaluate().isNotEmpty) {
+          expect(shown(tester), inInclusiveRange(0, 1.0001));
+        }
+      }
+      await tester.pumpAndSettle();
+      return time;
+    }
+
+    // worked out from the springs: 6.638 / (2 pi / response)
+    for (final (touch, slides, visible, time) in [
+      (true, true, true, 254),
+      (true, true, false, 254),
+      (true, false, true, 254),
+      (true, false, false, 180),
+      (false, true, true, 370),
+      (false, false, true, 317),
+      (false, false, false, 211),
+    ]) {
+      testWidgets(
+        '${touch ? 'a finger' : 'the PC'} has a ${slides ? 'sheet' : 'popover'}'
+        ' ${visible ? 'in' : 'out'} in $time ms',
+        (tester) async {
+          TouchTarget.debugForce = touch;
+          addTearDown(() => TouchTarget.debugForce = null);
+          expect(
+            await settleTime(tester, slides: slides, visible: visible),
+            closeTo(time, 4),
+          );
+        },
+      );
+    }
 
     testWidgets('springs back to 0, then is gone once', (tester) async {
       var gone = 0;

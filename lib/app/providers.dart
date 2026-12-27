@@ -106,6 +106,24 @@ class HiddenTitles extends _$HiddenTitles {
   var _off = false;
   var _reads = 0;
 
+  // adult titles a search found, which are not saved
+  final _found = <int>{};
+
+  /// Hides the titles [malIds] of a search's answer too. MAL marks them adult,
+  /// but nothing of them is saved for this to read it from.
+  void addFound(Iterable<int> malIds) {
+    final before = _found.length;
+    _found.addAll(malIds);
+    if (_off || _found.length == before) return;
+    // still being read, which takes them along
+    final hidden = state.value;
+    if (hidden != null) state = AsyncData(_join(hidden));
+  }
+
+  // null while it is off
+  Set<int> _join(Set<int>? hidden) =>
+      hidden == null ? const {} : {...hidden, ..._found};
+
   @override
   Future<Set<int>> build() {
     final databases = ref.watch(servicesProvider).databases;
@@ -132,7 +150,7 @@ class HiddenTitles extends _$HiddenTitles {
   Future<Set<int>> _readFirst(Databases databases) async {
     final hidden = await readHiddenTitles(databases);
     if (_reads == 0) _off = hidden == null;
-    return hidden ?? const {};
+    return _join(hidden);
   }
 
   Future<void> _readAgain(Databases databases) async {
@@ -142,7 +160,7 @@ class HiddenTitles extends _$HiddenTitles {
     await future;
     if (!ref.mounted || read != _reads) return;
     _off = hidden == null;
-    state = AsyncData(hidden ?? const {});
+    state = AsyncData(_join(hidden));
   }
 }
 

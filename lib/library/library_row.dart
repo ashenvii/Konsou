@@ -27,6 +27,12 @@ class LibraryEntry {
     this.hasNotes = false,
     this.airedEpisodes,
     this.hasGenres = false,
+    this.source,
+    this.ageRating,
+    this.secondsPerEpisode,
+    this.members,
+    this.forYou = const [],
+    this.isListed = true,
   });
 
   final String entryId;
@@ -76,13 +82,42 @@ class LibraryEntry {
   /// saved before they were asked for are still waiting on.
   final bool hasGenres;
 
+  /// What it was made from, as MAL gives it: manga, light_novel.
+  final String? source;
+
+  /// MAL's age rating, as MAL gives it: pg_13.
+  final String? ageRating;
+  final int? secondsPerEpisode;
+
+  /// How many people on MAL have it on their list.
+  final int? members;
+
+  /// Why it suits the user, by their own list; only a search works it out.
+  final List<String> forYou;
+
+  /// Off for a title that only stands in for one a search found.
+  final bool isListed;
+
   /// The entry with another status, episode count and score, as the shown
   /// entry has them.
   LibraryEntry withProgress(
     EntryStatus status,
     int episodesWatched,
     int? score,
-  ) => LibraryEntry(
+  ) => _with(status, episodesWatched, score);
+
+  /// The entry with what it has not saved filled in from [page], the same
+  /// title as a search found it, and with why it suits the user.
+  LibraryEntry withFound(LibraryEntry? page, {List<String>? forYou}) =>
+      _with(status, episodesWatched, score, page: page, forYou: forYou);
+
+  LibraryEntry _with(
+    EntryStatus status,
+    int episodesWatched,
+    int? score, {
+    LibraryEntry? page,
+    List<String>? forYou,
+  }) => LibraryEntry(
     entryId: entryId,
     name: name,
     status: status,
@@ -90,23 +125,29 @@ class LibraryEntry {
     addedAt: addedAt,
     changedAt: changedAt,
     score: score,
-    malScore: malScore,
+    malScore: malScore ?? page?.malScore,
     malId: malId,
     hasDetails: hasDetails,
     scorePending: scorePending,
-    episodes: episodes,
-    mediaType: mediaType,
-    startDate: startDate,
+    episodes: episodes ?? page?.episodes,
+    mediaType: mediaType ?? page?.mediaType,
+    startDate: startDate ?? page?.startDate,
     franchiseId: franchiseId,
     isExtra: isExtra,
     isNotAired: isNotAired,
-    airingStatus: airingStatus,
-    season: season,
-    genres: genres,
-    studios: studios,
+    airingStatus: airingStatus ?? page?.airingStatus,
+    season: season ?? page?.season,
+    genres: genres.isEmpty ? page?.genres ?? genres : genres,
+    studios: studios.isEmpty ? page?.studios ?? studios : studios,
     hasNotes: hasNotes,
     airedEpisodes: airedEpisodes,
     hasGenres: hasGenres,
+    source: source ?? page?.source,
+    ageRating: ageRating ?? page?.ageRating,
+    secondsPerEpisode: secondsPerEpisode ?? page?.secondsPerEpisode,
+    members: members ?? page?.members,
+    forYou: forYou ?? this.forYou,
+    isListed: isListed,
   );
 
   @override
@@ -135,7 +176,13 @@ class LibraryEntry {
       _sameItems(other.studios, studios) &&
       other.hasNotes == hasNotes &&
       other.airedEpisodes == airedEpisodes &&
-      other.hasGenres == hasGenres;
+      other.hasGenres == hasGenres &&
+      other.source == source &&
+      other.ageRating == ageRating &&
+      other.secondsPerEpisode == secondsPerEpisode &&
+      other.members == members &&
+      _sameItems(other.forYou, forYou) &&
+      other.isListed == isListed;
 
   @override
   int get hashCode => Object.hashAll([
@@ -163,6 +210,12 @@ class LibraryEntry {
     hasNotes,
     airedEpisodes,
     hasGenres,
+    source,
+    ageRating,
+    secondsPerEpisode,
+    members,
+    Object.hashAll(forYou),
+    isListed,
   ]);
 }
 

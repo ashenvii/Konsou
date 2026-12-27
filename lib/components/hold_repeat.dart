@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show ValueChanged;
 
 import '../design/timings.dart';
+import 'touch_target.dart';
 
 /// How many a held key steps at once.
 const _holdJump = 5;
@@ -22,9 +23,9 @@ const _holdJump = 5;
 }
 
 /// Steps while a key is held: once as it goes down, then, after
-/// [Timings.holdDelay], again and again at the pace of [holdPace]. A finger's
-/// first step waits for the hold or for [lift], since it may be the start of
-/// a scroll.
+/// [Timings.holdDelay] or a finger's [Timings.touchHoldDelay], again and again
+/// at the pace of [holdPace]. A finger's first step waits for the hold or for
+/// [lift], since it may be the start of a scroll.
 class HoldRepeat {
   Timer? _timer;
   var _held = Duration.zero;
@@ -41,8 +42,8 @@ class HoldRepeat {
     } else {
       step(1);
     }
-    _held = Timings.holdDelay;
-    _timer = Timer(Timings.holdDelay, () => _tick(step));
+    _held = TouchTarget.active ? Timings.touchHoldDelay : Timings.holdDelay;
+    _timer = Timer(_held, () => _tick(step));
   }
 
   void _tick(ValueChanged<int> step) {

@@ -23,7 +23,7 @@ void main() {
     await tester.tap(find.byType(LibraryFilterKey));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    for (final field in FilterField.values) {
+    for (final field in filterGroups.expand((group) => group.fields)) {
       if (hasManyValues(field)) continue;
       final group = find.byWidgetPredicate(
         (widget) =>

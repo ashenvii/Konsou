@@ -20,6 +20,7 @@ import '../../components/layer_fade.dart';
 import '../../components/page_dim.dart';
 import '../../components/popover_placement.dart';
 import '../../components/presence.dart';
+import '../../components/touch_target.dart';
 import '../../design/tokens.dart';
 import '../../library/entry_status.dart';
 import '../../library/library_row.dart';
@@ -366,7 +367,8 @@ class _Details extends ConsumerWidget {
 }
 
 /// The card or row above the dim, risen toward you as the panel arrives and
-/// settled back as it leaves: a little larger, casting a shadow.
+/// settled back as it leaves: a little larger, casting a shadow. Under a finger
+/// only the shadow comes.
 /// Only layers move; the copy is not drawn again per frame.
 class _Risen extends StatefulWidget {
   const _Risen({required this.shown, required this.risen, required this.child});
@@ -419,11 +421,11 @@ class _RisenState extends State<_Risen> {
     final child = widget.child;
     return LayoutBuilder(
       builder: (context, box) {
-        // a wide row grows by a few pixels, not by a share of its width
-        final grow = min(
-          Tokens.panelRiseScale,
-          Tokens.panelRiseMax / box.maxWidth,
-        );
+        // a wide row grows by a few pixels, not by a share of its width, and
+        // under a finger nothing with words in it does
+        final grow = TouchTarget.active
+            ? 0.0
+            : min(Tokens.panelRiseScale, Tokens.panelRiseMax / box.maxWidth);
         return ScaleTransition(
           scale: shown.drive(Tween(begin: 1, end: 1 + grow)),
           alignment: Tokens.panelRiseAbout,

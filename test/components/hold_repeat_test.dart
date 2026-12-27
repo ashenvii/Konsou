@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/hold_repeat.dart';
+import 'package:konsou/components/touch_target.dart';
 
 void main() {
   group('holdPace', () {
@@ -35,6 +36,18 @@ void main() {
       hold.stop();
       await tester.pump(const Duration(seconds: 5));
       expect(steps, hasLength(3));
+    });
+
+    testWidgets('a finger holds for as long as Android waits', (tester) async {
+      TouchTarget.debugForce = true;
+      addTearDown(() => TouchTarget.debugForce = null);
+      final steps = <int>[];
+      final hold = HoldRepeat()..start(steps.add, waits: true);
+      await tester.pump(const Duration(milliseconds: 399));
+      expect(steps, isEmpty);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(steps, [1]);
+      hold.stop();
     });
 
     testWidgets('takes five at a time once held three seconds', (tester) async {

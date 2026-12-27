@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/flat_key.dart';
+import 'package:konsou/components/touch_target.dart';
 import 'package:konsou/design/tokens.dart';
 
 import '../support/pump_widget.dart';
@@ -65,5 +66,29 @@ void main() {
     await pumpWidget(tester, still(key(on: false)));
     await pumpWidget(tester, still(key(on: true)));
     expect(widthOf(tester), closeTo(36, 0.01));
+  });
+
+  testWidgets('under a finger only a key without words shrinks', (
+    tester,
+  ) async {
+    Future<double> pressed({required bool touch, required bool words}) async {
+      TouchTarget.debugForce = touch;
+      addTearDown(() => TouchTarget.debugForce = null);
+      Widget key({required bool sunk}) => FlatKey(
+        key: ValueKey((touch, words)),
+        words: words,
+        sunk: sunk,
+        child: const SizedBox.square(dimension: 36),
+      );
+      await pumpWidget(tester, key(sunk: false));
+      await pumpWidget(tester, key(sunk: true));
+      await tester.pumpAndSettle();
+      return widthOf(tester);
+    }
+
+    const shrunk = 36 * Tokens.pressScale;
+    expect(await pressed(touch: true, words: true), closeTo(36, 0.01));
+    expect(await pressed(touch: true, words: false), closeTo(shrunk, 0.01));
+    expect(await pressed(touch: false, words: true), closeTo(shrunk, 0.01));
   });
 }

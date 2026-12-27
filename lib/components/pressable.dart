@@ -22,6 +22,12 @@ class PressState {
   final bool pressed;
 }
 
+/// Whether a pointer has moved from where it went [down] as far as starts a
+/// scroll.
+bool hasMovedOff(BuildContext context, PointerEvent event, Offset down) =>
+    (event.position - down).distance >
+    computeHitSlop(event.kind, MediaQuery.maybeGestureSettingsOf(context));
+
 /// The base of every pressable thing: hover, focus, press, keys, semantics.
 class Pressable extends StatefulWidget {
   const Pressable({
@@ -73,6 +79,13 @@ class Pressable extends StatefulWidget {
   /// [onPressed]; the tap itself does nothing more.
   final ValueChanged<int>? onRepeat;
 
+  // the press the innermost control took: a control inside another, as a
+  // card's checkbox is, hears it first and the one around it stays up
+  static int? _taken;
+
+  /// Whether a control under the finger took this press, for what is around it.
+  static bool hasTaken(int pointer) => _taken == pointer;
+
   @override
   State<Pressable> createState() => _PressableState();
 }
@@ -84,10 +97,6 @@ class _PressableState extends State<Pressable> {
   bool _focused = false;
   bool _pressed = false;
   final _hold = HoldRepeat();
-
-  // the press the innermost control took: a control inside another, as a
-  // card's checkbox is, hears it first and the one around it stays up
-  static int? _taken;
 
   // where a finger went down on a stepping key, until it moves off
   Offset? _fingerDown;
@@ -187,8 +196,8 @@ class _PressableState extends State<Pressable> {
             onPointerDown: enabled
                 ? (event) {
                     if (event.buttons != kPrimaryButton) return;
-                    if (_taken == event.pointer) return;
-                    _taken = event.pointer;
+                    if (Pressable.hasTaken(event.pointer)) return;
+                    Pressable._taken = event.pointer;
                     _setPressed(true);
                     final repeat = widget.onRepeat;
                     if (repeat == null) return;
@@ -201,12 +210,9 @@ class _PressableState extends State<Pressable> {
             onPointerMove: enabled
                 ? (event) {
                     final down = _fingerDown;
-                    if (down == null) return;
-                    final slop = computeHitSlop(
-                      event.kind,
-                      MediaQuery.maybeGestureSettingsOf(context),
-                    );
-                    if ((event.position - down).distance <= slop) return;
+                    if (down == null || !hasMovedOff(context, event, down)) {
+                      return;
+                    }
                     _fingerDown = null;
                     _hold.stop();
                     _setPressed(false);

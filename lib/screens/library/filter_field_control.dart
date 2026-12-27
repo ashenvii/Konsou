@@ -19,6 +19,7 @@ class FilterFieldControl extends StatelessWidget {
     required this.filter,
     required this.onToggle,
     required this.onRange,
+    this.offer = libraryOffer,
   });
 
   final FilterField field;
@@ -28,6 +29,7 @@ class FilterFieldControl extends StatelessWidget {
   final LibraryFilter filter;
   final void Function(FilterField field, String value) onToggle;
   final void Function(FilterField field, FilterRange range) onRange;
+  final FilterOffer offer;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +38,7 @@ class FilterFieldControl extends StatelessWidget {
       final control = FilterRangeControl(
         field: field,
         range: range,
-        reach: readFilterReach(rows, field),
+        reach: offer.readReach(rows, field),
         onChanged: (range) => onRange(field, range),
       );
       if (field != FilterField.yourScore) return control;
@@ -55,7 +57,7 @@ class FilterFieldControl extends StatelessWidget {
         ],
       );
     }
-    final values = countFilterValues(rows, filter, field);
+    final values = offer.listValues(rows, filter, field);
     if (values.isEmpty) {
       return OneLineText(
         'No ${formatFilterField(field).toLowerCase()} saved yet.',

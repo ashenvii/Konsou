@@ -4,8 +4,10 @@ import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
 import '../icons/app_icons.dart';
+import 'app_scroll_behavior.dart';
 import 'motion.dart';
 import 'solid_icon_button.dart';
+import 'spring_to.dart';
 import 'touch_target.dart';
 
 /// How a peeking row fills its width: [whole] items of [itemWidth], then a
@@ -120,7 +122,7 @@ class _PeekRowState extends State<PeekRow> {
 
   late final _swiped = _WholeItemPhysics(
     () => _layout!.step,
-    parent: const BouncingScrollPhysics(),
+    parent: AppScrollBehavior.bounce,
   );
 
   @override
@@ -268,8 +270,8 @@ class _PeekRowState extends State<PeekRow> {
   }
 }
 
-/// Lets a swipe run as far as it would, then on or back to the nearest whole
-/// item, [step] apart, so the sliver at the right is always the same.
+/// Lets a swipe run on, then further or back to the nearest whole item, [step]
+/// apart, so the sliver at the right is always the same.
 class _WholeItemPhysics extends ScrollPhysics {
   const _WholeItemPhysics(this.step, {super.parent});
 
@@ -284,7 +286,12 @@ class _WholeItemPhysics extends ScrollPhysics {
     ScrollMetrics position,
     double velocity,
   ) {
-    final free = super.createBallisticSimulation(position, velocity);
+    // it only picks the item: an iPhone's fling goes far enough on a small
+    // flick to turn to the next one, where a list's would fall back
+    final free = const BouncingScrollPhysics().createBallisticSimulation(
+      position,
+      velocity,
+    );
     if (position.outOfRange) return free;
     final from = position.pixels;
     // where it has long stopped; asked for infinity it gives no number
@@ -295,7 +302,7 @@ class _WholeItemPhysics extends ScrollPhysics {
     final tolerance = toleranceFor(position);
     if (free == null && (to - from).abs() < tolerance.distance) return null;
     return ScrollSpringSimulation(
-      spring,
+      buildSpring(response: Tokens.touchSnapResponse),
       from,
       to,
       velocity,

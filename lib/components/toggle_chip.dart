@@ -56,6 +56,7 @@ class ToggleChip extends StatelessWidget {
             ? Tokens.inkMuted
             : Tokens.ink;
         return FlatKey(
+          words: true,
           face: true,
           on: on,
           lit: state.hovered || state.focused,

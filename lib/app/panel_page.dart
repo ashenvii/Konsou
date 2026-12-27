@@ -4,6 +4,7 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
 
 import '../components/close_on_escape.dart';
+import '../components/motion.dart';
 import '../components/open_layer.dart';
 import '../components/page_dim.dart';
 import '../components/pulled_sheet.dart';
@@ -61,7 +62,7 @@ class _PanelRoute extends ModalRoute<void> implements PulledSheet {
   Simulation? createSimulation({required bool forward}) => still
       ? null
       : SpringSimulation(
-          buildSpring(),
+          buildSpring(response: Motion.panelResponse),
           controller!.value,
           forward ? 1 : 0,
           forward ? 0 : -_thrown,
@@ -97,7 +98,11 @@ class _PanelRoute extends ModalRoute<void> implements PulledSheet {
     } else if (still) {
       controller!.value = 1;
     } else {
-      controller!.springTo(1, buildSpring(), speed: -share);
+      controller!.springTo(
+        1,
+        buildSpring(response: Motion.panelResponse),
+        speed: -share,
+      );
     }
   }
 

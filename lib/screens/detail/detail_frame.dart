@@ -11,6 +11,7 @@ import '../../components/motion.dart';
 import '../../components/page_frame.dart';
 import '../../components/phone_window.dart';
 import '../../components/scroll_through_popovers.dart';
+import '../../components/slide_to.dart';
 import '../../components/smooth_scroll.dart';
 import '../../design/tokens.dart';
 import 'jump_bar.dart';
@@ -209,18 +210,6 @@ class _DetailFrameState extends State<DetailFrame> {
     }
   }
 
-  Future<void> _scrollTo(double offset) async {
-    final position = _controller.position;
-    final to = offset.clamp(0.0, position.maxScrollExtent);
-    final duration = chooseMotionDuration(context, Tokens.motionSlide);
-    if (duration == Duration.zero) return _controller.jumpTo(to);
-    await _controller.animateTo(
-      to,
-      duration: duration,
-      curve: Curves.easeInOut,
-    );
-  }
-
   Future<void> _jump(int index) async {
     final top = _topOf(_keys.values.elementAt(index));
     if (top == null) return;
@@ -235,7 +224,7 @@ class _DetailFrameState extends State<DetailFrame> {
       0.0,
       _controller.position.maxScrollExtent,
     );
-    await _scrollTo(to);
+    await _controller.slideTo(context, to);
     // another name was tapped on the way
     if (!mounted || _picked == null || jump != _jumps) return;
     // a finger may have stopped it short, with no scroll left to read
@@ -358,7 +347,7 @@ class _DetailFrameState extends State<DetailFrame> {
                         stuck: _stuck,
                         onJump: _jump,
                         onBack: widget.onBack,
-                        onTop: () => _scrollTo(0),
+                        onTop: () => _controller.slideTo(context, 0),
                         malId: widget.malId,
                         hideCover: widget.hideCover,
                         status: widget.status,

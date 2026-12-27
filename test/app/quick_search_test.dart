@@ -11,10 +11,13 @@ import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/quick_search_providers.dart';
 import 'package:konsou/app/shown_entries.dart';
 import 'package:konsou/app/toast_host.dart';
+import 'package:konsou/components/touch_target.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/search/entry_search.dart';
 import 'package:konsou/library/entry_status.dart';
+import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/library/quick_search.dart';
+import 'package:konsou/library/search_filter.dart';
 
 import 'package:konsou/design/timings.dart';
 
@@ -25,11 +28,12 @@ Map<String, dynamic> _page(
   int id,
   String title, {
   String status = 'finished_airing',
+  String type = 'tv',
 }) => {
   'node': {
     'id': id,
     'title': title,
-    'media_type': 'tv',
+    'media_type': type,
     'status': status,
     'num_episodes': 12,
     'start_date': '2023-09-29',
@@ -681,6 +685,65 @@ void main() {
     expect([for (final row in state().rows) row.key], isNot(contains('m269')));
     await answered();
     expect(state().rows, isEmpty);
+  });
+
+  test('a phone asks MAL for the most it gives, and a filter narrows that '
+      'without asking again', () async {
+    TouchTarget.debugForce = true;
+    addTearDown(() => TouchTarget.debugForce = null);
+    await start([
+      for (var i = 0; i < 40; i++) _page(100 + i, 'Frieren $i'),
+      _page(1, 'Frieren the Movie', type: 'movie'),
+    ]);
+    await search().open();
+    search().setQuery('frieren');
+    await settle();
+    expect(state().rows, hasLength(41));
+    search().setFilter(QuickFilter.movie.press(state().filter));
+    expect(state().searching, isFalse);
+    expect(state().rows.single.name, 'Frieren the Movie');
+    search().setFilter(QuickFilter.tv.press(state().filter));
+    expect(state().rows, hasLength(40));
+    await settle();
+    expect(requests.single.queryParameters['limit'], '100');
+  });
+
+  test('My list never asks online, and leaving it does', () async {
+    TouchTarget.debugForce = true;
+    addTearDown(() => TouchTarget.debugForce = null);
+    await start([_page(1, 'Frieren Recap')]);
+    await addEntry(databases, 'a', name: 'Frieren');
+    await addEntry(databases, 'b', name: 'Naruto');
+    await search().open();
+    search().setFilter(QuickFilter.mine.press(state().filter));
+    // without words it is the whole list
+    expect(state().rows, hasLength(2));
+    search().setQuery('frieren');
+    expect(state().rows.single.entryId, 'a');
+    expect(state().searching, isFalse);
+    await settle();
+    expect(requests, isEmpty);
+    search().setFilter(const LibraryFilter());
+    await settle();
+    expect(state().rows, hasLength(2));
+    // nothing asked for: the recent titles again
+    search().setQuery('');
+    expect(state().asking, isFalse);
+    expect(state().rows, isEmpty);
+  });
+
+  test('an episode added from a row is one more, and the title is in Recent '
+      'next time', () async {
+    await start(const []);
+    await addEntry(databases, 'a', name: 'Frieren', status: 'watching');
+    await search().open();
+    search().setQuery('fr');
+    await search().addEpisode(state().rows.single);
+    final record = databases.record;
+    final entry = await record.select(record.entry).getSingle();
+    expect(entry.episodesWatched, 1);
+    final picks = await EntrySearch(databases).findPicks();
+    expect(picks.single.entryId, 'a');
   });
 
   test('closing clears the search', () async {

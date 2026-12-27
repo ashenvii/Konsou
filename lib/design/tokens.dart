@@ -602,14 +602,22 @@ abstract final class Tokens {
   static const Duration motionHoverOut = Duration(milliseconds: 200);
   // springs, by Apple's two numbers (owner wants the Apple feel, 2026-12-03):
   // response is about the seconds to arrive, damping 1 settles with no
-  // bounce. Apple's own default for moving things is 1 and 0.3 to 0.4; a
-  // press goes down faster so it answers the click at once (Claude's pick)
+  // bounce. Apple's documented default is 0.5; these are quicker, and a press
+  // goes down faster still so it answers the click at once (Claude's pick)
   static const double springResponse = 0.35;
   static const double springDamping = 1;
   static const double springPressResponse = 0.15;
   // a button let go comes up with a little give (owner, 2026-12-22)
   static const double springLiftResponse = 0.2;
   static const double springLiftDamping = 0.6;
+  // under a finger things arrive as they do on an Android phone, in the same
+  // kind of numbers, never past their end (notes/research/
+  // phone-motion-numbers.md): a sheet, the side menu, a panel, a popover, then
+  // a popover going. Read through Motion, which picks these or the PC's. The
+  // last brings a swiped row to rest on a whole item
+  static const double touchOpenResponse = 0.24;
+  static const double touchCloseResponse = 0.17;
+  static const double touchSnapResponse = 0.314;
   // the Support heart opening into a flower
   static const double flowerResponse = 0.35;
   static const Duration motionStamp = Duration(milliseconds: 300);
@@ -633,6 +641,9 @@ abstract final class Tokens {
   // 2026-12-03); the times match that page's springs as they look
   static const Duration pageFadeIn = Duration(milliseconds: 420);
   static const Duration pageFadeOut = Duration(milliseconds: 360);
+  // the same under a finger
+  static const Duration touchPageFadeIn = Duration(milliseconds: 300);
+  static const Duration touchPageFadeOut = Duration(milliseconds: 250);
   static const Duration tipDelay = Duration(milliseconds: 400);
 
   // feedback on the Detail top (owner, 2026-11-22): a progress segment lights

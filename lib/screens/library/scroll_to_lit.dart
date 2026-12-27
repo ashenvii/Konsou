@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
 import '../../components/open_layer.dart';
-import '../../design/tokens.dart';
+import '../../components/slide_to.dart';
 import '../../library/library_row.dart';
 
 /// Scrolls the Library to the row Undo or Redo just changed, when it is out
@@ -79,19 +79,7 @@ class _ScrollToLitState extends ConsumerState<ScrollToLit> {
       position.minScrollExtent,
       position.maxScrollExtent,
     );
-    if (MediaQuery.disableAnimationsOf(context)) {
-      controller.jumpTo(target);
-      return;
-    }
-    // a row far away is first brought within one screen, so the rows between
-    // are not all built on the way
-    final away = target - position.pixels;
-    if (away.abs() > view) controller.jumpTo(target - view * away.sign);
-    controller.animateTo(
-      target,
-      duration: Tokens.motionSlide,
-      curve: Curves.easeOut,
-    );
+    controller.slideTo(context, target, curve: Curves.easeOut);
   }
 
   @override

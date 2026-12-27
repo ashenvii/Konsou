@@ -51,6 +51,33 @@ void main() {
     expect(at168, greaterThanOrEqualTo(168));
   });
 
+  testWidgets('it is decoded no smaller than drawn and never over 1.39 times', (
+    tester,
+  ) async {
+    final folder = Directory.systemTemp.createTempSync('konsou_cover_sharp');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final file = File('${folder.path}/1.webp')..writeAsBytesSync([1, 2, 3]);
+    for (final ratio in [1.0, 1.25, 2.0, 2.625, 3.0]) {
+      for (var width = 24.0; width <= 300; width += 7) {
+        await pumpWidget(
+          tester,
+          MediaQuery(
+            data: MediaQueryData(devicePixelRatio: ratio),
+            child: CoverImage(width: width, file: file),
+          ),
+        );
+        final image = tester.widget<Image>(find.byType(Image));
+        final decoded = (image.image as ResizeImage).width!;
+        expect(
+          decoded / (width * ratio),
+          // MAL's cover is 225 by 318 in a box of 2 by 3
+          inInclusiveRange(3 / 2 * 225 / 318, 1.39 * 1.07),
+          reason: '$width at $ratio',
+        );
+      }
+    }
+  });
+
   testWidgets('once drawn, a new size or a lookup in flight keeps the '
       'picture instead of blanking it', (tester) async {
     final folder = Directory.systemTemp.createTempSync('konsou_cover_keep');

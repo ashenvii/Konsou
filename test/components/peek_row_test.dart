@@ -193,6 +193,22 @@ void main() {
         expect(arrow('Earlier titles'), findsOneWidget);
       });
 
+      testWidgets('a small flick turns to the next item, soon', (tester) async {
+        await pumpWidget(tester, SizedBox(width: 300, child: row(6)));
+        await tester.timedDrag(
+          find.byType(PeekRow),
+          const Offset(-35, 0),
+          const Duration(milliseconds: 130),
+        );
+        var time = 0;
+        while ((leftOf(tester, 1)).abs() > 1) {
+          await tester.pump(const Duration(milliseconds: 1));
+          expect(++time, lessThan(400));
+        }
+        await tester.pumpAndSettle();
+        expect(leftOf(tester, 1), closeTo(0, 0.5));
+      });
+
       testWidgets('its arrows stay level with the pictures', (tester) async {
         await pumpWidget(
           tester,

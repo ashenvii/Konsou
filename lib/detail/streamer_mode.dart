@@ -17,8 +17,10 @@ String formatShownName(String name, {required bool? hidden}) =>
       null => '',
     };
 
-/// The MAL ids of the titles Streamer mode hides, null while it is off. MAL
-/// marks titles white, gray (may be unsafe) or black; gray is hidden too, and a
+/// MAL marks titles white, gray (may be unsafe) or black. Gray is hidden too.
+const adultMarks = {'gray', 'black'};
+
+/// The MAL ids of the titles Streamer mode hides, null while it is off. A
 /// title with no details saved is not known to be adult yet.
 Future<Set<int>?> readHiddenTitles(Databases databases) async {
   if (await databases.record.readSetting(streamerModeKey) != 'true') {
@@ -30,8 +32,7 @@ Future<Set<int>?> readHiddenTitles(Databases databases) async {
       await (databases.details.selectOnly(detail)
             ..addColumns([id])
             ..where(
-              detail.provider.equals('mal') &
-                  detail.nsfw.isIn(const ['gray', 'black']),
+              detail.provider.equals('mal') & detail.nsfw.isIn(adultMarks),
             ))
           .get();
   return {for (final row in rows) row.read(id)!};

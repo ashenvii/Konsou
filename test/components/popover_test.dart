@@ -8,6 +8,7 @@ import 'package:konsou/components/app_menu.dart';
 import 'package:konsou/components/hover_tip.dart';
 import 'package:konsou/components/app_popover.dart';
 import 'package:konsou/components/popover_placement.dart';
+import 'package:konsou/components/touch_target.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/icons/app_icon.dart';
 import 'package:konsou/icons/app_icons.dart';
@@ -319,6 +320,28 @@ void main() {
         lessThan(tester.getSize(find.byType(AppMenu)).width),
       );
     });
+
+    for (final (name, top, way) in [('down', 100.0, -1), ('up', 560.0, 1)]) {
+      testWidgets('under a finger it moves $name from its anchor and never '
+          'changes size', (tester) async {
+        TouchTarget.debugForce = true;
+        addTearDown(() => TouchTarget.debugForce = null);
+        await pumpPopover(tester, anchorTop: top);
+        await tester.tap(find.text('Sort'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 32));
+        final coming = tester.getRect(find.byType(AppMenu));
+        await tester.pumpAndSettle();
+        final settled = tester.getRect(find.byType(AppMenu));
+        expect(coming.size.width, closeTo(settled.width, 0.001));
+        expect(coming.size.height, closeTo(settled.height, 0.001));
+        expect(coming.left, settled.left);
+        expect(
+          (coming.top - settled.top) * way,
+          inExclusiveRange(1, Tokens.space2),
+        );
+      });
+    }
 
     testWidgets('closed halfway in, it turns back from where it is', (
       tester,

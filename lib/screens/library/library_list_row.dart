@@ -98,7 +98,9 @@ class LibraryListRow extends StatelessWidget {
                     ),
                   ),
                   CoverHero(
-                    entryId: row.entryId,
+                    // on a phone the picture it would fly to is ten times as
+                    // wide, all blur on the way: the page only fades in
+                    entryId: TouchTarget.active ? null : row.entryId,
                     child: CoverView(
                       malId: row.malId,
                       width: columns.coverWidth,

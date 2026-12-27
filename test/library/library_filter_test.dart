@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_filter.dart';
+import 'package:konsou/library/search_filter.dart';
 import 'package:konsou/library/library_row.dart';
 
 import '../support/library_rows.dart';
@@ -324,12 +325,13 @@ void main() {
     );
   });
 
-  test('every filter stands in one group', () {
-    expect(filterGroups.expand((group) => group.fields), hasLength(11));
-    expect(
-      filterGroups.expand((group) => group.fields).toSet(),
-      FilterField.values.toSet(),
-    );
+  test('every filter stands in the Library or in a search, once in each', () {
+    final library = filterGroups.expand((group) => group.fields).toList();
+    final search = searchGroups.expand((group) => group.fields).toList();
+    expect(library, hasLength(11));
+    expect(library.toSet(), hasLength(library.length));
+    expect(search.toSet(), hasLength(search.length));
+    expect({...library, ...search}, FilterField.values.toSet());
   });
 
   test('a MAL score snaps to its 0.05 steps', () {

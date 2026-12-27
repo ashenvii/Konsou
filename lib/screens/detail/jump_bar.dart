@@ -12,6 +12,7 @@ import '../../components/app_menu.dart';
 import '../../components/app_popover.dart';
 import '../../components/cap_centered.dart';
 import '../../components/bar_glass.dart';
+import '../../components/app_scroll_behavior.dart';
 import '../../components/cap_centered_text.dart';
 import '../../components/cover_image.dart';
 import '../../components/down_fade.dart';
@@ -339,6 +340,7 @@ class _TitleKey extends StatelessWidget {
       label: title,
       onPressed: onPressed,
       builder: (context, state) => FlatKey(
+        words: true,
         lit: state.hovered,
         sunk: state.pressed,
         child: SizedBox(
@@ -595,9 +597,8 @@ class _SwipedSectionsState extends State<_SwipedSections> {
       ),
       child: ScrollConfiguration(
         // the app's bounce, but still when every name fits
-        behavior: ScrollConfiguration.of(
-          context,
-        ).copyWith(scrollbars: false, physics: const BouncingScrollPhysics()),
+        behavior: ScrollConfiguration.of(context)
+            .copyWith(scrollbars: false, physics: AppScrollBehavior.bounce),
         child: SingleChildScrollView(
           controller: _controller,
           scrollDirection: Axis.horizontal,
@@ -654,6 +655,7 @@ class _JumpTab extends StatelessWidget {
         final lit = state.hovered || state.focused || open;
         final ink = selected || lit ? Tokens.ink : Tokens.inkSoft;
         return FlatKey(
+          words: true,
           lit: lit || selected,
           litAlpha: selected ? Tokens.flatPressAlpha : Tokens.flatHoverAlpha,
           sunk: state.pressed,

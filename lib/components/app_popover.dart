@@ -428,6 +428,7 @@ class _PopoverLayer extends StatelessWidget {
             // a sheet reaches the window's foot and keeps clear by itself
             bars: place == placeAtFoot ? EdgeInsets.zero : bars,
             slides: place == placeAtFoot,
+            pixelRatio: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1,
             shown: Presence.shownOf(context)!,
             // scaled and faded each frame of the grow, never redrawn
             child: RepaintBoundary(child: child),

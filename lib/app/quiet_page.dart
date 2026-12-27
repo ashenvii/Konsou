@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../design/tokens.dart';
+import '../components/motion.dart';
 
 /// A page with no barrier under it. Flutter puts a barrier under every route
 /// and answers a click that reaches it with the system alert sound, which on
@@ -37,11 +37,11 @@ class _QuietRoute extends PageRoute<void> {
   bool get maintainState => true;
 
   @override
-  Duration get transitionDuration => fades ? Tokens.pageFadeIn : Duration.zero;
+  Duration get transitionDuration => fades ? Motion.pageFadeIn : Duration.zero;
 
   @override
   Duration get reverseTransitionDuration =>
-      fades ? Tokens.pageFadeOut : Duration.zero;
+      fades ? Motion.pageFadeOut : Duration.zero;
 
   @override
   Widget buildModalBarrier() => const SizedBox.shrink();

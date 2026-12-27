@@ -62,6 +62,37 @@ void main() {
     expect(grip, findsNothing);
   });
 
+  testWidgets('it rests on whole device pixels with no gap at its foot', (
+    tester,
+  ) async {
+    const ratio = 2.625;
+    setWindow(tester, const Size(1080, 2340), pixelRatio: ratio);
+    for (final high in [300.0, 300.1, 317.37, 251.9]) {
+      await tester.pumpWidget(
+        _wrap(
+          AppPopover(
+            key: ValueKey(high),
+            ownLayer: true,
+            builder: (context, opened) {
+              handle = opened;
+              return const Text('the page');
+            },
+            popoverBuilder: (context, _) =>
+                SizedBox(key: const Key('sheet'), width: 300, height: high),
+          ),
+          pixelRatio: ratio,
+        ),
+      );
+      openAtFoot(tester.element(find.text('the page')), handle);
+      await tester.pumpAndSettle();
+      final sheet = tester.getRect(find.byKey(const Key('sheet')));
+      final top = sheet.top * ratio;
+      expect(top, closeTo(top.roundToDouble(), 0.001), reason: '$high');
+      final over = sheet.bottom * ratio - 2340;
+      expect(over, inInclusiveRange(-0.02, 1), reason: '$high');
+    }
+  });
+
   for (final (name, rows) in [('short', 3), ('long', 30)]) {
     testWidgets('a $name list at its top is pulled down with its sheet', (
       tester,
@@ -184,8 +215,8 @@ void main() {
 }
 
 // the app's own surface, under the window's size
-Widget _wrap(Widget child) => MediaQuery(
-  data: const MediaQueryData(size: _window),
+Widget _wrap(Widget child, {double pixelRatio = 1}) => MediaQuery(
+  data: MediaQueryData(size: _window, devicePixelRatio: pixelRatio),
   child: Directionality(
     textDirection: TextDirection.ltr,
     child: overlayAtTopLeft(child),
