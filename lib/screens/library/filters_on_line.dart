@@ -6,8 +6,8 @@ import '../../components/flat_key.dart';
 import '../../components/pressable.dart';
 import '../../components/tap_room.dart';
 import '../../components/text_action.dart';
+import '../../components/toggle_chip.dart';
 import '../../components/touch_target.dart';
-import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icon.dart';
 import '../../icons/app_icons.dart';
@@ -36,11 +36,10 @@ class FiltersOnLine extends StatelessWidget {
   final VoidCallback onClearAll;
 
   /// How much room it takes under the heading.
-  static double get height =>
-      (TouchTarget.active ? _chipHeight : Tokens.controlHeight) + Tokens.space2;
+  static double get height => TouchTarget.keyHeight + Tokens.space2;
 
   static double get _chipHeight =>
-      TouchTarget.active ? Tokens.chipTouchHeight : Tokens.chipHeight;
+      TouchTarget.active ? TouchTarget.keyHeight : Tokens.chipHeight;
 
   static const _gap = Tokens.space2;
 
@@ -49,17 +48,13 @@ class FiltersOnLine extends StatelessWidget {
     borderRadius: Tokens.keyCorners,
   );
 
-  static TextStyle _style(Color color) => TouchTarget.active
-      ? AppText.label(color, size: Tokens.chipTouchText)
-      : AppText.caption(color);
-
   static String _text(LibraryFilter filter, FilterField field) =>
       '${formatFilterField(field)}: ${formatFilterSummary(filter, field)}';
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: TouchTarget.active ? height : Tokens.controlHeight,
+      height: TouchTarget.active ? height : TouchTarget.keyHeight,
       child: Row(
         children: [
           Flexible(
@@ -145,7 +140,7 @@ class _Chip extends StatelessWidget {
                     child: ExcludeSemantics(
                       child: CapCenteredText(
                         text,
-                        style: FiltersOnLine._style(Tokens.onPop),
+                        style: getChipStyle(Tokens.onPop),
                       ),
                     ),
                   ),
@@ -170,10 +165,10 @@ class _Chip extends StatelessWidget {
                 SizedBox(
                   width: touch ? Tokens.touchTarget : height,
                   height: height,
-                  child: const Center(
+                  child: Center(
                     child: AppIcon(
                       AppIcons.close,
-                      size: Tokens.text1,
+                      size: touch ? Tokens.iconSize : Tokens.statusIconSize,
                       color: Tokens.onPop,
                     ),
                   ),

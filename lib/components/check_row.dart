@@ -7,6 +7,7 @@ import 'app_checkbox.dart';
 import 'cap_centered_text.dart';
 import 'pressable.dart';
 import 'row_glide.dart';
+import 'touch_target.dart';
 
 /// A row that is one checkbox, the whole row the control: a genre in the
 /// filters, a choice in a question. [count] stands at its end.
@@ -47,7 +48,7 @@ class CheckRow extends StatelessWidget {
         on: state.hovered || state.focused,
         child: ExcludeSemantics(
           child: Container(
-            constraints: const BoxConstraints(minHeight: Tokens.controlHeight),
+            constraints: BoxConstraints(minHeight: TouchTarget.keyHeight),
             padding: EdgeInsets.symmetric(
               horizontal: inset ? Tokens.space4 : 0,
             ),

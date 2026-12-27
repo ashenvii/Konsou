@@ -13,6 +13,7 @@ import 'grid_layout.dart';
 import 'lettered_rows.dart';
 import 'library_grid_card.dart';
 import 'list_columns.dart';
+import '../../components/touch_target.dart';
 
 /// Placeholder rows while the Library loads, in cards or rows, sized as each
 /// layout's Display sets.
@@ -37,7 +38,7 @@ class LibrarySkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(
-        top: lettered ? Tokens.controlHeight : 0,
+        top: lettered ? TouchTarget.keyHeight : 0,
         right: lettered ? LetteredRows.stripGutter : 0,
       ),
       child: layout.isGrid

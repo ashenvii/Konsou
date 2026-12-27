@@ -6,6 +6,7 @@ import 'cap_centered_text.dart';
 import 'flat_key.dart';
 import 'measure_text.dart';
 import 'pressable.dart';
+import 'touch_target.dart';
 
 /// A button that is only text, optionally quiet.
 class TextAction extends StatelessWidget {
@@ -45,7 +46,7 @@ class TextAction extends StatelessWidget {
         lit: state.hovered || state.focused,
         sunk: state.pressed,
         child: Container(
-          height: Tokens.controlHeight,
+          height: TouchTarget.keyHeight,
           padding: const EdgeInsets.symmetric(horizontal: Tokens.space3),
           // as wide as its label, wherever it is put
           child: Center(

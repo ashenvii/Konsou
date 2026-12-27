@@ -6,6 +6,7 @@ import '../icons/app_icon.dart';
 import '../icons/icon_def.dart';
 import 'cap_centered_text.dart';
 import 'flat_key.dart';
+import 'touch_target.dart';
 
 /// A key with an icon and a word, and what follows the word (a count,
 /// an arrow): the Library heading's Sort, Filter and Presets keys, and your
@@ -65,11 +66,11 @@ class LabelledKey extends StatelessWidget {
       sunk: sunk,
       corners: corners,
       child: Container(
-        height: Tokens.controlHeight,
+        height: TouchTarget.keyHeight,
         // a bare icon is a square, as the layout key beside it is
         padding: EdgeInsets.symmetric(
           horizontal: iconOnly && trailing == null
-              ? (Tokens.controlHeight - Tokens.iconSize) / 2
+              ? (TouchTarget.keyHeight - Tokens.iconSize) / 2
               : Tokens.space3,
         ),
         child: Row(

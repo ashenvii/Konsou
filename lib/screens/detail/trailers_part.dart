@@ -14,6 +14,7 @@ import '../../icons/app_icons.dart';
 import '../../library/count_format.dart';
 import 'detail_section.dart';
 import 'section_note.dart';
+import '../../components/touch_target.dart';
 
 /// MAL's trailers and promotional videos as pictures in a peeking row, each
 /// opening in the browser.
@@ -35,7 +36,7 @@ class TrailersPart extends StatelessWidget {
         count: videos.length,
         minItemWidth: Tokens.videoMinWidth,
         items: 'videos',
-        arrowTop: (width) => (pictureHeight(width) - Tokens.controlHeight) / 2,
+        arrowTop: (width) => (pictureHeight(width) - TouchTarget.keyHeight) / 2,
         itemBuilder: (context, i, width) =>
             _Trailer(malId: malId, video: videos[i], width: width),
       ),
@@ -84,8 +85,8 @@ class _Trailer extends ConsumerWidget {
                   left: Tokens.space3,
                   bottom: Tokens.space3,
                   child: Container(
-                    width: Tokens.controlHeight,
-                    height: Tokens.controlHeight,
+                    width: TouchTarget.keyHeight,
+                    height: TouchTarget.keyHeight,
                     alignment: Alignment.center,
                     color: lit ? Tokens.pop : Tokens.ink,
                     child: const AppIcon(

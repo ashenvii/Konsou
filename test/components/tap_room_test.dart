@@ -166,7 +166,10 @@ void main() {
       ),
     );
     await pump();
-    expect(tester.getSize(find.byType(FindField)).height, Tokens.controlHeight);
+    expect(
+      tester.getSize(find.byType(FindField)).height,
+      Tokens.touchKeyHeight,
+    );
     final key = tester.getRect(find.bySemanticsLabel('Clear'));
     await tester.tapAt(Offset(key.center.dx, key.center.dy + reach));
     expect(typed, ['']);

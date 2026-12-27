@@ -89,7 +89,15 @@ void main() {
         tester.getCenter(title('Tower of God')).dy -
         tester.getCenter(title('Toradora!')).dy;
     expect(gap, closeTo(Tokens.listRowHeight, 1));
-    expect(tester.getSize(find.byType(FindField)).height, Tokens.touchTarget);
+    // the field is drawn a key tall and hit over a finger's height
+    final field = tester.getRect(find.byType(FindField));
+    expect(field.height, Tokens.touchKeyHeight);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isFalse);
+    await tester.tapAt(field.center + const Offset(0, 22));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.testTextInput.isVisible, isTrue);
   });
 
   testWidgets('a filter leaves only its titles and starts at the top', (

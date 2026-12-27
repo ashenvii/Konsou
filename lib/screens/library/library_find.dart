@@ -10,6 +10,7 @@ import '../../components/icon_square_button.dart';
 import '../../components/spring_to.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
+import '../../components/touch_target.dart';
 
 // how near shut the slide counts as shut
 const _shut = 0.02;
@@ -46,9 +47,9 @@ class LibraryFind extends ConsumerWidget {
       value: open ? 1 : 0,
       builder: (context, at, _) => SizedBox(
         width:
-            Tokens.controlHeight +
-            (openWidth - Tokens.controlHeight) * at.clamp(0.0, 1.0),
-        height: Tokens.controlHeight,
+            TouchTarget.keyHeight +
+            (openWidth - TouchTarget.keyHeight) * at.clamp(0.0, 1.0),
+        height: TouchTarget.keyHeight,
         // the field stays drawn while it slides shut, and the magnifier comes
         // back once it is all but shut, not after the spring's long tail
         child: open || at > _shut

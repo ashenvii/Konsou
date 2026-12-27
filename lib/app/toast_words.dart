@@ -227,11 +227,8 @@ const ToastWords signedOutToast = (
 );
 
 /// After a sign-in and its first sync, with [titles] titles on both sides.
-ToastWords formatSignedIn(int titles) => (
-  text: 'Signed in and synced',
-  detail: _sayBothHold(titles),
-  failed: false,
-);
+ToastWords formatSignedIn(int titles) =>
+    (text: 'Signed in and synced', detail: _sayBothHold(titles), failed: false);
 
 /// A chosen file could not be opened.
 const ToastWords readFailedToast = (

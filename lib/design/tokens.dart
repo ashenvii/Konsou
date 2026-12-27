@@ -441,11 +441,11 @@ abstract final class Tokens {
   // the Library top's Display panel (DECISIONS "Library top, locked", owner,
   // 2026-11-29): an on or off chip, as Properties are
   static const double chipHeight = 28;
-  // a filter that is on, under a finger (owner, 2026-12-25, A of the phone
-  // touch page): taller, its words between the app's sizes, and a faint line
-  // before its X
-  static const double chipTouchHeight = 40;
-  static const double chipTouchText = 14;
+  // every key, chip and field under a finger, one height (owner, 2026-12-27);
+  // it began as the filter that is on (2026-12-25, A of the phone touch page),
+  // with words between the app's sizes and a faint line before its X
+  static const double touchKeyHeight = 40;
+  static const double touchChipText = 14;
   static const double chipLineAlpha = 0.25;
 
   // the Library top's scrim (owner, 2026-12-10, F3 of the shell scratch page):

@@ -8,6 +8,7 @@ import '../components/text_action.dart';
 import '../design/tokens.dart';
 import 'library_providers.dart';
 import 'toast_words.dart';
+import '../components/touch_target.dart';
 
 /// The ten stars that set or clear your score for an entry, on a floating
 /// panel, with Clear at their end, or under them on a phone, when there was a
@@ -61,10 +62,10 @@ class _RatePanelState extends ConsumerState<RatePanel> {
             if (_clear) ...[
               if (!phone) ...[
                 const SizedBox(width: Tokens.space2),
-                const SizedBox(
+                SizedBox(
                   width: 1,
-                  height: Tokens.controlHeight,
-                  child: ColoredBox(color: Tokens.line),
+                  height: TouchTarget.keyHeight,
+                  child: const ColoredBox(color: Tokens.line),
                 ),
                 const SizedBox(width: Tokens.space1),
               ],

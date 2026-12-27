@@ -12,6 +12,7 @@ import 'measure_text.dart';
 import 'pressable.dart';
 import 'spring_to.dart';
 import 'status_mark.dart';
+import 'touch_target.dart';
 
 /// Where a title stands, as a square well with the status icon. While [open]
 /// (the highlighted row, the pointer on it, or a card that always says it)
@@ -34,13 +35,22 @@ class StatusChip extends StatelessWidget {
   final bool open;
   final VoidCallback? onPressed;
 
+  /// The side of a closed chip that is pressed: a key's under a finger. One
+  /// that only shows is a small label everywhere.
+  static double get keySize =>
+      TouchTarget.active ? TouchTarget.keyHeight : Tokens.statusChipHeight;
+
   static String _word(EntryStatus? status) => status?.label ?? 'Add';
 
   static TextStyle _style(Color color) => AppText.caption(color);
 
-  /// How wide the chip is when open, for [status] at [textScaler].
-  static double openWidth(EntryStatus? status, TextScaler textScaler) =>
-      Tokens.statusChipHeight +
+  /// How wide a chip of [size] is when open, for [status] at [textScaler].
+  static double openWidth(
+    EntryStatus? status,
+    TextScaler textScaler,
+    double size,
+  ) =>
+      size +
       Tokens.space2 +
       measureText(
         _word(status),
@@ -49,17 +59,19 @@ class StatusChip extends StatelessWidget {
       ).width.ceilToDouble() +
       Tokens.space3;
 
-  /// The widest an open chip gets, so a slot can hold any status.
+  /// The widest an open one that is pressed gets, so a slot can hold any
+  /// status.
   static double widest(TextScaler textScaler) => [
     null,
     ...EntryStatus.values,
-  ].map((status) => openWidth(status, textScaler)).reduce(max);
+  ].map((status) => openWidth(status, textScaler, keySize)).reduce(max);
 
   @override
   Widget build(BuildContext context) {
     final status = this.status;
     final textScaler = MediaQuery.textScalerOf(context);
-    final full = openWidth(status, textScaler);
+    final size = onPressed == null ? Tokens.statusChipHeight : keySize;
+    final full = openWidth(status, textScaler, size);
     final chip = Pressable(
       onPressed: onPressed,
       builder: (context, state) {
@@ -73,10 +85,8 @@ class StatusChip extends StatelessWidget {
           builder: (context, t, child) {
             final share = t.clamp(0.0, 1.0);
             return Container(
-              width:
-                  Tokens.statusChipHeight +
-                  (full - Tokens.statusChipHeight) * share,
-              height: Tokens.statusChipHeight,
+              width: size + (full - size) * share,
+              height: size,
               clipBehavior: Clip.hardEdge,
               decoration: BoxDecoration(
                 color: status == null ? null : Tokens.keyCapFace,
@@ -99,8 +109,8 @@ class StatusChip extends StatelessWidget {
                 child: Row(
                   children: [
                     Container(
-                      width: Tokens.statusChipHeight,
-                      height: Tokens.statusChipHeight,
+                      width: size,
+                      height: size,
                       alignment: Alignment.center,
                       decoration: status == null
                           ? null
@@ -114,7 +124,9 @@ class StatusChip extends StatelessWidget {
                         status == null
                             ? AppIcons.plus
                             : StatusMark.iconFor(status),
-                        size: Tokens.statusIconSize,
+                        size: size > Tokens.statusChipHeight
+                            ? Tokens.iconSize
+                            : Tokens.statusIconSize,
                         color: status == EntryStatus.completed
                             ? Tokens.onLive
                             : ink,

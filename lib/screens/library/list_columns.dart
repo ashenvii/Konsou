@@ -9,6 +9,7 @@ import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../library/library_display.dart';
 import 'caption_funnel.dart';
+import '../../components/touch_target.dart';
 
 /// The Library list's columns, shared by its header bar and its rows so the
 /// two always line up: the ones Display shows, at the row height it picked.
@@ -59,9 +60,8 @@ class ListColumns {
 
   /// The room after the key at the row's end. A [phone]'s key is hit past its
   /// own edge, which stands on the page's.
-  double get endRoom => phone
-      ? PageFrame.edge - (Tokens.touchTarget - Tokens.controlHeight) / 2
-      : Tokens.space3;
+  double get endRoom =>
+      phone ? PageFrame.edge - TouchTarget.overhang : Tokens.space3;
 
   double get _trail =>
       phone ? Tokens.space2 + Tokens.touchTarget + endRoom : trail;
@@ -95,14 +95,15 @@ class ListColumns {
   static const yourScoreRoom = Tokens.space5 * 2;
 
   /// The menu key at the row's end and the gaps around it.
-  static const trail = Tokens.space2 + Tokens.controlHeight + Tokens.space3;
+  static double get trail =>
+      Tokens.space2 + TouchTarget.keyHeight + Tokens.space3;
 
   /// Where the menu key stands in a [row], from its top to its foot, so what
   /// it opens hangs under the row.
   Rect menuKeyOf(Rect row) {
     final right = row.right - (phone ? PageFrame.edge : Tokens.space3);
     return Rect.fromLTRB(
-      right - Tokens.controlHeight,
+      right - TouchTarget.keyHeight,
       row.top,
       right,
       row.bottom,

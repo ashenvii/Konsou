@@ -6,6 +6,7 @@ import '../../components/page_frame.dart';
 import '../../design/tokens.dart';
 import 'filters_on_line.dart';
 import 'list_columns.dart';
+import '../../components/touch_target.dart';
 
 /// The Library's top: the heading row, and in list view the header bar under
 /// it. It stays where it is in both layouts; the rows scroll up under it. At
@@ -35,15 +36,15 @@ class LibraryTop extends StatelessWidget {
   /// List view's header bar.
   final Widget? captions;
 
-  static const headingHeight =
-      Tokens.space2 + Tokens.controlHeight + Tokens.space4;
+  static double get headingHeight =>
+      Tokens.space2 + TouchTarget.keyHeight + Tokens.space4;
 
   /// How tall it is, with a [line] of filters. A list's first row stands
   /// as far under the captions as the rows do from each other.
   static double height({required bool list, double line = 0}) =>
       headingHeight +
       line +
-      (list ? Tokens.controlHeight + ListColumns.rowGap : 0);
+      (list ? TouchTarget.keyHeight + ListColumns.rowGap : 0);
 
   @override
   Widget build(BuildContext context) {
@@ -104,7 +105,7 @@ class LibraryTop extends StatelessWidget {
                       left: PageFrame.content.left,
                       right: PageFrame.content.right,
                       top: headingHeight + lineHeight,
-                      height: Tokens.controlHeight,
+                      height: TouchTarget.keyHeight,
                       child: RepaintBoundary(child: captions),
                     ),
                 ],

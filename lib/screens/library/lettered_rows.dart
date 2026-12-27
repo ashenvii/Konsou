@@ -18,6 +18,7 @@ import '../../library/library_view.dart';
 import 'grid_layout.dart';
 import 'list_columns.dart';
 import 'scroll_to_lit.dart';
+import '../../components/touch_target.dart';
 
 const _stripGutter = LetteredRows.stripGutter;
 
@@ -110,7 +111,7 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
             final lines = grid ? (count / layout.columns).ceil() : count;
             final lineHeight = grid ? layout.cardHeight : widget.rowHeight;
             final between = grid ? GridLayout.rowGap * (lines - 1) : 0;
-            return Tokens.controlHeight +
+            return TouchTarget.keyHeight +
                 lines * lineHeight +
                 between +
                 Tokens.space5;
@@ -134,7 +135,7 @@ class _LetteredRowsState extends ConsumerState<LetteredRows> {
                 top:
                     widget.topInset.value +
                     _offsets[group.letter]! +
-                    Tokens.controlHeight +
+                    TouchTarget.keyHeight +
                     (grid ? layout.findTop(left) : left * widget.rowHeight),
                 height: grid ? layout.cardHeight : widget.rowHeight,
               );
@@ -266,7 +267,7 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: Tokens.controlHeight,
+      height: TouchTarget.keyHeight,
       child: Align(
         alignment: Alignment.centerLeft,
         child: Semantics(

@@ -15,6 +15,7 @@ import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../detail/strip_title.dart';
 import '../../components/skeleton_line.dart';
+import '../../components/touch_target.dart';
 
 /// A [title] in a strip on Detail: the cover in its well with the footer under
 /// it, the name on two lines, MAL's score, then [state] in words.
@@ -40,7 +41,7 @@ class StripCard extends StatelessWidget {
   /// a strip's arrows.
   static double arrowTop(double width) =>
       Tokens.wellPad +
-      (CoverImage.heightFor(width - CoverWell.inset) - Tokens.controlHeight) /
+      (CoverImage.heightFor(width - CoverWell.inset) - TouchTarget.keyHeight) /
           2;
 
   @override

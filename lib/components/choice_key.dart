@@ -7,7 +7,9 @@ import '../icons/app_icon.dart';
 import '../icons/icon_def.dart';
 import 'key_count.dart';
 import 'pressable.dart';
+import 'toggle_chip.dart';
 import 'flat_key.dart';
+import 'touch_target.dart';
 
 /// One of a few keys that pick between choices, the picked one garnet:
 /// Display's Row height, the Sort menu's two orders, Title names, a phone's
@@ -61,7 +63,7 @@ class ChoiceKey extends StatelessWidget {
         lit: state.hovered,
         sunk: state.pressed,
         child: Container(
-          height: _chip ? Tokens.chipTouchHeight : Tokens.controlHeight,
+          height: TouchTarget.keyHeight,
           // drawn as wide as it is hit, so the first stands on the page's edge
           constraints: _chip
               ? const BoxConstraints(minWidth: Tokens.touchTarget)
@@ -76,10 +78,7 @@ class ChoiceKey extends StatelessWidget {
             child: switch (icon) {
               null => CapCenteredText(
                 label,
-                style: AppText.label(
-                  ink,
-                  size: _chip ? Tokens.chipTouchText : Tokens.text2,
-                ),
+                style: _chip ? getChipStyle(ink) : AppText.label(ink),
               ),
               final icon => Row(
                 mainAxisSize: MainAxisSize.min,

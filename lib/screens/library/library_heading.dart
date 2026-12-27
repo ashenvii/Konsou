@@ -173,16 +173,21 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
     required Widget gap,
     required LibrarySortChoice choice,
   }) => RoomBetween(
-    gap: Tokens.space2,
+    // under a finger Find stands as far from Sort as the keys do from each
+    // other
+    gap: TouchTarget.active ? TouchTarget.overhang : Tokens.space2,
     endShare: 0.5,
-    middleRoom: alone ? double.infinity : Tokens.controlHeight,
-    start: FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: LibraryStatusSwitcher(
-        selected: widget.tab,
-        counts: widget.counts,
-        onSelect: ref.read(libraryTabChoiceProvider.notifier).select,
+    middleRoom: alone ? double.infinity : TouchTarget.keyHeight,
+    start: LayoutBuilder(
+      builder: (context, room) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: LibraryStatusSwitcher(
+          selected: widget.tab,
+          counts: widget.counts,
+          onSelect: ref.read(libraryTabChoiceProvider.notifier).select,
+          room: room.maxWidth,
+        ),
       ),
     ),
     middle: TapRoom.around(

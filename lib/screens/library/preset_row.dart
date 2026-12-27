@@ -10,6 +10,7 @@ import '../../icons/app_icon.dart';
 import '../../icons/app_icons.dart';
 import '../../icons/icon_def.dart';
 import '../../library/filter_presets.dart';
+import '../../components/touch_target.dart';
 
 /// One preset: its name, ticked while it is on, then the pencil and the X.
 /// A right click or a long press gives Rename and Delete too.
@@ -37,7 +38,7 @@ class PresetRow extends StatelessWidget {
         onPressed: onPressed,
         children: (lit) => [
           SizedBox(
-            width: Tokens.controlHeight,
+            width: TouchTarget.keyHeight,
             height: Tokens.iconSize,
             child: Center(
               child: AppIcon(

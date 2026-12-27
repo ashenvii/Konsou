@@ -10,6 +10,7 @@ import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
 import 'title_picture.dart';
+import '../../components/touch_target.dart';
 
 /// The title's pictures full size, one at a time, from [start]: arrows at
 /// the sides and the arrow keys move through them, the count shows above.
@@ -58,7 +59,7 @@ class _PictureViewerState extends State<PictureViewer> {
       onClose: widget.onClose,
       onKey: _key,
       builder: (context, room) {
-        const side = Tokens.controlHeight + Tokens.space4;
+        final side = TouchTarget.keyHeight + Tokens.space4;
         const top = Tokens.text1 + Tokens.space4;
         final width = math.min(
           room.maxWidth - (many ? 2 * side : 0),

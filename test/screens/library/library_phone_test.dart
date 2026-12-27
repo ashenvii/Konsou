@@ -215,7 +215,7 @@ void main() {
       expect(tester.getTopLeft(first).dy, top + FiltersOnLine.height);
       final cross = find.bySemanticsLabel('Remove Your score');
       final room = tester.getRect(cross);
-      expect(room.size, const Size(Tokens.touchTarget, Tokens.chipTouchHeight));
+      expect(room.size, const Size(Tokens.touchTarget, Tokens.touchKeyHeight));
       // just over and just under what is drawn
       await tester.tapAt(
         (away.dy < 0 ? room.topCenter : room.bottomCenter) + away,

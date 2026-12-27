@@ -16,6 +16,7 @@ import '../../components/smooth_scroll.dart';
 import '../../design/tokens.dart';
 import 'jump_bar.dart';
 import 'detail_back_button.dart';
+import '../../components/touch_target.dart';
 
 /// One part of the Detail page: its name in the jump bar, and what it shows.
 class DetailPart {
@@ -181,7 +182,7 @@ class _DetailFrameState extends State<DetailFrame> {
     // the floating keys go as the bar's top reaches them, not once it is
     // stuck, so the two are never drawn over each other
     final covered =
-        _hasBar && offset >= topHeight - PageFrame.edge - Tokens.controlHeight;
+        _hasBar && offset >= topHeight - PageFrame.edge - TouchTarget.keyHeight;
     var active = 0;
     final position = _controller.position;
     if (position.maxScrollExtent > 0 &&

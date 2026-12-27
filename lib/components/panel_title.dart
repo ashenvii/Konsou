@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import 'cap_centered_text.dart';
+import 'touch_target.dart';
 
 /// A bold title in a panel with what it holds at its right, one height with
 /// or without that, so nothing moves when it comes or goes.
@@ -20,7 +21,7 @@ class PanelTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(minHeight: Tokens.controlHeight),
+    constraints: BoxConstraints(minHeight: TouchTarget.keyHeight),
     child: Row(
       children: [
         if (leading case final leading?) ...[

@@ -7,6 +7,7 @@ import '../../components/page_frame.dart';
 import 'detail_frame.dart';
 import 'hero_ground.dart';
 import 'jump_bar.dart';
+import '../../components/touch_target.dart';
 
 /// The top of the Detail page: the [header] and the user's [controls] at the
 /// foot of its left side, always on the page's own black, and the title's
@@ -44,7 +45,8 @@ class DetailTop extends StatelessWidget {
 
   /// Where the top's content starts at the highest, from the top of the page:
   /// a step below the back button floating over it.
-  static const titleTop = PageFrame.edge + Tokens.controlHeight + Tokens.space3;
+  static double get titleTop =>
+      PageFrame.edge + TouchTarget.keyHeight + Tokens.space3;
 
   // how much of the picture the text may run over, where it has faded out
   static const _overArt = 0.2;

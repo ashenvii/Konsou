@@ -11,6 +11,7 @@ import 'field_text.dart';
 import 'flat_key.dart';
 import 'pressable.dart';
 import 'tap_room.dart';
+import 'touch_target.dart';
 
 /// The small Find text field with its close key.
 class FindField extends StatefulWidget {
@@ -21,7 +22,6 @@ class FindField extends StatefulWidget {
     required this.onChanged,
     required this.onClose,
     this.width = Tokens.findFieldWidth,
-    this.height = Tokens.controlHeight,
     this.closeWhenEmpty = true,
     this.autofocus = true,
     this.fill = Tokens.fieldFill,
@@ -33,13 +33,12 @@ class FindField extends StatefulWidget {
   final VoidCallback onClose;
 
   final double width;
-  final double height;
 
   /// As [FieldBox.fill].
   final Color fill;
 
   /// The clear key's side, inside the field's height.
-  static const clearSize = Tokens.controlHeight - Tokens.space2;
+  static double get clearSize => TouchTarget.keyHeight - Tokens.space2;
 
   /// Leaving it empty closes it. Off for a box that stays on the page.
   final bool closeWhenEmpty;
@@ -106,7 +105,7 @@ class _FindFieldState extends State<FindField> {
           child: FieldBox(
             fill: widget.fill,
             width: widget.width,
-            height: widget.height,
+            height: TouchTarget.keyHeight,
             // the mark and the words stand where a list's under it do, and the
             // clear key has the same room on its three sides
             padding: const EdgeInsets.only(
@@ -124,19 +123,21 @@ class _FindFieldState extends State<FindField> {
                 ),
                 const SizedBox(width: Tokens.space3),
                 Expanded(
-                  child: FieldText(
-                    controller: _controller,
-                    focusNode: _focus,
-                    hint: widget.hint,
-                    label: widget.hint,
-                    style: AppText.label(Tokens.ink),
-                    // a phone's keyboard shows a search key, which puts the
-                    // keyboard away
-                    action: TextInputAction.search,
-                    onChanged: (text) {
-                      setState(() {});
-                      widget.onChanged(text);
-                    },
+                  child: TapRoom(
+                    child: FieldText(
+                      controller: _controller,
+                      focusNode: _focus,
+                      hint: widget.hint,
+                      label: widget.hint,
+                      style: AppText.label(Tokens.ink),
+                      // a phone's keyboard shows a search key, which puts the
+                      // keyboard away
+                      action: TextInputAction.search,
+                      onChanged: (text) {
+                        setState(() {});
+                        widget.onChanged(text);
+                      },
+                    ),
                   ),
                 ),
                 // the clear key, as a search field has, once there is text

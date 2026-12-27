@@ -10,6 +10,7 @@ import '../library/row_labels.dart';
 import 'flat_key.dart';
 import 'measure_text.dart';
 import 'pressable.dart';
+import 'touch_target.dart';
 
 /// The number of an `EpisodeControl`, "9 / 28", with a garnet line under it for
 /// how much is watched. A press turns it into a field with the number
@@ -101,7 +102,7 @@ class _TypedCountState extends State<TypedCount> {
   Widget _cell({required Widget done, required Color? fill}) {
     final progress = widget.progress;
     return Container(
-      height: Tokens.controlHeight,
+      height: TouchTarget.keyHeight,
       color: fill,
       child: Stack(
         alignment: Alignment.center,

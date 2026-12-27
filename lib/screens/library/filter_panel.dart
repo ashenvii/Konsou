@@ -480,7 +480,7 @@ class _FilterPanelState extends State<FilterPanel> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Container(
-            height: Tokens.controlHeight,
+            height: TouchTarget.keyHeight,
             // level with the key's words when they are under it
             padding: const EdgeInsets.only(left: Tokens.space3),
             child: Align(
@@ -533,7 +533,7 @@ class _PageRow extends StatelessWidget {
       label: '$name, ${set ?? 'any'}',
       onPressed: onPressed,
       children: (lit) => [
-        const SizedBox(width: Tokens.space4, height: Tokens.controlHeight),
+        SizedBox(width: Tokens.space4, height: TouchTarget.keyHeight),
         // the label has both, so they are read once
         ExcludeSemantics(
           child: CapCenteredText(

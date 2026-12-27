@@ -7,6 +7,7 @@ import '../../library/library_display.dart';
 import '../../library/library_view.dart';
 import 'list_caption.dart';
 import 'list_columns.dart';
+import '../../components/touch_target.dart';
 
 /// The bar over the Library list that names its columns, a hairline under
 /// it and no fill of its own: the page's top gives it one once scrolled
@@ -119,7 +120,7 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
         // the hairline is drawn behind the keys, not around them, so they
         // keep a full control height
         return SizedBox(
-          height: Tokens.controlHeight,
+          height: TouchTarget.keyHeight,
           child: Stack(
             children: [
               const Positioned(
@@ -143,7 +144,7 @@ class _LibraryListHeaderState extends State<LibraryListHeader> {
                       ),
                     ),
                     if (drawn.isEmpty)
-                      const SizedBox(width: Tokens.space3 + ListColumns.trail)
+                      SizedBox(width: Tokens.space3 + ListColumns.trail)
                     else ...[
                       SizedBox(width: ListColumns.gap + spare),
                       for (final (i, property) in drawn.indexed)

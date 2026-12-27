@@ -5,6 +5,7 @@ import '../design/tokens.dart';
 import 'menu_chevron.dart';
 import 'pressable.dart';
 import 'weight_text.dart';
+import 'touch_target.dart';
 
 /// One tab: a word with a lit pop underline when selected and its count in LED
 /// digits beside it, pop on the selected tab. Put tabs side by side
@@ -43,7 +44,7 @@ class AppTab extends StatelessWidget {
       builder: (context, state) {
         final ink = selected || state.hovered ? Tokens.ink : Tokens.inkMuted;
         return Container(
-          height: Tokens.controlHeight,
+          height: TouchTarget.keyHeight,
           padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
           foregroundDecoration: selected ? _underline : null,
           child: Row(

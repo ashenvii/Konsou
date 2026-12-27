@@ -9,6 +9,7 @@ import '../../components/text_action.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../library/filter_presets.dart';
+import '../../components/touch_target.dart';
 
 /// A preset's name being typed, as Save preset and Rename ask for it: the
 /// field with how many characters are left under it, Cancel and the
@@ -100,7 +101,7 @@ class _PresetNameEditorState extends State<PresetNameEditor> {
     Widget field({double? width}) => FieldBox(
       fill: Tokens.ground,
       width: width,
-      height: Tokens.controlHeight,
+      height: TouchTarget.keyHeight,
       focused: _focus.hasFocus,
       child: FieldText(
         controller: _controller,

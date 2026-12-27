@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../components/flat_key.dart';
 import '../components/focus_ring.dart';
+import '../components/touch_target.dart';
 import '../design/tokens.dart';
 
 /// One key in the title bar: a flat key a control tall, centred in a slot
@@ -33,8 +34,12 @@ class BarKey extends StatelessWidget {
       height: Tokens.barHeight,
       child: Center(
         child: SizedBox(
-          width: Tokens.windowKeyWidth,
-          height: Tokens.windowKeyHeight,
+          width: TouchTarget.active
+              ? TouchTarget.keyHeight
+              : Tokens.windowKeyWidth,
+          height: TouchTarget.active
+              ? TouchTarget.keyHeight
+              : Tokens.windowKeyHeight,
           child: FocusRing(
             on: focused,
             corners: Tokens.keyCorners,

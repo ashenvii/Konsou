@@ -14,6 +14,7 @@ import 'key_cap.dart';
 import 'motion.dart';
 import 'panel_frame.dart';
 import 'pressable.dart';
+import 'touch_target.dart';
 
 /// One row of an [AppMenu]: label, action, shortcut and look.
 class MenuEntry {
@@ -209,7 +210,7 @@ class _MenuRow extends StatelessWidget {
             shrink: false,
             corners: Tokens.coverCorners,
             child: Container(
-              height: Tokens.controlHeight,
+              height: TouchTarget.keyHeight,
               padding: const EdgeInsets.symmetric(horizontal: Tokens.space3),
               child: Row(
                 children: [

@@ -177,7 +177,6 @@ class _PhoneSearchState extends State<_PhoneSearch> {
       initial: '',
       hint: 'Your list and all anime',
       width: double.infinity,
-      height: Tokens.touchTarget,
       closeWhenEmpty: false,
       onChanged: search.setQuery,
       onClose: search.close,
@@ -732,7 +731,7 @@ class _GroupLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: Tokens.controlHeight + Tokens.space2,
+      height: TouchTarget.keyHeight + Tokens.space2,
       child: Padding(
         // Clear's word ends where Esc does, its face where the rows' does
         padding: EdgeInsets.only(
@@ -860,7 +859,7 @@ class _RowBox extends StatelessWidget {
       ? ConstrainedBox(
           constraints: const BoxConstraints(minHeight: Tokens.listRowHeight),
           child: Padding(
-            padding: const EdgeInsets.only(
+            padding: EdgeInsets.only(
               left: Tokens.space4,
               top: Tokens.space1,
               right: _touchEnd,
@@ -877,8 +876,7 @@ class _RowBox extends StatelessWidget {
           ),
         );
 
-  static const _touchEnd =
-      Tokens.space4 - (Tokens.touchTarget - Tokens.controlHeight) / 2;
+  static double get _touchEnd => Tokens.space4 - TouchTarget.overhang;
 }
 
 class _ResultRow extends ConsumerStatefulWidget {
@@ -956,7 +954,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
   // where the status and the three dots end in the row, from its top to its
   // foot
   static Rect _endOf(Rect item) => Rect.fromLTRB(
-    item.right - Tokens.space4 - Tokens.controlHeight,
+    item.right - Tokens.space4 - TouchTarget.keyHeight,
     item.top,
     item.right - Tokens.space4,
     item.bottom,
@@ -1076,9 +1074,9 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
             onChanged: (_) => widget.onTick(),
             completes: true,
             // the gap beside the box takes the tap too
-            zone: const Size(
+            zone: Size(
               Tokens.checkboxSize + Tokens.space3,
-              Tokens.controlHeight,
+              TouchTarget.keyHeight,
             ),
             alignment: Alignment.centerLeft,
           ),
@@ -1170,15 +1168,15 @@ class _SkeletonRow extends StatelessWidget {
               : StatusChip.widest(MediaQuery.textScalerOf(context)),
           child: Align(
             alignment: touch ? Alignment.center : Alignment.centerRight,
-            child: const Skeleton(
-              width: Tokens.statusChipHeight,
-              height: Tokens.statusChipHeight,
+            child: Skeleton(
+              width: StatusChip.keySize,
+              height: StatusChip.keySize,
               radius: Tokens.checkboxRadius,
             ),
           ),
         ),
         // the room the three dots take on a result row
-        if (!touch) const SizedBox(width: Tokens.space2 + Tokens.controlHeight),
+        if (!touch) SizedBox(width: Tokens.space2 + TouchTarget.keyHeight),
       ],
     );
   }

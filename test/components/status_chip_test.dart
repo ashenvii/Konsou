@@ -32,7 +32,7 @@ void main() {
     final width = tester.getSize(find.byType(StatusChip)).width;
     expect(
       width,
-      StatusChip.openWidth(EntryStatus.watching, TextScaler.noScaling),
+      StatusChip.openWidth(EntryStatus.watching, TextScaler.noScaling, 28),
     );
     expect(width, greaterThan(Tokens.statusChipHeight));
     expect(find.text(EntryStatus.watching.label), findsOneWidget);

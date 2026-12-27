@@ -42,9 +42,7 @@ void main() {
     expect(changes, 1);
   });
 
-  testWidgets('on touch a button is 48 tall and keeps its look at 36', (
-    tester,
-  ) async {
+  testWidgets('on touch a button is 48 tall and is drawn 40', (tester) async {
     TouchTarget.debugForce = true;
     await pumpWidget(tester, AppButton(label: 'Go', onPressed: () {}));
     expect(tester.getSize(find.byType(AppButton)).height, Tokens.touchTarget);
@@ -52,6 +50,6 @@ void main() {
       of: find.byType(AppButton),
       matching: find.byType(Container),
     );
-    expect(tester.getSize(fill.first).height, Tokens.controlHeight);
+    expect(tester.getSize(fill.first).height, Tokens.touchKeyHeight);
   });
 }

@@ -8,6 +8,7 @@ import '../../icons/app_icon.dart';
 import '../../icons/app_icons.dart';
 import '../../library/library_display.dart';
 import '../../library/library_filter.dart';
+import '../../components/touch_target.dart';
 
 /// The filter a list column's caption sets with its funnel, when it has one.
 FilterField? getCaptionFilter(TitleProperty property) => switch (property) {
@@ -58,7 +59,7 @@ class CaptionFunnel extends StatelessWidget {
           final visible = on || lit || shown;
           return Container(
             width: captionFunnelRoom,
-            height: Tokens.controlHeight,
+            height: TouchTarget.keyHeight,
             padding: const EdgeInsets.only(bottom: Tokens.litEdge),
             alignment: Alignment.centerRight,
             // an alpha on the paint, so no layer is made

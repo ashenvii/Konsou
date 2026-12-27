@@ -9,6 +9,7 @@ import 'key_count.dart';
 import 'menu_chevron.dart';
 import 'pressable.dart';
 import 'flat_key.dart';
+import 'touch_target.dart';
 
 /// The look of a text button: the main one, any other, or a red one that
 /// deletes.
@@ -71,7 +72,7 @@ class AppButton extends StatelessWidget {
         lit: enabled && state.hovered,
         sunk: enabled && state.pressed,
         child: Container(
-          height: Tokens.controlHeight,
+          height: TouchTarget.keyHeight,
           padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
           child: Center(
             widthFactor: 1,

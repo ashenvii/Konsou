@@ -4,6 +4,7 @@ import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import 'field_box.dart';
 import 'field_text.dart';
+import 'touch_target.dart';
 
 /// A box for free text, three lines tall at least, that grows as it is
 /// typed in. What is typed stays in [controller] until its owner saves it.
@@ -51,7 +52,7 @@ class _NotesFieldState extends State<NotesField> {
       child: MouseRegion(
         cursor: SystemMouseCursors.text,
         child: FieldBox(
-          minHeight: Tokens.controlHeight * 3,
+          minHeight: TouchTarget.keyHeight * 3,
           padding: const EdgeInsets.all(Tokens.space3),
           focused: _focus.hasFocus,
           fill: widget.fill,

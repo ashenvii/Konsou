@@ -218,7 +218,7 @@ void main() {
               count: 6,
               minItemWidth: 112,
               items: 'pictures',
-              arrowTop: (width) => (200 - Tokens.controlHeight) / 2,
+              arrowTop: (width) => (200 - TouchTarget.keyHeight) / 2,
               itemBuilder: (context, i, width) => const SizedBox(height: 200),
             ),
           ),

@@ -57,7 +57,7 @@ class DateField extends StatelessWidget {
           corners: Tokens.wellCorners,
           child: Container(
             width: Tokens.findFieldWidth,
-            height: Tokens.controlHeight,
+            height: TouchTarget.keyHeight,
             padding: const EdgeInsets.only(left: Tokens.space3),
             decoration: BoxDecoration(
               color: fill,
@@ -110,7 +110,7 @@ class _CalendarPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final height = TouchTarget.active
         ? Tokens.touchTarget
-        : Tokens.controlHeight;
+        : TouchTarget.keyHeight;
     return LayoutBuilder(
       builder: (context, constraints) {
         final room = constraints.maxWidth;
@@ -221,7 +221,7 @@ class _MonthGridState extends State<_MonthGrid> {
               for (final day in _weekdays)
                 SizedBox(
                   width: cell,
-                  height: Tokens.controlHeight,
+                  height: TouchTarget.keyHeight,
                   child: Center(
                     child: Text(day, style: AppText.caption(Tokens.inkSoft)),
                   ),
@@ -318,8 +318,8 @@ class _MonthGridState extends State<_MonthGrid> {
         on: state.hovered && !isSelected,
         corners: Tokens.keyCorners,
         child: Container(
-          width: Tokens.controlHeight,
-          height: Tokens.controlHeight,
+          width: TouchTarget.keyHeight,
+          height: TouchTarget.keyHeight,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: isSelected ? Tokens.popFill : null,

@@ -23,11 +23,15 @@ class LibraryStatusSwitcher extends StatelessWidget {
     required this.selected,
     required this.counts,
     required this.onSelect,
+    this.room = double.infinity,
   });
 
   final LibraryTab selected;
   final Map<LibraryTab, int>? counts;
   final ValueChanged<LibraryTab> onSelect;
+
+  /// As [HeadingSwitcher.room].
+  final double room;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +53,7 @@ class LibraryStatusSwitcher extends StatelessWidget {
     ];
     return HeadingSwitcher(
       title: 'Library',
+      room: room,
       current: _libraryTabLabel(selected),
       count: countOf(selected),
       // a phone has no keys to press, nor the height for the line

@@ -33,6 +33,7 @@ import 'airing_tag.dart';
 import 'detail_frame.dart';
 import 'detail_section.dart';
 import 'section_note.dart';
+import '../../components/touch_target.dart';
 
 /// The franchise as one list in Quick search's rows, in MAL's order or
 /// by release date, picked at the heading and kept between runs. Extras say
@@ -163,25 +164,37 @@ class _FranchiseSectionState extends ConsumerState<FranchiseSection> {
       aside: story
           ? Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: Tokens.space2,
+              // a finger's chips are wider, and still share one line
+              spacing: TouchTarget.active
+                  ? Tokens.space4
+                  : Tokens.space4 + Tokens.space2,
               runSpacing: Tokens.space2,
-              alignment: WrapAlignment.end,
+              alignment: TouchTarget.active
+                  ? WrapAlignment.start
+                  : WrapAlignment.end,
               children: [
                 ToggleChip(
                   label: 'Hide extras',
                   on: view.hideExtras,
                   onPressed: choice.toggleHideExtras,
                 ),
-                const SizedBox(width: Tokens.space2),
-                ToggleChip(
-                  label: 'MAL order',
-                  on: by == FranchiseOrder.story,
-                  onPressed: () => choice.pickOrder(FranchiseOrder.story),
-                ),
-                ToggleChip(
-                  label: 'Release date',
-                  on: by == FranchiseOrder.release,
-                  onPressed: () => choice.pickOrder(FranchiseOrder.release),
+                // the two orders stay side by side
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: Tokens.space2,
+                  children: [
+                    for (final (label, order) in const [
+                      ('MAL order', FranchiseOrder.story),
+                      ('Release date', FranchiseOrder.release),
+                    ])
+                      Flexible(
+                        child: ToggleChip(
+                          label: label,
+                          on: by == order,
+                          onPressed: () => choice.pickOrder(order),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             )
@@ -255,7 +268,7 @@ class _GroupBand extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(top: roomAbove),
     child: Container(
-      height: Tokens.controlHeight,
+      height: TouchTarget.keyHeight,
       color: Tokens.surface,
       padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
       child: Semantics(
@@ -372,7 +385,7 @@ class _FranchiseRow extends ConsumerWidget {
 
   // where the status well lies in a row, so the panel opens from it
   static Rect _wellOf(Rect item) => Rect.fromLTRB(
-    item.right - Tokens.space4 - Tokens.statusChipHeight,
+    item.right - Tokens.space4 - StatusChip.keySize,
     item.top,
     item.right - Tokens.space4,
     item.bottom,
@@ -568,7 +581,7 @@ class _FranchiseRow extends ConsumerWidget {
           const SizedBox(width: Tokens.space1),
           CloseOnlyGuard(
             child: AppCheckbox(
-              zone: const Size.square(Tokens.controlHeight),
+              zone: Size.square(TouchTarget.keyHeight),
               value: completed ? CheckValue.checked : CheckValue.empty,
               completes: true,
               onChanged: (_) {
@@ -611,9 +624,7 @@ class _FranchiseRow extends ConsumerWidget {
           ],
           const SizedBox(width: Tokens.space3),
           SizedBox(
-            width: compact
-                ? Tokens.statusChipHeight
-                : StatusChip.widest(textScaler),
+            width: compact ? StatusChip.keySize : StatusChip.widest(textScaler),
             child: Align(
               alignment: Alignment.centerRight,
               child: StatusChip(

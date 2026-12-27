@@ -23,8 +23,8 @@ class GoogleDriveRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => SettingsRow(
     text: switch (ref.watch(accountEmailProvider).value) {
       // not on a screen others watch
-      final email? when ref.watch(switchSettingProvider(streamerModeKey)) ==
-          false =>
+      final email?
+          when ref.watch(switchSettingProvider(streamerModeKey)) == false =>
         SettingText(
           text.name,
           description: 'Signed in as $email. ${text.description}',

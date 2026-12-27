@@ -10,6 +10,7 @@ import 'detail_section.dart';
 import 'expand_mark.dart';
 import 'picture_viewer.dart';
 import 'title_picture.dart';
+import '../../components/touch_target.dart';
 
 /// MAL's extra pictures of the title in a peeking row. A click opens one full
 /// size, with arrows and the arrow keys to move through the rest.
@@ -48,7 +49,7 @@ class _PicturesPartState extends State<PicturesPart>
           minItemWidth: Tokens.gridCardMinWidth,
           items: 'pictures',
           arrowTop: (width) =>
-              (CoverImage.heightFor(width) - Tokens.controlHeight) / 2,
+              (CoverImage.heightFor(width) - TouchTarget.keyHeight) / 2,
           itemBuilder: (context, i, width) => Pressable(
             label: 'Open picture ${i + 1} full size',
             onPressed: () => openPortal(() => _open = i),

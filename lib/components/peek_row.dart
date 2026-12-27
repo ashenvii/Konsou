@@ -222,8 +222,7 @@ class _PeekRowState extends State<PeekRow> {
         final touch = TouchTarget.active;
         // on touch a key is hit over more than it shows, on all sides
         final arrowTop =
-            widget.arrowTop(layout.itemWidth) -
-            (touch ? (Tokens.touchTarget - Tokens.controlHeight) / 2 : 0);
+            widget.arrowTop(layout.itemWidth) - TouchTarget.overhang;
         return Stack(
           children: [
             NotificationListener<ScrollEndNotification>(

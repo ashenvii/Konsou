@@ -105,7 +105,9 @@ class PhoneFrame extends ConsumerWidget {
         EdgeInsets.only(
           left:
               (upright ? 0 : Tokens.phoneRailWidth) +
-              (left ? (upright ? beside : Tokens.space4 + Tokens.searchKeySize) : 0),
+              (left
+                  ? (upright ? beside : Tokens.space4 + Tokens.searchKeySize)
+                  : 0),
           right: right ? beside : 0,
           bottom: !upright
               ? 0

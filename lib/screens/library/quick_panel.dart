@@ -348,7 +348,7 @@ class _Notice extends StatelessWidget {
     liveRegion: true,
     // as tall as the line it stands in for, so the row keeps its height
     child: SizedBox(
-      height: Tokens.controlHeight,
+      height: TouchTarget.keyHeight,
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,

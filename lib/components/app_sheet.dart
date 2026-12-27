@@ -51,8 +51,7 @@ class AppSheet extends StatefulWidget {
   /// Whether it comes up from the bottom here, which its [FadingPortal] has to
   /// know: it is then on a spring and slides.
   static bool comesUp(BuildContext context) => !centres(
-    MediaQuery.sizeOf(context).width -
-        MediaQuery.paddingOf(context).horizontal,
+    MediaQuery.sizeOf(context).width - MediaQuery.paddingOf(context).horizontal,
     _widthFor(context),
   );
 
@@ -129,10 +128,7 @@ class _AppSheetState extends State<AppSheet> {
         );
         // the phone was turned while it was up
         return slides
-            ? FadeTransition(
-                opacity: Presence.heldOf(context)!,
-                child: centred,
-              )
+            ? FadeTransition(opacity: Presence.heldOf(context)!, child: centred)
             : centred;
       },
     );
@@ -218,9 +214,7 @@ class SheetPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               PullArea(
-                child: pulls
-                    ? Stack(children: [top, const SheetGrip()])
-                    : top,
+                child: pulls ? Stack(children: [top, const SheetGrip()]) : top,
               ),
               const Hairline.inPanel(),
               Flexible(

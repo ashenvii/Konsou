@@ -9,7 +9,9 @@ import 'flat_key.dart';
 import 'icon_face.dart';
 import 'is_typing.dart';
 import 'pressable.dart';
+import 'tap_room.dart';
 import 'typed_count.dart';
+import 'touch_target.dart';
 
 /// The episode you are on as one control: minus, the number, plus. Each part
 /// lights on its own. The number is pressed to type; minus and plus step again
@@ -58,9 +60,15 @@ class EpisodeControl extends StatelessWidget {
         sunk: state.pressed,
         shrink: false,
         corners: BorderRadius.zero,
-        child: IconFace(
-          icon,
-          color: onStep == null ? Tokens.inkMuted : Tokens.ink,
+        // as wide as a finger hits, so the wash fills its end of the plate
+        child: SizedBox(
+          width: TouchTarget.keyHeight + 2 * TouchTarget.overhang,
+          child: Center(
+            child: IconFace(
+              icon,
+              color: onStep == null ? Tokens.inkMuted : Tokens.ink,
+            ),
+          ),
         ),
       ),
     );
@@ -70,10 +78,10 @@ class EpisodeControl extends StatelessWidget {
   Widget build(BuildContext context) {
     final line = SizedBox(
       width: 1,
-      height: Tokens.controlHeight,
+      height: TouchTarget.keyHeight,
       child: ColoredBox(color: _edge),
     );
-    return CloseOnlyGuard(
+    final plate = CloseOnlyGuard(
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: Tokens.ink.withValues(alpha: Tokens.faceAlpha),
@@ -90,14 +98,35 @@ class EpisodeControl extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _step(AppIcons.minus, 'One episode less', onMinus),
+                TapRoom(
+                  child: _step(AppIcons.minus, 'One episode less', onMinus),
+                ),
                 line,
-                TypedCount(count: count, progress: progress, onSet: onSet),
+                TapRoom(
+                  child: TypedCount(
+                    count: count,
+                    progress: progress,
+                    onSet: onSet,
+                  ),
+                ),
                 line,
-                _step(AppIcons.plus, 'One episode more', onPlus),
+                TapRoom(
+                  child: _step(AppIcons.plus, 'One episode more', onPlus),
+                ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+    // drawn as tall as the keys beside it, and hit over a finger's height
+    return SizedBox(
+      height: TouchTarget.keyHeight + 2 * TouchTarget.overhang,
+      child: Center(
+        widthFactor: 1,
+        child: SizedBox(
+          height: TouchTarget.keyHeight,
+          child: TapRoom.around(child: plate),
         ),
       ),
     );

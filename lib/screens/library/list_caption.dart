@@ -6,6 +6,7 @@ import '../../design/tokens.dart';
 import '../../library/library_view.dart';
 import 'list_columns.dart';
 import 'sort_arrow.dart';
+import '../../components/touch_target.dart';
 
 /// One caption in the Library list's header bar: a column's name, with a sort
 /// arrow when the list is sorted by it, and a press that sorts.
@@ -47,7 +48,7 @@ class ListCaption extends StatelessWidget {
             ? Tokens.inkSoft
             : Tokens.inkMuted;
         final name = Container(
-          height: Tokens.controlHeight,
+          height: TouchTarget.keyHeight,
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(

@@ -8,6 +8,7 @@ import '../../components/key_cap.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import 'found_text.dart';
+import '../../components/touch_target.dart';
 
 /// [shortcuts] under the name of their [place]: what each does, and its keys at
 /// the right.
@@ -41,7 +42,7 @@ class _ShortcutLine extends StatelessWidget {
     );
     final other = shortcut.otherKeys;
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: Tokens.controlHeight),
+      constraints: BoxConstraints(minHeight: TouchTarget.keyHeight),
       child: Row(
         children: [
           if (other == null) Expanded(child: name) else name,

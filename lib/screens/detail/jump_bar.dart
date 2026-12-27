@@ -82,7 +82,7 @@ class JumpBar extends StatelessWidget {
   final Widget? more;
 
   /// One row of the bar.
-  static const height = Tokens.controlHeight + 2 * Tokens.space2;
+  static double get height => TouchTarget.keyHeight + 2 * Tokens.space2;
 
   /// How tall the bar is: two rows once stuck on a phone width, else one.
   static double extentFor({required bool stuck, required bool twoRows}) =>
@@ -135,7 +135,7 @@ class JumpBar extends StatelessWidget {
                       Tokens.space2 +
                       (TouchTarget.active
                           ? Tokens.touchTarget
-                          : Tokens.controlHeight);
+                          : TouchTarget.keyHeight);
                   return Row(
                     children: [
                       Expanded(
@@ -203,8 +203,8 @@ class JumpBar extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.only(right: Tokens.space4),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: _titleWidth + Tokens.controlHeight,
+                    constraints: BoxConstraints(
+                      maxWidth: _titleWidth + TouchTarget.keyHeight,
                     ),
                     child: lead(cover: true),
                   ),
@@ -329,7 +329,7 @@ class _TitleKey extends StatelessWidget {
     // for the keys
     return LayoutBuilder(
       builder: (context, constraints) =>
-          constraints.maxWidth < Tokens.controlHeight + coverWidth
+          constraints.maxWidth < TouchTarget.keyHeight + coverWidth
           ? const SizedBox.shrink()
           : _key(style),
     );
@@ -344,7 +344,7 @@ class _TitleKey extends StatelessWidget {
         lit: state.hovered,
         sunk: state.pressed,
         child: SizedBox(
-          height: Tokens.controlHeight,
+          height: TouchTarget.keyHeight,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -353,7 +353,7 @@ class _TitleKey extends StatelessWidget {
                   borderRadius: Tokens.coverCorners,
                   child: SizedBox(
                     width: coverWidth,
-                    height: Tokens.controlHeight,
+                    height: TouchTarget.keyHeight,
                     child: OverflowBox(
                       maxHeight: CoverImage.heightFor(coverWidth),
                       child: CoverView(
@@ -660,7 +660,7 @@ class _JumpTab extends StatelessWidget {
           litAlpha: selected ? Tokens.flatPressAlpha : Tokens.flatHoverAlpha,
           sunk: state.pressed,
           child: Container(
-            height: Tokens.controlHeight,
+            height: TouchTarget.keyHeight,
             padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
             child: Row(
               mainAxisSize: MainAxisSize.min,

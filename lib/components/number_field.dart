@@ -8,6 +8,7 @@ import '../design/tokens.dart';
 import 'field_text.dart';
 import 'field_box.dart';
 import 'measure_text.dart';
+import 'touch_target.dart';
 
 /// A small well for a number, such as a filter's From and To. Empty means no
 /// number. While it is not being typed in, it follows [value] from outside,
@@ -116,7 +117,7 @@ class _NumberFieldState extends State<NumberField> {
       builder: (context, field) => FieldBox(
         // it stands on a panel, whose shade is a field's own
         fill: Tokens.ground,
-        height: Tokens.controlHeight,
+        height: TouchTarget.keyHeight,
         focused: _focus.hasFocus,
         child: field!,
       ),

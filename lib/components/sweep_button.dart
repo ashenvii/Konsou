@@ -6,6 +6,7 @@ import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import 'hover_mark.dart';
 import 'pressable.dart';
+import 'touch_target.dart';
 
 /// A button that is only its text at rest. Every so often one live-color
 /// sweep crosses it to say it can be clicked, and on hover its shape shows
@@ -61,7 +62,7 @@ class _SweepButtonState extends State<SweepButton>
         on: state.hovered,
         corners: Tokens.keyCorners,
         child: SizedBox(
-          height: Tokens.controlHeight,
+          height: TouchTarget.keyHeight,
           child: Stack(
             alignment: Alignment.center,
             children: [
