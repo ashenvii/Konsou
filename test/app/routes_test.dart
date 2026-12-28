@@ -17,6 +17,7 @@ import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/settings_providers.dart';
 import 'package:konsou/app/sync_account.dart';
 import 'package:konsou/app/sync_cloud_key.dart';
+import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/app/update_providers.dart';
 import 'package:konsou/screens/library/library_screen.dart';
 import 'package:konsou/screens/settings/settings_heading.dart';
@@ -221,6 +222,47 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Scott Pilgrim Takes Off'), findsOneWidget);
+  });
+
+  testWidgets('Ctrl+1 to 3 open the pages of the rail from anywhere', (
+    tester,
+  ) async {
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(key);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+    }
+
+    final router = await pumpApp(tester);
+    String place() => router.state.uri.toString();
+    await press(LogicalKeyboardKey.digit2);
+    expect(place(), watchingPath);
+    await press(LogicalKeyboardKey.digit3);
+    expect(place(), discoverPath);
+    router.push(buildTitlePath(7));
+    await tester.pumpAndSettle();
+    await press(LogicalKeyboardKey.digit1);
+    expect(place(), libraryPath);
+    await press(LogicalKeyboardKey.numpad2);
+    expect(place(), watchingPath);
+
+    // the page waits under an open review
+    final host =
+        ProviderScope.containerOf(tester.element(find.byType(AppRail)))
+            .read(toastHostProvider.notifier)
+          ..show(
+            ToastMessage(
+              'Completed',
+              review: const ReviewOffer(entryId: 'z', titles: []),
+            ),
+          )
+          ..setReviewOpen(true);
+    await tester.pump(Timings.windowRestoreSettle);
+    await press(LogicalKeyboardKey.digit1);
+    expect(place(), watchingPath);
+    host.dismiss();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('Alt+Left goes back, and does nothing with nowhere to go', (

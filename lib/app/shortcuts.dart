@@ -13,7 +13,7 @@ import '../components/open_layer.dart';
 import '../library/library_view.dart';
 import '../screens/library/library_keys.dart';
 import '../screens/library/status_keys.dart';
-import '../shell/app_rail.dart' show settingsPath;
+import '../shell/app_rail.dart' show railDestinations, settingsPath;
 import 'forward_pages.dart';
 import 'library_providers.dart';
 import 'quick_search_providers.dart';
@@ -48,6 +48,9 @@ class AppShortcut {
 /// Every shortcut, in the order the list shows them.
 const appShortcuts = [
   AppShortcut('Quick search', 'Ctrl+K', ShortcutPlace.anywhere),
+  AppShortcut('Library', 'Ctrl+1', ShortcutPlace.anywhere),
+  AppShortcut('Watching', 'Ctrl+2', ShortcutPlace.anywhere),
+  AppShortcut('Discover', 'Ctrl+3', ShortcutPlace.anywhere),
   AppShortcut('Settings', 'Ctrl+,', ShortcutPlace.anywhere),
   AppShortcut('Undo', 'Ctrl+Z', ShortcutPlace.anywhere),
   AppShortcut(
@@ -183,9 +186,15 @@ class _AppShortcutsState extends ConsumerState<AppShortcuts> {
           includeRepeats: false,
         ): () =>
             startSync(context, ref),
-        if (!covered)
+        if (!covered) ...{
           const SingleActivator(LogicalKeyboardKey.comma, control: true):
               onPage(() => GoRouter.maybeOf(context)?.go(settingsPath)),
+          for (final (index, page) in railDestinations.indexed)
+            for (final keys in [digitKeys, numpadKeys])
+              SingleActivator(keys[index], control: true): onPage(
+                () => GoRouter.maybeOf(context)?.go(page.path),
+              ),
+        },
         // Escape closes it wherever the keyboard is
         if (ref.watch(quickSearchProvider.select((state) => state.open)))
           const SingleActivator(LogicalKeyboardKey.escape): () =>

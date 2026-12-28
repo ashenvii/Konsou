@@ -14,6 +14,7 @@ import 'package:konsou/app/shortcuts.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:konsou/app/toast_host.dart';
+import 'package:konsou/shell/app_rail.dart';
 
 class _FakeActions implements EntryActions {
   final calls = <String>[];
@@ -70,6 +71,22 @@ void main() {
       appShortcuts.singleWhere((each) => each.name == 'Redo').otherKeys,
       'Ctrl+Shift+Z',
     );
+  });
+
+  test('each page of the rail is listed with the keys in its tip', () {
+    for (final (index, page) in railDestinations.indexed) {
+      expect(page.keys, 'Ctrl+${index + 1}');
+      expect(
+        appShortcuts.where(
+          (each) =>
+              each.place == ShortcutPlace.anywhere &&
+              each.name == page.label &&
+              each.keys == page.keys,
+        ),
+        hasLength(1),
+        reason: page.label,
+      );
+    }
   });
 
   test('every status key of the quick panel is listed', () {

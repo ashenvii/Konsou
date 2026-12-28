@@ -38,9 +38,9 @@ const settingsPath = '/settings';
 
 /// The rail's pages, top to bottom.
 const railDestinations = [
-  RailDestination(libraryPath, 'Library', AppIcons.library),
-  RailDestination(watchingPath, 'Watching', AppIcons.watching),
-  RailDestination(discoverPath, 'Discover', AppIcons.discover),
+  RailDestination(libraryPath, 'Library', AppIcons.library, keys: 'Ctrl+1'),
+  RailDestination(watchingPath, 'Watching', AppIcons.watching, keys: 'Ctrl+2'),
+  RailDestination(discoverPath, 'Discover', AppIcons.discover, keys: 'Ctrl+3'),
 ];
 
 /// Pages kept as routes but left off the rail until they are built (not in
