@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../components/word_icon.dart';
 import '../components/cap_centered_text.dart';
 import '../components/field_text.dart';
 import '../components/focus_ring.dart';
@@ -12,7 +13,6 @@ import '../components/popover_placement.dart';
 import '../components/spring_to.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
-import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
 import 'title_bar_room.dart';
 
@@ -212,11 +212,7 @@ class _QuickSearchFieldState extends State<QuickSearchField> {
                                   ),
                                   child: Row(
                                     children: [
-                                      AppIcon(
-                                        AppIcons.search,
-                                        size: Tokens.iconSize,
-                                        color: ink,
-                                      ),
+                                      WordIcon(AppIcons.search, color: ink),
                                       const SizedBox(width: Tokens.space2),
                                       Expanded(
                                         child: open

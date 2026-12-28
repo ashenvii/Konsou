@@ -8,16 +8,19 @@ import '../../app/detail_providers.dart';
 import '../../app/entry_actions.dart';
 import '../../app/library_providers.dart';
 import '../../app/providers.dart';
+import '../../app/cover_view.dart';
 import '../../app/lit_cover.dart';
 import '../../app/quick_search_providers.dart';
 import '../../app/toast_host.dart';
 import '../../components/row_glide.dart';
 import '../../components/app_popover.dart';
+import '../../components/close_only_guard.dart';
 import '../../components/cover_image.dart';
 import '../../components/floating_panel.dart';
 import '../../components/foot_sheet.dart';
 import '../../components/layer_fade.dart';
 import '../../components/page_dim.dart';
+import '../../components/phone_window.dart';
 import '../../components/popover_placement.dart';
 import '../../components/presence.dart';
 import '../../components/touch_target.dart';
@@ -27,8 +30,10 @@ import '../../library/library_row.dart';
 import 'card_details.dart';
 import 'edit_entry.dart';
 import 'list_columns.dart';
+import 'phone_panel_top.dart';
 import 'quick_panel.dart';
 import 'row_marker.dart';
+import 'where_you_are.dart';
 
 /// Opens a title's quick panel against the card or row [context] draws: in
 /// the grid beside the cover (`placeBesideCover`), in the list under the row
@@ -36,9 +41,9 @@ import 'row_marker.dart';
 /// that gives [coverOf] (where its cover lies in it) opens it beside the
 /// cover as a card does; one that gives [endOf] (where the control at its
 /// end lies) opens it under the row from that control, the right edges
-/// lined up. On a phone it is a sheet that grows up from the window's foot
-/// (narrower than [Tokens.phoneWidth]), the card or row still risen in its
-/// place. Never where the pointer was.
+/// lined up. On a phone, either way it is held, and in a window narrower than
+/// [Tokens.phoneWidth] it is a sheet that grows up from the window's foot, the
+/// card or row still risen in its place. Never where the pointer was.
 void openQuickPanel(
   BuildContext context,
   PopoverHandle handle, {
@@ -49,7 +54,7 @@ void openQuickPanel(
 }) {
   final box = context.findRenderObject()! as RenderBox;
   final item = box.localToGlobal(Offset.zero) & box.size;
-  if (hasFootSheets(context)) {
+  if (_opensAtFoot(context)) {
     openAtFoot(context, handle, lift: item);
   } else if (endOf != null) {
     handle.openOver(endOf(item), lift: item, place: placeUnderEnd);
@@ -71,6 +76,9 @@ void openQuickPanel(
     );
   }
 }
+
+bool _opensAtFoot(BuildContext context) =>
+    hasFootSheets(context) || isPhone(context);
 
 /// A Library card or row with its quick panel. While the panel is open the
 /// page under it is dimmed, as under Quick search, and the card or row is
@@ -158,7 +166,7 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
     final columns = widget.columns;
     final onOpen = widget.onOpen;
     final coverOf = widget.coverOf;
-    final sheet = hasFootSheets(context);
+    final sheet = _opensAtFoot(context);
     final beside = grid || coverOf != null;
     final region = widget.insideRegion;
     Widget inside(Widget child) =>
@@ -259,7 +267,12 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
                 columns: columns,
                 coverOf: coverOf,
               ),
-              child: builder(context, handle, handle.isOpen || shown != null),
+              // a press meant to close a menu opens no title. The page's own
+              // title opens nothing, and its keys do their job
+              child: CloseOnlyGuard.when(
+                onOpen != null,
+                child: builder(context, handle, handle.isOpen || shown != null),
+              ),
             ),
           ),
         ),
@@ -280,7 +293,11 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
               onWrongTitle: widget.onWrongTitle,
               row: row,
               listed: widget.onAdd == null,
-              details: _Details(row, listed: widget.onAdd == null),
+              details: _Details(
+                row,
+                listed: widget.onAdd == null,
+                onClose: handle.close,
+              ),
               onClose: handle.close,
               onStatus: (status) {
                 final add = widget.onAdd;
@@ -332,17 +349,23 @@ Future<void> editLibraryRow(
 /// The quick panel's top: the title's cover and its details, fetched in the
 /// page lane while the panel is open, so Open details has them ready.
 class _Details extends ConsumerWidget {
-  const _Details(this.row, {required this.listed});
+  const _Details(this.row, {required this.listed, required this.onClose});
 
   final LibraryRow row;
   final bool listed;
+  final VoidCallback onClose;
 
   // from above a name of two lines, so both read over a bright picture
   static const _footFade = 0.8;
 
+  // a phone's picture has the panel's fill under it, not a page, and is going
+  // from its top on, so the words beside the cover read
+  static const _phoneFootFade = 1.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final malId = row.malId;
+    final phone = isPhone(context);
     final page = malId == null
         ? null
         : ref
@@ -350,18 +373,33 @@ class _Details extends ConsumerWidget {
                 detailPageProvider(malId, entryId: listed ? row.entryId : null),
               )
               .value;
+    final hidden = malId == null ? false : HiddenTitles.watchFor(ref, malId);
     return CardDetails.forRow(
       row,
       details: page?.details,
-      hidden: malId == null ? false : HiddenTitles.watchFor(ref, malId),
-      picture: malId == null
+      hidden: hidden,
+      picture: malId == null || (phone && hidden == true)
           ? null
           : LitCover(
               malId: malId,
               // a square of it, as tall as the top
-              artWidth: CardDetails.heightOf(context),
-              footFade: _footFade,
+              artWidth: phone
+                  ? PhonePanelTop.artWidth
+                  : CardDetails.heightOf(context),
+              footFade: phone ? _phoneFootFade : _footFade,
+              foot: phone ? Tokens.panelFill : null,
             ),
+      phone: phone
+          ? (
+              cover: CoverView(
+                malId: malId,
+                width: PhonePanelTop.coverWidthOf(context),
+                lane: Lane.page,
+              ),
+              where: WhereYouAre(row: row, listed: listed),
+              onClose: onClose,
+            )
+          : null,
     );
   }
 }

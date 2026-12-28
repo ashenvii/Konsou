@@ -11,6 +11,7 @@ import '../components/page_frame.dart';
 import '../components/page_title.dart';
 import '../components/status_mark.dart';
 import '../components/sweep_button.dart';
+import '../components/tab_row.dart';
 import 'card_pieces_section.dart';
 import 'detail_parts_section.dart';
 import 'gallery_panel.dart';
@@ -111,6 +112,16 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 SizedBox(width: Tokens.space3),
                 KeyCount(250),
               ],
+            ),
+            const _Section('Tab row'),
+            TabRow(
+              tabs: const [
+                (label: 'All', icon: AppIcons.library, count: null),
+                (label: 'Watching', icon: AppIcons.watching, count: '12'),
+                (label: 'Dropped', icon: AppIcons.dropped, count: null),
+              ],
+              shown: 1,
+              onPick: (_) {},
             ),
             const _Section('Checkbox'),
             Row(

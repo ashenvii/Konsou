@@ -41,8 +41,8 @@ typedef PopoverBuilder = Widget Function(
 /// An anchor that opens a floating panel beside it, placed to fit the window.
 /// A click outside closes it and, with no [backdrop], still does its job, so
 /// one click leaves one menu and opens the next (Apple's popover guidance).
-/// A [CloseOnlyGuard] takes the click instead: the list's edit controls, a
-/// dim, and the anchor itself. Under [ScrollThroughPopovers] the wheel still
+/// A [CloseOnlyGuard] takes the click instead: the titles of a list and their
+/// edit controls, a dim, and the anchor itself. Under [ScrollThroughPopovers] the wheel still
 /// scrolls the page.
 class AppPopover extends StatefulWidget {
   const AppPopover({

@@ -2,12 +2,11 @@ import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
-import '../icons/score_star.dart';
 import '../library/row_labels.dart';
 import '../library/entry_status.dart';
 import 'mal_score_line.dart';
 import 'one_line_text.dart';
-import 'score_tip.dart';
+import 'line_star.dart';
 
 /// The small line under a row's name: "TV · 2023" (the Library list gives
 /// what has no column of its own). Where the MAL column has no room, MAL's
@@ -73,8 +72,8 @@ class RowSmallLine extends StatelessWidget {
       if (withScore) ...[
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,
-          child: ScoreTip(
-            child: ScoreStar(size: Tokens.text1, color: Tokens.star),
+          child: LineStar(
+            beside: AppText.tally(Tokens.ink, size: Tokens.text1),
           ),
         ),
         TextSpan(

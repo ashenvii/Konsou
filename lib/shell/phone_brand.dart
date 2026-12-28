@@ -7,8 +7,8 @@ import 'nekomimi_logo.dart';
 import 'window_config.dart';
 
 /// The Nekomimi, the wordmark and the sync cloud in a phone's heading, in the
-/// order the PC's title bar has them. He looks over the heading's foot, and a
-/// tap on the name is one on him.
+/// order the PC's title bar has them, on one middle line. A tap on the name is
+/// one on him.
 class PhoneBrand extends StatelessWidget {
   const PhoneBrand({super.key, this.wordmark, this.cloud});
 
@@ -17,7 +17,7 @@ class PhoneBrand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    // the whole heading, whose foot he holds
+    // the whole heading, for a finger
     height: double.infinity,
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -29,7 +29,7 @@ class PhoneBrand extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.only(
-                left: Tokens.phoneMarkSize + Tokens.space2,
+                left: Tokens.phoneMarkSize + Tokens.space3,
               ),
               child: _word(context),
             ),

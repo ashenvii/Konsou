@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../components/word_icon.dart';
 import '../../components/app_button.dart';
 import '../../components/cap_centered_text.dart';
 import '../../components/panel_frame.dart';
@@ -10,7 +11,6 @@ import '../../components/motion.dart';
 import '../../components/presence.dart';
 import '../../components/section_frame.dart';
 import '../../components/link_row.dart';
-import '../../icons/app_icon.dart';
 import '../../components/hairline.dart';
 import '../../components/text_action.dart';
 import '../../design/text_styles.dart';
@@ -556,9 +556,8 @@ class _PageRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: Tokens.space2),
-        AppIcon(
+        WordIcon(
           AppIcons.chevronRight,
-          size: Tokens.iconSize,
           color: lit ? Tokens.ink : Tokens.inkMuted,
         ),
         const SizedBox(width: Tokens.space3),

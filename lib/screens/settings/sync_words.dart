@@ -49,6 +49,16 @@ String formatSyncCue(SyncCue cue, SyncStatus? status, DateTime now) =>
       },
     };
 
+/// [formatSyncCue] with what a press on the cloud does, where that is a sync.
+String formatSyncTip(SyncCue cue, SyncStatus? status, DateTime now) => [
+  formatSyncCue(cue, status, now),
+  ...switch (cue) {
+    SyncCue.synced => ['Press to sync now'],
+    SyncCue.lost => ['Press to try now'],
+    SyncCue.syncing || SyncCue.stopped || SyncCue.off => const <String>[],
+  },
+].join('. ');
+
 const _syncWords =
     'sync google drive cloud account log in login sign in devices';
 

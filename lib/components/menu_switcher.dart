@@ -8,6 +8,7 @@ import 'flat_key.dart';
 import 'menu_chevron.dart';
 import 'pressable.dart';
 import 'touch_target.dart';
+import 'word_icon.dart';
 
 /// A word (and an optional count) with a pop chevron that opens an
 /// [AppMenu] on a click, never on hover: a menu opens when it is asked for. The Library's status heading and its sort
@@ -34,7 +35,8 @@ class MenuSwitcher extends StatelessWidget {
 
   /// What it takes beside its words: the room at both ends and the
   /// chevron with its gap.
-  static const double extraWidth = 3 * Tokens.space2 + Tokens.iconSize;
+  static double extraWidthFor(TextScaler textScaler) =>
+      3 * Tokens.space2 + WordIcon.sizeFor(textScaler);
 
   @override
   Widget build(BuildContext context) {

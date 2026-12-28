@@ -98,7 +98,9 @@ class _FieldTextState extends State<FieldText>
     final touch = TouchTarget.active;
     // a single line is moved down so its capitals centre in the box, and the
     // caret, which spans the line, is moved back up onto them
-    final drop = multiline ? 0.0 : AppText.capDrop(style);
+    final drop = multiline
+        ? 0.0
+        : AppText.capDrop(style, textScaler: MediaQuery.textScalerOf(context));
     final stack = Stack(
       alignment: multiline
           ? AlignmentDirectional.topStart

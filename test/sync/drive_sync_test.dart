@@ -18,6 +18,7 @@ import 'package:konsou/sync/sync_record.dart';
 
 import '../support/fake_google.dart';
 import '../support/sync_rows.dart';
+import '../support/test_services.dart';
 
 final _now = DateTime.utc(2026, 11, 8, 12);
 
@@ -459,6 +460,11 @@ void main() {
     await pc.sync.run();
     expect(pc.timers.last.$1, const Duration(seconds: 10));
 
+    for (var i = 0; i < 5; i++) {
+      await pc.sync.run();
+    }
+    expect(pc.timers.last.$1, NetTimings.syncBackoffLongest);
+
     google.driveFailure = null;
     final synced = pc.sync.statuses.firstWhere(
       (status) => status.phase == SyncPhase.synced,
@@ -724,7 +730,7 @@ void main() {
       await pc.sync.run();
       phone.sync.startLooking();
       final (gap, look) = phone.timers.last;
-      expect(gap, NetTimings.syncLookGap);
+      expect(gap, NetTimings.syncQuickLookGap);
       final asked = phone.timers.length;
       look();
       expect(phone.timers, hasLength(greaterThan(asked)));
@@ -744,6 +750,63 @@ void main() {
       expect(google.asked, hasLength(1));
       expect(phases, [SyncPhase.synced]);
       expect(phone.sync.status.lastSyncedAt, clock);
+    });
+
+    test('it looks quickly for a while, and slower at rest', () async {
+      phone.sync.startLooking();
+      clock = clock.add(NetTimings.syncQuickFor);
+      phone.timers.last.$2();
+      expect(phone.timers.last.$1, NetTimings.syncLookGap);
+
+      // used again: at once, not after the long gap
+      phone.sync.noteUse();
+      expect(phone.timers.last.$1, NetTimings.syncQuickLookGap);
+      final asked = phone.timers.length;
+      phone.sync.noteUse();
+      expect(phone.timers, hasLength(asked));
+    });
+
+    test('news makes it look quickly again', () async {
+      phone.sync.startLooking();
+      clock = clock.add(NetTimings.syncQuickFor);
+      await pc.save(SyncRecord(entries: [buildEntry('new', malId: 3)]));
+      await pc.sync.run();
+      await phone.sync.look();
+      phone.timers.last.$2();
+      expect(phone.timers.last.$1, NetTimings.syncQuickLookGap);
+    });
+
+    test('nothing is asked while the pointer or a key is used', () async {
+      phone.sync.startLooking();
+      google.asked.clear();
+      phone.sync.noteUse();
+      phone.timers.last.$2();
+      expect(phone.timers.last.$1, NetTimings.syncUseRest);
+      await pumpEventQueue();
+      expect(google.asked, isEmpty);
+
+      clock = clock.add(NetTimings.syncUseRest);
+      phone.timers.last.$2();
+      await until(() => google.asked.isNotEmpty);
+    });
+
+    test('hidden it stays quiet, whatever is used', () async {
+      phone.sync
+        ..startLooking()
+        ..stopLooking();
+      clock = clock.add(NetTimings.syncQuickFor);
+      final asked = phone.timers.length;
+      phone.sync.noteUse();
+      expect(phone.timers, hasLength(asked));
+    });
+
+    test('quiet looks close together are not told', () async {
+      var told = 0;
+      phone.sync.statuses.listen((_) => told++);
+      clock = clock.add(NetTimings.syncQuickLookGap);
+      await phone.sync.look();
+      await pumpEventQueue();
+      expect(told, 0);
     });
 
     test('one look without an answer is no lost connection', () async {

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/keys.dart';
@@ -11,6 +13,7 @@ import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/app/toast_words.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/local_copies.dart';
+import 'package:konsou/sync/drive_sync.dart' show DriveSync;
 import 'package:konsou/sync/sync_record.dart' show SyncRecord;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -18,6 +21,34 @@ import '../support/detail_rows.dart';
 import '../support/fake_google.dart';
 import '../support/sync_rows.dart';
 import '../support/test_services.dart';
+
+class _CountingSync implements DriveSync {
+  var uses = 0;
+
+  @override
+  final status = const SyncStatus(SyncPhase.synced);
+
+  @override
+  final statuses = const Stream<SyncStatus>.empty();
+
+  @override
+  void noteUse() => uses++;
+
+  @override
+  void startLooking() {}
+
+  @override
+  void stopLooking() {}
+
+  @override
+  Future<void> runBeforeClose() async {}
+
+  @override
+  void dispose() {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -291,6 +322,30 @@ void main() {
     // asked for by hand it answers
     await account.syncNow();
     await until(() => toast(container) == 'Sync has stopped');
+  });
+
+  test('the pointer and the keys tell sync they are used', () async {
+    final container = open();
+    final sync = _CountingSync();
+    container.read(servicesProvider).sync = sync;
+    container.read(syncAccountProvider);
+    void press(LogicalKeyboardKey key) =>
+        HardwareKeyboard.instance.handleKeyEvent(
+          KeyDownEvent(
+            physicalKey: PhysicalKeyboardKey.keyA,
+            logicalKey: key,
+            timeStamp: Duration.zero,
+          ),
+        );
+    GestureBinding.instance.pointerRouter.route(const PointerHoverEvent());
+    expect(sync.uses, 1);
+    press(LogicalKeyboardKey.keyA);
+    expect(sync.uses, 2);
+
+    container.dispose();
+    GestureBinding.instance.pointerRouter.route(const PointerHoverEvent());
+    expect(sync.uses, 2);
+    HardwareKeyboard.instance.clearState();
   });
 
   test('the cloud shows every state of sync', () {

@@ -23,6 +23,7 @@ class TypedCount extends StatefulWidget {
     required this.count,
     required this.onSet,
     this.progress,
+    this.wide = false,
   });
 
   /// What it reads; [CardCount.done] is the number typed over.
@@ -32,6 +33,22 @@ class TypedCount extends StatefulWidget {
   final ValueChanged<int>? onSet;
 
   final double? progress;
+
+  /// As wide as its room, with the number in the middle.
+  final bool wide;
+
+  /// How wide it is for [count] when it is not [wide].
+  static double widthFor(CardCount count, TextScaler textScaler) =>
+      2 * Tokens.space3 +
+      measureText(
+        '${'0' * _countPlaces(count)} / ${count.total}',
+        AppText.tally(Tokens.ink),
+        textScaler: textScaler,
+      ).width.ceilToDouble();
+
+  // the digits a count can have: the total's, and at least two
+  static int _countPlaces(CardCount count) =>
+      [2, count.total.length, count.done?.length ?? 0].reduce(max);
 
   @override
   State<TypedCount> createState() => _TypedCountState();
@@ -43,9 +60,6 @@ class _TypedCountState extends State<TypedCount> {
   var _editing = false;
 
   static const _hint = 'Type a number';
-
-  // the digits a count can have: the total's, and at least two
-  static const _minPlaces = 2;
 
   @override
   void dispose() {
@@ -102,6 +116,7 @@ class _TypedCountState extends State<TypedCount> {
   Widget _cell({required Widget done, required Color? fill}) {
     final progress = widget.progress;
     return Container(
+      width: widget.wide ? double.infinity : null,
       height: TouchTarget.keyHeight,
       color: fill,
       child: Stack(
@@ -137,11 +152,7 @@ class _TypedCountState extends State<TypedCount> {
 
   static TextStyle get _style => AppText.tally(Tokens.ink);
 
-  int get _places => [
-    _minPlaces,
-    widget.count.total.length,
-    widget.count.done?.length ?? 0,
-  ].reduce(max);
+  int get _places => TypedCount._countPlaces(widget.count);
 
   static double _place(BuildContext context) => measureText(
     '0',

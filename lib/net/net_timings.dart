@@ -24,15 +24,26 @@ abstract final class NetTimings {
   static const Duration backoffFirst = Duration(seconds: 5);
   static const Duration backoffLongest = Duration(minutes: 10);
 
+  // the same for sync, where Google advises a minute at the most
+  static const Duration syncBackoffLongest = Duration(minutes: 1);
+
   // wait after a change before it is synced, and the longest Close waits for a
   // last sync
-  static const Duration syncChangeDelay = Duration(seconds: 3);
+  static const Duration syncChangeDelay = Duration(seconds: 1);
   static const Duration syncCloseLimit = Duration(seconds: 3);
 
   // how often an open Konsou asks Drive whether another device changed the
-  // list. Each ask is 5 of the 1,000,000 units a minute all users share, so
-  // this is good for about 30,000 people at once
+  // list: quickly while it is used and for a while after, or after news came
+  // in, and at rest the rest of the time. Each ask is 5 of the 1,000,000 units
+  // a minute all users share, so about 6,600 people at once can ask quickly,
+  // or 33,000 at rest
+  static const Duration syncQuickLookGap = Duration(seconds: 2);
+  static const Duration syncQuickFor = Duration(minutes: 5);
   static const Duration syncLookGap = Duration(seconds: 10);
+
+  // no news is brought in this soon after the pointer or a key was used, so
+  // no row moves away from under it
+  static const Duration syncUseRest = Duration(seconds: 1);
 
   // how often a Konsou left open looks for a newer version
   static const Duration updateCheckGap = Duration(hours: 24);

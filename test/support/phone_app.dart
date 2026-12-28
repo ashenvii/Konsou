@@ -178,8 +178,8 @@ typedef PhoneApp = ({
 });
 
 /// The whole app on a phone's screen of [size] with system [bars] at its
-/// edges, over [rows]. Title 7 has a page, unless [titlePages] answers for
-/// others. [account] is a sync to use
+/// edges, over [rows], which are read again when the provider is. Title 7 has a
+/// page, unless [titlePages] answers for others. [account] is a sync to use
 /// instead of one standing still at [sync]. [more] goes over the rest. Without
 /// [touch] it is the PC's window instead.
 Future<PhoneApp> pumpPhoneApp(
@@ -237,7 +237,7 @@ Future<PhoneApp> pumpPhoneApp(
             streamer: false,
             update: null,
           ),
-          libraryRowsProvider.overrideWith((ref) async => rows),
+          libraryRowsProvider.overrideWith((ref) async => [...rows]),
           coverStoreProvider.overrideWithValue(null),
           coverSavedProvider.overrideWith((ref) => const Stream.empty()),
           syncCloudStateProvider.overrideWithValue(SyncCue.synced),

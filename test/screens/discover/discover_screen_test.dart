@@ -9,6 +9,7 @@ import 'package:konsou/app/routes.dart';
 import 'package:konsou/components/find_field.dart';
 import 'package:konsou/components/solid_icon_button.dart';
 import 'package:konsou/components/tab_key.dart';
+import 'package:konsou/icons/app_icon.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/quick_search.dart';
 import 'package:konsou/library/search_filter.dart';
@@ -72,6 +73,14 @@ void main() {
     for (final (size, count) in const [(wide, 4), (Size(360, 780), 3)]) {
       await openTab(tester, DiscoverTab.forYou, size: size);
       expect(find.byType(TabKey), findsNWidgets(count));
+      // a phone's have an icon each
+      expect(
+        find.descendant(
+          of: find.byType(TabKey),
+          matching: find.byType(AppIcon),
+        ),
+        findsNWidgets(size == wide ? 0 : count),
+      );
       expect(find.byType(ForYouTab), findsOneWidget);
       await tester.tap(find.text('Top 10'));
       await tester.pumpAndSettle();

@@ -201,7 +201,7 @@ abstract final class AppIcons {
     lines: [((3, 6), (8, 11)), ((8, 11), (13, 6))],
   );
 
-  static const check = IconDef(lines: [((3, 8), (6, 11)), ((6, 11), (13, 4))]);
+  static const check = IconDef(lines: [((3, 9), (6, 12)), ((6, 12), (13, 5))]);
 
   static const menu = IconDef(
     lines: [((2, 4), (14, 4)), ((2, 8), (14, 8)), ((2, 12), (14, 12))],
@@ -305,14 +305,14 @@ abstract final class AppIcons {
   // the facts on the Detail page
   static const rank = IconDef(
     lines: [
-      ((2, 14), (2, 9)),
-      ((2, 9), (6, 9)),
-      ((6, 9), (6, 5)),
-      ((6, 5), (10, 5)),
-      ((10, 5), (10, 8)),
-      ((10, 8), (14, 8)),
-      ((14, 8), (14, 14)),
-      ((14, 14), (2, 14)),
+      ((2, 13), (2, 8)),
+      ((2, 8), (6, 8)),
+      ((6, 8), (6, 4)),
+      ((6, 4), (10, 4)),
+      ((10, 4), (10, 7)),
+      ((10, 7), (14, 7)),
+      ((14, 7), (14, 13)),
+      ((14, 13), (2, 13)),
     ],
   );
 
@@ -356,6 +356,22 @@ abstract final class AppIcons {
   static const plus = IconDef(lines: [((3, 8), (13, 8)), ((8, 3), (8, 13))]);
 
   static const minus = IconDef(lines: [((3, 8), (13, 8))]);
+
+  // what you like
+  static const heart = IconDef(
+    lines: [
+      ((8, 14), (2, 8)),
+      ((2, 8), (2, 5)),
+      ((2, 5), (4, 3)),
+      ((4, 3), (6, 3)),
+      ((6, 3), (8, 5)),
+      ((8, 5), (10, 3)),
+      ((10, 3), (12, 3)),
+      ((12, 3), (14, 5)),
+      ((14, 5), (14, 8)),
+      ((14, 8), (8, 14)),
+    ],
+  );
 
   // two people, one behind the other
   static const people = IconDef(
@@ -522,6 +538,7 @@ abstract final class AppIcons {
     'stack': stack,
     'plus': plus,
     'minus': minus,
+    'heart': heart,
     'people': people,
     'external': external,
     'expand': expand,

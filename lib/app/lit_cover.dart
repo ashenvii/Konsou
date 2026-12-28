@@ -13,8 +13,8 @@ import 'providers.dart';
 
 /// A title's cover at the right edge of its box, lighting what is beside it
 /// in its own colours ([ArtLight]). It has no edge: it fades into its light at
-/// the left and into the ground at the foot. The Detail top and the quick
-/// panel's top are drawn with it. Nothing for a title Streamer mode hides.
+/// the left and into the ground, or [foot], at its foot. The Detail top and the
+/// quick panel's top are drawn with it. Nothing for a title Streamer mode hides.
 class LitCover extends ConsumerWidget {
   const LitCover({
     super.key,
@@ -22,6 +22,7 @@ class LitCover extends ConsumerWidget {
     required this.artWidth,
     this.lit = true,
     this.footFade = 0.48,
+    this._foot,
   });
 
   final int malId;
@@ -34,6 +35,10 @@ class LitCover extends ConsumerWidget {
 
   /// How much of the height the foot fades over.
   final double footFade;
+
+  /// What the foot fades into: the ground, unless it stands on another fill.
+  Color get foot => _foot ?? Tokens.ground;
+  final Color? _foot;
 
   /// How tall the plain ground is at the foot, under the fade: the picture can
   /// shift a pixel against what is under it while scrolling, and the seam is
@@ -70,11 +75,11 @@ class LitCover extends ConsumerWidget {
   }
 
   // one fill to its end, plain ground from [_solidFoot] on
-  static Widget _fadeFoot(double height) {
-    final fade = DownFade.easeIn(Tokens.ground);
+  Widget _fadeFoot(double height) {
+    final fade = DownFade.easeIn(foot);
     final share = 1 - _solidFoot / height;
     return DownFade(
-      colors: [...fade, Tokens.ground],
+      colors: [...fade, foot],
       stops: [
         for (var i = 0; i < fade.length; i++) share * i / (fade.length - 1),
         1,

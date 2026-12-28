@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../../components/one_line_text.dart';
+import '../../components/cap_centered_text.dart';
 import '../../components/pressable.dart';
 import '../../design/tokens.dart';
 import '../../library/library_view.dart';
@@ -63,7 +63,7 @@ class ListCaption extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Flexible(
-                child: OneLineText(
+                child: CapCenteredText(
                   label,
                   style: ListColumns.captionStyle(color),
                 ),

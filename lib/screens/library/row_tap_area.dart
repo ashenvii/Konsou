@@ -17,9 +17,13 @@ class RowTapArea extends StatelessWidget {
     required this.onOpen,
     required this.onContextMenu,
     required this.builder,
+    this.describe = describeLibraryRow,
   });
 
   final LibraryRow row;
+
+  /// What a screen reader says for [row], shown as the name.
+  final String Function(LibraryRow row, String name) describe;
   final VoidCallback onOpen;
 
   /// The position in window coordinates.
@@ -32,9 +36,11 @@ class RowTapArea extends StatelessWidget {
       malId: row.malId,
       name: row.name,
       builder: (name) => Pressable(
-        label: describeLibraryRow(row, name),
+        label: describe(row, name),
         onPressed: onOpen,
         builder: (context, state) => Semantics(
+          // else the one key in a row is told of as the whole row
+          explicitChildNodes: true,
           onLongPress: () => _openMenuInMiddle(context),
           child: GestureDetector(
             // the whole row or card, not only what it paints: the gaps between

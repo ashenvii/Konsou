@@ -1,14 +1,19 @@
 import 'package:flutter/widgets.dart';
 
+import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../icons/app_icons.dart';
 import '../icons/icon_def.dart';
+import 'cap_centered_text.dart';
 import 'close_only_guard.dart';
 import 'flat_key.dart';
 import 'icon_face.dart';
+import 'key_icon.dart';
+import 'measure_text.dart';
 import 'pressable.dart';
 import 'tap_room.dart';
 import 'touch_target.dart';
+import 'word_icon.dart';
 
 /// Minus, a [child] that says what it steps, and plus as one plate. Each end
 /// lights on its own, steps again and again while held, quicker the longer,
@@ -21,6 +26,8 @@ class StepPlate extends StatelessWidget {
     required this.onMinus,
     required this.onPlus,
     required this.child,
+    this.wide = false,
+    this.plusWords,
   });
 
   final String minusLabel;
@@ -29,30 +36,66 @@ class StepPlate extends StatelessWidget {
   final ValueChanged<int>? onPlus;
   final Widget child;
 
+  /// As wide as its room, all of what is over going to [child].
+  final bool wide;
+
+  /// Beside the plus, for what one more is: "Episode 8".
+  final String? plusWords;
+
   static Color get _edge => Tokens.ink.withValues(alpha: Tokens.faceEdgeAlpha);
 
-  Widget _step(IconDef icon, String label, ValueChanged<int>? onStep) =>
-      Pressable(
-        label: label,
-        onPressed: onStep == null ? null : () => onStep(1),
-        onRepeat: onStep,
-        builder: (context, state) => FlatKey(
-          lit: state.hovered || state.focused,
-          sunk: state.pressed,
-          shrink: false,
-          corners: BorderRadius.zero,
-          // as wide as a finger hits, so the wash fills its end of the plate
-          child: SizedBox(
-            width: TouchTarget.keyHeight + 2 * TouchTarget.overhang,
-            child: Center(
-              child: IconFace(
-                icon,
-                color: onStep == null ? Tokens.inkMuted : Tokens.ink,
-              ),
-            ),
-          ),
+  Widget _step(
+    IconDef icon,
+    String label,
+    ValueChanged<int>? onStep, {
+    String? words,
+  }) {
+    final ink = onStep == null ? Tokens.inkMuted : Tokens.ink;
+    return Pressable(
+      label: label,
+      onPressed: onStep == null ? null : () => onStep(1),
+      onRepeat: onStep,
+      builder: (context, state) => FlatKey(
+        lit: state.hovered || state.focused,
+        sunk: state.pressed,
+        shrink: false,
+        corners: BorderRadius.zero,
+        child: words == null
+            // as wide as a finger hits, so the wash fills its end of the plate
+            ? SizedBox(
+                width: TouchTarget.keyHeight + 2 * TouchTarget.overhang,
+                child: Center(child: IconFace(icon, color: ink)),
+              )
+            : _worded(icon, words, ink),
+      ),
+    );
+  }
+
+  static Widget _worded(IconDef icon, String words, Color ink) => Container(
+    height: TouchTarget.keyHeight,
+    padding: const EdgeInsets.symmetric(horizontal: Tokens.space3),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        KeyIcon(icon, color: ink),
+        // the key is named already
+        ExcludeSemantics(
+          child: CapCenteredText(words, style: AppText.label(ink)),
         ),
-      );
+      ],
+    ),
+  );
+
+  /// How wide the plus is with [words] beside it.
+  static double plusWidthFor(String words, TextScaler textScaler) =>
+      2 * Tokens.space3 +
+      WordIcon.sizeFor(textScaler) +
+      Tokens.space2 +
+      measureText(
+        words,
+        AppText.label(Tokens.ink),
+        textScaler: textScaler,
+      ).width.ceilToDouble();
 
   @override
   Widget build(BuildContext context) {
@@ -76,13 +119,23 @@ class StepPlate extends StatelessWidget {
           child: ClipRRect(
             borderRadius: Tokens.keyCorners,
             child: Row(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min,
               children: [
                 TapRoom(child: _step(AppIcons.minus, minusLabel, onMinus)),
                 line,
-                TapRoom(child: child),
+                if (wide)
+                  Expanded(child: TapRoom(child: child))
+                else
+                  TapRoom(child: child),
                 line,
-                TapRoom(child: _step(AppIcons.plus, plusLabel, onPlus)),
+                TapRoom(
+                  child: _step(
+                    AppIcons.plus,
+                    plusLabel,
+                    onPlus,
+                    words: plusWords,
+                  ),
+                ),
               ],
             ),
           ),
@@ -93,7 +146,7 @@ class StepPlate extends StatelessWidget {
     return SizedBox(
       height: TouchTarget.keyHeight + 2 * TouchTarget.overhang,
       child: Center(
-        widthFactor: 1,
+        widthFactor: wide ? null : 1,
         child: SizedBox(
           height: TouchTarget.keyHeight,
           child: TapRoom.around(child: plate),

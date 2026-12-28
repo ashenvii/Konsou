@@ -102,6 +102,34 @@ void main() {
     expect(tester.binding.transientCallbackCount, 0);
   });
 
+  testWidgets('he sits whole at the middle, his paws clear of his head', (
+    tester,
+  ) async {
+    await _pumpLogo(tester);
+    final shot = await _draw(tester);
+    bool drawn(int x, int y) => shot[(y * 60 + x) * 4 + 3] > 200;
+    // his ears as far over the middle as his foot is under it
+    expect(drawn(11, 6), isFalse);
+    expect(drawn(11, 14), isTrue);
+    expect(drawn(30, 50), isTrue);
+    expect(drawn(30, 53), isFalse);
+    expect(drawn(17, 43), isTrue);
+    expect(drawn(17, 46), isFalse, reason: 'the gap over his paw');
+    expect(drawn(17, 53), isTrue);
+  });
+
+  testWidgets('with nothing under him he never ducks away', (tester) async {
+    await _pumpLogo(tester);
+    for (var i = 0; i < 6; i++) {
+      await tester.tapAt(const Offset(30, 40));
+      for (var step = 0; step < 14; step++) {
+        await _pumpFor(tester, const Duration(milliseconds: 200));
+        final shot = await _draw(tester);
+        expect(shot[(36 * 60 + 30) * 4 + 3], greaterThan(200));
+      }
+    }
+  });
+
   testWidgets('a tap gets an act and his name, and both are over soon', (
     tester,
   ) async {
@@ -214,6 +242,7 @@ void main() {
       size: const Size(960, 600),
     );
     final logo = tester.getCenter(find.byType(NekomimiLogo));
+    expect(logo.dy, Tokens.barHeight / 2, reason: "on the name's line");
     calls.clear();
     await tester.dragFrom(
       logo,

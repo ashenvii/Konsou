@@ -2,9 +2,9 @@ import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
+import 'word_icon.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
-import '../icons/app_icon.dart';
 import '../icons/icon_def.dart';
 import 'cap_centered_text.dart';
 import 'measure_text.dart';
@@ -41,12 +41,13 @@ class Tag extends StatelessWidget {
   /// A tag's height with an icon: the icon or its words, whichever is taller
   /// at [textScaler], and a step above and below.
   static double heightWithIcon(TextScaler textScaler) =>
-      max(Tokens.iconSize, textScaler.scale(Tokens.text1)) + 2 * Tokens.space1;
+      max(WordIcon.sizeFor(textScaler), textScaler.scale(Tokens.text1)) +
+      2 * Tokens.space1;
 
   /// How wide a tag of [text] with an icon is at [textScaler].
   static double widthWithIcon(String text, TextScaler textScaler) =>
       2 * Tokens.space2 +
-      Tokens.iconSize +
+      WordIcon.sizeFor(textScaler) +
       Tokens.space1 +
       measureText(
         text,
@@ -69,7 +70,7 @@ class Tag extends StatelessWidget {
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AppIcon(icon, size: Tokens.iconSize, color: iconColor),
+                WordIcon(icon, color: iconColor),
                 const SizedBox(width: Tokens.space1),
                 CapCenteredText(text, style: style),
               ],

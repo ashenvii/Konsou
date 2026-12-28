@@ -23,6 +23,7 @@ import 'package:konsou/covers/cover_store.dart';
 import 'package:konsou/components/app_menu.dart';
 import 'package:konsou/components/back_guard.dart';
 import 'package:konsou/components/heading_switcher.dart';
+import 'package:konsou/components/icon_face.dart';
 import 'package:konsou/components/picture_overlay.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/quick_search_providers.dart';
@@ -37,6 +38,8 @@ import 'package:konsou/components/page_title.dart';
 import 'package:konsou/components/panel_frame.dart';
 import 'package:konsou/screens/settings/settings_part_list.dart';
 import 'package:konsou/screens/settings/settings_screen.dart';
+import 'package:konsou/icons/app_icons.dart';
+import 'package:konsou/shell/nekomimi_logo.dart';
 import 'package:konsou/shell/phone_nav.dart';
 import 'package:konsou/shell/search_key.dart';
 import 'package:konsou/shell/side_menu.dart';
@@ -127,6 +130,65 @@ void main() {
     expect(left, isFalse);
     await back(tester);
     expect(left, isTrue);
+  });
+
+  for (final (way, size) in [('upright', upright), ('on its side', onSide)]) {
+    testWidgets('the menu leaves the key that opened it, $way', (tester) async {
+      await pump(tester, size: size);
+      final key = find.byWidgetPredicate(
+        (part) => part is IconFace && part.icon == AppIcons.menu,
+      );
+      final at = tester.getCenter(key);
+      await tester.tapAt(at);
+      await tester.pumpAndSettle();
+      expect(find.byType(NekomimiLogo), findsOneWidget);
+      expect(tester.getCenter(key), at);
+      await tester.tapAt(at);
+      await tester.pumpAndSettle();
+      expect(find.byType(SideMenu), findsNothing);
+    });
+
+    testWidgets('a finger pushes the menu shut, $way', (tester) async {
+      await pump(tester, size: size);
+      await tester.tap(find.bySemanticsLabel('Menu'));
+      await tester.pumpAndSettle();
+      final row = find.text('Settings').first;
+      final open = tester.getTopLeft(row);
+
+      // not far enough, and it comes back
+      var finger = await tester.startGesture(tester.getCenter(row));
+      await finger.moveBy(const Offset(-30, 0));
+      await finger.moveBy(const Offset(-50, 0));
+      await tester.pump();
+      expect(tester.getTopLeft(row).dx, closeTo(open.dx - 50, 31));
+      final held = tester.getTopLeft(row).dx;
+      await finger.moveBy(const Offset(20, 0));
+      await tester.pump();
+      expect(tester.getTopLeft(row).dx, closeTo(held + 20, 0.5));
+      await tester.pump(const Duration(milliseconds: 200));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(row), open);
+
+      finger = await tester.startGesture(tester.getCenter(row));
+      await finger.moveBy(const Offset(-30, 0));
+      await finger.moveBy(const Offset(-200, 0));
+      await tester.pump(const Duration(milliseconds: 200));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(find.byType(SideMenu), findsNothing);
+      expect(find.byType(LibraryScreen), findsOneWidget);
+    });
+  }
+
+  testWidgets('the menu says how many titles there are and how sync stands', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.bySemanticsLabel('Menu'));
+    await tester.pumpAndSettle();
+    expect(find.text('1,284'), findsOneWidget);
+    expect(find.text('Not signed in'), findsOneWidget);
   });
 
   testWidgets('Back from what the menu opened returns to the menu', (
@@ -658,7 +720,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Menu'));
     await tester.pumpAndSettle();
     expect(find.semantics.byLabel('Discover'), findsNothing);
-    expect(find.semantics.byLabel('Google Drive'), findsOne);
+    expect(find.semantics.byLabel(RegExp('^Google Drive')), findsOne);
     handle.dispose();
   });
 

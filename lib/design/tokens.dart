@@ -391,9 +391,7 @@ abstract final class Tokens {
   static const double searchKeyRadius = 9;
   static const double sideMenuWidth = 340;
   static const double sideMenuShare = 0.82;
-  static const double sideMenuMark = 36;
-  static const double sideMenuRow = 52;
-  static const double sceneMenuHeight = 96;
+  static const double sideMenuRow = 56;
   static const BorderRadius searchKeyCorners = BorderRadius.all(
     Radius.circular(searchKeyRadius),
   );
@@ -409,13 +407,11 @@ abstract final class Tokens {
   static const double narrowWindowWidth = 400;
   // the Library on a phone (owner, 2026-12-24: the PC's views one to one,
   // fitted to the size): a card narrower than cardCoverOnlyWidth is its cover
-  // and bar alone, none is narrower than cardFewestWidth, Wide's Auto on a
-  // phone held on its side goes down to wideCardNarrowMinWidth, and there the
-  // quick panel's picture is titlePanelTopLow tall
+  // and bar alone, none is narrower than cardFewestWidth, and Wide's Auto on a
+  // phone held on its side goes down to wideCardNarrowMinWidth
   static const double cardCoverOnlyWidth = 96;
   static const double cardFewestWidth = 72;
   static const double wideCardNarrowMinWidth = 300;
-  static const double titlePanelTopLow = 112;
 
   // the Support page and its panel (owner, 2026-12-25, round 8): the words'
   // two inks and their ground at night, their own text sizes between the

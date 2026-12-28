@@ -6,6 +6,7 @@ import '../icons/app_icon.dart';
 import '../icons/icon_def.dart';
 import 'cap_centered_text.dart';
 import 'flat_key.dart';
+import 'word_icon.dart';
 import 'touch_target.dart';
 
 /// A key with an icon and a word, and what follows the word (a count,
@@ -77,7 +78,9 @@ class LabelledKey extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null)
-              AppIcon(icon, size: Tokens.iconSize, color: ink)
+              iconOnly
+                  ? AppIcon(icon, size: Tokens.iconSize, color: ink)
+                  : WordIcon(icon, color: ink)
             else
               ?mark,
             if (!iconOnly) ...[

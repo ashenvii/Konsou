@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart';
 
+import '../../components/word_icon.dart';
 import '../../components/cap_centered.dart';
 import '../../components/section_frame.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
-import '../../icons/app_icon.dart';
 import '../../icons/icon_def.dart';
 import 'found_text.dart';
 
@@ -28,7 +28,7 @@ class SettingsSection extends StatelessWidget {
       padding: const EdgeInsets.all(Tokens.space4),
       child: Row(
         children: [
-          AppIcon(icon, size: Tokens.iconSize, color: Tokens.inkMuted),
+          WordIcon(icon, color: Tokens.inkMuted),
           const SizedBox(width: Tokens.space3),
           Expanded(
             child: Semantics(

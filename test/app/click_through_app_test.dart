@@ -241,6 +241,36 @@ void main() {
     });
   }
 
+  for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+    testWidgets(
+      'with Sort open, a press on a title by $kind only closes Sort',
+      (tester) async {
+        await pumpApp(tester);
+        final title = tester.getCenter(find.byType(LibraryListRow));
+        for (final buttons in [
+          kPrimaryButton,
+          if (kind == PointerDeviceKind.mouse) kSecondaryButton,
+        ]) {
+          await press(tester, sortKey);
+          await pressAt(tester, title, buttons: buttons, kind: kind);
+          expect(sortMenu, findsNothing);
+          expect(panel, findsNothing);
+          expect(location(), '/');
+        }
+        await pressAt(tester, title, kind: kind);
+        expect(location(), isNot('/'));
+      },
+    );
+  }
+
+  testWidgets('with Sort open, another page is one press away', (tester) async {
+    await pumpApp(tester);
+    await press(tester, sortKey);
+    await press(tester, labelled('Discover'));
+    expect(sortMenu, findsNothing);
+    expect(location(), '/discover');
+  });
+
   testWidgets('with the status menu open, a franchise checkbox and the '
       'episode count only close it', (tester) async {
     await pumpApp(tester, onDetail: true);

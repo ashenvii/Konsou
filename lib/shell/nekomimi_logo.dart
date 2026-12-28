@@ -13,8 +13,8 @@ import '../components/popover_placement.dart';
 import '../components/shuffle_bag.dart';
 import '../design/timings.dart';
 
-/// The Nekomimi of the logo, looking over the foot of its box with his paws on
-/// it. He opens his eyes for a mouse that comes near and follows it, a press
+/// The Nekomimi of the logo, all of his head at the middle of its box's height
+/// with his paws in front of him. He opens his eyes for a mouse that comes near and follows it, a press
 /// gets an act and says his name, and now and then he does something small on
 /// his own. With reduced motion he only says his name. All of the box takes
 /// the press.
@@ -23,12 +23,16 @@ class NekomimiLogo extends StatefulWidget {
     super.key,
     required this.size,
     this.left = 0,
+    this.onLedge = false,
     this.random,
   });
 
   /// How wide his head is, and how far it is from the box's left side.
   final double size;
   final double left;
+
+  /// Whether something stands under him that he can duck behind.
+  final bool onLedge;
 
   /// Picks his acts; a new one when null.
   final math.Random? random;
@@ -50,11 +54,11 @@ class _NekomimiLogoState extends State<NekomimiLogo>
   late final _acts = NekomimiActs(_set, _random);
   late final AppLifecycleListener _life;
 
-  late final _pressed = ShuffleBag(const [
+  late final _pressed = ShuffleBag([
     NekomimiAct.poke,
     NekomimiAct.wink,
     NekomimiAct.spin,
-    NekomimiAct.hide,
+    widget.onLedge ? NekomimiAct.hide : NekomimiAct.tilt,
     NekomimiAct.pat,
     NekomimiAct.stare,
   ], random: _random);
@@ -189,11 +193,9 @@ class _NekomimiLogoState extends State<NekomimiLogo>
 
   void _watch(Offset pointer) {
     final box = context.findRenderObject()! as RenderBox;
-    // the middle of what shows of his head
-    final half = widget.size / 2;
     final way =
         box.globalToLocal(pointer) -
-        Offset(widget.left + half, box.size.height - half * 0.8);
+        Offset(widget.left + widget.size / 2, box.size.height / 2);
     final far = way.distance;
     if (far > _near) {
       if (_awake) _player.change(_rest);
@@ -278,11 +280,10 @@ class _LogoPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // the foot of the box is the edge he holds
-    final room = NekomimiPuppet.getRoom(head, Offset(left, size.height));
-    set.cat
-      ..drawHeadIn(canvas, room)
-      ..drawPawsOn(canvas, room);
+    set.cat.drawSeated(
+      canvas,
+      NekomimiPuppet.getSeat(head, Offset(left, size.height / 2)),
+    );
   }
 
   @override

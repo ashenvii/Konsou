@@ -153,7 +153,7 @@ The small pop number on a key: how many of its choices are on.
 _Avoid_: Badge
 
 **Quick panel**:
-What right click, the three dots or the Menu key opens on a Library title: its picture and name, then the five status keys, the episode, your score, Open details and Remove.
+What right click, the three dots, the Menu key or a long press opens on a title: its picture and name, the status keys, the episode, your score, Open details and Remove. The PC has five status keys. A phone has six, with Rewatching, and also says where you are and has an X.
 _Avoid_: Context menu, popover, hover card
 
 **Header bar**:
@@ -165,7 +165,7 @@ A key drawn like a keyboard key, wherever a shortcut is shown.
 _Avoid_: Shortcut hint, badge
 
 **Watching**:
-Both a status an entry can have and a screen. The screen shows what is ready to watch and what is waiting for its next episode.
+Both a status an entry can have and a screen. The screen shows what is ready to watch, the newest episode first, what is coming up by day, and what is all watched.
 _Avoid_: Currently airing
 
 **Ready to watch**:
@@ -205,11 +205,11 @@ A reusable piece of interface with fixed spacing, size and type. A new need gets
 _Avoid_: Widget, element
 
 **Nekomimi**:
-The mascot, a square cat head. It hangs by its paws beside the Konsou wordmark, and a small one hangs on the Donate key of the Support page.
+The mascot, a square cat head. It sits beside the Konsou wordmark with its paws in front of it, and a small one hangs on the Donate key of the Support page.
 _Avoid_: Logo cat, cat icon
 
 **Sync cloud**:
-The cloud beside the wordmark that says how sync stands: in step, syncing, connection lost, stopped or no account. It says so in words when hovered, and a press opens Settings at Sync.
+The cloud beside the wordmark that says how sync stands: in step, syncing, connection lost, stopped or no account. It says so in words when hovered. A press syncs now, or opens Settings at Sync when there is no account or sync has stopped.
 _Avoid_: Status section, status bar, banners
 
 **Loading list**:

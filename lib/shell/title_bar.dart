@@ -6,7 +6,6 @@ import '../design/tokens.dart';
 import 'maximize_button_link.dart';
 import 'nekomimi_logo.dart';
 import 'quick_search_field.dart';
-import 'shell_scene.dart';
 import 'support_key.dart';
 import 'title_bar_room.dart';
 import 'window_buttons.dart';
@@ -77,8 +76,9 @@ class TitleBar extends StatelessWidget {
                             alignment: Alignment.topLeft,
                             child: SizedBox(
                               width: Tokens.railWidth,
-                              height: ShellScene.beam,
+                              height: Tokens.barHeight,
                               child: NekomimiLogo(
+                                onLedge: true,
                                 size: Tokens.iconSize,
                                 left: (Tokens.railWidth - Tokens.iconSize) / 2,
                               ),

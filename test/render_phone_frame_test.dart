@@ -35,6 +35,8 @@ void main() {
     'side': (Size(780, 360), EdgeInsets.only(left: 24, top: 24, bottom: 16)),
     'small': (Size(568, 320), EdgeInsets.only(top: 24)),
     'side640': (Size(640, 360), EdgeInsets.only(left: 24, bottom: 16)),
+    // the menu alone
+    'narrow': (Size(320, 568), EdgeInsets.only(top: 24)),
     'keys': (Size(915, 412), EdgeInsets.only(left: 40, top: 28, right: 48)),
   };
 
@@ -73,7 +75,13 @@ void main() {
         recent: recent,
         saved: saved,
         textScale: textScale,
-        sync: (status: const SyncStatus(SyncPhase.synced), signingIn: false),
+        sync: (
+          status: SyncStatus(
+            SyncPhase.synced,
+            lastSyncedAt: DateTime(2025, 12, 20, 21, 14),
+          ),
+          signingIn: false,
+        ),
       );
       await act(tester, app);
       for (var i = 0; i < 4; i++) {
@@ -81,7 +89,7 @@ void main() {
       }
       await capturePng(tester, app.shot, '$folder/frame_${name}_$way.png');
       await tester.pumpWidget(const SizedBox.shrink());
-    }, skip: folder == null);
+    }, skip: folder == null || (way == 'narrow' && !name.contains('menu')));
 
     shot('library', (tester, app) async {});
     shot(
@@ -92,15 +100,36 @@ void main() {
     shot('discover', (tester, app) async {
       app.router.go('/discover');
     });
-    shot('logo', (tester, app) async {
-      await tester.tap(find.byType(NekomimiLogo));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      await capturePng(tester, app.shot, '$folder/frame_logo_felt_$way.png');
-      await tester.pump(const Duration(milliseconds: 400));
-      await capturePng(tester, app.shot, '$folder/frame_logo_name_$way.png');
-    });
+    // the smallest has no room for him on its side
+    if (way != 'small') {
+      shot('logo', (tester, app) async {
+        await tester.tap(find.byType(NekomimiLogo));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        await capturePng(tester, app.shot, '$folder/frame_logo_felt_$way.png');
+        await tester.pump(const Duration(milliseconds: 400));
+        await capturePng(tester, app.shot, '$folder/frame_logo_name_$way.png');
+      });
+    }
     shot('menu', (tester, app) => tester.tap(find.bySemanticsLabel('Menu')));
+    shot('menu_moves', (tester, app) async {
+      final shoot = frameShooter(tester, app.shot, '$folder/menu_$way');
+      await tester.tap(find.bySemanticsLabel('Menu'));
+      await tester.pump();
+      for (var i = 0; i < 9; i++) {
+        await tester.pump(const Duration(milliseconds: 32));
+        await shoot();
+      }
+      await tester.pump(const Duration(seconds: 1));
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('Settings')),
+      );
+      for (var i = 0; i < 4; i++) {
+        await finger.moveBy(const Offset(-40, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+        await shoot();
+      }
+    });
     shot('search', (tester, app) async {
       await app.container.read(quickSearchProvider.notifier).open();
     });
@@ -136,10 +165,7 @@ void main() {
       unawaited(app.router.push('/settings?part=Controls'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      await tester.tap(
-        find.text(ShortcutsRow.text.name),
-        warnIfMissed: false,
-      );
+      await tester.tap(find.text(ShortcutsRow.text.name), warnIfMissed: false);
     });
     void say(PhoneApp app, ToastMessage message) =>
         app.container.read(toastHostProvider.notifier).show(message);

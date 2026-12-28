@@ -17,6 +17,7 @@ class LibraryEntry {
     this.episodes,
     this.mediaType,
     this.startDate,
+    this.broadcastTime,
     this.franchiseId,
     this.isExtra = false,
     this.isNotAired = false,
@@ -57,6 +58,9 @@ class LibraryEntry {
 
   /// As MAL gives it: a full date, or only a year or a month.
   final String? startDate;
+
+  /// The time of day in Japan it airs at each week, "23:00".
+  final String? broadcastTime;
 
   /// The MAL id of the franchise's title, or null when the scan has not placed
   /// the entry yet.
@@ -132,6 +136,7 @@ class LibraryEntry {
     episodes: episodes ?? page?.episodes,
     mediaType: mediaType ?? page?.mediaType,
     startDate: startDate ?? page?.startDate,
+    broadcastTime: broadcastTime ?? page?.broadcastTime,
     franchiseId: franchiseId,
     isExtra: isExtra,
     isNotAired: isNotAired,
@@ -167,6 +172,7 @@ class LibraryEntry {
       other.episodes == episodes &&
       other.mediaType == mediaType &&
       other.startDate == startDate &&
+      other.broadcastTime == broadcastTime &&
       other.franchiseId == franchiseId &&
       other.isExtra == isExtra &&
       other.isNotAired == isNotAired &&
@@ -200,6 +206,7 @@ class LibraryEntry {
     episodes,
     mediaType,
     startDate,
+    broadcastTime,
     franchiseId,
     isExtra,
     isNotAired,

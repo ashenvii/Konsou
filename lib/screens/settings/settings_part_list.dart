@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 
+import '../../components/word_icon.dart';
 import '../../app/sync_account.dart';
 import '../../components/section_frame.dart';
 import '../../design/tokens.dart';
-import '../../icons/app_icon.dart';
 import '../../icons/app_icons.dart';
 import 'setting_text.dart';
 import 'settings_parts.dart';
@@ -36,9 +36,8 @@ class SettingsPartList extends StatelessWidget {
       icon: part.icon,
       mark: sync ? buildSyncLamp(phase) : null,
       onPressed: () => onOpen(part.label),
-      end: (lit) => AppIcon(
+      end: (lit) => WordIcon(
         AppIcons.chevronRight,
-        size: Tokens.iconSize,
         color: lit ? Tokens.ink : Tokens.inkMuted,
       ),
     );

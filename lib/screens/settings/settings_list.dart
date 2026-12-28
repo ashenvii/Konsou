@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../components/word_icon.dart';
 import '../../components/cap_centered_text.dart';
 import '../../components/flat_key.dart';
 import '../../components/pressable.dart';
@@ -7,7 +8,6 @@ import '../../components/row_glide.dart';
 import '../../components/touch_target.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
-import '../../icons/app_icon.dart';
 import '../../icons/icon_def.dart';
 import 'settings_heading.dart';
 
@@ -101,7 +101,7 @@ class SettingsList extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: Tokens.space3),
                 child: Row(
                   children: [
-                    AppIcon(item.icon, size: Tokens.iconSize, color: ink),
+                    WordIcon(item.icon, color: ink),
                     const SizedBox(width: Tokens.space3),
                     Expanded(
                       child: CapCenteredText(

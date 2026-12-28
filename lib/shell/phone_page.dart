@@ -19,8 +19,9 @@ typedef SideMenuBuilder = Widget Function({
 
 /// A page of the phone's bar in its frame. Upright the heading stands over it
 /// and the bar under it; on its side the bar is a rail and the page's own top
-/// row carries the heading ([HeadingGround]). The menu key opens the
-/// side menu over all of it. The system bars stay free and take the frame's
+/// row carries the heading ([HeadingGround]). The menu key opens the side menu
+/// under the heading or beside the rail, so the key itself stays in sight and
+/// closes it too. The system bars stay free and take the frame's
 /// colour.
 class PhonePage extends StatefulWidget {
   const PhonePage({
@@ -57,8 +58,9 @@ class _PhonePageState extends State<PhonePage> {
   Widget _menuKey() => IconSquareButton(
     icon: AppIcons.menu,
     label: 'Menu',
-    flat: true,
-    onPressed: () => _showMenu(open: true),
+    // a key like any other while what it opened is there to close
+    flat: !_menuOpen,
+    onPressed: () => _showMenu(open: !_menuOpen),
   );
 
   @override
@@ -163,6 +165,8 @@ class _PhonePageState extends State<PhonePage> {
           ),
         ),
         Positioned.fill(
+          left: upright ? 0 : bars.left + left,
+          top: bars.top + top,
           child: Presence(
             visible: _menuOpen,
             spring: true,

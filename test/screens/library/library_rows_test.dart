@@ -775,6 +775,23 @@ void main() {
       }
     });
 
+    testWidgets('a status word with too little room is cut, not made smaller', (
+      tester,
+    ) async {
+      Future<double> drawnHeight(double width) async {
+        await pumpCard(
+          tester,
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: card(row(malId: 1), width: width),
+          ),
+        );
+        return tester.getRect(find.text('Watching')).height;
+      }
+
+      expect(await drawnHeight(150), await drawnHeight(240));
+    });
+
     testWidgets('it never overflows, however narrow the count makes it', (
       tester,
     ) async {

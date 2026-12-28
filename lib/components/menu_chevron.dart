@@ -2,8 +2,8 @@ import 'dart:math' show pi;
 
 import 'package:flutter/widgets.dart';
 
+import 'word_icon.dart';
 import '../design/tokens.dart';
-import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
 import 'motion.dart';
 import 'spring_to.dart';
@@ -35,11 +35,7 @@ class MenuChevron extends StatelessWidget {
         response: Motion.popoverOpenResponse,
         builder: (context, turns, child) =>
             Transform.rotate(angle: turns * 2 * pi, child: child),
-        child: AppIcon(
-          AppIcons.chevronDown,
-          size: Tokens.iconSize,
-          color: color,
-        ),
+        child: WordIcon(AppIcons.chevronDown, color: color),
       ),
     );
   }

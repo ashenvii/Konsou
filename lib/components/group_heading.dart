@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
+import '../library/count_format.dart';
 import 'cap_centered_text.dart';
 import 'hairline.dart';
 
@@ -19,9 +20,9 @@ class GroupHeading extends StatelessWidget {
     return Row(
       children: [
         CapCenteredText(text, style: style),
-        if (count != null) ...[
+        if (count case final count?) ...[
           const SizedBox(width: Tokens.space2),
-          CapCenteredText('$count', style: style),
+          CapCenteredText(formatCount(count), style: style),
         ],
         const SizedBox(width: Tokens.space3),
         const Expanded(child: Hairline()),

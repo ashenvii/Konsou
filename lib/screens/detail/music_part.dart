@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../components/word_icon.dart';
 import '../../app/providers.dart';
 import '../../components/link_row.dart';
 import '../../components/row_glide.dart';
@@ -9,7 +10,6 @@ import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../detail/theme_song.dart';
 import '../../detail/title_details.dart';
-import '../../icons/app_icon.dart';
 import '../../icons/app_icons.dart';
 import '../../library/count_format.dart';
 import 'detail_block.dart';
@@ -158,11 +158,7 @@ class _SongRow extends ConsumerWidget {
         const SizedBox(width: Tokens.space2),
         Opacity(
           opacity: lit ? 1 : 0,
-          child: AppIcon(
-            AppIcons.search,
-            size: Tokens.iconSize,
-            color: Tokens.ink,
-          ),
+          child: WordIcon(AppIcons.search, color: Tokens.ink),
         ),
       ],
     );

@@ -12,6 +12,7 @@ import 'package:konsou/shell/app_rail.dart';
 import 'support/discover_rows.dart';
 import 'support/phone_app.dart';
 import 'support/render_png.dart';
+import 'support/render_sizes.dart';
 
 /// Renders Discover's tabs on a phone and in windows from small to large: with
 /// titles, on an empty list, with MAL out of reach and while it asks. Does
@@ -48,18 +49,6 @@ void main() {
     }
   }
 
-  const sizes = {
-    'up': (Size(360, 805), EdgeInsets.only(top: 28, bottom: 16), true),
-    'side': (
-      Size(805, 360),
-      EdgeInsets.only(left: 28, top: 24, bottom: 16),
-      true,
-    ),
-    'pc': (Size(1280, 800), EdgeInsets.zero, false),
-    'narrow': (Size(500, 700), EdgeInsets.zero, false),
-    'wide': (Size(1920, 1080), EdgeInsets.zero, false),
-  };
-
   final states = {
     'full': (forYou: buildForYou(), lists: buildDiscoverLists(), scale: 1.0),
     'large': (forYou: buildForYou(), lists: buildDiscoverLists(), scale: 2.0),
@@ -86,7 +75,8 @@ void main() {
     ),
   };
 
-  for (final MapEntry(key: way, value: (size, bars, touch)) in sizes.entries) {
+  for (final MapEntry(key: way, value: (size, bars, touch))
+      in renderSizes.entries) {
     for (final MapEntry(key: name, value: state) in states.entries) {
       if (name != 'full' && (way == 'wide' || way == 'side')) continue;
       testWidgets('render $name $way', (tester) async {

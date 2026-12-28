@@ -221,7 +221,7 @@ class _Way extends StatelessWidget {
             const SizedBox(width: Tokens.space2),
             Flexible(
               child: CapCentered(
-                style: style,
+                style: style.wrapped,
                 child: Text(label, style: style.wrapped),
               ),
             ),

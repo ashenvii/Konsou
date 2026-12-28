@@ -6,15 +6,7 @@ import '../components/pressable.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../icons/app_icon.dart';
-import '../icons/app_icons.dart';
 import 'app_rail.dart';
-
-/// The pages in a phone's bar. Watching is left out for now (owner,
-/// 2026-12-24).
-const phoneDestinations = [
-  RailDestination(libraryPath, 'Library', AppIcons.library),
-  RailDestination(discoverPath, 'Discover', AppIcons.discover),
-];
 
 /// A phone's keys to its pages, each an icon on a face over its name, the
 /// page showing garnet: side by side in the bar, or [down] the rail.
@@ -39,7 +31,7 @@ class PhoneNav extends StatelessWidget {
       direction: down ? Axis.vertical : Axis.horizontal,
       mainAxisSize: down ? MainAxisSize.min : MainAxisSize.max,
       children: [
-        for (final destination in phoneDestinations)
+        for (final destination in railDestinations)
           if (down) _key(destination) else Expanded(child: _key(destination)),
       ],
     ),

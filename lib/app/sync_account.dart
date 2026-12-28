@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show GestureBinding, PointerEvent;
+import 'package:flutter/services.dart' show HardwareKeyboard, KeyEvent;
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart'
     show ProviderListenableSelect;
@@ -93,7 +95,18 @@ class SyncAccount extends _$SyncAccount {
       onHide: sync.stopLooking,
     );
     sync.startLooking();
+    void onPointer(PointerEvent _) => sync.noteUse();
+    bool onKey(KeyEvent _) {
+      sync.noteUse();
+      return false;
+    }
+
+    final pointers = GestureBinding.instance.pointerRouter
+      ..addGlobalRoute(onPointer);
+    HardwareKeyboard.instance.addHandler(onKey);
     ref.onDispose(() {
+      pointers.removeGlobalRoute(onPointer);
+      HardwareKeyboard.instance.removeHandler(onKey);
       listener.cancel();
       life.dispose();
       sync.stopLooking();

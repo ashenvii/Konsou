@@ -3,10 +3,16 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 /// While a menu that lets clicks through is open, a press on [child] closes
-/// it and does nothing else, on the row around [child] too. For a control
-/// that edits the list, and for a menu's own opener.
+/// it and does nothing else, on the row around [child] too. For a title in a
+/// list, a control that edits the list, and a menu's own opener.
 class CloseOnlyGuard extends SingleChildRenderObjectWidget {
   const CloseOnlyGuard({super.key, required super.child}) : close = null;
+
+  /// Guards [child] only while [on].
+  const CloseOnlyGuard.when(bool on, {super.key, required super.child})
+    : close = on ? null : _never;
+
+  static bool _never({bool test = false}) => false;
 
   /// Guards the opener of one menu: [close] closes it and says whether it was
   /// open; asked with `test` it only says.

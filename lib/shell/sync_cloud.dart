@@ -21,17 +21,22 @@ class SyncCloud extends StatelessWidget {
     required this.cue,
     required this.label,
     required this.onPressed,
+    this.keys,
   });
 
   final SyncCue cue;
 
-  /// The state in one sentence, for the tip and a screen reader.
+  /// The state and what a press does, for the tip and a screen reader.
   final String label;
+
+  /// The shortcut that syncs, shown while a press does.
+  final String? keys;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) => HoverTip(
     label: label,
+    keys: cue == SyncCue.synced || cue == SyncCue.lost ? keys : null,
     place: placePopover,
     child: Pressable(
       label: label,

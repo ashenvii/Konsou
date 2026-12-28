@@ -5,6 +5,7 @@ import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
+import 'word_icon.dart';
 import 'close_on_escape.dart';
 import 'field_box.dart';
 import 'field_text.dart';
@@ -117,11 +118,7 @@ class _FindFieldState extends State<FindField> {
             focused: _focus.hasFocus,
             child: Row(
               children: [
-                AppIcon(
-                  AppIcons.search,
-                  size: Tokens.iconSize,
-                  color: Tokens.inkSoft,
-                ),
+                WordIcon(AppIcons.search, color: Tokens.inkSoft),
                 const SizedBox(width: Tokens.space3),
                 Expanded(
                   child: TapRoom(

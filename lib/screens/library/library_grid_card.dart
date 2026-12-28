@@ -14,9 +14,9 @@ import '../../components/edged_plate.dart';
 import '../../components/hairline.dart';
 import '../../components/hover_mark.dart';
 import '../../components/icon_square_button.dart';
+import '../../components/line_star.dart';
 import '../../components/mal_score_line.dart';
 import '../../components/one_line_text.dart';
-import '../../components/score_tip.dart';
 import '../../components/season_tag.dart';
 import '../../components/skeleton_swap.dart';
 import '../../components/spring_to.dart';
@@ -25,7 +25,6 @@ import '../../components/touch_target.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
-import '../../icons/score_star.dart';
 import '../../library/entry_status.dart';
 import '../../library/library_display.dart';
 import '../../library/library_row.dart';
@@ -227,7 +226,7 @@ class LibraryGridCard extends StatelessWidget {
   );
 
   // the status, or with the status off what the checkbox beside it is for.
-  // The word gives way to a card too narrow for it
+  // The word is cut on a card too narrow for it, never made smaller
   Widget _statusWord() {
     final completed = row.status == EntryStatus.completed;
     final (word, style) = display.shows(TitleProperty.status)
@@ -238,11 +237,7 @@ class LibraryGridCard extends StatelessWidget {
           );
     return CapCentered(
       style: style,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Text(word, maxLines: 1, style: style),
-      ),
+      child: OneLineText(word, style: style),
     );
   }
 
@@ -711,9 +706,10 @@ class _YourScore extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (star) ...[
-          ScoreTip(
+          LineStar(
             yours: true,
-            child: ScoreStar(size: Tokens.text1, color: Tokens.pop),
+            beside: AppText.tally(Tokens.inkSoft),
+            textScaler: MediaQuery.textScalerOf(context),
           ),
           const SizedBox(width: Tokens.space1),
         ],

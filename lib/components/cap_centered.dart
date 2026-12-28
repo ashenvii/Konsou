@@ -12,7 +12,10 @@ class CapCentered extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Transform.translate(
-    offset: Offset(0, AppText.capDrop(style)),
+    offset: Offset(
+      0,
+      AppText.capDrop(style, textScaler: MediaQuery.textScalerOf(context)),
+    ),
     child: child,
   );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
+import 'cap_centered_text.dart';
 
 /// A small pop count, always the real number; the badge grows to fit it.
 /// [onAccent] is for a badge on a pop fill, where pop would vanish: it
@@ -32,12 +33,13 @@ class KeyCount extends StatelessWidget {
               widthFactor: 1,
               // The badge is a fixed 16 tall, so its digits do not scale with
               // the system text size.
-              child: Text(
-                text,
-                textScaler: TextScaler.noScaling,
-                style: AppText.tally(
-                  onAccent ? Tokens.popFill : Tokens.onPop,
-                  size: Tokens.text1,
+              child: MediaQuery.withNoTextScaling(
+                child: CapCenteredText(
+                  text,
+                  style: AppText.tally(
+                    onAccent ? Tokens.popFill : Tokens.onPop,
+                    size: Tokens.text1,
+                  ),
                 ),
               ),
             ),

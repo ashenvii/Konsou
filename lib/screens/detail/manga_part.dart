@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../components/word_icon.dart';
 import '../../app/providers.dart';
 import '../../components/link_row.dart';
 import '../../components/row_glide.dart';
@@ -9,7 +10,6 @@ import '../../components/tag.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../detail/title_details.dart';
-import '../../icons/app_icon.dart';
 import '../../icons/app_icons.dart';
 import '../../library/count_format.dart';
 import 'detail_section.dart';
@@ -61,22 +61,14 @@ class _MangaRow extends StatelessWidget {
       label: 'Open ${title.name} on MyAnimeList',
       onPressed: onPressed,
       children: (lit) => [
-        AppIcon(
-          AppIcons.library,
-          size: Tokens.iconSize,
-          color: Tokens.inkMuted,
-        ),
+        WordIcon(AppIcons.library, color: Tokens.inkMuted),
         const SizedBox(width: Tokens.space3),
         Expanded(
           child: OneLineText(title.name, style: AppText.label(Tokens.ink)),
         ),
         if (note != null) ...[const SizedBox(width: Tokens.space3), Tag(note)],
         const SizedBox(width: Tokens.space3),
-        AppIcon(
-          AppIcons.external,
-          size: Tokens.iconSize,
-          color: lit ? Tokens.ink : Tokens.inkMuted,
-        ),
+        WordIcon(AppIcons.external, color: lit ? Tokens.ink : Tokens.inkMuted),
       ],
     );
   }

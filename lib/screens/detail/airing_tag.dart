@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../../components/cap_centered.dart';
+import '../../components/cap_centered_text.dart';
 import '../../components/lamp.dart';
 import '../../components/tipped_text.dart';
 import '../../design/text_styles.dart';
@@ -89,6 +91,7 @@ class AiringTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rest = this.rest;
+    final quiet = AppText.label(Tokens.inkSoft, bold: true, size: Tokens.text1);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: Tokens.space2,
@@ -100,19 +103,18 @@ class AiringTag extends StatelessWidget {
         children: [
           Lamp(lit: Tokens.live, pulse: true),
           const SizedBox(width: Tokens.space2),
-          Text(
+          CapCenteredText(
             'AIRING',
             style: AppText.label(Tokens.ink, bold: true, size: Tokens.text1),
           ),
           if (rest != null)
             Flexible(
-              child: TippedText(
-                ' · $rest',
-                shorter: [for (final line in shorter) ' · $line'],
-                style: AppText.label(
-                  Tokens.inkSoft,
-                  bold: true,
-                  size: Tokens.text1,
+              child: CapCentered(
+                style: quiet,
+                child: TippedText(
+                  ' · $rest',
+                  shorter: [for (final line in shorter) ' · $line'],
+                  style: quiet,
                 ),
               ),
             ),

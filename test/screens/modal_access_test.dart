@@ -90,7 +90,13 @@ void main() {
   }
 
   Future<void> openSheet(WidgetTester tester) async {
-    await tester.tap(find.bySemanticsLabel('More'));
+    // the row of sections has a More of its own
+    await tester.tap(
+      find.descendant(
+        of: find.byType(EntryMoreKey),
+        matching: find.bySemanticsLabel('More'),
+      ),
+    );
     await runFrames(tester);
     await tester.tap(find.text('Edit entry'));
     await runFrames(tester);

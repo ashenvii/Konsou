@@ -68,6 +68,7 @@ Future<List<LibraryEntry>> _readEntries(
         episodes: row.read<int?>('episodes'),
         mediaType: row.read<String?>('media_type'),
         startDate: row.read<String?>('start_date'),
+        broadcastTime: row.read<String?>('broadcast_time'),
         franchiseId: row.read<int?>('franchise_provider_id'),
         isExtra: row.read<bool?>('is_extra') ?? false,
         isNotAired: row.read<bool?>('not_aired') ?? false,

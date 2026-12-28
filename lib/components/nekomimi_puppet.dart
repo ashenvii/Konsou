@@ -315,6 +315,28 @@ class NekomimiPuppet {
     );
   }
 
+  /// The room of a whole head [wide] pixels wide, its left side at [middle]
+  /// and as far above as below it, for where he sits by himself.
+  static Rect getSeat(double wide, Offset middle) {
+    final unit = wide / _icon.columns;
+    final half = _icon.rows / 2 * unit;
+    return Rect.fromLTRB(
+      middle.dx - _roomMargin.dx * unit,
+      middle.dy - half - _roomMargin.dy * unit,
+      middle.dx + (roomGrid - _roomMargin.dx) * unit,
+      middle.dy + half,
+    );
+  }
+
+  /// Draws all of him in [seat], his paws in front of him at his foot with a
+  /// gap round them, as they have his own color.
+  void drawSeated(Canvas canvas, Rect seat) {
+    canvas.saveLayer(seat.inflate(seat.width / 4), Paint());
+    drawHeadIn(canvas, seat);
+    drawPawsOn(canvas, seat, gap: 1);
+    canvas.restore();
+  }
+
   /// Draws his head in [room], behind the edge that is the room's foot.
   void drawHeadIn(Canvas canvas, Rect room) {
     canvas.save();
@@ -329,8 +351,9 @@ class NekomimiPuppet {
     canvas.restore();
   }
 
-  /// Draws his paws on the edge at the foot of [room].
-  void drawPawsOn(Canvas canvas, Rect room) {
+  /// Draws his paws on the edge at the foot of [room]. A [gap] in pixels
+  /// round them is cut out of what the layer has under them.
+  void drawPawsOn(Canvas canvas, Rect room, {double gap = 0}) {
     final alpha = pawsShown.value.single.clamp(0.0, 1.0);
     if (alpha <= 0) return;
     final unit = room.width / Tokens.nekomimiWidth;
@@ -346,6 +369,12 @@ class NekomimiPuppet {
       canvas.rotate(turn * math.pi / 180);
       canvas.scale(wide / pawGrid.width);
       canvas.translate(-half.dx, -half.dy);
+      if (gap > 0) {
+        canvas.drawPath(
+          _paw,
+          _cut..strokeWidth = 2 * gap * pawGrid.width / wide,
+        );
+      }
       drawPaw(canvas, alpha: alpha, toes: wide >= _toesFrom);
       canvas.restore();
     }
@@ -374,6 +403,9 @@ class NekomimiPuppet {
     Offset(17, 22.5),
   ];
   static final _toe = Paint()..strokeWidth = 2;
+  static final _cut = Paint()
+    ..style = PaintingStyle.stroke
+    ..blendMode = BlendMode.clear;
 
   /// Draws one paw on its own grid.
   static void drawPaw(Canvas canvas, {double alpha = 1, bool toes = true}) {

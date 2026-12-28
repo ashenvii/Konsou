@@ -41,7 +41,7 @@ class HeadingSwitcher extends StatelessWidget {
     double widthOf(String text) =>
         measureText(text, menu, textScaler: scaler).width.ceilToDouble();
     double withCount(String view, String? count) =>
-        MenuSwitcher.extraWidth +
+        MenuSwitcher.extraWidthFor(scaler) +
         widthOf(view) +
         (count == null ? 0 : Tokens.space2 + widthOf(count));
     final widest = [

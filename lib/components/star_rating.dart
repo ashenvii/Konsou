@@ -82,6 +82,9 @@ class _StarRatingState extends State<StarRating> {
         ExcludeSemantics(
           child: Text(
             '$score',
+            // ten in one row leave less than a large 10 takes
+            softWrap: false,
+            overflow: TextOverflow.visible,
             style: AppText.tally(on ? Tokens.ink : Tokens.inkMuted),
           ),
         ),

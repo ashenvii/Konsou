@@ -34,6 +34,7 @@ import 'package:konsou/components/popover_placement.dart';
 import 'package:konsou/components/page_frame.dart';
 import 'package:konsou/components/pressable.dart';
 import 'package:konsou/components/icon_square_button.dart';
+import 'package:konsou/design/text_styles.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/library_row.dart';
 import 'package:konsou/library/library_view.dart';
@@ -770,7 +771,11 @@ void main() {
         matching: find.byType(AppIcon),
       );
       expect(tester.getSize(icon), const Size.square(Tokens.text2));
-      expect(tester.getCenter(icon).dy, closeTo(caption.center.dy, 0.5));
+      // the line is moved down so that its capitals are in the middle
+      final capitals =
+          caption.center.dy -
+          AppText.capDrop(ListColumns.captionStyle(Tokens.ink));
+      expect(tester.getCenter(icon).dy, closeTo(capitals, 0.5));
     });
 
     // how strongly a caption's funnel shows: its icon's alpha
@@ -1659,15 +1664,17 @@ void main() {
       expect(find.byType(FilterPanel), findsOneWidget);
     });
 
-    testWidgets('a click on the rows closes Display and opens the title', (
+    testWidgets('a click on a title only closes Display, the next opens it', (
       tester,
     ) async {
       await pumpScreen(tester, sample);
       await openDisplay(tester);
+      await tester.tap(find.text('Alpha'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(DisplayPanel), findsNothing);
+      expect(opened, isEmpty);
       await tester.tap(find.text('Alpha'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byType(DisplayPanel), findsNothing);
       expect(opened, ['Alpha']);
     });
 

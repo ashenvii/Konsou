@@ -4,10 +4,9 @@ import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
-import '../icons/score_star.dart';
 import '../library/row_labels.dart';
 import 'one_line_text.dart';
-import 'score_tip.dart';
+import 'line_star.dart';
 
 /// The gold star and MAL's score in ink, "?" where MAL has none: the line
 /// under a card's name, and the score in a list row or the quick panel at
@@ -22,7 +21,7 @@ class MalScoreLine extends StatelessWidget {
   final double? score;
   final double size;
 
-  /// Its texts are one font size tall, the star a fixed one.
+  /// It is one font size tall, its star with it.
   static double heightFor(TextScaler textScaler) =>
       max(Tokens.text1, textScaler.scale(Tokens.text1));
 
@@ -35,8 +34,9 @@ class MalScoreLine extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ScoreTip(
-            child: ScoreStar(size: Tokens.text1, color: Tokens.star),
+          LineStar(
+            beside: AppText.tally(Tokens.ink, size: size),
+            textScaler: MediaQuery.textScalerOf(context),
           ),
           const SizedBox(width: Tokens.space1),
           Flexible(

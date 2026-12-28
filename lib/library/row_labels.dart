@@ -126,15 +126,16 @@ CardCount countLibraryRow(LibraryRow row) {
 /// How many episodes are out and not watched yet of a title on the air, as
 /// "2 behind"; null when there are none. Without a total it is not said: a
 /// title that has run for years took weeks off, which the count of weeks since
-/// it began does not know.
-String? formatBehind(LibraryRow row) {
+/// it began does not know. [aired] is a newer count than the row was read
+/// with.
+String? formatBehind(LibraryRow row, {int? aired}) {
   final title = row.current;
   final total = title.episodes ?? 0;
-  final aired = title.airedEpisodes;
-  if (title.airingStatus != 'currently_airing' || total <= 0 || aired == null) {
+  final out = aired ?? title.airedEpisodes;
+  if (title.airingStatus != 'currently_airing' || total <= 0 || out == null) {
     return null;
   }
-  final behind = aired - row.episodesWatched;
+  final behind = out - row.episodesWatched;
   return row.status.isWatching && behind > 0 ? '$behind behind' : null;
 }
 

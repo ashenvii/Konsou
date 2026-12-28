@@ -3,8 +3,11 @@ import 'dart:math';
 import 'net_timings.dart';
 
 /// How long to wait after a failed request: 5 seconds, doubling with each
-/// failure in a row, up to 10 minutes. A success starts it over.
+/// failure in a row, up to [longest]. A success starts it over.
 class Backoff {
+  Backoff({this.longest = NetTimings.backoffLongest});
+
+  final Duration longest;
   Duration? _current;
 
   Duration next() {
@@ -14,7 +17,7 @@ class Backoff {
         : Duration(
             microseconds: min(
               previous.inMicroseconds * 2,
-              NetTimings.backoffLongest.inMicroseconds,
+              longest.inMicroseconds,
             ),
           );
     _current = wait;

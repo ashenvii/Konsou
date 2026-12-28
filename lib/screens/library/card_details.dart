@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import '../../components/mal_score_line.dart';
 import '../../components/one_line_text.dart';
-import '../../components/phone_window.dart';
 import '../../components/skeleton_swap.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
@@ -11,13 +10,15 @@ import '../../detail/title_details.dart';
 import '../../library/library_row.dart';
 import '../../library/row_labels.dart';
 import 'list_columns.dart';
+import 'phone_panel_top.dart';
 import '../../components/skeleton_line.dart';
 
 /// The top of a title's quick panel, the title page made small: its [picture]
 /// at the right lighting what is beside it, and at the foot the name (two
 /// lines at most) over one line of type, year, episodes and MAL's score. A
 /// title with no MAL page has no picture and says so in place of the facts.
-/// One height whatever it holds, so nothing under it moves.
+/// One height whatever it holds, so nothing under it moves. With [phone] it is
+/// a [PhonePanelTop] of the same words instead.
 class CardDetails extends StatelessWidget {
   const CardDetails({
     super.key,
@@ -32,6 +33,7 @@ class CardDetails extends StatelessWidget {
     this.season,
     this.scorePending = false,
     this.notLinked = false,
+    this.phone,
   });
 
   /// The top for a Library [row], with what its title's page has so far.
@@ -41,6 +43,7 @@ class CardDetails extends StatelessWidget {
     required TitleDetails? details,
     bool? hidden = false,
     Widget? picture,
+    PhonePanelParts? phone,
   }) : this(
          key: key,
          name: row.name,
@@ -54,6 +57,7 @@ class CardDetails extends StatelessWidget {
          scorePending: row.isScorePending,
          notLinked: row.isNotLinked,
          picture: picture,
+         phone: phone,
        );
 
   /// The card's name, until the details give theirs.
@@ -81,14 +85,15 @@ class CardDetails extends StatelessWidget {
   /// No MAL page found for the title yet.
   final bool notLinked;
 
+  /// Set for a phone's panel: what its top has besides.
+  final PhonePanelParts? phone;
+
   static const notLinkedNote = 'Not linked to a MyAnimeList page yet';
 
-  /// How tall it is: it grows with the text, as the panel's width does, and
-  /// is low on a phone held on its side, so the keys under it show.
+  /// How tall it is, and how wide its picture is beside it: it grows with the text, as the
+  /// panel's width does.
   static double heightOf(BuildContext context) =>
-      MediaQuery.textScalerOf(context).scale(
-        isPhoneOnSide(context) ? Tokens.titlePanelTopLow : Tokens.titlePanelTop,
-      );
+      MediaQuery.textScalerOf(context).scale(Tokens.titlePanelTop);
 
   @override
   Widget build(BuildContext context) {
@@ -112,6 +117,47 @@ class CardDetails extends StatelessWidget {
     // soft, not muted: it lies over the picture's light
     final caption = AppText.caption(Tokens.inkSoft);
     final textScaler = MediaQuery.textScalerOf(context);
+    final words = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // names the quick panel it is on, for a screen reader
+        Semantics(
+          container: true,
+          namesRoute: true,
+          child: Text(
+            shownName,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppText.heading.wrapped,
+          ),
+        ),
+        const SizedBox(height: Tokens.space1),
+        SizedBox(
+          height: MalScoreLine.heightFor(textScaler),
+          child: Row(
+            children: [
+              Flexible(child: OneLineText(meta, style: caption)),
+              if (!notLinked) ...[
+                if (meta.isNotEmpty) Text(partsDot, style: caption),
+                SkeletonSwap(
+                  loading: scorePending,
+                  // as wide as the score has in a list row
+                  skeleton: const SizedBox(
+                    width: ListColumns.mal,
+                    child: SkeletonLine(size: Tokens.text1),
+                  ),
+                  child: MalScoreLine(score: malScore),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+    if (phone case final parts?) {
+      return PhonePanelTop(picture: picture, words: words, parts: parts);
+    }
     return SizedBox(
       height: heightOf(context),
       child: ColoredBox(
@@ -127,44 +173,7 @@ class CardDetails extends StatelessWidget {
                 Tokens.space4,
                 Tokens.space3,
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // names the quick panel it is on, for a screen reader
-                  Semantics(
-                    container: true,
-                    namesRoute: true,
-                    child: Text(
-                      shownName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.heading.wrapped,
-                    ),
-                  ),
-                  const SizedBox(height: Tokens.space1),
-                  SizedBox(
-                    height: MalScoreLine.heightFor(textScaler),
-                    child: Row(
-                      children: [
-                        Flexible(child: OneLineText(meta, style: caption)),
-                        if (!notLinked) ...[
-                          if (meta.isNotEmpty) Text(partsDot, style: caption),
-                          SkeletonSwap(
-                            loading: scorePending,
-                            // as wide as the score has in a list row
-                            skeleton: const SizedBox(
-                              width: ListColumns.mal,
-                              child: SkeletonLine(size: Tokens.text1),
-                            ),
-                            child: MalScoreLine(score: malScore),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+              child: Align(alignment: Alignment.bottomLeft, child: words),
             ),
           ],
         ),

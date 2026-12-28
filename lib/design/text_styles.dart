@@ -4,17 +4,29 @@ import 'tokens.dart';
 
 /// The text styles, built from the tokens.
 abstract final class AppText {
-  /// How far a style's capitals sit above the middle of their line box, as a
-  /// share of the font size. Measured from rendered capitals at 16 px:
-  /// Plex Sans JP 3 px, Chakra Petch 2 px, Share Tech Mono half a pixel.
-  static const _capRise = {Tokens.sans: 0.1875, Tokens.label: 0.125};
-  static const _capRiseMono = 0.04;
+  // from the font files: how much of a line is over the baseline, and how
+  // tall the capitals are
+  static const _sansShape = (over: 0.7067, capitals: 0.733);
+  static const _labelShape = (over: 0.7631, capitals: 0.7);
+  static const _monoShape = (over: 0.7853, capitals: 0.7);
 
   /// The whole pixels to move text down so its capitals centre on their box,
   /// for the eye. The line box is centred already, but the capitals are not.
-  static double capDrop(TextStyle style) {
-    final share = _capRise[style.fontFamily] ?? _capRiseMono;
-    return (share * (style.fontSize ?? Tokens.text2)).roundToDouble();
+  static double capDrop(
+    TextStyle style, {
+    TextScaler textScaler = TextScaler.noScaling,
+  }) {
+    final shape = switch (style.fontFamily) {
+      Tokens.sans => _sansShape,
+      Tokens.label => _labelShape,
+      _ => _monoShape,
+    };
+    final size = textScaler.scale(style.fontSize ?? Tokens.text2);
+    final line = size * (style.height ?? 1);
+    // letters are drawn on whole pixels
+    final baseline = (line * shape.over).roundToDouble();
+    final capitals = baseline - size * shape.capitals / 2;
+    return (line / 2 - capitals).roundToDouble();
   }
 
   // Chakra Petch has no kana or kanji; those fall back to Plex Sans JP.

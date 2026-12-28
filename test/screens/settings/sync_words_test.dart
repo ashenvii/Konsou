@@ -19,6 +19,18 @@ void main() {
     expect(say(SyncCue.synced), 'Synced with Google Drive');
   });
 
+  test('the tip says what a press does, where it is a sync', () {
+    String tip(SyncCue cue) => formatSyncTip(cue, null, now);
+    expect(tip(SyncCue.synced), 'Synced with Google Drive. Press to sync now');
+    expect(
+      tip(SyncCue.lost),
+      'Google Drive cannot be reached, trying again. Press to try now',
+    );
+    for (final cue in [SyncCue.syncing, SyncCue.stopped, SyncCue.off]) {
+      expect(tip(cue), formatSyncCue(cue, null, now));
+    }
+  });
+
   test('a stopped sync says what to do', () {
     expect(
       say(SyncCue.stopped, reason: StopReason.updateKonsou),

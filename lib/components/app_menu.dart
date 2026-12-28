@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'word_icon.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import 'cap_centered_text.dart';
@@ -7,7 +8,6 @@ import 'flat_key.dart';
 import 'row_glide.dart';
 import 'floating_panel.dart';
 import 'hairline.dart';
-import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
 import 'hover_tip.dart';
 import 'key_cap.dart';
@@ -216,7 +216,9 @@ class _MenuRow extends StatelessWidget {
                 children: [
                   if (showMarks)
                     SizedBox(
-                      width: Tokens.iconSize + Tokens.space4,
+                      width:
+                          WordIcon.sizeFor(MediaQuery.textScalerOf(context)) +
+                          Tokens.space4,
                       // the label is centred on its capitals, so the mark is
                       // centred on the row and fades in when it shows
                       child: entry.selected
@@ -257,11 +259,7 @@ class _MenuRow extends StatelessWidget {
                           ? Tokens.space4
                           : Tokens.space2,
                     ),
-                    AppIcon(
-                      AppIcons.chevronRight,
-                      size: Tokens.iconSize,
-                      color: Tokens.inkMuted,
-                    ),
+                    WordIcon(AppIcons.chevronRight, color: Tokens.inkMuted),
                   ],
                 ],
               ),
@@ -286,6 +284,6 @@ class _Tick extends StatelessWidget {
     curve: Curves.easeOut,
     builder: (context, opacity, child) =>
         Opacity(opacity: opacity, child: child),
-    child: AppIcon(AppIcons.check, size: Tokens.iconSize, color: color),
+    child: WordIcon(AppIcons.check, color: color),
   );
 }

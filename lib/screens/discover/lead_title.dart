@@ -7,9 +7,8 @@ import '../../app/discover_providers.dart';
 import '../../app/providers.dart';
 import '../../components/app_button.dart';
 import '../../components/cover_image.dart';
-import '../../components/edged_plate.dart';
+import '../../components/lead_plate.dart';
 import '../../components/mal_score_line.dart';
-import '../../components/page_frame.dart';
 import '../../components/phone_window.dart';
 import '../../components/pressable.dart';
 import '../../components/skeleton_lines.dart';
@@ -39,112 +38,24 @@ class LeadTitle extends StatelessWidget {
   final ValueChanged<QuickRow> onOpen;
   final VoidCallback onSurprise;
 
-  // with this much room the keys stand under the words, beside the cover
-  static const _wide = 480.0;
-
-  // the least the words need beside the cover, with ordinary text
-  static const _wordRoom = 140.0;
-
   @override
   Widget build(BuildContext context) {
     final row = this.row;
     final small = isPhone(context);
-    final coverWidth = small
-        ? Tokens.leadCoverPhoneWidth
-        : Tokens.leadCoverWidth;
-    Widget lay({
-      required Widget cover,
-      required Widget words,
-      List<Widget> keys = const [],
-      Widget? behind,
-    }) => Padding(
-      padding: const EdgeInsets.fromLTRB(
-        PageFrame.edge,
-        0,
-        PageFrame.edge,
-        Tokens.space5,
-      ),
-      child: EdgedPlate(
-        fill: Tokens.panelFill,
-        child: Stack(
-          children: [
-            if (behind != null) Positioned.fill(child: behind),
-            Padding(
-              padding: EdgeInsets.all(small ? Tokens.space4 : Tokens.space5),
-              child: LayoutBuilder(
-                builder: (context, room) {
-                  final wide = room.maxWidth >= _wide;
-                  final row = Wrap(
-                    spacing: Tokens.space2,
-                    runSpacing: Tokens.space2,
-                    children: keys,
-                  );
-                  // with large text the words go under the cover, or a name
-                  // breaks inside a word
-                  if (room.maxWidth - coverWidth <
-                      MediaQuery.textScalerOf(context).scale(_wordRoom)) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: Tokens.space4,
-                      children: [cover, words, row],
-                    );
-                  }
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: Tokens.space4,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: small ? Tokens.space4 : Tokens.space5,
-                        children: [
-                          cover,
-                          Expanded(
-                            // as tall as the cover, so another title moves
-                            // nothing under it
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                minHeight: CoverImage.heightFor(coverWidth),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                spacing: Tokens.space4,
-                                children: [words, if (wide) row],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (!wide) row,
-                    ],
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-
+    final coverWidth = LeadPlate.coverWidthOf(context);
     if (row == null) {
-      return lay(
+      return LeadPlate(
         cover: CoverImage(width: coverWidth, loading: true),
         words: const SkeletonLines(),
         // the keys' room
-        keys: [const SizedBox(height: Tokens.touchTarget)],
+        keys: const SizedBox(height: Tokens.touchTarget),
       );
     }
     return FoundTitle(
       row: row,
       onOpen: onOpen,
-      coverOf: (item) => Rect.fromLTWH(
-        item.left + PageFrame.edge + (small ? Tokens.space4 : Tokens.space5),
-        item.top + (small ? Tokens.space4 : Tokens.space5),
-        coverWidth,
-        CoverImage.heightFor(coverWidth),
-      ),
-      builder: (context, view) => lay(
+      coverOf: (item) => LeadPlate.findCover(context, item),
+      builder: (context, view) => LeadPlate(
         behind: CoverBackdrop(malId: row.malId!, pictureUrl: row.pictureUrl),
         cover: Pressable(
           label: 'Open ${view.name}',
@@ -161,20 +72,24 @@ class LeadTitle extends StatelessWidget {
           ),
         ),
         words: _Words(row: row, name: view.name, reason: reason, small: small),
-        keys: [
-          if (view.row.status == null)
-            Consumer(
-              builder: (context, ref, _) => AppButton(
-                label: 'Plan to watch',
-                onPressed: () => ref
-                    .read(foundTitlesProvider.notifier)
-                    .add(row, EntryStatus.planned),
-              ),
-            )
-          else
-            view.mark,
-          SweepButton(label: 'Surprise me', onPressed: onSurprise),
-        ],
+        keys: Wrap(
+          spacing: Tokens.space2,
+          runSpacing: Tokens.space2,
+          children: [
+            if (view.row.status == null)
+              Consumer(
+                builder: (context, ref, _) => AppButton(
+                  label: 'Plan to watch',
+                  onPressed: () => ref
+                      .read(foundTitlesProvider.notifier)
+                      .add(row, EntryStatus.planned),
+                ),
+              )
+            else
+              view.mark,
+            SweepButton(label: 'Surprise me', onPressed: onSurprise),
+          ],
+        ),
       ),
     );
   }

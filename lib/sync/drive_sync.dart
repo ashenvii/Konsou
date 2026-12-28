@@ -103,7 +103,7 @@ class DriveSync {
   final GoogleSignIn signIn;
   final DateTime Function() _now;
   final Timer Function(Duration delay, void Function() callback) _startTimer;
-  final _backoff = Backoff();
+  final _backoff = Backoff(longest: NetTimings.syncBackoffLongest);
   final _statuses = StreamController<SyncStatus>.broadcast();
   // heard at once, so whoever waits for a run finds its news already told
   final _merges = StreamController<SyncReport>.broadcast(sync: true);
@@ -112,6 +112,8 @@ class DriveSync {
   var _runAgain = false;
   Timer? _changeTimer;
   Timer? _lookTimer;
+  DateTime? _usedAt;
+  DateTime? _quickUntil;
   var _looking = false;
   var _failedLooks = 0;
   Timer? _retryTimer;
@@ -188,18 +190,50 @@ class DriveSync {
 
   /// Call after every change to the record; syncs once the changes stop.
   void noteChange() {
+    _lookQuickly();
     _changeTimer?.cancel();
     _changeTimer = _startTimer(NetTimings.syncChangeDelay, run);
   }
 
-  /// Asks Drive every [NetTimings.syncLookGap] whether another device changed
-  /// the list, until [stopLooking]. For while the app is on screen.
+  /// Asks Drive now and again whether another device changed the list, until
+  /// [stopLooking]: every [NetTimings.syncQuickLookGap] while the app is used
+  /// or news came in lately, else every [NetTimings.syncLookGap]. For while
+  /// the app is on screen.
   void startLooking() {
+    _lookQuickly();
+    _lookLater();
+  }
+
+  /// Call whenever the pointer or a key is used. What Drive has waits until
+  /// they have rested for [NetTimings.syncUseRest].
+  void noteUse() {
+    _usedAt = _now();
+    final wasQuick = _isQuick;
+    _lookQuickly();
+    // else the first look after a pause would take the long gap
+    if (!wasQuick && _lookTimer != null) _lookLater();
+  }
+
+  void _lookQuickly() => _quickUntil = _now().add(NetTimings.syncQuickFor);
+
+  bool get _isQuick => _quickUntil?.isAfter(_now()) ?? false;
+
+  // a clock set back does not count as use
+  bool get _isInUse => switch (_usedAt) {
+    final at? => _now().difference(at).abs() < NetTimings.syncUseRest,
+    null => false,
+  };
+
+  void _lookLater([Duration? gap]) {
     _lookTimer?.cancel();
-    _lookTimer = _startTimer(NetTimings.syncLookGap, () {
-      startLooking();
-      unawaited(look());
-    });
+    _lookTimer = _startTimer(
+      gap ?? (_isQuick ? NetTimings.syncQuickLookGap : NetTimings.syncLookGap),
+      () {
+        if (_isInUse) return _lookLater(NetTimings.syncUseRest);
+        _lookLater();
+        unawaited(look());
+      },
+    );
   }
 
   void stopLooking() {
@@ -227,11 +261,19 @@ class DriveSync {
     }
     if (!_isResting) return;
     if (due) {
+      // what is being changed there has more to come
+      if (_failedLooks == 0) _lookQuickly();
       _failedLooks = 0;
       await run();
       return;
     }
     if (_failedLooks > 0) return;
+    // the screen says it by the minute, so it is not told of every look
+    final last = _status.lastSyncedAt;
+    if (last != null &&
+        _now().difference(last).abs() < NetTimings.syncLookGap) {
+      return;
+    }
     _setStatus(
       SyncStatus(
         SyncPhase.synced,

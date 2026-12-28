@@ -55,7 +55,7 @@ void main() {
                   ),
                   cloud: SyncCloud(
                     cue: cue,
-                    label: formatSyncCue(
+                    label: formatSyncTip(
                       cue,
                       SyncStatus(
                         SyncPhase.synced,
@@ -63,6 +63,7 @@ void main() {
                       ),
                       DateTime(2026, 1, 1, 0, 2),
                     ),
+                    keys: 'F5',
                     onPressed: () {},
                   ),
                   rail: AppRail(location: libraryPath, onSelect: (_) {}),

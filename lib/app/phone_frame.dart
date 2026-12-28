@@ -1,24 +1,25 @@
 import 'dart:math' show max;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../components/ago_refresh.dart';
 import '../components/page_title.dart';
 import '../components/phone_window.dart';
 import '../components/search_side.dart';
 import '../components/touch_target.dart';
 import '../design/tokens.dart';
 import '../icons/app_icons.dart';
-import '../library/count_format.dart';
+import '../library/when_format.dart';
 import '../screens/settings/settings_parts.dart';
 import '../screens/settings/sync_words.dart';
 import '../shell/app_rail.dart';
 import '../shell/floating_search.dart';
 import '../shell/phone_opened_page.dart';
 import '../shell/phone_page.dart';
-import '../shell/shell_scene.dart';
 import '../shell/side_menu.dart';
 import 'open_settings.dart';
 import 'open_support.dart';
@@ -123,7 +124,7 @@ class PhoneFrame extends ConsumerWidget {
       wordmark: wordmark,
       cloud: cloud,
       menu: ({required open, required close}) =>
-          _Menu(open: open, onClose: close, look: look),
+          _Menu(open: open, onClose: close),
       child: location == discoverPath ? _DiscoverSearchKey(child) : child,
     );
   }
@@ -168,49 +169,71 @@ class _SettingsTitle extends ConsumerWidget {
 
 // the side menu fed by the app. What it opens is pushed over the page, so
 // Back finds the menu as it was left
-class _Menu extends ConsumerWidget {
-  const _Menu({required this.open, required this.onClose, required this.look});
+class _Menu extends ConsumerStatefulWidget {
+  const _Menu({required this.open, required this.onClose});
 
   final bool open;
   final VoidCallback onClose;
-  final SceneLook look;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final titles = ref.watch(titleCountProvider).value;
-    final account = ref.watch(syncAccountProvider);
+  ConsumerState<_Menu> createState() => _MenuState();
+}
+
+class _MenuState extends ConsumerState<_Menu> with AgoRefresh {
+  @override
+  Widget build(BuildContext context) {
+    final version = ref.watch(appVersionProvider).value;
     void show([String? part]) => openSettings(context, part);
     return SideMenu(
-      open: open,
-      onClose: onClose,
-      scene: PhoneScene(look: look),
-      count: [
-        if (titles != null) formatCountOf(titles, 'title'),
-        if (isSignedIn(account)) formatSyncPhase(account?.status.phase),
-      ].join('\n'),
+      open: widget.open,
+      onClose: widget.onClose,
       onSupport: () => openSupport(context),
-      items: [
+      groups: [
         (
-          label: 'Import and export',
-          icon: AppIcons.data,
-          onPressed: () => show(dataPartLabel),
+          name: 'Your list',
+          count: ref.watch(titleCountProvider).value,
+          items: [
+            (
+              label: 'Google Drive',
+              line: _describeSync(ref.watch(syncAccountProvider)),
+              icon: AppIcons.sync,
+              onPressed: () => show(syncPartLabel),
+            ),
+            (
+              label: 'Import and export',
+              line: null,
+              icon: AppIcons.data,
+              onPressed: () => show(dataPartLabel),
+            ),
+          ],
         ),
         (
-          label: 'Google Drive',
-          icon: AppIcons.sync,
-          onPressed: () => show(syncPartLabel),
-        ),
-        (
-          label: settingsDestination.label,
-          icon: settingsDestination.icon,
-          onPressed: show,
-        ),
-        (
-          label: "About and what's new",
-          icon: AppIcons.about,
-          onPressed: () => show(aboutPartLabel),
+          name: 'The app',
+          count: null,
+          items: [
+            (
+              label: settingsDestination.label,
+              line: null,
+              icon: settingsDestination.icon,
+              onPressed: show,
+            ),
+            (
+              label: "About and what's new",
+              line: version == null ? null : 'Version $version',
+              icon: AppIcons.about,
+              onPressed: () => show(aboutPartLabel),
+            ),
+          ],
         ),
       ],
     );
   }
+
+  // how sync stands, and since when while it is in step
+  static String _describeSync(SyncAccountState? account) =>
+      switch (account?.status) {
+        SyncStatus(phase: SyncPhase.synced, lastSyncedAt: final at?) =>
+          'Synced ${formatWhen(at, clock.now())}',
+        final status => formatSyncPhase(status?.phase),
+      };
 }

@@ -18,6 +18,7 @@ import 'forward_pages.dart';
 import 'library_providers.dart';
 import 'quick_search_providers.dart';
 import 'settings_providers.dart';
+import 'sync_cloud_key.dart' show startSync;
 import 'toast_host.dart';
 
 /// Where a shortcut works, the headings of the shortcuts list.
@@ -72,6 +73,7 @@ const appShortcuts = [
     'Ctrl+F',
     ShortcutPlace.anywhere,
   ),
+  AppShortcut('Sync now', 'F5', ShortcutPlace.anywhere, otherKeys: 'Ctrl+R'),
   AppShortcut('Close a menu', 'Esc', ShortcutPlace.anywhere),
   AppShortcut('Full screen', 'F11', ShortcutPlace.anywhere),
   AppShortcut('Watching', '1', ShortcutPlace.title),
@@ -169,6 +171,17 @@ class _AppShortcutsState extends ConsumerState<AppShortcuts> {
             _forward(context, covered: covered),
         const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
             _toggleSearch(ref),
+        const SingleActivator(
+          LogicalKeyboardKey.f5,
+          includeRepeats: false,
+        ): () =>
+            startSync(context, ref),
+        const SingleActivator(
+          LogicalKeyboardKey.keyR,
+          control: true,
+          includeRepeats: false,
+        ): () =>
+            startSync(context, ref),
         if (!covered)
           const SingleActivator(LogicalKeyboardKey.comma, control: true):
               onPage(() => GoRouter.maybeOf(context)?.go(settingsPath)),

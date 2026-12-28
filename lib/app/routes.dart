@@ -18,6 +18,7 @@ import '../screens/settings/settings_parts.dart'
 import '../screens/settings/settings_screen.dart';
 import '../screens/support/support_page.dart';
 import '../screens/support/support_panel.dart';
+import '../screens/watching/watching_screen.dart';
 import '../shell/app_rail.dart';
 import '../shell/app_shell.dart';
 import '../shell/support_scene.dart';
@@ -176,6 +177,10 @@ GoRouter buildRouter({
                       onImport: () => openSettings(context, dataPartLabel),
                       onSignIn: () => openSettings(context, syncPartLabel),
                       onSearch: (words) => _searchAll(context, words),
+                    ),
+                    watchingPath => WatchingScreen(
+                      onOpen: (row) => context.push(buildDetailPath(row)),
+                      onDiscover: () => context.go(discoverPath),
                     ),
                     discoverPath => DiscoverScreen(
                       onOpen: (row) => context.push(

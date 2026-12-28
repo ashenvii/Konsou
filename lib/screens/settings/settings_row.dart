@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 
+import '../../components/word_icon.dart';
 import '../../components/cap_centered_text.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
-import '../../icons/app_icon.dart';
 import '../../icons/icon_def.dart';
 import 'found_text.dart';
 import 'setting_text.dart';
@@ -76,7 +76,7 @@ class SettingsRow extends StatelessWidget {
             Row(
               children: [
                 if (icon case final icon?) ...[
-                  AppIcon(icon, size: Tokens.iconSize, color: Tokens.inkMuted),
+                  WordIcon(icon, color: Tokens.inkMuted),
                   const SizedBox(width: Tokens.space3),
                 ],
                 Expanded(child: _words()),

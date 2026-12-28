@@ -183,7 +183,8 @@ void main() {
     testWidgets('sync says "$words" and offers "$key"', (tester) async {
       final page = await pumpSettings(tester, size: _pc, sync: state);
       expect(find.text(words), findsOneWidget);
-      await tester.tap(find.text(key));
+      // the shortcuts name one of them too
+      await tester.tap(find.widgetWithText(AppButton, key));
       expect(page.calls, [asks]);
       final signedIn = state.status.phase != SyncPhase.off;
       expect(find.text('Sign out'), signedIn ? findsOneWidget : findsNothing);
@@ -250,7 +251,9 @@ void main() {
     final export = find.text(ExportRow.action);
     double seen() => tester
         .widget<FadeTransition>(
-          find.ancestor(of: export, matching: find.byType(FadeTransition)).first,
+          find
+              .ancestor(of: export, matching: find.byType(FadeTransition))
+              .first,
         )
         .opacity
         .value;

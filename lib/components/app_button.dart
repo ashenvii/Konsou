@@ -2,10 +2,10 @@ import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
-import '../icons/app_icon.dart';
 import '../icons/icon_def.dart';
 import 'cap_centered_text.dart';
 import 'key_count.dart';
+import 'key_icon.dart';
 import 'menu_chevron.dart';
 import 'pressable.dart';
 import 'flat_key.dart';
@@ -21,6 +21,8 @@ class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
     required this.label,
+    this.spoken,
+    this.digits = false,
     required this.onPressed,
     this.kind = ButtonKind.primary,
     this.opensMenu = false,
@@ -31,6 +33,12 @@ class AppButton extends StatelessWidget {
   });
 
   final String label;
+
+  /// What a screen reader says in place of [label].
+  final String? spoken;
+
+  /// The [label] is a number: in the digits counts have, one as wide as two.
+  final bool digits;
   final VoidCallback? onPressed;
   final ButtonKind kind;
 
@@ -60,6 +68,7 @@ class AppButton extends StatelessWidget {
           };
     final danger = enabled && kind == ButtonKind.danger;
     return Pressable(
+      label: spoken,
       onPressed: onPressed,
       focusColor: primary && enabled ? Tokens.onPop : Tokens.ink,
       builder: (context, state) => FlatKey(
@@ -79,18 +88,20 @@ class AppButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (icon case final icon?) ...[
-                  AppIcon(icon, size: Tokens.iconSize, color: ink),
-                  const SizedBox(width: Tokens.space2),
-                ],
+                if (icon case final icon?) KeyIcon(icon, color: ink),
                 Flexible(
-                  child: CapCenteredText(
-                    label,
-                    style: AppText.label(
-                      danger && (state.hovered || state.pressed)
-                          ? Tokens.redHoverInk
-                          : ink,
-                      bold: primary && enabled,
+                  child: ExcludeSemantics(
+                    excluding: spoken != null,
+                    child: CapCenteredText(
+                      digits ? label.padLeft(2) : label,
+                      style: digits
+                          ? AppText.tally(ink)
+                          : AppText.label(
+                              danger && (state.hovered || state.pressed)
+                                  ? Tokens.redHoverInk
+                                  : ink,
+                              bold: primary && enabled,
+                            ),
                     ),
                   ),
                 ),

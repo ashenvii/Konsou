@@ -4,10 +4,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/discover_providers.dart';
-import '../../components/foot_room.dart';
+import '../../components/part_list.dart';
 import '../../components/message.dart';
 import '../../components/page_frame.dart';
-import '../../components/smooth_scroll.dart';
 import '../../components/text_action.dart';
 import '../../design/tokens.dart';
 import '../../library/count_format.dart';
@@ -96,17 +95,7 @@ class _SeasonTabState extends ConsumerState<SeasonTab> {
           none: 'Nothing is announced for $nextName yet.',
         ),
       ];
-      return SmoothScroll(
-        builder: (context, scroll) => ListView.builder(
-          controller: scroll,
-          padding: EdgeInsets.only(
-            top: Tokens.space2,
-            bottom: Tokens.space4 + FootRoom.of(context),
-          ),
-          itemCount: parts.length,
-          itemBuilder: (context, index) => parts[index](),
-        ),
-      );
+      return PartList(parts);
     },
   );
 

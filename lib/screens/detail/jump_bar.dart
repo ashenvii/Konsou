@@ -23,6 +23,7 @@ import '../../components/phone_window.dart';
 import '../../components/pressable.dart';
 import '../../components/tab_key.dart';
 import '../../components/touch_target.dart';
+import '../../components/word_icon.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import 'detail_back_button.dart';
@@ -414,7 +415,7 @@ class _Sections extends StatelessWidget {
         final widths = [for (final label in labels) widthOf(label)];
         // the overflow tab shows the active name when it is in there, so it
         // gets room for the widest name it might show
-        const chevronWidth = Tokens.space2 + Tokens.iconSize;
+        final chevronWidth = Tokens.space2 + WordIcon.sizeFor(scaler);
         var shown = labels.length;
         if (widths.fold(0.0, (sum, width) => sum + width) >
             constraints.maxWidth) {
