@@ -151,13 +151,25 @@ class ListColumns {
     return _widths[(property, textScaler)] ??= _measure(property, textScaler);
   }
 
+  /// How much wider the rooms made for ordinary numbers are at this text size.
+  static double growFor(TextScaler textScaler) =>
+      max(1, textScaler.scale(Tokens.text2) / Tokens.text2);
+
   static double _measure(TitleProperty property, TextScaler textScaler) =>
       switch (property) {
-        TitleProperty.episodes => _captioned(property, episodes, textScaler),
-        TitleProperty.malScore => _captioned(property, mal, textScaler),
+        TitleProperty.episodes => _captioned(
+          property,
+          episodes * growFor(textScaler),
+          textScaler,
+        ),
+        TitleProperty.malScore => _captioned(
+          property,
+          mal * growFor(textScaler),
+          textScaler,
+        ),
         TitleProperty.yourScore => _captioned(
           property,
-          yourScoreRoom,
+          yourScoreRoom * growFor(textScaler),
           textScaler,
         ),
         // under the name, never a column

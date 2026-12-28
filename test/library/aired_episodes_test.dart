@@ -9,6 +9,7 @@ class _Airing {
     this.type = 'tv',
     this.start = '2026-10-02',
     this.time = '23:00',
+    this.day = 'friday',
     this.total = 12,
   });
 
@@ -16,19 +17,22 @@ class _Airing {
   final String type;
   final String? start;
   final String? time;
+  final String? day;
   final int? total;
+
+  AiringSchedule get schedule => AiringSchedule(
+    airingStatus: airing,
+    mediaType: type,
+    startDate: start,
+    broadcastDay: day,
+    broadcastTime: time,
+    total: total,
+  );
 }
 
 void main() {
   int? count(DateTime now, [_Airing title = const _Airing()]) =>
-      countAiredEpisodes(
-        airingStatus: title.airing,
-        mediaType: title.type,
-        startDate: title.start,
-        broadcastTime: title.time,
-        total: title.total,
-        now: now,
-      );
+      title.schedule.countAired(now);
 
   test('one episode a week from the first broadcast, in Japan time', () {
     // 23:00 in Japan on 2 October is 14:00 UTC
@@ -71,14 +75,7 @@ void main() {
     // as the airing tag reads it: the episodes out, then the next one
     DateTime? next(DateTime now, [_Airing title = const _Airing()]) {
       final aired = count(now, title);
-      return aired == null
-          ? null
-          : findNextEpisode(
-              aired: aired,
-              startDate: title.start,
-              broadcastTime: title.time,
-              total: title.total,
-            );
+      return aired == null ? null : title.schedule.findNext(aired);
     }
 
     test('a week after the last one out, at the broadcast time', () {
@@ -129,14 +126,38 @@ void main() {
 
     test('with none out yet, the next one is the first', () {
       expect(
-        findNextEpisode(
-          aired: 0,
-          startDate: '2026-10-02',
-          broadcastTime: '23:00',
-          total: 12,
-        ),
+        const _Airing().schedule.findNext(0),
         DateTime.utc(2026, 10, 2, 14),
       );
+    });
+  });
+
+  group('a first episode on another day than the rest', () {
+    test('the ones after it come on the broadcast day', () {
+      // out on Wednesday 30 September, then every Friday
+      const early = _Airing(start: '2026-09-30');
+      expect(count(DateTime.utc(2026, 9, 30, 14), early), 1);
+      expect(count(DateTime.utc(2026, 10, 9, 13, 59), early), 1);
+      expect(count(DateTime.utc(2026, 10, 9, 14), early), 2);
+      expect(count(DateTime.utc(2026, 10, 16, 14), early), 3);
+      expect(early.schedule.findNext(1), DateTime.utc(2026, 10, 9, 14));
+      expect(early.schedule.findTime(1), DateTime.utc(2026, 9, 30, 14));
+    });
+
+    test('a slot past midnight, with the evening before as its start', () {
+      const late = _Airing(day: 'saturday', time: '01:00');
+      expect(late.schedule.findNext(1), DateTime.utc(2026, 10, 9, 16));
+    });
+
+    test('a day MAL does not name leaves it weekly', () {
+      for (final day in ['other', null]) {
+        final loose = _Airing(start: '2026-09-30', day: day);
+        expect(
+          loose.schedule.findNext(1),
+          DateTime.utc(2026, 10, 7, 14),
+          reason: '$day',
+        );
+      }
     });
   });
 

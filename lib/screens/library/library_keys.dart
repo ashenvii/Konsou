@@ -14,10 +14,9 @@ import 'quick_panel.dart';
 import 'row_marker.dart';
 import 'status_keys.dart';
 
-/// The Library's keys: a row's menu, the filters, Display, status 1 to 5, +1,
-/// the next view and letter jumps. While anything is open over the page they
-/// wait, but for the ones that close a sheet of filters or swap the filters
-/// and Display.
+/// The Library's own keys: the filters, Display, the next view and letter
+/// jumps. While anything is open over the page they wait, but for the ones
+/// that close a sheet of filters or swap the filters and Display.
 KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
   if (event is! KeyDownEvent) return KeyEventResult.ignored;
   if (isTyping()) return KeyEventResult.ignored;
@@ -35,16 +34,6 @@ KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
     if (!(ownKey && (inSheet || LibraryDisplayKey.isOpen))) {
       return KeyEventResult.ignored;
     }
-  }
-
-  final menuKey =
-      key == LogicalKeyboardKey.contextMenu ||
-      (key == LogicalKeyboardKey.f10 && keys.isShiftPressed);
-  if (menuKey) {
-    final marker = RowMarker.ofFocus();
-    if (marker == null) return KeyEventResult.ignored;
-    marker.openMenu();
-    return KeyEventResult.handled;
   }
 
   if (keys.isControlPressed || keys.isAltPressed || keys.isMetaPressed) {
@@ -76,15 +65,46 @@ KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
     ref.read(libraryLayoutChoiceProvider.notifier).select(layout.next);
     return KeyEventResult.handled;
   }
+  return KeyEventResult.ignored;
+}
+
+/// The keys of the title under the pointer, or of the one the keyboard is on,
+/// on every page that lists titles: its menu, status 1 to 5 and +1. They wait
+/// while anything is open over the page. A title not on the list is put on it
+/// by a status; it has no episodes to add to.
+KeyEventResult handleRowKey(WidgetRef ref, KeyEvent event) {
+  if (event is! KeyDownEvent || OpenLayer.isAnyOpen || isTyping()) {
+    return KeyEventResult.ignored;
+  }
+  final keys = HardwareKeyboard.instance;
+  final key = event.logicalKey;
+  final focused = RowMarker.ofFocus();
+  if (key == LogicalKeyboardKey.contextMenu ||
+      (key == LogicalKeyboardKey.f10 && keys.isShiftPressed)) {
+    if (focused == null) return KeyEventResult.ignored;
+    focused.openMenu();
+    return KeyEventResult.handled;
+  }
+  if (keys.isControlPressed || keys.isAltPressed || keys.isMetaPressed) {
+    return KeyEventResult.ignored;
+  }
   final status = _statusFor(key);
   final addEpisode =
       key == LogicalKeyboardKey.numpadAdd ||
       (key == LogicalKeyboardKey.equal && keys.isShiftPressed);
   if (status == null && !addEpisode) return KeyEventResult.ignored;
 
-  final entryId =
-      ref.read(libraryHoveredRowProvider) ?? RowMarker.ofFocus()?.entryId;
+  final hovered = ref.read(libraryHoveredRowProvider);
+  final entryId = hovered ?? focused?.entryId;
   if (entryId == null) return KeyEventResult.ignored;
+  final add = hovered == null
+      ? focused?.onAdd
+      : ref.read(libraryHoveredRowProvider.notifier).onAdd;
+  if (add != null) {
+    if (status == null) return KeyEventResult.ignored;
+    add(status);
+    return KeyEventResult.handled;
+  }
   editEntry(
     ref.read,
     entryId,

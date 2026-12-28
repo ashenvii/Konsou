@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/components/mal_score_line.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/library_display.dart';
 import 'package:konsou/screens/library/caption_funnel.dart';
@@ -160,5 +161,30 @@ void main() {
     await loadAppFonts();
     await tester.pump();
     expect(ListColumns.widthOf(TitleProperty.yourScore, scaler), isNot(before));
+  });
+
+  testWidgets('a score is whole at every text size', (tester) async {
+    await loadAppFonts();
+    for (final scale in scales) {
+      final textScaler = TextScaler.linear(scale);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: MediaQueryData(textScaler: textScaler),
+            child: const Center(
+              child: MalScoreLine(score: 9.29, size: Tokens.text2),
+            ),
+          ),
+        ),
+      );
+      expect(
+        tester.getSize(find.byType(MalScoreLine)).width,
+        lessThanOrEqualTo(
+          ListColumns.widthOf(TitleProperty.malScore, textScaler),
+        ),
+        reason: '${scale}x',
+      );
+    }
   });
 }

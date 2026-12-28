@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/library_providers.dart';
@@ -79,6 +80,25 @@ void main() {
       'episode The Apothecary Diaries',
       'episode Vinland Saga',
     ]);
+  });
+
+  testWidgets('the keys of a title work on the one under the pointer', (
+    tester,
+  ) async {
+    final (_, edits) = await open(tester, buildWatchingRows());
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit4);
+    expect(edits.calls, isEmpty);
+    await mouse.moveTo(
+      tester.getCenter(find.widgetWithText(WatchingRow, 'Vinland Saga')),
+    );
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.numpadAdd);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit4);
+    expect(edits.calls, ['episode Vinland Saga', 'status Vinland Saga onHold']);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a title keeps its place while the page is open', (tester) async {

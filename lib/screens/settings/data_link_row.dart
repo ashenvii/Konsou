@@ -5,7 +5,6 @@ import '../../app/open_settings.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
 import 'setting_text.dart';
-import 'settings_parts.dart' show dataPartLabel;
 import 'settings_press_row.dart';
 
 /// Goes from Sync to the part that brings lists in and takes them out.

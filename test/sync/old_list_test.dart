@@ -78,7 +78,8 @@ void main() {
       expect(await readIds(), isEmpty);
 
       expect((await sync.compareLists(bringBack: true)).onDrive, _all.length);
-      await sync.join(bringBack: true);
+      await sync.keepJoin(bringBack: true);
+      await sync.join();
       expect(await readIds(), hasLength(_all.length));
       // for good: the removals are gone from Drive too
       expect((await sync.compareLists()).removed, 0);
@@ -89,13 +90,15 @@ void main() {
 
     test("come back with Drive's list in place of this one", () async {
       await removeAll();
-      await sync.join(takeDrives: true, bringBack: true);
+      await sync.keepJoin(takeDrives: true, bringBack: true);
+      await sync.join();
       expect(await readIds(), hasLength(_all.length));
     });
 
     test('can be removed again after that', () async {
       await removeAll();
-      await sync.join(bringBack: true);
+      await sync.keepJoin(bringBack: true);
+      await sync.join();
       await removeAll();
       await sync.run();
       expect(await readIds(), isEmpty);

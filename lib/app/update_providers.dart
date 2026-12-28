@@ -2,7 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../net/log.dart';
-import '../screens/settings/settings_parts.dart' show aboutPartLabel;
+import 'open_settings.dart' show aboutPartLabel;
 import '../update/app_updater.dart';
 import 'providers.dart';
 import 'toast_host.dart';

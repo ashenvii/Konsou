@@ -13,8 +13,6 @@ import '../library/library_row.dart';
 import '../screens/detail/detail_screen.dart';
 import '../screens/discover/discover_screen.dart';
 import '../screens/library/library_screen.dart';
-import '../screens/settings/settings_parts.dart'
-    show dataPartLabel, syncPartLabel;
 import '../screens/settings/settings_screen.dart';
 import '../screens/support/support_page.dart';
 import '../screens/support/support_panel.dart';

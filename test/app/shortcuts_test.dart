@@ -1,3 +1,6 @@
+import 'package:flutter/gestures.dart';
+import 'package:konsou/library/entry_status.dart';
+import 'package:konsou/screens/library/row_marker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -114,6 +117,36 @@ void main() {
     await pumpApp(tester, libraryOpen: true);
     await altFour();
     expect(container.read(libraryTabChoiceProvider), LibraryTab.completed);
+  });
+
+  testWidgets('a status key on a title not on the list puts it there', (
+    tester,
+  ) async {
+    final added = <EntryStatus>[];
+    Widget row(String id, ValueChanged<EntryStatus>? onAdd) => Center(
+      child: RowMarker(
+        entryId: id,
+        openMenu: () {},
+        onAdd: onAdd,
+        child: const SizedBox.square(dimension: 100),
+      ),
+    );
+    await pumpApp(tester, child: row('m7', added.add));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: tester.getCenter(find.byType(RowMarker)));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+    // it has no episodes to add to
+    await tester.sendKeyEvent(LogicalKeyboardKey.numpadAdd);
+    expect(added, [EntryStatus.planned]);
+    expect(actions.calls, isEmpty);
+
+    // on the list now, under a pointer that did not move
+    await pumpApp(tester, child: row('new', null));
+    await tester.pump();
+    expect(container.read(libraryHoveredRowProvider), 'new');
+    expect(container.read(libraryHoveredRowProvider.notifier).onAdd, isNull);
   });
 
   Future<void> pressControl(

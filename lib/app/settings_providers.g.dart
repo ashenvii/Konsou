@@ -552,62 +552,69 @@ abstract class _$SettingsFindRequest extends $Notifier<int> {
   }
 }
 
-/// A request for the Sync part of Settings, as the cloud in the title bar
-/// makes; the count makes a repeat fire.
+/// The part of Settings last asked for, for a page that is open already; the
+/// count makes a repeat fire.
 
-@ProviderFor(SettingsSyncRequest)
-final settingsSyncRequestProvider = SettingsSyncRequestProvider._();
+@ProviderFor(SettingsPartRequest)
+final settingsPartRequestProvider = SettingsPartRequestProvider._();
 
-/// A request for the Sync part of Settings, as the cloud in the title bar
-/// makes; the count makes a repeat fire.
-final class SettingsSyncRequestProvider
-    extends $NotifierProvider<SettingsSyncRequest, int> {
-  /// A request for the Sync part of Settings, as the cloud in the title bar
-  /// makes; the count makes a repeat fire.
-  SettingsSyncRequestProvider._()
+/// The part of Settings last asked for, for a page that is open already; the
+/// count makes a repeat fire.
+final class SettingsPartRequestProvider
+    extends
+        $NotifierProvider<SettingsPartRequest, ({int count, String part})?> {
+  /// The part of Settings last asked for, for a page that is open already; the
+  /// count makes a repeat fire.
+  SettingsPartRequestProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'settingsSyncRequestProvider',
+        name: r'settingsPartRequestProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$settingsSyncRequestHash();
+  String debugGetCreateSourceHash() => _$settingsPartRequestHash();
 
   @$internal
   @override
-  SettingsSyncRequest create() => SettingsSyncRequest();
+  SettingsPartRequest create() => SettingsPartRequest();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(int value) {
+  Override overrideWithValue(({int count, String part})? value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<int>(value),
+      providerOverride: $SyncValueProvider<({int count, String part})?>(value),
     );
   }
 }
 
-String _$settingsSyncRequestHash() =>
-    r'0e5a01763c8311cc7b5c079353b780d5484689f9';
+String _$settingsPartRequestHash() =>
+    r'c949d114f208b97d4b86783abd62d1c246b875b6';
 
-/// A request for the Sync part of Settings, as the cloud in the title bar
-/// makes; the count makes a repeat fire.
+/// The part of Settings last asked for, for a page that is open already; the
+/// count makes a repeat fire.
 
-abstract class _$SettingsSyncRequest extends $Notifier<int> {
-  int build();
+abstract class _$SettingsPartRequest
+    extends $Notifier<({int count, String part})?> {
+  ({int count, String part})? build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<int, int>;
+    final ref =
+        this.ref
+            as $Ref<({int count, String part})?, ({int count, String part})?>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<int, int>,
-              int,
+              AnyNotifier<
+                ({int count, String part})?,
+                ({int count, String part})?
+              >,
+              ({int count, String part})?,
               Object?,
               Object?
             >;

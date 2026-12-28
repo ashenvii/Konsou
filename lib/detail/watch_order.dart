@@ -156,7 +156,7 @@ Future<WatchOrder> loadWatchOrder(
         isExtra: places[title.id]?.isExtra ?? false,
         isOpenTitle: title.id == malId,
         isAiring: saved[title.id]?.airingStatus == 'currently_airing',
-        nextEpisode: _findNext(facts[title.id]),
+        nextEpisode: facts[title.id]?.nextEpisode,
         isNotAired: saved[title.id]?.airingStatus == 'not_yet_aired',
         mediaType: title.mediaType,
         startDate: title.startDate,
@@ -176,17 +176,6 @@ Future<WatchOrder> loadWatchOrder(
       return byDate != 0 ? byDate : a.malId.compareTo(b.malId);
     });
   return WatchOrder(order, _confirmedSequels(members));
-}
-
-DateTime? _findNext(TitleFacts? facts) {
-  final aired = facts?.airedEpisodes;
-  if (facts == null || aired == null) return null;
-  return findNextEpisode(
-    aired: aired,
-    startDate: facts.startDate,
-    broadcastTime: facts.broadcastTime,
-    total: facts.episodes,
-  );
 }
 
 // a sequel counts only when the other title lists this one back as its

@@ -1,14 +1,32 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../components/phone_window.dart';
 import '../components/touch_target.dart';
 import '../shell/app_rail.dart' show settingsPath;
+import 'settings_providers.dart';
 
-/// Opens Settings, at the part named [part] when given. On a phone it goes over
-/// the page, so Back returns to it, and one part asked for from another takes
-/// its place.
+/// The name of the part about sync.
+const syncPartLabel = 'Sync';
+
+/// The name of the part with import, export and copies.
+const dataPartLabel = 'Your data';
+
+/// The name of the part about the app itself.
+const aboutPartLabel = 'About';
+
+/// Opens Settings, at the part named [part] when given, also when Settings is
+/// open and was scrolled away from it. On a phone it goes over the page, so
+/// Back returns to it, and one part asked for from another takes its place.
 void openSettings(BuildContext context, [String? part]) {
+  if (part != null) {
+    // the address may be the one it has already, which tells the page nothing
+    ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(settingsPartRequestProvider.notifier).ask(part);
+  }
   final router = GoRouter.maybeOf(context);
   if (router == null) return;
   final path = Uri(

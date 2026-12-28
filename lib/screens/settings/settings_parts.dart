@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/appearance_choice.dart';
 import '../../app/links.dart';
+import '../../app/open_settings.dart';
 import '../../app/settings_providers.dart';
 import '../../app/sync_account.dart';
 import '../../app/update_providers.dart';
@@ -72,17 +73,8 @@ const _privacy = SettingText(
   words: 'terms data legal',
 );
 
-/// The name of the part about sync.
-const syncPartLabel = 'Sync';
-
 /// The name of the part with the app's colors.
 const appearancePartLabel = 'Appearance';
-
-/// The name of the part with import, export and copies.
-const dataPartLabel = 'Your data';
-
-/// The name of the part about the app itself.
-const aboutPartLabel = 'About';
 
 // the picture of a key that does nothing here
 Widget _key(String label) =>

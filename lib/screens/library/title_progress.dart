@@ -5,6 +5,7 @@ import '../../design/tokens.dart';
 import '../../library/library_row.dart';
 import 'episode_bar.dart';
 import 'episode_count.dart';
+import 'list_columns.dart';
 
 /// How far a Library title is, in a list row's Episodes column: the bar, a
 /// franchise's season, then the count at the right. Each has a place of its
@@ -20,27 +21,30 @@ class TitleProgress extends StatelessWidget {
   static const double _countRoom = Tokens.space5 * 4;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(child: EpisodeBar(row)),
-      const SizedBox(width: Tokens.space2),
-      SizedBox(
-        width: _seasonRoom,
-        child: switch (row.seasonNumber) {
-          final season? => FittedBox(
-            fit: BoxFit.scaleDown,
-            child: SeasonTag(season),
-          ),
-          null => null,
-        },
-      ),
-      SizedBox(
-        width: _countRoom,
-        child: Align(
-          alignment: Alignment.centerRight,
-          child: EpisodeCount(row),
+  Widget build(BuildContext context) {
+    final grow = ListColumns.growFor(MediaQuery.textScalerOf(context));
+    return Row(
+      children: [
+        Expanded(child: EpisodeBar(row)),
+        const SizedBox(width: Tokens.space2),
+        SizedBox(
+          width: _seasonRoom * grow,
+          child: switch (row.seasonNumber) {
+            final season? => FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SeasonTag(season),
+            ),
+            null => null,
+          },
         ),
-      ),
-    ],
-  );
+        SizedBox(
+          width: _countRoom * grow,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: EpisodeCount(row),
+          ),
+        ),
+      ],
+    );
+  }
 }

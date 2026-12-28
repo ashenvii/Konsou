@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../components/in_front.dart';
 import '../design/timings.dart';
 import '../design/tokens.dart';
 import 'scene_shapes.dart';
@@ -130,28 +131,16 @@ class SeasonAir extends StatefulWidget {
   State<SeasonAir> createState() => _SeasonAirState();
 }
 
-class _SeasonAirState extends State<SeasonAir> {
-  late final AppLifecycleListener _life;
+class _SeasonAirState extends State<SeasonAir> with InFront<SeasonAir> {
   // somewhere else at every start
   late final _seconds = ValueNotifier(_start);
   final _start = Random().nextDouble() * 1000;
   final _passed = Stopwatch();
   Timer? _beat;
-  var _front = true;
   var _still = false;
 
   @override
-  void initState() {
-    super.initState();
-    final now = WidgetsBinding.instance.lifecycleState;
-    _front = now == null || now == AppLifecycleState.resumed;
-    _life = AppLifecycleListener(
-      onStateChange: (state) {
-        _front = state == AppLifecycleState.resumed;
-        _run();
-      },
-    );
-  }
+  void onFrontChange() => _run();
 
   @override
   void didChangeDependencies() {
@@ -163,7 +152,6 @@ class _SeasonAirState extends State<SeasonAir> {
   @override
   void dispose() {
     _beat?.cancel();
-    _life.dispose();
     _seconds.dispose();
     super.dispose();
   }
@@ -171,7 +159,7 @@ class _SeasonAirState extends State<SeasonAir> {
   // a timer and not a ticker: these are small and slow, and a ticker would keep
   // the whole screen drawing at its full rate for them
   void _run() {
-    final runs = _front && !_still && TickerMode.valuesOf(context).enabled;
+    final runs = isInFront && !_still && TickerMode.valuesOf(context).enabled;
     if (runs == (_beat != null)) return;
     if (!runs) {
       _beat?.cancel();

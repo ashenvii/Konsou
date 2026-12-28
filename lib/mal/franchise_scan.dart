@@ -64,6 +64,10 @@ class FranchiseScan {
     await _save(state);
   }
 
+  /// Puts titles that came in since the start in their franchises. It checks
+  /// none for new seasons: that is once a launch, in [run].
+  Future<void> placeNewTitles() async => _save(await _walk());
+
   Future<_ScanState> _walk() async {
     // once each, even if MAL sent no related titles for one
     final asked = <int>{};

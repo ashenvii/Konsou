@@ -182,12 +182,12 @@ class SettingsFindRequest extends _$SettingsFindRequest {
   void open() => state++;
 }
 
-/// A request for the Sync part of Settings, as the cloud in the title bar
-/// makes; the count makes a repeat fire.
+/// The part of Settings last asked for, for a page that is open already; the
+/// count makes a repeat fire.
 @Riverpod(keepAlive: true)
-class SettingsSyncRequest extends _$SettingsSyncRequest {
+class SettingsPartRequest extends _$SettingsPartRequest {
   @override
-  int build() => 0;
+  ({String part, int count})? build() => null;
 
-  void open() => state++;
+  void ask(String part) => state = (part: part, count: (state?.count ?? 0) + 1);
 }

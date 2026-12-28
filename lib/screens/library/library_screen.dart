@@ -60,6 +60,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   final _counts = KeptResult<Map<LibraryTab, int>?>();
   final _inTab = KeptResult<List<LibraryRow>?>();
 
+  // the same widget while its rows are the same: the page builds on every
+  // frame the line of filters slides, and each value there counts the rows
+  final _filters = KeptResult<Widget>();
+
   @override
   void dispose() {
     _lift.dispose();
@@ -286,9 +290,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             width: Tokens.filterPanelWidth,
             child: SideFilters(
               open: beside,
-              child: LibraryFilters(
-                rows: inTab ?? const [],
-                onDone: ref.read(libraryFilterOpenProvider.notifier).close,
+              child: _filters.read(
+                (inTab,),
+                () => LibraryFilters(
+                  rows: inTab ?? const [],
+                  onDone: ref.read(libraryFilterOpenProvider.notifier).close,
+                ),
               ),
             ),
           ),

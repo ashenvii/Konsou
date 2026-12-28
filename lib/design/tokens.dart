@@ -712,7 +712,6 @@ abstract final class Tokens {
   static const Duration buttonSweep = Duration(milliseconds: 720);
   static const Duration buttonSweepFirst = Duration(milliseconds: 600);
   static const Duration buttonSweepGap = Duration(seconds: 6);
-  static const Duration hoverOpenDelay = Duration(milliseconds: 60);
   // long enough to cross from the anchor onto the popover, no longer
   static const Duration hoverCloseDelay = Duration(milliseconds: 100);
   // a Library row Undo changed fades from lit to rest (owner, 2026-12-22)

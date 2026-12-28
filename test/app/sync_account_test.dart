@@ -14,6 +14,7 @@ import 'package:konsou/app/toast_words.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/local_copies.dart';
 import 'package:konsou/sync/drive_sync.dart' show DriveSync;
+import 'package:konsou/sync/google_sign_in.dart' show GoogleTokens;
 import 'package:konsou/sync/sync_record.dart' show SyncRecord;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -196,6 +197,26 @@ void main() {
       expect(await readIds(), ['phone']);
       expect(google.uploads, 0);
       expect(toast(container), signInCancelledToast.text);
+    });
+
+    test('a sync meanwhile stays with the account there was', () async {
+      store.tokens = GoogleTokens(
+        accessToken: 'ended',
+        refreshToken: 'refresh-0',
+        expiresAt: DateTime.now()
+            .add(const Duration(hours: 1))
+            .millisecondsSinceEpoch,
+        email: 'other@example.com',
+      );
+      google.refreshAnswer = 400;
+      final (signingIn,) = await askOverPhone();
+      await container.read(servicesProvider).sync!.run();
+      expect(await readIds(), ['phone']);
+      expect(google.uploads, 0);
+
+      container.read(joinQuestionProvider.notifier).answer(JoinAnswer.cancel);
+      await signingIn;
+      expect(store.tokens!.email, 'other@example.com');
     });
 
     test('puts them together', () async {

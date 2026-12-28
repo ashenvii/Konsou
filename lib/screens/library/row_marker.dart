@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
+import '../../library/entry_status.dart';
 
 /// Marks a row as hovered and lets the menu key find the focused one.
 class RowMarker extends ConsumerStatefulWidget {
@@ -11,10 +12,14 @@ class RowMarker extends ConsumerStatefulWidget {
     required this.entryId,
     required this.openMenu,
     required this.child,
+    this.onAdd,
   });
 
   final String entryId;
   final VoidCallback openMenu;
+
+  /// Puts the title on the list, when it is not on it: what a status key does.
+  final ValueChanged<EntryStatus>? onAdd;
   final Widget child;
 
   /// Marks [child] as inside the row [marker] stands for, so the menu key
@@ -41,6 +46,24 @@ class _RowMarkerState extends ConsumerState<RowMarker> {
     _hovered = ref.read(libraryHoveredRowProvider.notifier);
   }
 
+  // a row under a resting pointer can come to stand for another season, or for
+  // a title just put on the list
+  @override
+  void didUpdateWidget(RowMarker old) {
+    super.didUpdateWidget(old);
+    final wasAdd = old.onAdd == null;
+    if (old.entryId == widget.entryId && wasAdd == (widget.onAdd == null)) {
+      return;
+    }
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(libraryHoveredRowProvider) == old.entryId) {
+        _mark();
+      }
+    });
+  }
+
+  void _mark() => _hovered.set(widget.entryId, onAdd: widget.onAdd);
+
   // a row taken away under the pointer is never told the pointer left it.
   // Flutter looks for what is under the pointer now after this, so the same
   // row drawn anew there is marked again
@@ -55,7 +78,7 @@ class _RowMarkerState extends ConsumerState<RowMarker> {
 
   @override
   Widget build(BuildContext context) => MouseRegion(
-    onEnter: (_) => _hovered.set(widget.entryId),
+    onEnter: (_) => _mark(),
     onExit: (_) => _hovered.clear(widget.entryId),
     child: _RowScope(marker: widget, child: widget.child),
   );

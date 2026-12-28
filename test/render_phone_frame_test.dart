@@ -14,7 +14,7 @@ import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_view.dart';
 import 'package:konsou/library/quick_search.dart';
 import 'package:konsou/screens/library/library_grid_card.dart';
-import 'package:konsou/screens/settings/settings_parts.dart';
+import 'package:konsou/app/open_settings.dart';
 import 'package:konsou/screens/settings/shortcuts_row.dart';
 import 'package:konsou/shell/nekomimi_logo.dart';
 

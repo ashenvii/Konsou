@@ -174,6 +174,7 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
     final marker = RowMarker(
       entryId: row.entryId,
       openMenu: () {},
+      onAdd: widget.onAdd,
       child: const SizedBox.shrink(),
     );
     return AppPopover(
@@ -260,6 +261,7 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
                 : ReverseAnimation(shown),
             child: RowMarker(
               entryId: row.entryId,
+              onAdd: widget.onAdd,
               openMenu: () => openQuickPanel(
                 context,
                 handle,

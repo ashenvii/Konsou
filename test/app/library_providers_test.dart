@@ -11,6 +11,7 @@ import 'package:konsou/app/services.dart';
 import 'package:konsou/components/touch_target.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/library/entry_status.dart';
+import 'package:konsou/library/fold_franchises.dart';
 import 'package:konsou/library/filter_presets.dart';
 import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/library/library_display.dart';
@@ -119,6 +120,39 @@ void main() {
       [for (final row in container.read(libraryShownRowsProvider)!) row.name],
       ['Bravo'],
     );
+  });
+
+  test('a franchise stays when another season of it is removed', () async {
+    for (final (id, status) in [('s1', 'completed'), ('s2', 'watching')]) {
+      await addEntry(databases, id, name: id, status: status);
+    }
+    LibraryEntry season(String id, EntryStatus status) => LibraryEntry(
+      entryId: id,
+      name: id,
+      status: status,
+      episodesWatched: 0,
+      addedAt: 0,
+      changedAt: 0,
+      franchiseId: 1,
+    );
+    final rows = foldFranchises([
+      season('s1', EntryStatus.completed),
+      season('s2', EntryStatus.watching),
+    ]);
+    final own = ProviderContainer(
+      overrides: [
+        servicesProvider.overrideWithValue(services),
+        libraryRowsProvider.overrideWith((ref) => Future.value(rows)),
+      ],
+    );
+    addTearDown(own.dispose);
+    own.listen(libraryShownRowsProvider, (_, _) {});
+    await own.read(libraryRowsProvider.future);
+    await own.read(shownEntryProvider.future);
+    final removing = own.read(libraryRemovingProvider.notifier)..hide(['s1']);
+    expect(own.read(libraryShownRowsProvider)!.single.name, 's2');
+    removing.hide(['s2']);
+    expect(own.read(libraryShownRowsProvider), isEmpty);
   });
 
   test('a press shows on the rows though the map could not read the saved '

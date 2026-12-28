@@ -127,15 +127,9 @@ class GoogleSignIn {
   /// The kept sign-in's email, null when there is none.
   Future<String?> readEmail() async => (await _store.read())?.email;
 
-  Future<GoogleTokens?> _readTokens() async => _unkept ?? await _store.read();
-
-  Future<void> _writeTokens(GoogleTokens tokens) async {
-    if (_unkept != null) {
-      _unkept = tokens;
-    } else {
-      await _store.write(tokens);
-    }
-  }
+  /// The email of the sign-in still to be kept, else of the kept one.
+  Future<String?> readJoiningEmail() async =>
+      _unkept?.email ?? await readEmail();
 
   /// Keeps the sign-in [signIn] made, so sync may run.
   Future<void> keep() async {
@@ -242,11 +236,29 @@ class GoogleSignIn {
     return ask();
   }
 
-  /// A working access token, refreshed when it ends within a minute or when it
-  /// is the one Drive [refused].
-  Future<String> accessToken({String? refused}) async {
+  /// A working access token of the kept sign-in, refreshed when it ends within
+  /// a minute or when it is the one Drive [refused].
+  Future<String> accessToken({String? refused}) async =>
+      _giveToken(await _store.read(), _store.write, refused);
+
+  /// The same for the sign-in still to be kept, so its Drive can be looked at.
+  /// Everything else goes by [accessToken] and never reaches that Drive before
+  /// the user has said yes to it.
+  Future<String> joiningToken({String? refused}) async {
+    final tokens = _unkept;
+    if (tokens == null) return accessToken(refused: refused);
+    return _giveToken(tokens, (refreshed) async {
+      // given up or signed in again meanwhile
+      if (_unkept == tokens) _unkept = refreshed;
+    }, refused);
+  }
+
+  Future<String> _giveToken(
+    GoogleTokens? tokens,
+    Future<void> Function(GoogleTokens tokens) write,
+    String? refused,
+  ) async {
     final session = _session;
-    final tokens = await _readTokens();
     if (tokens == null) throw SignInNeeded();
     final soon = _now().add(const Duration(minutes: 1)).millisecondsSinceEpoch;
     if (tokens.expiresAt > soon && tokens.accessToken != refused) {
@@ -258,7 +270,7 @@ class GoogleSignIn {
     });
     // signed out meanwhile, or in to another account: these tokens are over
     if (session != _session) throw SignInNeeded();
-    await _writeTokens(
+    await write(
       GoogleTokens(
         accessToken: refreshed.accessToken,
         refreshToken: refreshed.refreshToken ?? tokens.refreshToken,

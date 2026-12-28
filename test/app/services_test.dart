@@ -7,6 +7,8 @@ import 'package:konsou/app/load_progress.dart';
 import 'package:konsou/app/services.dart';
 import 'package:konsou/covers/cover_size.dart';
 import 'package:konsou/data/databases.dart';
+import 'package:konsou/data/details_database.dart' show FranchiseLink;
+import 'package:konsou/data/local_copies.dart';
 import 'package:konsou/mal/request_gate.dart';
 import 'package:konsou/sync/sync_record.dart';
 
@@ -262,6 +264,39 @@ void main() {
     await services.sync!.run();
     await until(() => asked.contains('mal 7'));
     expect(pings, 1);
+  });
+
+  test('seasons that come in while Konsou is open are put together', () async {
+    signIn();
+    for (final malId in [7, 8]) {
+      await addTitle(
+        databases,
+        malId,
+        '20$malId-01-01',
+        relations: [relate(15 - malId, malId == 7 ? 'sequel' : 'prequel')],
+      );
+    }
+    final services = build(_allKeys);
+    await services.start();
+    google.files.clear();
+    google.addFile(
+      'record.json',
+      SyncRecord(
+        entries: [buildEntry('one', malId: 7), buildEntry('two', malId: 8)],
+      ).toJson(),
+    );
+    await services.sync!.run();
+    Future<List<FranchiseLink>> links() =>
+        databases.details.select(databases.details.franchiseLink).get();
+    for (var turn = 0; turn < 200 && (await links()).isEmpty; turn++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect((await links()).map((link) => link.entryId), ['one', 'two']);
+  });
+
+  test('coming back saves the copy of a new day', () async {
+    await build(_allKeys).comeBack();
+    expect(await listLocalCopies(folder), hasLength(1));
   });
 
   test('coming back to the app tries a lost sync again', () async {

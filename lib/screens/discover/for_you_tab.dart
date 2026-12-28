@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/discover_providers.dart';
 import '../../app/providers.dart';
 import '../../components/foot_room.dart';
+import '../../components/new_day.dart';
 import '../../components/page_frame.dart';
 import '../../components/peek_row.dart';
 import '../../components/smooth_scroll.dart';
@@ -32,7 +33,7 @@ class ForYouTab extends ConsumerStatefulWidget {
   ConsumerState<ForYouTab> createState() => _ForYouTabState();
 }
 
-class _ForYouTabState extends ConsumerState<ForYouTab> {
+class _ForYouTabState extends ConsumerState<ForYouTab> with NewDay<ForYouTab> {
   static const _skeletonCards = 8;
 
   final _random = Random();
@@ -47,6 +48,9 @@ class _ForYouTabState extends ConsumerState<ForYouTab> {
       if (mounted) ref.read(forYouProvider.notifier).open();
     });
   }
+
+  @override
+  void onNewDay() => ref.read(forYouProvider.notifier).open();
 
   // what can lead: the titles picked for the user, or what most people watch
   // while there are none

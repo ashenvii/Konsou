@@ -144,34 +144,28 @@ class EntryEdits {
 
   RecordDatabase get _record => databases.record;
 
-  Future<EditResult> setStatus(String entryId, EntryStatus target) async {
-    final facts = await _readFacts(entryId);
-    if (facts.status == target) return EditResult.done;
-    if (target == EntryStatus.rewatching &&
-        facts.status == EntryStatus.completed) {
-      return rewatch(entryId);
-    }
-    final locked = findAiringLock(facts.airing, target);
-    if (locked != null) return locked;
-    await _edit((time) async {
-      final finishing = target == EntryStatus.completed;
-      final episodes = finishing
-          ? _maxOf(facts.total, facts.episodesWatched)
-          : facts.episodesWatched;
-      await _writeProgress(
-        entryId,
-        time,
-        status: target,
-        episodes: episodes,
-        startedAt: target == EntryStatus.watching ? _firstStart(facts) : null,
-      );
-      if (finishing) {
-        await _logCompletion(entryId, facts, episodes);
-      } else if (facts.status == EntryStatus.completed) {
-        await _takeBackLastCompletion(entryId, time);
-      }
-    });
-    return EditResult.done;
+  Future<EditResult> setStatus(String entryId, EntryStatus target) =>
+      _editFrom(entryId, (facts) => _decideStatus(entryId, facts, target));
+
+  _Decision _decideStatus(String entryId, _Facts facts, EntryStatus target) {
+    final plan = planStatus(_episodeFacts(facts), target);
+    if (plan.status == facts.status) return (plan.result, null);
+    return (
+      plan.result,
+      (time) async {
+        await _savePlan(
+          entryId,
+          time,
+          facts,
+          plan,
+          startedAt: target == EntryStatus.watching ? _firstStart(facts) : null,
+        );
+        if (facts.status == EntryStatus.completed &&
+            target != EntryStatus.rewatching) {
+          await _takeBackLastCompletion(entryId, time);
+        }
+      },
+    );
   }
 
   Future<EditResult> addEpisode(String entryId) async {
@@ -188,23 +182,40 @@ class EntryEdits {
 
   /// Sets the episode count of a title being watched. Reaching the total
   /// completes it; one before the first broadcast is refused.
-  Future<EditResult> setEpisodes(String entryId, int count) async {
-    final facts = await _readFacts(entryId);
-    final plan = planEpisodes(_episodeFacts(facts), count);
-    if (plan.episodes == facts.episodesWatched) return plan.result;
-    await _edit((time) async {
-      await _writeProgress(
-        entryId,
-        time,
-        status: plan.status,
-        episodes: plan.episodes,
-        startedAt: _firstStart(facts),
-      );
-      if (plan.status == EntryStatus.completed) {
-        await _logCompletion(entryId, facts, plan.episodes);
-      }
-    });
-    return plan.result;
+  Future<EditResult> setEpisodes(String entryId, int count) =>
+      _editFrom(entryId, (facts) {
+        final plan = planEpisodes(_episodeFacts(facts), count);
+        if (plan.episodes == facts.episodesWatched) return (plan.result, null);
+        return (
+          plan.result,
+          (time) => _savePlan(
+            entryId,
+            time,
+            facts,
+            plan,
+            startedAt: _firstStart(facts),
+          ),
+        );
+      });
+
+  // what [plan] comes to, with a finish in the history
+  Future<void> _savePlan(
+    String entryId,
+    int time,
+    _Facts facts,
+    EditPlan plan, {
+    int? startedAt,
+  }) async {
+    await _writeProgress(
+      entryId,
+      time,
+      status: plan.status,
+      episodes: plan.episodes,
+      startedAt: startedAt,
+    );
+    if (plan.status == EntryStatus.completed) {
+      await _logCompletion(entryId, facts, plan.episodes);
+    }
   }
 
   /// What an edit's rules read of the entry, as it is saved now.
@@ -215,7 +226,7 @@ class EntryEdits {
     status: facts.status,
     episodes: facts.episodesWatched,
     total: facts.total,
-    aired: facts.countAired(_now()),
+    aired: facts.schedule.countAired(_now()),
     airing: facts.airing,
   );
 
@@ -228,19 +239,12 @@ class EntryEdits {
     );
   }
 
-  Future<EditResult> rewatch(String entryId) async {
-    final facts = await _readFacts(entryId);
-    if (facts.status != EntryStatus.completed) return EditResult.notCompleted;
-    await _edit((time) async {
-      await _writeProgress(
-        entryId,
-        time,
-        status: EntryStatus.rewatching,
-        episodes: 0,
-      );
-    });
-    return EditResult.done;
-  }
+  Future<EditResult> rewatch(String entryId) => _editFrom(
+    entryId,
+    (facts) => facts.status == EntryStatus.completed
+        ? _decideStatus(entryId, facts, EntryStatus.rewatching)
+        : (EditResult.notCompleted, null),
+  );
 
   Future<void> remove(List<String> entryIds) async {
     if (entryIds.isEmpty) return;
@@ -564,6 +568,21 @@ class EntryEdits {
     onChanged?.call();
   }
 
+  // an edit that goes by what the entry holds now. Read in the same
+  // transaction it writes in, so a sync cannot change it in between
+  Future<EditResult> _editFrom(
+    String entryId,
+    _Decision Function(_Facts facts) decide,
+  ) async {
+    final (result, wrote) = await _record.transaction(() async {
+      final (result, write) = decide(await _readFacts(entryId));
+      await write?.call(await readEditTime(_record, _now()));
+      return (result, write != null);
+    });
+    if (wrote) onChanged?.call();
+    return result;
+  }
+
   // null once removed: the Detail page stays open after a remove
   Future<Entry?> _readEntry(String entryId) => (_record.select(
     _record.entry,
@@ -854,7 +873,8 @@ class EntryEdits {
           SELECT entry.status, entry.episodes_watched, entry.started_at,
             detail.airing_status, detail.episodes, detail.media_type,
             detail.start_date,
-            json_extract(detail.json, '\$.broadcast.start_time') AS broadcast,
+            json_extract(detail.json, '\$.broadcast.day_of_the_week') AS day,
+            json_extract(detail.json, '\$.broadcast.start_time') AS time,
             json_extract(detail.json, '\$.average_episode_duration') AS seconds
           FROM $entryWithMalDetails
           WHERE entry.entry_id = ?
@@ -870,9 +890,14 @@ class EntryEdits {
       total: row.read<int?>('episodes'),
       secondsPerEpisode: row.read<int?>('seconds'),
       startedAt: row.read<int?>('started_at'),
-      mediaType: row.read<String?>('media_type'),
-      startDate: row.read<String?>('start_date'),
-      broadcastTime: row.read<String?>('broadcast'),
+      schedule: AiringSchedule(
+        airingStatus: row.read<String?>('airing_status'),
+        mediaType: row.read<String?>('media_type'),
+        startDate: row.read<String?>('start_date'),
+        total: row.read<int?>('episodes'),
+        broadcastDay: row.read<String?>('day'),
+        broadcastTime: row.read<String?>('time'),
+      ),
     );
   }
 
@@ -880,17 +905,18 @@ class EntryEdits {
       total == null || total < watched ? watched : total;
 }
 
+// the answer to an edit, and what it writes, null when that is nothing
+typedef _Decision = (EditResult, Future<void> Function(int time)?);
+
 class _Facts {
   const _Facts({
     required this.status,
     required this.episodesWatched,
+    required this.schedule,
     this.airing,
     this.total,
     this.secondsPerEpisode,
     this.startedAt,
-    this.mediaType,
-    this.startDate,
-    this.broadcastTime,
   });
 
   final EntryStatus status;
@@ -899,16 +925,5 @@ class _Facts {
   final int? total;
   final int? secondsPerEpisode;
   final int? startedAt;
-  final String? mediaType;
-  final String? startDate;
-  final String? broadcastTime;
-
-  int? countAired(DateTime now) => countAiredEpisodes(
-    airingStatus: airing,
-    mediaType: mediaType,
-    startDate: startDate,
-    broadcastTime: broadcastTime,
-    total: total,
-    now: now,
-  );
+  final AiringSchedule schedule;
 }

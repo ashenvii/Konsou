@@ -85,9 +85,9 @@ class LibraryContent extends ConsumerStatefulWidget {
 }
 
 class _LibraryContentState extends ConsumerState<LibraryContent> {
-  // the order the rows had when a quick panel opened or an edit was made, so
-  // the edit does not move the row out from under the pointer
-  List<String>? _heldOrder;
+  // the place each entry's row had when a quick panel opened or an edit was
+  // made, so the edit does not move the row out from under the pointer
+  Map<String, int>? _heldOrder;
 
   // the rows as the last build that was not holding sorted them: the order a
   // hold starts from, since the build that sees the edit may already move it
@@ -109,22 +109,22 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
       return rows;
     }
     final starts = _heldOrder == null;
-    final order = _heldOrder ??= [
-      for (final row in _lastSorted ?? rows) row.entryId,
-    ];
+    final order = _heldOrder ??= {
+      for (final (i, row) in (_lastSorted ?? rows).indexed)
+        for (final id in row.entryIds) id: i,
+    };
     _heldView ??= _view;
     _heldAt ??= _pixels;
     // the rows as they were when it began are already in its order
     if (identical(rows, _lastSorted) || (starts && _lastSorted == null)) {
       return rows;
     }
-    final place = {for (final (i, id) in order.indexed) id: i};
     // rows that were not there when it began go after the rest
-    return [...rows]..sort(
-      (a, b) => (place[a.entryId] ?? order.length).compareTo(
-        place[b.entryId] ?? order.length,
-      ),
-    );
+    int placeOf(LibraryRow row) =>
+        order[row.entryId] ??
+        row.entryIds.map((id) => order[id]).nonNulls.firstOrNull ??
+        order.length;
+    return [...rows]..sort((a, b) => placeOf(a).compareTo(placeOf(b)));
   }
 
   // rows an edit left in place settle into their order once the status, sort,
@@ -150,7 +150,9 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
     return false;
   }
 
+  // sorted before it is filtered, so a step of a filter sorts nothing
   final _sorted = KeptResult<List<LibraryRow>>();
+  final _filtered = KeptResult<List<LibraryRow>>();
 
   // the room over the first row, told to the scroll view by itself: it moves
   // as the line of filters slides, and the rows are not built again for it
@@ -221,16 +223,15 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
     // a new filter lets go of the rows an edit left in view
     final kept = settled ? const <String>{} : widget.kept;
     final sorted = _sorted.read(
-      (found, all, widget.tab, kept, widget.sort),
-      () => sortRows(
-        filterRowsByTab(
-          kept.isEmpty ? all : filterRows(found, widget.filter, keep: kept),
-          widget.tab,
-          keep: kept,
-        ),
-        widget.sort,
-      ),
+      (found, widget.tab, kept, widget.sort),
+      () =>
+          sortRows(filterRowsByTab(found, widget.tab, keep: kept), widget.sort),
     );
+    final shown = _filtered.read((
+      sorted,
+      widget.filter,
+      kept,
+    ), () => filterRows(sorted, widget.filter, keep: kept));
     // a new status, sort, view or search fades the new rows in instead of
     // cutting to them
     return NotificationListener<ScrollNotification>(
@@ -246,7 +247,7 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
           value: (
             rows: RowsSnapshot(
               _hold(
-                sorted,
+                shown,
                 hold: widget.panelOpen || (widget.kept.isNotEmpty && !settled),
               ),
             ),

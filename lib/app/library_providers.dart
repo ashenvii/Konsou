@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueChanged;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart'
     show ProviderListenableSelect;
@@ -106,8 +107,9 @@ void _keepShown(Ref ref, List<String> entryIds) {
     ref.read(libraryTabChoiceProvider),
     keep: kept,
   );
+  final changed = entryIds.toSet();
   for (final row in inView) {
-    if (entryIds.contains(row.entryId)) {
+    if (row.holdsAny(changed)) {
       ref.read(libraryKeptProvider.notifier).keep(row.entryId);
     }
   }
@@ -200,8 +202,9 @@ List<LibraryRow>? libraryShownRows(Ref ref) {
   return shown == null ? saved : _asShown(saved, shown);
 }
 
-/// [rows] with each row's entry as [shown] has it, less the rows with an
-/// entry removed, whether its removal waits on its toast or went through.
+/// [rows] with each row's entry as [shown] has it, less the rows whose entry
+/// was removed, whether its removal waits on its toast or went through. A
+/// franchise with only another season removed stays.
 /// [rows] itself when that changes none of them, so the screen has nothing
 /// to work out again.
 List<LibraryRow> _asShown(List<LibraryRow> rows, ShownEntries shown) {
@@ -209,7 +212,7 @@ List<LibraryRow> _asShown(List<LibraryRow> rows, ShownEntries shown) {
   var changed = false;
   final out = <LibraryRow>[];
   for (final row in rows) {
-    if (row.entryIds.any(removed.contains)) {
+    if (removed.contains(row.entryId)) {
       changed = true;
       continue;
     }
@@ -317,7 +320,13 @@ class LibraryHoveredRow extends _$LibraryHoveredRow {
   @override
   String? build() => null;
 
-  void set(String entryId) => state = entryId;
+  /// Puts the title of that row on the list, when it is not on it.
+  ValueChanged<EntryStatus>? onAdd;
+
+  void set(String entryId, {ValueChanged<EntryStatus>? onAdd}) {
+    state = entryId;
+    this.onAdd = onAdd;
+  }
 
   void clear(String entryId) {
     // a row that is gone clears after its frame, when the app may be too

@@ -8,7 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart'
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../net/log.dart';
-import '../screens/settings/settings_parts.dart' show syncPartLabel;
+import 'open_settings.dart' show syncPartLabel;
 import '../shell/sync_cloud.dart';
 import '../sync/drive_sync.dart';
 import '../sync/google_sign_in.dart';
@@ -194,7 +194,10 @@ class SyncAccount extends _$SyncAccount {
         if (lists.here > 0) await services.saveJoinCopy();
       }
       if (attempt != _attempt) return;
-      await signIn.keep();
+      await sync.keepJoin(
+        takeDrives: answer == JoinAnswer.takeDrives,
+        bringBack: bringBack,
+      );
     } on SignInCancelled {
       trouble = signInCancelledToast;
     } on DriveNotAllowed {
@@ -214,10 +217,7 @@ class SyncAccount extends _$SyncAccount {
       signIn.dropUnkept();
       return _say(trouble);
     }
-    final report = await sync.join(
-      takeDrives: answer == JoinAnswer.takeDrives,
-      bringBack: bringBack,
-    );
+    final report = await sync.join();
     if (report != null) _say(formatSignedIn(sync.status.titles ?? 0));
   }
 

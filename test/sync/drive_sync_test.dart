@@ -380,7 +380,8 @@ void main() {
 
     test("or Drive's takes the place of the one here", () async {
       final before = google.file(recordFileName)!.content;
-      await phone.sync.join(takeDrives: true);
+      await phone.sync.keepJoin(takeDrives: true);
+      await phone.sync.join();
       expect(await readIds(), [for (var id = 1; id <= 5; id++) 'pc-$id']);
       expect(phone.sync.status.titles, 5);
       // no title is removed from Drive or another device by it
@@ -389,7 +390,8 @@ void main() {
 
     test("Drive's waits for the connection, the one here stays", () async {
       google.driveFailure = 503;
-      await phone.sync.join(takeDrives: true);
+      await phone.sync.keepJoin(takeDrives: true);
+      await phone.sync.join();
       expect(await readIds(), ['phone-5', 'phone-6']);
       google.driveFailure = null;
       await phone.sync.run();
@@ -400,9 +402,32 @@ void main() {
       expect(await readIds(), contains('new'));
     });
 
+    test("Drive's still takes its place after a restart, and what was here is "
+        'saved first', () async {
+      google.driveFailure = 503;
+      await phone.sync.keepJoin(takeDrives: true);
+      await phone.sync.join();
+      google.driveFailure = null;
+      final before = google.file(recordFileName)!.content;
+      Object? saved;
+      final reopened = DriveSync(
+        record: phone.databases.record,
+        drive: phone.sync.drive,
+        signIn: phone.sync.signIn,
+        beforeLateReplace: () async => saved = await readIds(),
+        now: () => clock,
+      );
+      addTearDown(reopened.dispose);
+      await reopened.run();
+      expect(saved, ['phone-5', 'phone-6']);
+      expect(await readIds(), [for (var id = 1; id <= 5; id++) 'pc-$id']);
+      expect(google.file(recordFileName)!.content, before);
+    });
+
     test('a damaged list in Drive never empties the one here', () async {
       google.file(recordFileName)!.content = '{"format": 1, "entries": [';
-      await phone.sync.join(takeDrives: true);
+      await phone.sync.keepJoin(takeDrives: true);
+      await phone.sync.join();
       expect(await readIds(), ['phone-5', 'phone-6']);
     });
 

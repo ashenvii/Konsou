@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/discover_providers.dart';
 import '../../components/choice_key.dart';
 import '../../components/foot_room.dart';
+import '../../components/new_day.dart';
 import '../../components/page_frame.dart';
 import '../../components/smooth_scroll.dart';
 import '../../components/touch_target.dart';
@@ -26,7 +27,7 @@ class TopTab extends ConsumerStatefulWidget {
   ConsumerState<TopTab> createState() => _TopTabState();
 }
 
-class _TopTabState extends ConsumerState<TopTab> {
+class _TopTabState extends ConsumerState<TopTab> with NewDay<TopTab> {
   static const _count = 10;
 
   // the least width two columns of rows read well at, with ordinary text
@@ -39,6 +40,9 @@ class _TopTabState extends ConsumerState<TopTab> {
       if (mounted) _refresh(ref.read(topListChoiceProvider));
     });
   }
+
+  @override
+  void onNewDay() => _refresh(ref.read(topListChoiceProvider));
 
   static MalListProvider _listOf(TopList list) =>
       malListProvider(RankedSource(list.ranking));

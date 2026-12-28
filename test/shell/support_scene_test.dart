@@ -54,6 +54,21 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
+  testWidgets('the air waits while another window is in front', (tester) async {
+    await pumpWidget(tester, host());
+    await tester.pump(const Duration(seconds: 4));
+    final binding = tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    addTearDown(
+      () => binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed),
+    );
+    await tester.pump();
+    expect(binding.transientCallbackCount, 0);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(binding.transientCallbackCount, 1);
+  });
+
   testWidgets('it stops while it is not on screen', (tester) async {
     await pumpWidget(tester, host());
     await tester.pump(const Duration(milliseconds: 500));

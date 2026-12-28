@@ -19,6 +19,7 @@ import '../sync/drive_client.dart';
 import '../sync/drive_sync.dart';
 import '../sync/google_sign_in.dart';
 import '../update/app_updater.dart';
+import 'daily_copy.dart';
 import 'file_windows.dart';
 import 'keys.dart';
 import 'load_progress.dart';
@@ -53,6 +54,7 @@ class Services {
         record: databases.record,
         drive: DriveClient(client: client, accessToken: signIn.accessToken),
         signIn: signIn,
+        beforeLateReplace: saveJoinCopy,
       )..merges.listen(_takeMerge);
       this.signIn = signIn;
     }
@@ -184,7 +186,14 @@ class Services {
   /// the last one is not just done, and what loading had to skip.
   Future<void> comeBack() async {
     if (_stopped) return;
-    await Future.wait([?sync?.runOnReturn(), retryLeftBehind()]);
+    _malGate?.tryNow();
+    _coverGate?.tryNow();
+    await Future.wait([
+      ?sync?.runOnReturn(),
+      retryLeftBehind(),
+      // a Konsou left open for days keeps its daily copies too
+      startDailyCopy(dataFolder, DateTime.now()),
+    ]);
   }
 
   /// When a phone's app is left: Android may end it without a word, so what
@@ -243,6 +252,10 @@ class Services {
   var _counting = false;
   var _countAgain = false;
 
+  // how many times longer than a count the next one waits: on a list of
+  // thousands a count reads for a fifth of a second, and saves queue behind it
+  static const _countRest = 4;
+
   // one count at a time, so a slow older read never sends the digits back;
   // items done meanwhile get one more count after it
   Future<void> _countProgress() async {
@@ -256,9 +269,11 @@ class Services {
         _countAgain = false;
         final job = _loading;
         if (job == null) return;
+        final watch = Stopwatch()..start();
         final counts = await readLoadCounts(databases);
         // the job may have ended while the counts were read
         if (_loading == job) _showCounts(job, counts);
+        await Future<void>.delayed(watch.elapsed * _countRest);
       } while (_countAgain);
     } finally {
       _counting = false;
@@ -351,6 +366,10 @@ class Services {
     }
     await _whileBusy(() async {
       await _loadAll(redoDetails: true, redoCovers: true);
+      notifyDataChanged();
+      if (_stopped) return;
+      // or the seasons that came in stand apart until the next start
+      await scan?.placeNewTitles();
       notifyDataChanged();
     });
   }

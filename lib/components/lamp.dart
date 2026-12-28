@@ -74,34 +74,38 @@ class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      alignment: Alignment.center,
-      children: [
-        AnimatedBuilder(
-          animation: _grow,
-          builder: (context, child) {
-            final t = _grow.value;
-            // the fade is in the ring's own colour, so no layer is made
-            return Transform.scale(
-              scale: 0.6 + (Tokens.lampPulseReach - 0.6) * t,
-              child: SizedBox.square(
-                dimension: Tokens.lampSize,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: widget.color.withValues(alpha: 0.7 * (1 - t)),
-                      width: Tokens.lampRing,
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-        widget.child,
-      ],
+    // painted and not built, on a layer of its own: a title page stands under
+    // this for as long as it is open, and would be drawn whole on every frame
+    return RepaintBoundary(
+      child: CustomPaint(
+        painter: _RingPainter(_grow, widget.color),
+        child: widget.child,
+      ),
     );
   }
+}
+
+class _RingPainter extends CustomPainter {
+  const _RingPainter(this.grow, this.color) : super(repaint: grow);
+
+  final Animation<double> grow;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = grow.value;
+    final scale = 0.6 + (Tokens.lampPulseReach - 0.6) * t;
+    canvas.drawCircle(
+      size.center(Offset.zero),
+      (size.shortestSide - Tokens.lampRing) / 2 * scale,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = Tokens.lampRing * scale
+        ..color = color.withValues(alpha: 0.7 * (1 - t)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.grow != grow || old.color != color;
 }

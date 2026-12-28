@@ -69,13 +69,45 @@ class RequestGate {
   var _lastWait = Duration.zero;
   final _backoff = Backoff();
 
+  // cuts the wait before the next request short
+  var _wake = Completer<void>();
+  DateTime? _triedAt;
+
+  // where the wait stood before [tryNow] cut it short, to go back to
+  DateTime? _heldStart;
+
+  // MAL itself said to ask less
+  var _isTooOften = false;
+
+  /// Cuts a long wait after a lost connection short for one request, since
+  /// the user is here and the line may be back; at most once per
+  /// [NetTimings.backoffFirst], and not when MAL was asked too often. Whether
+  /// it did.
+  bool tryNow() {
+    final now = _now();
+    final tried = _triedAt;
+    if (!isBackingOffLong ||
+        _isTooOften ||
+        (tried != null &&
+            now.difference(tried).abs() < NetTimings.backoffFirst)) {
+      return false;
+    }
+    _triedAt = now;
+    _heldStart = _nextStart;
+    _nextStart = now;
+    _wake.complete();
+    _wake = Completer<void>();
+    return true;
+  }
+
   Future<http.Response> send(
     Lane lane,
     Future<http.Response> Function() request, {
     bool Function()? wanted,
   }) {
     final job = _Job(request, wanted);
-    if (lane != Lane.trickle && isBackingOffLong) {
+    final turnedAway = lane != Lane.trickle && isBackingOffLong;
+    if (turnedAway && !(lane == Lane.page && tryNow())) {
       log(name, '${lane.name} request turned away, backing off');
       job.done.completeError(const GateBackingOff());
       return job.done.future;
@@ -99,7 +131,12 @@ class RequestGate {
       final nextStart = _nextStart;
       if (nextStart != null) {
         final untilNext = _timeUntil(nextStart);
-        if (untilNext > Duration.zero) await _wait(untilNext);
+        if (untilNext > Duration.zero) {
+          final wake = _wake.future;
+          await Future.any([_wait(untilNext), wake]);
+          // cut short, or put off meanwhile
+          if (_nextStart != nextStart) continue;
+        }
       }
       // picked after the wait, so a page or screen request that arrived meanwhile wins
       final job = _next();
@@ -111,14 +148,17 @@ class RequestGate {
         if (const {403, 429}.contains(response.statusCode) ||
             response.statusCode >= 500) {
           log(name, 'status ${response.statusCode}');
+          _isTooOften = response.statusCode < 500;
           _slowDown();
         } else {
           _backoff.reset();
           _backingOff = false;
+          _heldStart = null;
         }
         job.done.complete(response);
       } catch (error, stack) {
         log(name, 'request failed: ${error.runtimeType}');
+        _isTooOften = false;
         _slowDown();
         job.done.completeError(error, stack);
       }
@@ -155,7 +195,13 @@ class RequestGate {
 
   void _slowDown() {
     _backingOff = true;
-    final wait = _backoff.next();
+    // a try that found the line still down leaves the wait as it was
+    final held = _heldStart;
+    _heldStart = null;
+    final left = held?.difference(_now());
+    final wait = left != null && left > gap && !_isTooOften
+        ? left
+        : _backoff.next();
     _startIn(wait);
     log(name, 'backing off ${wait.inSeconds} s');
     if (!isBackingOffLong) return;

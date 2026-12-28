@@ -232,6 +232,78 @@ void main() {
     );
   });
 
+  group('with the line down for long', () {
+    Future<void> loseLine() async {
+      for (var i = 0; i < 4; i++) {
+        await expectLater(
+          gate.send(
+            Lane.trickle,
+            () => Future.error(const SocketException('offline')),
+          ),
+          throwsA(isA<SocketException>()),
+        );
+      }
+    }
+
+    test('a page the user opens is tried, and gets everything going', () async {
+      await loseLine();
+      expect(gate.isBackingOffLong, isTrue);
+      final opened = gate.send(Lane.page, () => time.respond(200));
+      expect((await opened).statusCode, 200);
+      expect(gate.backingOff, isFalse);
+    });
+
+    test('one try in five seconds, and a failed one leaves the wait', () async {
+      await loseLine();
+      final before = time.now;
+      await expectLater(
+        gate.send(
+          Lane.page,
+          () => Future.error(const SocketException('offline')),
+        ),
+        throwsA(isA<SocketException>()),
+      );
+      expect(time.now, before);
+      await expectLater(
+        gate.send(Lane.page, () => time.respond(200)),
+        throwsA(isA<GateBackingOff>()),
+      );
+      await gate.send(Lane.trickle, () => time.respond(200));
+      expect(time.now.difference(before), const Duration(seconds: 40));
+    });
+
+    test('a request already waiting goes with it', () async {
+      final waits = <Completer<void>>[];
+      gate = RequestGate(
+        now: () => time.now,
+        wait: (duration) {
+          if (duration <= NetTimings.backoffFirst) return time.wait(duration);
+          final wait = Completer<void>();
+          waits.add(wait);
+          return wait.future;
+        },
+      );
+      for (var i = 0; i < 2; i++) {
+        await gate.send(Lane.trickle, () => time.respond(500));
+      }
+      final waiting = gate.send(Lane.trickle, () => time.respond(200));
+      await pumpEventQueue();
+      expect(waits, hasLength(1));
+      expect(gate.tryNow(), isTrue);
+      expect((await waiting).statusCode, 200);
+    });
+
+    test('not when it was asked too often', () async {
+      for (var i = 0; i < 2; i++) {
+        await gate.send(Lane.trickle, () => time.respond(429));
+      }
+      await expectLater(
+        gate.send(Lane.page, () => time.respond(200)),
+        throwsA(isA<GateBackingOff>()),
+      );
+    });
+  });
+
   group('fake trouble', () {
     var reachedMal = false;
     Future<http.Response> fromMal() {

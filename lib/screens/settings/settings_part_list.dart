@@ -6,6 +6,7 @@ import '../../components/section_frame.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
 import 'setting_text.dart';
+import '../../app/open_settings.dart' show syncPartLabel;
 import 'settings_parts.dart';
 import 'settings_press_row.dart';
 import 'sync_words.dart';

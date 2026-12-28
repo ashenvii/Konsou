@@ -424,7 +424,7 @@ List<LibraryRow> filterRows(
   if (on.isEmpty) return rows;
   return [
     for (final row in rows)
-      if (keep.contains(row.entryId) || _matchesFilter(row, filter, on)) row,
+      if (row.holdsAny(keep) || _matchesFilter(row, filter, on)) row,
   ];
 }
 

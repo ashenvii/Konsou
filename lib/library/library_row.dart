@@ -1,3 +1,4 @@
+import 'aired_episodes.dart';
 import 'entry_status.dart';
 
 /// One entry as the Library reads it, before franchises are folded.
@@ -17,6 +18,7 @@ class LibraryEntry {
     this.episodes,
     this.mediaType,
     this.startDate,
+    this.broadcastDay,
     this.broadcastTime,
     this.franchiseId,
     this.isExtra = false,
@@ -58,6 +60,9 @@ class LibraryEntry {
 
   /// As MAL gives it: a full date, or only a year or a month.
   final String? startDate;
+
+  /// The day in Japan it airs on each week, as MAL gives it: friday.
+  final String? broadcastDay;
 
   /// The time of day in Japan it airs at each week, "23:00".
   final String? broadcastTime;
@@ -102,6 +107,15 @@ class LibraryEntry {
   /// Off for a title that only stands in for one a search found.
   final bool isListed;
 
+  AiringSchedule get schedule => AiringSchedule(
+    airingStatus: airingStatus,
+    mediaType: mediaType,
+    startDate: startDate,
+    total: (episodes ?? 0) > 0 ? episodes : null,
+    broadcastDay: broadcastDay,
+    broadcastTime: broadcastTime,
+  );
+
   /// The entry with another status, episode count and score, as the shown
   /// entry has them.
   LibraryEntry withProgress(
@@ -136,6 +150,7 @@ class LibraryEntry {
     episodes: episodes ?? page?.episodes,
     mediaType: mediaType ?? page?.mediaType,
     startDate: startDate ?? page?.startDate,
+    broadcastDay: broadcastDay ?? page?.broadcastDay,
     broadcastTime: broadcastTime ?? page?.broadcastTime,
     franchiseId: franchiseId,
     isExtra: isExtra,
@@ -172,6 +187,7 @@ class LibraryEntry {
       other.episodes == episodes &&
       other.mediaType == mediaType &&
       other.startDate == startDate &&
+      other.broadcastDay == broadcastDay &&
       other.broadcastTime == broadcastTime &&
       other.franchiseId == franchiseId &&
       other.isExtra == isExtra &&
@@ -206,6 +222,7 @@ class LibraryEntry {
     episodes,
     mediaType,
     startDate,
+    broadcastDay,
     broadcastTime,
     franchiseId,
     isExtra,
@@ -282,6 +299,12 @@ class LibraryRow {
   /// Always true for a single entry; a franchise only once every season on the
   /// list is done.
   bool get allSeasonsDone => !isFranchise || seasonsDone == seasonsTotal;
+
+  /// Whether one of its entries is among [ids]. A franchise's row stands for
+  /// another season once one is finished, so the row an edit was made on is
+  /// found by any of them, not by [entryId].
+  bool holdsAny(Set<String> ids) =>
+      ids.isNotEmpty && entryIds.any(ids.contains);
 
   /// The row with its current entry at another status, count and score.
   LibraryRow withProgress(

@@ -1,4 +1,3 @@
-import 'aired_episodes.dart';
 import 'library_row.dart';
 
 /// Where a title of the Watching page stands at a moment.
@@ -55,16 +54,10 @@ WatchingTitle placeWatching(LibraryRow row, DateTime now) {
   final title = row.current;
   final known = title.episodes ?? 0;
   final total = known > 0 ? known : null;
+  final schedule = title.schedule;
   var aired = title.airingStatus == 'finished_airing'
       ? total
-      : countAiredEpisodes(
-          airingStatus: title.airingStatus,
-          mediaType: title.mediaType,
-          startDate: title.startDate,
-          broadcastTime: title.broadcastTime,
-          total: total,
-          now: now,
-        );
+      : schedule.countAired(now);
   if (total == null && aired != null && aired > _mostWeeksWithoutTotal) {
     aired = null;
   }
@@ -72,15 +65,9 @@ WatchingTitle placeWatching(LibraryRow row, DateTime now) {
   if (total != null && watched >= total) {
     return WatchingTitle(row: row, place: WatchingPlace.seen, aired: aired);
   }
-  DateTime? timeAfter(int count, {int? total}) => findNextEpisode(
-    aired: count,
-    startDate: title.startDate,
-    broadcastTime: title.broadcastTime,
-    total: total,
-  );
   final next = aired == null || title.airingStatus == 'finished_airing'
       ? null
-      : timeAfter(aired, total: total);
+      : schedule.findNext(aired);
   final ready = aired == null || watched < aired;
   // one that should have begun, but that MAL has not said has, has no time
   final dated = next != null && next.isAfter(now);
@@ -93,7 +80,7 @@ WatchingTitle placeWatching(LibraryRow row, DateTime now) {
         : WatchingPlace.undated,
     aired: aired,
     lastAt: title.airingStatus == 'currently_airing' && (aired ?? 0) > 0
-        ? timeAfter(aired! - 1)
+        ? schedule.findTime(aired!)
         : null,
     nextAt: dated ? next : null,
   );

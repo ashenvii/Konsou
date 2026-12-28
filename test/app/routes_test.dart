@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart' show Text;
+import 'package:flutter/widgets.dart' show Scrollable, Text;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,7 +21,6 @@ import 'package:konsou/app/update_providers.dart';
 import 'package:konsou/screens/library/library_screen.dart';
 import 'package:konsou/screens/settings/settings_heading.dart';
 import 'package:konsou/screens/settings/settings_list.dart';
-import 'package:konsou/screens/settings/settings_parts.dart';
 import 'package:konsou/screens/settings/sync_row.dart';
 import 'package:konsou/screens/settings/version_row.dart';
 import 'package:konsou/main.dart';
@@ -176,7 +175,19 @@ void main() {
     openSettings(tester.element(list), dataPartLabel);
     await tester.pumpAndSettle();
     expect(isActive(dataPartLabel), isTrue);
-    expect(tester.getRect(find.byType(VersionRow)).top, greaterThan(foot.top));
+    final data = tester.getRect(find.byType(VersionRow)).top;
+    expect(data, greaterThan(foot.top));
+
+    // scrolled away from it, and asked for once more
+    final scroll = Scrollable.of(
+      tester.element(find.byType(VersionRow)),
+    ).position..jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(isActive(dataPartLabel), isFalse);
+    openSettings(tester.element(list), dataPartLabel);
+    await tester.pumpAndSettle();
+    expect(isActive(dataPartLabel), isTrue);
+    expect(scroll.pixels, greaterThan(0));
   });
 
   testWidgets('the rail stays while the page changes', (tester) async {

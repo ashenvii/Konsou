@@ -24,7 +24,7 @@ import 'toast_host.dart';
 /// Where a shortcut works, the headings of the shortcuts list.
 enum ShortcutPlace {
   anywhere('Anywhere'),
-  title('On a title in the Library'),
+  title('On a title in a list'),
   library('Library'),
   tabs('Library tabs');
 
@@ -101,7 +101,8 @@ const appShortcuts = [
   AppShortcut('Dropped', 'Alt+6', ShortcutPlace.tabs),
 ];
 
-/// Handles the app-wide keys around the shell, and the Library's when open.
+/// Handles the app-wide keys around the shell, those of the title under the
+/// pointer, and the Library's when open.
 class AppShortcuts extends ConsumerStatefulWidget {
   const AppShortcuts({
     super.key,
@@ -210,9 +211,12 @@ class _AppShortcutsState extends ConsumerState<AppShortcuts> {
         autofocus: true,
         // keys no text field below has used
         onKeyEvent: (node, event) {
-          final result = _handleUndoKey(ref, event, covered: covered);
-          return result == KeyEventResult.ignored && libraryActive
-              ? handleLibraryKey(ref, event)
+          var result = _handleUndoKey(ref, event, covered: covered);
+          if (result == KeyEventResult.ignored && libraryActive) {
+            result = handleLibraryKey(ref, event);
+          }
+          return result == KeyEventResult.ignored && !covered
+              ? handleRowKey(ref, event)
               : result;
         },
         child: Listener(

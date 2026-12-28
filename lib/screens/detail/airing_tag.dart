@@ -26,22 +26,16 @@ class AiringTag extends StatelessWidget {
   /// The tag for [details] at [now], or null for a title not on the air.
   static AiringTag? of(TitleDetails details, DateTime now) {
     if (details.airingStatus != 'currently_airing') return null;
-    final aired = countAiredEpisodes(
+    final schedule = AiringSchedule(
       airingStatus: details.airingStatus,
       mediaType: details.mediaType,
       startDate: details.startDate,
+      broadcastDay: details.broadcastDay,
       broadcastTime: details.broadcastTime,
       total: details.episodes,
-      now: now,
     );
-    final next = aired == null
-        ? null
-        : findNextEpisode(
-            aired: aired,
-            startDate: details.startDate,
-            broadcastTime: details.broadcastTime,
-            total: details.episodes,
-          );
+    final aired = schedule.countAired(now);
+    final next = aired == null ? null : schedule.findNext(aired);
     return AiringTag(
       rest: describe(
         aired: aired,

@@ -81,7 +81,8 @@ void main() {
 
     expect(email, 'owner@example.com');
     // Drive can be read with it, but a restart would know nothing of it yet
-    expect(await signIn.accessToken(), 'token-1');
+    expect(await signIn.joiningToken(), 'token-1');
+    await expectLater(signIn.accessToken(), throwsA(isA<SignInNeeded>()));
     expect(store.tokens, isNull);
     await signIn.keep();
     expect(opened!.queryParameters['scope'], googleScope);

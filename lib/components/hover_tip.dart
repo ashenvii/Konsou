@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
-import 'hover_delays_state.dart';
+import 'countdown.dart';
 import 'floating_panel.dart';
 import 'popover_placement.dart';
 import 'fading_portal.dart';
@@ -43,26 +43,33 @@ class HoverTip extends StatefulWidget {
   State<HoverTip> createState() => _HoverTipState();
 }
 
-class _HoverTipState extends State<HoverTip>
-    with HoverDelaysState<HoverTip>, FadingPortalOwner<HoverTip> {
+class _HoverTipState extends State<HoverTip> with FadingPortalOwner<HoverTip> {
   Rect _anchor = Rect.zero;
+  late final _opening = Countdown(onDone: _open);
+  late final _closing = Countdown(onDone: closePortal);
 
-  @override
-  Duration get hoverOpenDelay => Tokens.tipDelay;
-
-  @override
-  void hoverOpen() {
+  void _open() {
+    if (!mounted) return;
     final anchor = measureAnchor();
     openPortal(() => _anchor = anchor);
   }
 
-  @override
-  void hoverClose() => closePortal();
+  void _entered() {
+    _closing.cancel();
+    if (!portalOpen && !_opening.running) _opening.start(Tokens.tipDelay);
+  }
+
+  void _left() {
+    _opening.cancel();
+    if (portalOpen && !_closing.running) {
+      _closing.start(Tokens.hoverCloseDelay);
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    widget.reveal?.addListener(hoverOpen);
+    widget.reveal?.addListener(_open);
   }
 
   @override
@@ -70,29 +77,32 @@ class _HoverTipState extends State<HoverTip>
     super.didUpdateWidget(old);
     if (old.enabled && !widget.enabled) _stop();
     if (old.reveal != widget.reveal) {
-      old.reveal?.removeListener(hoverOpen);
-      widget.reveal?.addListener(hoverOpen);
+      old.reveal?.removeListener(_open);
+      widget.reveal?.addListener(_open);
     }
   }
 
   @override
   void dispose() {
-    widget.reveal?.removeListener(hoverOpen);
+    widget.reveal?.removeListener(_open);
+    _opening.dispose();
+    _closing.dispose();
     super.dispose();
   }
 
   // Tab onto it shows the tip too; a focus handed back by a menu that closed
   // does not
   void _focusChanged(bool focused) {
-    if (!focused) return hoverDelays.left(isOpen: portalOpen);
+    if (!focused) return _left();
     final tabbed = HardwareKeyboard.instance.isLogicalKeyPressed(
       LogicalKeyboardKey.tab,
     );
-    if (tabbed && widget.enabled) hoverDelays.entered(isOpen: portalOpen);
+    if (tabbed && widget.enabled) _entered();
   }
 
   void _stop() {
-    hoverDelays.left(isOpen: false);
+    _opening.cancel();
+    _closing.cancel();
     closePortal();
   }
 
@@ -140,9 +150,9 @@ class _HoverTipState extends State<HoverTip>
       ),
       child: MouseRegion(
         onEnter: (_) {
-          if (widget.enabled) hoverDelays.entered(isOpen: portalOpen);
+          if (widget.enabled) _entered();
         },
-        onExit: (_) => hoverDelays.left(isOpen: portalOpen),
+        onExit: (_) => _left(),
         child: Focus(
           canRequestFocus: false,
           skipTraversal: true,

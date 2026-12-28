@@ -501,12 +501,35 @@ void main() {
     search().setQuery('one pi');
     search().activate();
     expect(opened, isEmpty);
+    // the press counts: the first row opens as it comes
     await settle();
-    search().activate();
     expect(opened.single.name, 'One Piece');
     // the pick is still being written
     await settle();
   });
+
+  test(
+    'an early Enter is let go by more typing, an arrow or a close',
+    () async {
+      await start([_page(1, 'One Piece')]);
+      final opened = <QuickRow>[];
+      search().onOpenRow = opened.add;
+      await search().open();
+      search().setQuery('one');
+      search().activate();
+      search().setQuery('one pi');
+      await settle();
+      search().setQuery('one');
+      search().activate();
+      search().moveFocus(1);
+      await settle();
+      search().setQuery('one pi');
+      search().activate();
+      search().close();
+      await settle();
+      expect(opened, isEmpty);
+    },
+  );
 
   test('a slow MAL keeps the list rows waiting only so long', () async {
     await start([

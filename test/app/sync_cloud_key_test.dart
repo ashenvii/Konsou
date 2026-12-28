@@ -42,7 +42,7 @@ void main() {
     await tester.pump();
   }
 
-  int opened() => container.read(settingsSyncRequestProvider);
+  int opened() => container.read(settingsPartRequestProvider)?.count ?? 0;
 
   Future<void> pressReload(WidgetTester tester) async {
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);

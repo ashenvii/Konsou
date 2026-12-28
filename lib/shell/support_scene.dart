@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../components/in_front.dart';
 import '../design/tokens.dart';
 import 'old_house.dart';
 import 'scene_shapes.dart';
@@ -32,7 +33,7 @@ class SupportScene extends StatefulWidget {
 }
 
 class _SupportSceneState extends State<SupportScene>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, InFront<SupportScene> {
   late final _open = AnimationController(
     vsync: this,
     duration: Tokens.nightOpen,
@@ -45,11 +46,11 @@ class _SupportSceneState extends State<SupportScene>
   late final _light = _open.drive(_flicker);
   late final _fall = createTicker(
     (elapsed) => _seconds.value =
-        _start + elapsed.inMicroseconds / Duration.microsecondsPerSecond,
+        _from + elapsed.inMicroseconds / Duration.microsecondsPerSecond,
   );
-  late final _seconds = ValueNotifier(_start);
-  // the air is somewhere else on every visit
-  final _start = Random().nextDouble() * 1000;
+  late final _seconds = ValueNotifier(_from);
+  // where the air goes on from: somewhere else on every visit
+  var _from = Random().nextDouble() * 1000;
 
   // what the lights do once their wait is over
   static final _flicker =
@@ -80,14 +81,28 @@ class _SupportSceneState extends State<SupportScene>
   );
 
   @override
+  void onFrontChange() => _run();
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (MediaQuery.disableAnimationsOf(context)) {
       _open.value = 1;
-      _fall.stop();
-    } else if (!_fall.isActive) {
+    } else if (_open.isDismissed) {
       _open.forward();
+    }
+    _run();
+  }
+
+  // the air waits while another window is in front, and goes on from there
+  void _run() {
+    final runs = isInFront && !MediaQuery.disableAnimationsOf(context);
+    if (runs == _fall.isActive) return;
+    if (runs) {
+      _from = _seconds.value;
       _fall.start();
+    } else {
+      _fall.stop();
     }
   }
 

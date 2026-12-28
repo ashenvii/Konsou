@@ -31,7 +31,7 @@ List<LibraryRow> filterRowsByTab(
   Set<String> keep = const {},
 }) => [
   for (final row in rows)
-    if (_isInTab(row, tab) || keep.contains(row.entryId)) row,
+    if (_isInTab(row, tab) || row.holdsAny(keep)) row,
 ];
 
 /// Rows Find matches, or every row when Find is empty.

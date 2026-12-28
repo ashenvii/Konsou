@@ -1,11 +1,13 @@
 import 'dart:math' show min;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/discover_providers.dart';
 import '../../components/part_list.dart';
 import '../../components/message.dart';
+import '../../components/new_day.dart';
 import '../../components/page_frame.dart';
 import '../../components/text_action.dart';
 import '../../design/tokens.dart';
@@ -28,14 +30,14 @@ class SeasonTab extends ConsumerStatefulWidget {
   ConsumerState<SeasonTab> createState() => _SeasonTabState();
 }
 
-class _SeasonTabState extends ConsumerState<SeasonTab> {
+class _SeasonTabState extends ConsumerState<SeasonTab> with NewDay<SeasonTab> {
   // the lines each has at first: more where few cards stand across
   static const _fewLines = 3;
   static const _manyLines = 6;
   static const _skeletonLines = 3;
 
-  final _now = findSeason(DateTime.now());
-  late final _next = findNextSeason(_now);
+  var _now = findSeason(clock.now());
+  AnimeSeason get _next => findNextSeason(_now);
 
   // those shown whole
   final _whole = <AnimeSeason>{};
@@ -49,6 +51,12 @@ class _SeasonTabState extends ConsumerState<SeasonTab> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _refresh();
     });
+  }
+
+  @override
+  void onNewDay() {
+    setState(() => _now = findSeason(clock.now()));
+    _refresh();
   }
 
   void _refresh() {

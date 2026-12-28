@@ -6,11 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/ago_refresh.dart';
 import '../components/touch_target.dart';
-import '../screens/settings/settings_parts.dart' show syncPartLabel;
 import '../screens/settings/sync_words.dart';
 import '../shell/sync_cloud.dart';
 import 'open_settings.dart';
-import 'settings_providers.dart';
 import 'sync_account.dart';
 
 /// Syncs now and says how it went. Where a sync alone does not help, with no
@@ -24,8 +22,6 @@ void startSync(BuildContext context, WidgetRef ref) {
     return;
   }
   openSettings(context, syncPartLabel);
-  // for a page already open further down
-  ref.read(settingsSyncRequestProvider.notifier).open();
 }
 
 /// The sync cloud in the title bar, fed by the real sync. A press syncs now,

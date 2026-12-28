@@ -67,6 +67,16 @@ void main() {
   }
 
   group('status', () {
+    // each read the entry before the other had written it
+    test('two finishes at the same moment log one', () async {
+      await addA(watched: 11);
+      await Future.wait([
+        edits.setStatus('a', EntryStatus.completed),
+        edits.setEpisodes('a', 12),
+      ]);
+      expect(await readCompletions('a'), hasLength(1));
+    });
+
     test('changes the status and times the edit', () async {
       await addEntry(databases, 'a', status: 'plan_to_watch', changedAt: 5);
       final result = await edits.setStatus('a', EntryStatus.onHold);

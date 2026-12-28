@@ -261,8 +261,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _takesKeys = true;
       });
     });
-    // Sync is the first part
-    ref.listen(settingsSyncRequestProvider, (_, _) => _pick(0));
+    ref.listen(settingsPartRequestProvider, (_, asked) {
+      final index = _labels.indexOf(asked?.part ?? '');
+      if (index >= 0) _pick(index);
+    });
     final phase = ref.watch(syncAccountProvider)?.status.phase;
     final listParts = readSettingsParts(ref);
     return SettingsSearch(

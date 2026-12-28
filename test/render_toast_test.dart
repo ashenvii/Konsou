@@ -11,7 +11,7 @@ import 'package:konsou/app/toast_words.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/earlier_titles.dart';
 import 'package:konsou/library/entry_status.dart';
-import 'package:konsou/screens/settings/settings_parts.dart' show syncPartLabel;
+import 'package:konsou/app/open_settings.dart' show syncPartLabel;
 
 import 'app/toast_layer_test.dart' show FakeActions;
 import 'support/render_png.dart';

@@ -685,7 +685,7 @@ final class LibraryHoveredRowProvider
   }
 }
 
-String _$libraryHoveredRowHash() => r'0ba11f7c616c3eca336b2ae12d73e4f62a339b26';
+String _$libraryHoveredRowHash() => r'd4cd3aae8b9b90dfd16fcb08e9d51194cb14dfb3';
 
 /// The entry the pointer is over, for the keys that act on a row.
 

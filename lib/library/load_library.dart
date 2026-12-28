@@ -35,6 +35,7 @@ Future<List<LibraryEntry>> _readEntries(
       detail.airing_status = 'not_yet_aired' AS not_aired,
       detail.airing_status,
       json_extract(detail.json, '\$.start_season.season') AS season,
+      json_extract(detail.json, '\$.broadcast.day_of_the_week') AS broadcast_day,
       json_extract(detail.json, '\$.broadcast.start_time') AS broadcast_time,
       (SELECT json_group_array(json_extract(value, '\$.name'))
         FROM json_each(detail.json, '\$.genres')) AS genres,
@@ -68,6 +69,7 @@ Future<List<LibraryEntry>> _readEntries(
         episodes: row.read<int?>('episodes'),
         mediaType: row.read<String?>('media_type'),
         startDate: row.read<String?>('start_date'),
+        broadcastDay: row.read<String?>('broadcast_day'),
         broadcastTime: row.read<String?>('broadcast_time'),
         franchiseId: row.read<int?>('franchise_provider_id'),
         isExtra: row.read<bool?>('is_extra') ?? false,
@@ -85,23 +87,18 @@ Future<List<LibraryEntry>> _readEntries(
         // a finished title has every episode out
         airedEpisodes: row.read<String?>('airing_status') == 'finished_airing'
             ? row.read<int?>('episodes')
-            : _countAired(row, asOf, zeroBeforeAiring: true),
+            : _readSchedule(row).countAired(asOf),
       ),
   ];
 }
 
-int? _countAired(
-  QueryRow row,
-  DateTime now, {
-  required bool zeroBeforeAiring,
-}) => countAiredEpisodes(
+AiringSchedule _readSchedule(QueryRow row) => AiringSchedule(
   airingStatus: row.read<String?>('airing_status'),
   mediaType: row.read<String?>('media_type'),
   startDate: row.read<String?>('start_date'),
+  broadcastDay: row.read<String?>('broadcast_day'),
   broadcastTime: row.read<String?>('broadcast_time'),
   total: row.read<int?>('episodes'),
-  now: now,
-  zeroBeforeAiring: zeroBeforeAiring,
 );
 
 List<String> _readNames(QueryRow row, String column) {
@@ -150,8 +147,8 @@ Future<TitleLanguage> readTitleLanguage(RecordDatabase record) async =>
     TitleLanguage.parse(await record.readSetting(titleLanguageKey));
 
 /// What a card shows of a saved title: its shown name, type, start date,
-/// episode count, MAL score, airing status, and the episodes out so far of a
-/// series on the air.
+/// episode count, MAL score, airing status, and of a series on the air the
+/// episodes out so far and when the next one comes.
 typedef TitleFacts = ({
   String name,
   String? mediaType,
@@ -161,7 +158,7 @@ typedef TitleFacts = ({
   bool scorePending,
   String? airingStatus,
   int? airedEpisodes,
-  String? broadcastTime,
+  DateTime? nextEpisode,
 });
 
 /// The facts of the saved titles among [malIds], the aired count as of [now].
@@ -175,23 +172,30 @@ Future<Map<int, TitleFacts>> readTitleFacts(
     SELECT provider_id, title, title_english, title_japanese, media_type,
       start_date, episodes, mal_score, airing_status,
       NOT ($_scoreCheckedSql) AS score_pending,
+      json_extract(json, '\$.broadcast.day_of_the_week') AS broadcast_day,
       json_extract(json, '\$.broadcast.start_time') AS broadcast_time,
       NULL AS name
     FROM details.detail
     WHERE provider = 'mal' AND provider_id IN (${malIds.join(', ')})
     ''').get())
-    row.read<int>('provider_id'): (
-      name: _pickTitleName(row, language),
-      mediaType: row.read<String?>('media_type'),
-      startDate: row.read<String?>('start_date'),
-      episodes: row.read<int?>('episodes'),
-      malScore: row.read<double?>('mal_score'),
-      scorePending: row.read<bool>('score_pending'),
-      airingStatus: row.read<String?>('airing_status'),
-      airedEpisodes: _countAired(row, now, zeroBeforeAiring: false),
-      broadcastTime: row.read<String?>('broadcast_time'),
-    ),
+    row.read<int>('provider_id'): _readFacts(row, language, now),
 };
+
+TitleFacts _readFacts(QueryRow row, TitleLanguage language, DateTime now) {
+  final schedule = _readSchedule(row);
+  final aired = schedule.countAired(now, zeroBeforeAiring: false);
+  return (
+    name: _pickTitleName(row, language),
+    mediaType: row.read<String?>('media_type'),
+    startDate: row.read<String?>('start_date'),
+    episodes: row.read<int?>('episodes'),
+    malScore: row.read<double?>('mal_score'),
+    scorePending: row.read<bool>('score_pending'),
+    airingStatus: row.read<String?>('airing_status'),
+    airedEpisodes: aired,
+    nextEpisode: aired == null ? null : schedule.findNext(aired),
+  );
+}
 
 /// The entry on each of the MAL pages among [malIds]; where two entries share
 /// a page, the one changed last.

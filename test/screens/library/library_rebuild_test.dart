@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/library/library_filter.dart';
 import 'package:konsou/library/library_view.dart';
+import 'package:konsou/screens/library/filter_panel.dart';
 import 'package:konsou/screens/library/filters_on_line.dart';
 import 'package:konsou/screens/library/library_grid_card.dart';
 import 'package:konsou/screens/library/library_list_row.dart';
@@ -107,6 +108,28 @@ void main() {
       expect(tops.toSet().length, greaterThan(5));
     });
   }
+
+  // each value in the panel counts the rows, on every frame of the slide
+  testWidgets('the filters beside the page are not built again as their line '
+      'slides', (tester) async {
+    final container = await pumpTwelve(tester, LibraryLayout.grid);
+    container.read(libraryFilterOpenProvider.notifier).show();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    var rebuilt = 0;
+    debugOnRebuildDirtyWidget = (element, builtOnce) {
+      if (element.widget is FilterPanel) rebuilt++;
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    container
+        .read(libraryFilterChoiceProvider.notifier)
+        .toggle(FilterField.type, 'TV');
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    // once, for the new filter
+    expect(rebuilt, 1);
+  });
 
   // The probe showed every visible row built again in the first frame of the
   // quick panel opening and closing (22 rows, up to 18 ms of layout), though

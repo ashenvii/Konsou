@@ -55,19 +55,18 @@ ShownValues? findShownRow(ShownEntries? shown, QuickRow row) {
 }
 
 /// Adds [row], a title found online, to the list with [status].
-Future<void> addFoundTitle(Ref ref, QuickRow row, EntryStatus status) =>
-    ref
-        .read(entryActionsProvider)
-        .add(
-          EarlierTitle(
-            malId: row.malId!,
-            name: row.name,
-            isExtra: false,
-            episodes: row.episodes,
-          ),
-          status,
-          airing: row.airing,
-        );
+Future<void> addFoundTitle(Ref ref, QuickRow row, EntryStatus status) => ref
+    .read(entryActionsProvider)
+    .add(
+      EarlierTitle(
+        malId: row.malId!,
+        name: row.name,
+        isExtra: false,
+        episodes: row.episodes,
+      ),
+      status,
+      airing: row.airing,
+    );
 
 /// How many titles found online a search with filters is after before it stops
 /// asking for more, and how many it goes through at most to get them.
@@ -164,6 +163,9 @@ mixin TitleSearch on AnyNotifier<QuickState, QuickState> {
 
   // a newer search or a close makes an older answer stale
   int _run = 0;
+
+  // the search Enter was pressed in before its rows were there
+  int? _enterRun;
 
   // the titles found online so far, narrowed again whenever the list or the
   // filters change, and MAL's own words for those not saved yet
@@ -458,9 +460,11 @@ mixin TitleSearch on AnyNotifier<QuickState, QuickState> {
   void _showListAlone(String query, int run) {
     if (run != _run || !(state.waiting || state.found.isEmpty)) return;
     state = state.copyWith(mine: _mineRows(query), online: const [], focus: 0);
+    _finishEnter();
   }
 
   void moveFocus(int step) {
+    _enterRun = null;
     final count = state.rows.length;
     if (count == 0) return;
     state = state.copyWith(focus: (state.focus + step).clamp(0, count - 1));
@@ -470,11 +474,22 @@ mixin TitleSearch on AnyNotifier<QuickState, QuickState> {
     if (index != state.focus) state = state.copyWith(focus: index);
   }
 
-  /// Enter on the highlighted row, once the rows are the typed word's.
+  /// Enter on the highlighted row. Pressed before the rows are the typed
+  /// word's, it opens the first of them once they are in.
   void activate() {
-    if (state.waiting) return;
+    if (state.waiting) {
+      _enterRun = _run;
+      return;
+    }
     final rows = state.rows;
     if (state.focus < rows.length) openRow(rows[state.focus]);
+  }
+
+  // what is typed or closed meanwhile begins another run, and lets it go
+  void _finishEnter() {
+    if (_enterRun != _run || state.waiting) return;
+    _enterRun = null;
+    activate();
   }
 
   /// Ctrl+Enter on the highlighted row: the checkbox, from the keys.
@@ -560,6 +575,7 @@ mixin TitleSearch on AnyNotifier<QuickState, QuickState> {
           searching: false,
           focus: 0,
         );
+        _finishEnter();
       }
       return;
     }
@@ -615,6 +631,7 @@ mixin TitleSearch on AnyNotifier<QuickState, QuickState> {
       failed: true,
       focus: first ? 0 : null,
     );
+    _finishEnter();
   }
 
   // asks part after part until there are enough rows, each shown as it comes
@@ -667,7 +684,8 @@ mixin TitleSearch on AnyNotifier<QuickState, QuickState> {
           state.foundOnline < _wanted &&
           state.lookedAt < _stopAt;
       state = state.copyWith(looking: goesOn);
-      if (!goesOn) return;
+      _finishEnter();
+      if (run != _run || !goesOn) return;
     }
   }
 
@@ -890,5 +908,6 @@ mixin TitleSearch on AnyNotifier<QuickState, QuickState> {
       // the answer shown may be one whose own filter lost its turn
       searching: online != null && _answeredRun == _run ? false : null,
     );
+    _finishEnter();
   }
 }

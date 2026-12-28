@@ -29,6 +29,11 @@ class DriveClient {
   final http.Client _client;
   final Future<String> Function({String? refused}) _accessToken;
 
+  /// The same folder, opened with the tokens [accessToken] gives.
+  DriveClient withTokens(
+    Future<String> Function({String? refused}) accessToken,
+  ) => DriveClient(client: _client, accessToken: accessToken);
+
   /// The file called [name]. Of several, the oldest, or with [newest] the one
   /// written last.
   Future<DriveFile?> findFile(String name, {bool newest = false}) async {
