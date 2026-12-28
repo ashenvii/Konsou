@@ -6,6 +6,7 @@ import '../../app/shown_name.dart';
 import '../../components/cover_hero.dart';
 import '../../components/app_checkbox.dart';
 import '../../components/mal_score_line.dart';
+import '../../components/row_small_line.dart';
 import '../../components/row_titles.dart';
 import '../../components/row_glide.dart';
 import '../../components/skeleton_lines.dart';
@@ -120,6 +121,7 @@ class LibraryListRow extends StatelessWidget {
                         withStatus:
                             showStatus && columns.shows(TitleProperty.status),
                         withEpisodes: dropped(TitleProperty.episodes),
+                        withBehind: columns.shows(TitleProperty.episodes),
                         withScore: dropped(TitleProperty.malScore),
                         withYourScore: dropped(TitleProperty.yourScore),
                       ),
@@ -188,6 +190,7 @@ class _Titles extends StatelessWidget {
     required this.withYear,
     required this.withStatus,
     required this.withEpisodes,
+    required this.withBehind,
     required this.withScore,
     required this.withYourScore,
   });
@@ -198,6 +201,7 @@ class _Titles extends StatelessWidget {
   final bool withYear;
   final bool withStatus;
   final bool withEpisodes;
+  final bool withBehind;
   final bool withScore;
   final bool withYourScore;
 
@@ -221,18 +225,21 @@ class _Titles extends StatelessWidget {
     final kindLast = phone && !row.isNotLinked;
     return RowTitles(
       name: name,
-      line: row.isNotLinked
-          ? 'Not linked'
-          : joinParts([
-              // first, so a narrow line cuts the type before the count
-              if (withEpisodes) '${count.done} / ${count.total}',
-              if (!kindLast) kind,
-            ]),
-      last: kindLast ? kind : null,
-      status: withStatus ? row.status : null,
-      withScore: withScore && !row.isNotLinked && !row.isScorePending,
-      malScore: row.malScore,
-      yourScore: withYourScore ? row.score : null,
+      line: RowSmallLine(
+        row.isNotLinked
+            ? 'Not linked'
+            : joinParts([
+                // first, so a narrow line cuts the type before the count
+                if (withEpisodes) '${count.done} / ${count.total}',
+                if (!kindLast) kind,
+              ]),
+        last: kindLast ? kind : null,
+        fresh: withBehind ? formatBehind(row) : null,
+        status: withStatus ? row.status : null,
+        withScore: withScore && !row.isNotLinked && !row.isScorePending,
+        malScore: row.malScore,
+        yourScore: withYourScore ? row.score : null,
+      ),
     );
   }
 }

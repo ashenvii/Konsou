@@ -142,7 +142,7 @@ final class EntryActionsProvider
   }
 }
 
-String _$entryActionsHash() => r'a6245bab471674832d75805f100a3206c9e30853';
+String _$entryActionsHash() => r'eb246063dca81d4b80d36693fc8aa1a3909787ce';
 
 /// The entries whose rows are lit, just after Undo or Redo changed them; the
 /// count makes a repeat fire. Null once their time is up.
@@ -337,15 +337,64 @@ final class LibraryShownRowsProvider
 
 String _$libraryShownRowsHash() => r'ccfd743639cc724fa2d30241227d4e4220737125';
 
-/// The status tab the Library shows.
+/// What [readLibraryTab] gave `main` before anything is drawn, so the Library
+/// does not open on All first.
+
+@ProviderFor(savedLibraryTab)
+final savedLibraryTabProvider = SavedLibraryTabProvider._();
+
+/// What [readLibraryTab] gave `main` before anything is drawn, so the Library
+/// does not open on All first.
+
+final class SavedLibraryTabProvider
+    extends $FunctionalProvider<LibraryTab, LibraryTab, LibraryTab>
+    with $Provider<LibraryTab> {
+  /// What [readLibraryTab] gave `main` before anything is drawn, so the Library
+  /// does not open on All first.
+  SavedLibraryTabProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'savedLibraryTabProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$savedLibraryTabHash();
+
+  @$internal
+  @override
+  $ProviderElement<LibraryTab> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  LibraryTab create(Ref ref) {
+    return savedLibraryTab(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LibraryTab value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LibraryTab>(value),
+    );
+  }
+}
+
+String _$savedLibraryTabHash() => r'ecda2ac4a72edcec59b0aa029251c8505aad1c2d';
+
+/// The status tab the Library shows, saved between runs.
 
 @ProviderFor(LibraryTabChoice)
 final libraryTabChoiceProvider = LibraryTabChoiceProvider._();
 
-/// The status tab the Library shows.
+/// The status tab the Library shows, saved between runs.
 final class LibraryTabChoiceProvider
     extends $NotifierProvider<LibraryTabChoice, LibraryTab> {
-  /// The status tab the Library shows.
+  /// The status tab the Library shows, saved between runs.
   LibraryTabChoiceProvider._()
     : super(
         from: null,
@@ -373,9 +422,9 @@ final class LibraryTabChoiceProvider
   }
 }
 
-String _$libraryTabChoiceHash() => r'71e48f51518353c8c0d421a05b435cd8a2708faa';
+String _$libraryTabChoiceHash() => r'71ae7311f196950dce7f527ddfcce742274c1bcd';
 
-/// The status tab the Library shows.
+/// The status tab the Library shows, saved between runs.
 
 abstract class _$LibraryTabChoice extends $Notifier<LibraryTab> {
   LibraryTab build();
@@ -1052,18 +1101,22 @@ abstract class _$LibraryFilterJump
   }
 }
 
-/// The Library's one sort, saved between runs. The Sort key and the list's
-/// column captions both change it.
+/// The sort each status was given, saved between runs. The Sort key and the
+/// list's column captions both change the one of the status that shows.
 
 @ProviderFor(LibrarySortChoice)
 final librarySortChoiceProvider = LibrarySortChoiceProvider._();
 
-/// The Library's one sort, saved between runs. The Sort key and the list's
-/// column captions both change it.
+/// The sort each status was given, saved between runs. The Sort key and the
+/// list's column captions both change the one of the status that shows.
 final class LibrarySortChoiceProvider
-    extends $AsyncNotifierProvider<LibrarySortChoice, LibrarySort> {
-  /// The Library's one sort, saved between runs. The Sort key and the list's
-  /// column captions both change it.
+    extends
+        $AsyncNotifierProvider<
+          LibrarySortChoice,
+          Map<LibraryTab, LibrarySort>
+        > {
+  /// The sort each status was given, saved between runs. The Sort key and the
+  /// list's column captions both change the one of the status that shows.
   LibrarySortChoiceProvider._()
     : super(
         from: null,
@@ -1083,28 +1136,83 @@ final class LibrarySortChoiceProvider
   LibrarySortChoice create() => LibrarySortChoice();
 }
 
-String _$librarySortChoiceHash() => r'b6ad2b629a5b02a83bbd6b8fdc82d9e6b07ce528';
+String _$librarySortChoiceHash() => r'2b7972782d705a76d344cf4af24d8a073a09bd1e';
 
-/// The Library's one sort, saved between runs. The Sort key and the list's
-/// column captions both change it.
+/// The sort each status was given, saved between runs. The Sort key and the
+/// list's column captions both change the one of the status that shows.
 
-abstract class _$LibrarySortChoice extends $AsyncNotifier<LibrarySort> {
-  FutureOr<LibrarySort> build();
+abstract class _$LibrarySortChoice
+    extends $AsyncNotifier<Map<LibraryTab, LibrarySort>> {
+  FutureOr<Map<LibraryTab, LibrarySort>> build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<AsyncValue<LibrarySort>, LibrarySort>;
+    final ref =
+        this.ref
+            as $Ref<
+              AsyncValue<Map<LibraryTab, LibrarySort>>,
+              Map<LibraryTab, LibrarySort>
+            >;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<AsyncValue<LibrarySort>, LibrarySort>,
-              AsyncValue<LibrarySort>,
+              AnyNotifier<
+                AsyncValue<Map<LibraryTab, LibrarySort>>,
+                Map<LibraryTab, LibrarySort>
+              >,
+              AsyncValue<Map<LibraryTab, LibrarySort>>,
               Object?,
               Object?
             >;
     return element.handleCreate(ref, build);
   }
 }
+
+/// The sort of the status that shows.
+
+@ProviderFor(librarySort)
+final librarySortProvider = LibrarySortProvider._();
+
+/// The sort of the status that shows.
+
+final class LibrarySortProvider
+    extends $FunctionalProvider<LibrarySort, LibrarySort, LibrarySort>
+    with $Provider<LibrarySort> {
+  /// The sort of the status that shows.
+  LibrarySortProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'librarySortProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$librarySortHash();
+
+  @$internal
+  @override
+  $ProviderElement<LibrarySort> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  LibrarySort create(Ref ref) {
+    return librarySort(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LibrarySort value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LibrarySort>(value),
+    );
+  }
+}
+
+String _$librarySortHash() => r'1b03636900e1b453f52cd440cfe1e78cef6865d9';
 
 /// How many quick panels are up. While one is, the Library keeps its rows in
 /// the order they had, so an edit made in the panel does not move the row out

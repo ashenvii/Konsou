@@ -90,6 +90,7 @@ class EntryActions {
     required this._show,
     required this.answerReview,
     this.onEdited,
+    this.onStep,
     this.hide,
     this.pending,
     this.keepRows,
@@ -122,6 +123,9 @@ class EntryActions {
   final ToastSink answerReview;
 
   final VoidCallback? onEdited;
+
+  /// Answers a press that changed the episode count, as it shows.
+  final VoidCallback? onStep;
 
   /// Hides entries from the Library, or shows them again, while their
   /// removal waits on its toast.
@@ -216,6 +220,7 @@ class EntryActions {
       ..result = plan.result
       ..dirty = true;
     burst.serial = pending?.show(entryId, burst.status, burst.episodes) ?? 0;
+    onStep?.call();
     if (burst.step == null) history.add(burst.step = _buildBurstStep(burst));
     burst.timer?.cancel();
     burst.timer = Timer(episodeSettle, () => unawaited(_save(burst)));

@@ -14,6 +14,7 @@ import '../../components/measure_text.dart';
 import '../../components/press_wash.dart';
 import '../../components/pressable.dart';
 import '../../components/row_glide.dart';
+import '../../components/row_small_line.dart';
 import '../../components/row_titles.dart';
 import '../../components/status_chip.dart';
 import '../../components/tag.dart';
@@ -540,11 +541,17 @@ class _FranchiseRow extends ConsumerWidget {
           const Tag('NEXT UP', color: Tokens.onPop, fill: Tokens.popFill),
         if (showExtra) const Tag('Extra'),
       ],
-      line: joinParts([
-        if (row.isNotAired) 'Not aired yet',
-        formatTypeWhen(row.mediaType, row.startDate, notAired: row.isNotAired),
-        if ((row.episodes ?? 0) > 0) formatEpisodes(row.episodes!),
-      ]),
+      line: RowSmallLine(
+        joinParts([
+          if (row.isNotAired) 'Not aired yet',
+          formatTypeWhen(
+            row.mediaType,
+            row.startDate,
+            notAired: row.isNotAired,
+          ),
+          if ((row.episodes ?? 0) > 0) formatEpisodes(row.episodes!),
+        ]),
+      ),
     );
     return Container(
       constraints: const BoxConstraints(minHeight: Tokens.quickRowHeight),

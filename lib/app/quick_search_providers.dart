@@ -86,6 +86,13 @@ class QuickSearch extends _$QuickSearch with TitleSearch {
 
   @override
   QuickState build() => startSearch(const QuickState());
+
+  /// Opens with [words] already asked for, as another page hands them over.
+  Future<void> openWith(String words) {
+    final opened = open();
+    setQuery(words);
+    return opened;
+  }
 }
 
 /// The search that Discover's page is. With nothing asked for it shows all of

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -7,6 +8,7 @@ import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/shown_entries.dart';
 import 'package:konsou/app/services.dart';
+import 'package:konsou/components/touch_target.dart';
 import 'package:konsou/data/databases.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/filter_presets.dart';
@@ -139,26 +141,91 @@ void main() {
     expect(container.read(libraryTabChoiceProvider), LibraryTab.planned);
   });
 
-  test('the sort is Recent until picked, then remembered', () async {
-    expect(await container.read(librarySortChoiceProvider.future), recentFirst);
+  test('the tab picked last is where the next run starts', () async {
+    expect(await readLibraryTab(), LibraryTab.all);
+    container
+        .read(libraryTabChoiceProvider.notifier)
+        .select(LibraryTab.watching);
+    await pumpEventQueue();
+    final next = ProviderContainer(
+      overrides: [
+        servicesProvider.overrideWithValue(services),
+        savedLibraryTabProvider.overrideWithValue(await readLibraryTab()),
+      ],
+    );
+    addTearDown(next.dispose);
+    expect(next.read(libraryTabChoiceProvider), LibraryTab.watching);
+  });
+
+  test('a status keeps a sort of its own, and goes by the one of All until it '
+      'has one', () async {
     final sorts = container.read(librarySortChoiceProvider.notifier);
+    final tabs = container.read(libraryTabChoiceProvider.notifier);
+    await container.read(librarySortChoiceProvider.future);
+    const byName = (by: SortBy.name, descending: false);
+    const byScore = (by: SortBy.malScore, descending: true);
+    await sorts.pickSort(SortBy.name);
+    tabs.select(LibraryTab.planned);
+    expect(container.read(librarySortProvider), byName);
     await sorts.pickSort(SortBy.malScore);
-    await sorts.pickSort(SortBy.malScore);
-    const lowestFirst = (by: SortBy.malScore, descending: false);
-    expect(container.read(librarySortChoiceProvider).value, lowestFirst);
-    // the Sort menu's two orders set the direction outright
-    await sorts.pickOrder(first: true);
-    expect(container.read(librarySortChoiceProvider).value, (
-      by: SortBy.malScore,
-      descending: true,
-    ));
-    await sorts.pickOrder(first: false);
-    expect(container.read(librarySortChoiceProvider).value, lowestFirst);
+    expect(container.read(librarySortProvider), byScore);
+    tabs.select(LibraryTab.watching);
+    expect(container.read(librarySortProvider), byName);
+    tabs.select(LibraryTab.all);
+    expect(container.read(librarySortProvider), byName);
     final fresh = ProviderContainer(
       overrides: [servicesProvider.overrideWithValue(services)],
     );
     addTearDown(fresh.dispose);
-    expect(await fresh.read(librarySortChoiceProvider.future), lowestFirst);
+    expect(await fresh.read(librarySortChoiceProvider.future), {
+      LibraryTab.all: byName,
+      LibraryTab.planned: byScore,
+    });
+  });
+
+  testWidgets(
+    'an episode more is felt under a finger only',
+    (tester) async {
+      final felt = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'HapticFeedback.vibrate') felt.add(call.arguments);
+          return null;
+        },
+      );
+      final step = container.read(entryActionsProvider).onStep!;
+      step();
+      expect(felt, TouchTarget.active ? hasLength(1) : isEmpty);
+    },
+    variant: TargetPlatformVariant(const {
+      TargetPlatform.android,
+      TargetPlatform.windows,
+    }),
+  );
+
+  test('the sort is Recent until picked, then remembered', () async {
+    expect(await container.read(librarySortChoiceProvider.future), isEmpty);
+    final sorts = container.read(librarySortChoiceProvider.notifier);
+    await sorts.pickSort(SortBy.malScore);
+    await sorts.pickSort(SortBy.malScore);
+    const lowestFirst = (by: SortBy.malScore, descending: false);
+    expect(container.read(librarySortProvider), lowestFirst);
+    // the Sort menu's two orders set the direction outright
+    await sorts.pickOrder(first: true);
+    expect(container.read(librarySortProvider), (
+      by: SortBy.malScore,
+      descending: true,
+    ));
+    await sorts.pickOrder(first: false);
+    expect(container.read(librarySortProvider), lowestFirst);
+    final fresh = ProviderContainer(
+      overrides: [servicesProvider.overrideWithValue(services)],
+    );
+    addTearDown(fresh.dispose);
+    expect(await fresh.read(librarySortChoiceProvider.future), {
+      LibraryTab.all: lowestFirst,
+    });
   });
 
   test('a caption flips its sort back and forth, never off', () async {
@@ -166,12 +233,12 @@ void main() {
     await container.read(librarySortChoiceProvider.future);
     await sorts.pickSort(SortBy.name);
     await sorts.pickSort(SortBy.name);
-    expect(container.read(librarySortChoiceProvider).value, (
+    expect(container.read(librarySortProvider), (
       by: SortBy.name,
       descending: true,
     ));
     await sorts.pickSort(SortBy.name);
-    expect(container.read(librarySortChoiceProvider).value, (
+    expect(container.read(librarySortProvider), (
       by: SortBy.name,
       descending: false,
     ));
@@ -235,10 +302,9 @@ void main() {
       overrides: [servicesProvider.overrideWithValue(services)],
     );
     addTearDown(fresh.dispose);
-    expect(await fresh.read(librarySortChoiceProvider.future), (
-      by: SortBy.name,
-      descending: false,
-    ));
+    expect(await fresh.read(librarySortChoiceProvider.future), {
+      LibraryTab.all: (by: SortBy.name, descending: false),
+    });
   });
 
   test('the list Display starts as today and remembers each change', () async {

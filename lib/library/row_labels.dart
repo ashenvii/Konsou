@@ -123,6 +123,21 @@ CardCount countLibraryRow(LibraryRow row) {
   );
 }
 
+/// How many episodes are out and not watched yet of a title on the air, as
+/// "2 behind"; null when there are none. Without a total it is not said: a
+/// title that has run for years took weeks off, which the count of weeks since
+/// it began does not know.
+String? formatBehind(LibraryRow row) {
+  final title = row.current;
+  final total = title.episodes ?? 0;
+  final aired = title.airedEpisodes;
+  if (title.airingStatus != 'currently_airing' || total <= 0 || aired == null) {
+    return null;
+  }
+  final behind = aired - row.episodesWatched;
+  return row.status.isWatching && behind > 0 ? '$behind behind' : null;
+}
+
 /// How much of the season a Library row stands for is watched, 0 to 1, as
 /// its count fills; null when MAL gives no total.
 double? getWatchedShare(LibraryRow row) =>
@@ -176,6 +191,7 @@ String describeLibraryRow(LibraryRow row, String name) {
       'Not linked'
     else if (total > 0)
       '$watched of ${formatCountOf(total, 'episode')}',
+    ?formatBehind(row),
     if (row.score case final score?) 'your score $score',
   ]);
 }

@@ -44,7 +44,7 @@ final class QuickSearchProvider
   }
 }
 
-String _$quickSearchHash() => r'0755205b642be230ceaac4a4fcf90de5b8466a7c';
+String _$quickSearchHash() => r'a19da9628023b82b66838e7084e583be5acb24aa';
 
 /// Quick search, and the whole search on a phone.
 

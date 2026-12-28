@@ -15,6 +15,7 @@ import 'app/appearance_choice.dart';
 import 'app/build_updater.dart';
 import 'app/daily_copy.dart';
 import 'app/keys.dart';
+import 'app/library_providers.dart';
 import 'app/load_wordmark.dart';
 import 'app/open_browser.dart';
 import 'app/providers.dart';
@@ -84,6 +85,7 @@ Future<void> main() async {
   if (databases.detailsRebuilt) {
     log('data', 'details.db failed its check and was rebuilt');
   }
+  final tab = await readLibraryTab();
   final brought = await addOldList(databases, findOldList());
   final client = http.Client();
   final services = Services(
@@ -104,6 +106,7 @@ Future<void> main() async {
     overrides: [
       servicesProvider.overrideWithValue(services),
       savedAppearanceProvider.overrideWithValue(appearance),
+      savedLibraryTabProvider.overrideWithValue(tab),
     ],
   );
   container.read(appearanceChoiceProvider.notifier).refresh();

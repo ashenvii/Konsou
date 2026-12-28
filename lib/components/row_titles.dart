@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
-import '../library/entry_status.dart';
 import '../library/typed_match.dart';
 import 'mal_score_line.dart';
 import 'tipped_text.dart';
@@ -10,20 +9,15 @@ import 'one_line_text.dart';
 import 'row_small_line.dart';
 
 /// A row's name over its small line, as Library list rows and Quick search
-/// rows show them. [withScore] and [malScore] go to the [RowSmallLine]. With
-/// [typed], the start of each name word the person typed is bold; with
-/// [nameLines], a long name runs onto that many lines before it is cut.
+/// rows show them. With [typed], the start of each name word the person typed
+/// is bold; with [nameLines], a long name runs onto that many lines before it
+/// is cut.
 class RowTitles extends StatelessWidget {
   const RowTitles({
     super.key,
     required this.name,
     required this.line,
     this._nameColor,
-    this.status,
-    this.withScore = false,
-    this.malScore,
-    this.yourScore,
-    this.last,
     this.typed,
     this.nameLines = 1,
     this.wrapName = false,
@@ -31,18 +25,10 @@ class RowTitles extends StatelessWidget {
   });
 
   final String name;
-  final String line;
+  final RowSmallLine line;
   Color get nameColor => _nameColor ?? Tokens.ink;
   final Color? _nameColor;
 
-  /// Leads the small line, before [line].
-  final EntryStatus? status;
-  final bool withScore;
-  final double? malScore;
-  final int? yourScore;
-
-  /// The small line's [RowSmallLine.last].
-  final String? last;
   final String? typed;
   final int nameLines;
 
@@ -91,14 +77,7 @@ class RowTitles extends StatelessWidget {
       else
         TippedText(name, style: AppText.label(nameColor)),
       const SizedBox(height: Tokens.space2),
-      RowSmallLine(
-        line,
-        status: status,
-        withScore: withScore,
-        malScore: malScore,
-        yourScore: yourScore,
-        last: last,
-      ),
+      line,
     ],
   );
 }

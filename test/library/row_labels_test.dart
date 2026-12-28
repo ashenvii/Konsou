@@ -17,6 +17,8 @@ LibraryRow row({
   int? seasonsTotal,
   int? seasonNumber,
   EntryStatus status = EntryStatus.watching,
+  int? aired,
+  String airing = 'currently_airing',
 }) => buildRow(
   'a',
   name: name,
@@ -30,9 +32,27 @@ LibraryRow row({
   seasonsDone: seasonsDone,
   seasonsTotal: seasonsTotal,
   seasonNumber: seasonNumber,
+  airedEpisodes: aired,
+  airingStatus: airing,
 );
 
 void main() {
+  test('a title on the air says how many episodes wait', () {
+    expect(formatBehind(row(aired: 6)), '2 behind');
+    expect(
+      formatBehind(row(aired: 6, status: EntryStatus.rewatching)),
+      '2 behind',
+    );
+    expect(describeLibraryRow(row(aired: 6), 'Frieren'), contains('2 behind'));
+    expect(formatBehind(row(aired: 4)), isNull);
+    expect(formatBehind(row()), isNull);
+    expect(formatBehind(row(aired: 6, status: EntryStatus.onHold)), isNull);
+    // out for good: nothing to keep up with
+    expect(formatBehind(row(aired: 12, airing: 'finished_airing')), isNull);
+    // years of weeks off are not in the count
+    expect(formatBehind(row(aired: 1400, episodes: null)), isNull);
+  });
+
   group('parts and year', () {
     test('empty parts are left out', () {
       expect(joinParts(['TV', null, '', '2023']), 'TV · 2023');

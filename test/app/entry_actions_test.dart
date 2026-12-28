@@ -25,6 +25,7 @@ void main() {
   late List<ToastMessage> shown;
   late List<ToastMessage> answered;
   late int edited;
+  late int steps;
 
   setUp(() async {
     folder = Directory.systemTemp.createTempSync('konsou_entry_actions');
@@ -33,12 +34,14 @@ void main() {
     shown = [];
     answered = [];
     edited = 0;
+    steps = 0;
     actions = EntryActions(
       databases: databases,
       edits: edits,
       show: shown.add,
       answerReview: answered.add,
       onEdited: () => edited++,
+      onStep: () => steps++,
       episodeSettle: const Duration(milliseconds: 20),
     );
   });
@@ -171,6 +174,10 @@ void main() {
   test('two quick presses add two episodes and finish once', () async {
     await addTitle(databases, 5, '2020-01-01', entryId: 'e5', watched: 10);
     await Future.wait([actions.addEpisode('e5'), actions.addEpisode('e5')]);
+    // both counted, and one more has nothing to count
+    expect(steps, 2);
+    await actions.addEpisode('e5');
+    expect(steps, 2);
     final entry = await readEntry('e5');
     expect(entry.episodesWatched, 12);
     expect(entry.status, 'completed');

@@ -12,6 +12,7 @@ import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
 import '../../library/entry_status.dart';
 import '../../library/letters.dart';
+import '../../library/count_format.dart';
 import '../../library/library_display.dart';
 import '../../library/library_row.dart';
 import '../../library/library_view.dart';
@@ -44,7 +45,10 @@ class LibraryRowList extends StatelessWidget {
     required this.onOpen,
     this.columns = const ListColumns(),
     this.gridDisplay = const GridDisplay(),
-    this.showStatus = true,
+    this.tab = LibraryTab.all,
+    this.elsewhere = 0,
+    this.onShowAll,
+    this.onSearch,
     this.topInset = const AlwaysStoppedAnimation(0),
     this.restart,
   });
@@ -79,8 +83,15 @@ class LibraryRowList extends StatelessWidget {
   /// What a grid card shows and how many go across, from the grid's Display.
   final GridDisplay gridDisplay;
 
-  /// A tab that mixes statuses, so the list's rows name each one.
-  final bool showStatus;
+  /// The status that shows. All mixes them, so the list's rows name each one.
+  final LibraryTab tab;
+
+  /// How many titles All has to show where this status has none.
+  final int elsewhere;
+  final VoidCallback? onShowAll;
+
+  /// Looks for Find's words among all anime.
+  final VoidCallback? onSearch;
 
   /// Room above the first row for the page's top, which the rows scroll
   /// under. It moves without the rows being built again.
@@ -116,8 +127,25 @@ class LibraryRowList extends StatelessWidget {
     if (rows.isEmpty) {
       return _alone(
         Message(
-          finding ? 'Nothing matches that.' : 'Nothing here.',
+          elsewhere > 0
+              ? 'Nothing in ${formatLibraryTab(tab)}${finding ? ' matches' : ''}.'
+              : finding
+              ? 'Nothing matches that.'
+              : 'Nothing here.',
           padding: libraryMessagePadding,
+          action: switch ((elsewhere, onSearch)) {
+            (> 0, _) => AppButton(
+              label: 'Show all ${formatCount(elsewhere)}',
+              kind: ButtonKind.secondary,
+              onPressed: onShowAll,
+            ),
+            (_, final search?) => AppButton(
+              label: 'Search all anime',
+              kind: ButtonKind.secondary,
+              onPressed: search,
+            ),
+            _ => null,
+          },
         ),
       );
     }
@@ -253,7 +281,7 @@ class LibraryRowList extends StatelessWidget {
                 pending: row.isScorePending,
                 child: LibraryListRow(
                   row: row,
-                  showStatus: showStatus,
+                  showStatus: tab == LibraryTab.all,
                   columns: columns,
                   onOpen: () => onOpen(row),
                   onCheck: check,

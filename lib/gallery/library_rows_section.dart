@@ -29,6 +29,7 @@ LibraryRow _row({
   int? seasonsDone,
   int? seasonsTotal,
   int? seasonNumber,
+  int? aired,
 }) => LibraryRow(
   current: LibraryEntry(
     entryId: name,
@@ -44,6 +45,8 @@ LibraryRow _row({
     episodes: episodes,
     mediaType: mediaType,
     startDate: startDate,
+    airingStatus: aired == null ? null : 'currently_airing',
+    airedEpisodes: aired,
   ),
   entryIds: [name],
   addedAt: 0,
@@ -90,6 +93,7 @@ final sampleRows = [
     seasonsDone: 1,
     seasonsTotal: 2,
     seasonNumber: 2,
+    aired: 5,
   ),
   _row(
     name: 'Look Back',

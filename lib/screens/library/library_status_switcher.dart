@@ -6,16 +6,6 @@ import '../../components/touch_target.dart';
 import '../../library/count_format.dart';
 import '../../library/library_view.dart';
 
-/// A tab's name.
-String _libraryTabLabel(LibraryTab tab) => switch (tab) {
-  LibraryTab.all => 'All',
-  LibraryTab.watching => 'Watching',
-  LibraryTab.planned => 'Planned',
-  LibraryTab.completed => 'Completed',
-  LibraryTab.onHold => 'On hold',
-  LibraryTab.dropped => 'Dropped',
-};
-
 /// The heading that switches the status tab, with counts.
 class LibraryStatusSwitcher extends StatelessWidget {
   const LibraryStatusSwitcher({
@@ -43,7 +33,7 @@ class LibraryStatusSwitcher extends StatelessWidget {
     final entries = [
       for (final tab in LibraryTab.values)
         MenuEntry(
-          label: _libraryTabLabel(tab),
+          label: formatLibraryTab(tab),
           selected: tab == selected,
           count: countOf(tab) ?? '0',
           // a hairline after All and before On hold
@@ -54,7 +44,7 @@ class LibraryStatusSwitcher extends StatelessWidget {
     return HeadingSwitcher(
       title: 'Library',
       room: room,
-      current: _libraryTabLabel(selected),
+      current: formatLibraryTab(selected),
       count: countOf(selected),
       // a phone has no keys to press, nor the height for the line
       footnote: TouchTarget.active

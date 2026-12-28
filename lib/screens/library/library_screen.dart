@@ -28,6 +28,7 @@ class LibraryScreen extends ConsumerStatefulWidget {
     required this.onOpen,
     this.onImport,
     this.onSignIn,
+    this.onSearch,
   });
 
   final ValueChanged<LibraryRow> onOpen;
@@ -37,6 +38,9 @@ class LibraryScreen extends ConsumerStatefulWidget {
 
   /// Goes to where Google Drive is signed in to.
   final VoidCallback? onSignIn;
+
+  /// Looks for words among all anime, when the list has nothing for them.
+  final ValueChanged<String>? onSearch;
 
   @override
   ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
@@ -128,7 +132,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       libraryRowsProvider.select((rows) => rows.hasError),
     );
     final tab = ref.watch(libraryTabChoiceProvider);
-    final sort = ref.watch(librarySortChoiceProvider).value ?? recentFirst;
+    final sort = ref.watch(librarySortProvider);
     final kept = ref.watch(libraryKeptProvider);
     final layout =
         ref.watch(libraryLayoutChoiceProvider).value ?? LibraryLayout.grid;
@@ -217,6 +221,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               rest: rest + room,
               onImport: widget.onImport,
               onSignIn: widget.onSignIn,
+              onSearch: switch (widget.onSearch) {
+                final search? when matches != null => () => search(find ?? ''),
+                _ => null,
+              },
               onOpen: widget.onOpen,
             ),
           ),

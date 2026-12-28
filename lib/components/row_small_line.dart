@@ -21,6 +21,7 @@ class RowSmallLine extends StatelessWidget {
     this.text, {
     super.key,
     this.status,
+    this.fresh,
     this.withScore = false,
     this.malScore,
     this.yourScore,
@@ -31,6 +32,9 @@ class RowSmallLine extends StatelessWidget {
 
   /// Leads the line in words, green once completed.
   final EntryStatus? status;
+
+  /// What is new for you, in green after [text]: "2 behind".
+  final String? fresh;
   final bool withScore;
   final double? malScore;
   final int? yourScore;
@@ -53,9 +57,13 @@ class RowSmallLine extends StatelessWidget {
         ),
       if (status != null && text.isNotEmpty) const TextSpan(text: partsDot),
       TextSpan(text: text),
+      if (fresh case final fresh?) ...[
+        if (status != null || text.isNotEmpty) const TextSpan(text: partsDot),
+        TextSpan(text: fresh, style: AppText.caption(Tokens.live)),
+      ],
     ];
     final words = OneLineText.rich(TextSpan(style: style, children: wordSpans));
-    final empty = text.isEmpty && status == null;
+    final empty = text.isEmpty && status == null && fresh == null;
     // an empty line is a space, so it keeps the height of a full one and the
     // name above it stays put whatever the columns (DECISIONS "Row text")
     if (!withScore && yourScore == null && last == null) {

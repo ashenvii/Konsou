@@ -59,6 +59,16 @@ void main() {
     expect(title('All anime'), findsNothing);
   });
 
+  testWidgets('words handed over stand in the field', (tester) async {
+    final app = await openSearch(tester, typed: '');
+    final search = app.container.read(quickSearchProvider.notifier)..close();
+    await tester.pumpAndSettle();
+    await search.openWith('to');
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FindField, 'to'), findsOneWidget);
+    expect(title('Toradora!'), findsOneWidget);
+  });
+
   testWidgets('a row has one key: an episode more while it is watched, else '
       'its status', (tester) async {
     final app = await openSearch(tester);
@@ -125,6 +135,10 @@ void main() {
       find.text('No titles match "to" under these filters.'),
       findsOneWidget,
     );
+    await tester.tap(find.text('Clear filters'));
+    await tester.pumpAndSettle();
+    expect(title('Toradora!'), findsOneWidget);
+    expect(app.container.read(quickSearchProvider).filter.isEmpty, isTrue);
   });
 
   testWidgets('every filter opens from its key as a sheet, and narrows the '

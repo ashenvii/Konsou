@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:konsou/components/row_small_line.dart';
 import 'package:konsou/components/row_titles.dart';
 import 'package:konsou/design/tokens.dart';
 
@@ -18,7 +19,7 @@ void main() {
   testWidgets('a cut name shows whole in a tip after a short hover', (
     tester,
   ) async {
-    await _pump(tester, const RowTitles(name: _long, line: 'TV'));
+    await _pump(tester, const RowTitles(name: _long, line: RowSmallLine('TV')));
     expect(find.text(_long), findsOneWidget);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
@@ -32,7 +33,7 @@ void main() {
   testWidgets('a name that fits has no tip', (tester) async {
     await _pump(
       tester,
-      const RowTitles(name: 'Bakemonogatari', line: 'TV'),
+      const RowTitles(name: 'Bakemonogatari', line: RowSmallLine('TV')),
       width: 400,
     );
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);

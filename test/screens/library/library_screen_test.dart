@@ -120,6 +120,7 @@ void main() {
     bool appScrolling = false,
     VoidCallback? onImport,
     VoidCallback? onSignIn,
+    ValueChanged<String>? onSearch,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -166,6 +167,7 @@ void main() {
                           onOpen: (row) => opened.add(row.name),
                           onImport: onImport,
                           onSignIn: onSignIn,
+                          onSearch: onSearch,
                         );
                         // the app's own scrollbar, as main.dart sets it
                         return appScrolling
@@ -1835,6 +1837,30 @@ void main() {
     expect(tester.getSize(find.byType(LibrarySortKey)), sort);
   });
 
+  testWidgets('words the status has nothing for are looked for in the others, '
+      'then in all anime', (tester) async {
+    final asked = <String>[];
+    await pumpScreen(tester, [
+      listedRow('a', 'watching', name: 'Alpha'),
+      listedRow('b', 'completed', name: 'Bravo'),
+    ], onSearch: asked.add);
+    await choose(tester, 'Watching');
+    await tester.tap(find.bySemanticsLabel('Find'));
+    await tester.pump();
+    await tester.enterText(find.byType(EditableText), 'bra');
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Nothing in Watching matches.'), findsOneWidget);
+    expect(find.text('Search all anime'), findsNothing);
+    await tester.tap(find.text('Show all 1'));
+    await tester.pumpAndSettle();
+    expect(order(tester), ['Bravo']);
+    await tester.enterText(find.byType(EditableText), 'zzz');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Search all anime'));
+    expect(asked, ['zzz']);
+  });
+
   testWidgets('Find narrows the rows and the counts follow it', (tester) async {
     await pumpScreen(tester, sample);
     expect(find.byType(FindField), findsNothing);
@@ -2256,8 +2282,11 @@ void main() {
   testWidgets('a tab with nothing in it says so', (tester) async {
     await pumpScreen(tester, [listedRow('a', 'watching')]);
     await choose(tester, 'Completed');
-    expect(find.text('Nothing here.'), findsOneWidget);
+    expect(find.text('Nothing in Completed.'), findsOneWidget);
     expect(find.text('Your library is empty.'), findsNothing);
+    await tester.tap(find.text('Show all 1'));
+    await tester.pumpAndSettle();
+    expect(order(tester), ['Title a']);
   });
 
   testWidgets('an empty tab does not blame the filters', (tester) async {
@@ -2274,6 +2303,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Clear filters'), findsNothing);
+    // no movie in any status
     expect(find.text('Nothing here.'), findsOneWidget);
   });
 

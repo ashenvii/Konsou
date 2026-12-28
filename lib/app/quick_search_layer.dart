@@ -156,7 +156,8 @@ class _PhoneSearchState extends State<_PhoneSearch> {
     final _PhoneSearch(:open, :state, :search, :scroll) = widget;
     final field = FindField(
       key: _field,
-      initial: '',
+      // words handed over as it opened
+      initial: state.query,
       hint: 'Your list and all anime',
       width: double.infinity,
       closeWhenEmpty: false,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -139,13 +141,7 @@ GoRouter buildRouter({
                     onOpen: (row) => context.push(
                       _detailPath(malId: row.malId, entryId: row.entryId),
                     ),
-                    onMore: (words) {
-                      ProviderScope.containerOf(
-                        context,
-                        listen: false,
-                      ).read(discoverSearchProvider.notifier).take(words);
-                      context.go(discoverPath);
-                    },
+                    onMore: (words) => _searchAll(context, words),
                   ),
                   const Positioned.fill(child: GoodbyePlace()),
                   _ToastPlace(
@@ -179,6 +175,7 @@ GoRouter buildRouter({
                       onOpen: (row) => context.push(buildDetailPath(row)),
                       onImport: () => openSettings(context, dataPartLabel),
                       onSignIn: () => openSettings(context, syncPartLabel),
+                      onSearch: (words) => _searchAll(context, words),
                     ),
                     discoverPath => DiscoverScreen(
                       onOpen: (row) => context.push(
@@ -280,6 +277,17 @@ class _Support extends ConsumerWidget {
       ),
     );
   }
+}
+
+// all anime for [words]: on a phone the search itself, on the PC Discover's
+void _searchAll(BuildContext context, String words) {
+  final container = ProviderScope.containerOf(context, listen: false);
+  if (TouchTarget.active) {
+    unawaited(container.read(quickSearchProvider.notifier).openWith(words));
+    return;
+  }
+  container.read(discoverSearchProvider.notifier).take(words);
+  context.go(discoverPath);
 }
 
 class _OpenGallery extends StatelessWidget {

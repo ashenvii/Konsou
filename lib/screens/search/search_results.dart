@@ -9,6 +9,7 @@ import '../../app/providers.dart';
 import '../../app/quick_search_providers.dart';
 import '../../app/score_fill.dart';
 import '../../app/shown_entries.dart';
+import '../../components/app_button.dart';
 import '../../components/app_checkbox.dart';
 import '../../components/app_popover.dart';
 import '../../components/arrive_in.dart';
@@ -22,6 +23,7 @@ import '../../components/message.dart';
 import '../../components/phone_window.dart';
 import '../../components/press_wash.dart';
 import '../../components/row_glide.dart';
+import '../../components/row_small_line.dart';
 import '../../components/row_titles.dart';
 import '../../components/skeleton.dart';
 import '../../components/skeleton_lines.dart';
@@ -239,7 +241,12 @@ class _SearchResultsState extends State<SearchResults> {
       } else {
         final failed = state.failed && !isListOnly(state.filter);
         if (rows.isEmpty && !state.searching && !state.looking && !failed) {
-          parts.add(() => _Note(_sayNothingFound(state)));
+          parts.add(
+            () => _Note(
+              _sayNothingFound(state),
+              action: _offerMore(state, search),
+            ),
+          );
         }
         if (failed && !state.searching) {
           parts.add(
@@ -296,6 +303,20 @@ String _sayNothingFound(QuickState state) => !state.typing
     : state.filter.isEmpty
     ? 'No titles match "${state.query}".'
     : 'No titles match "${state.query}" under these filters.';
+
+// the way out of what is on: the list alone, or any other filter
+Widget? _offerMore(QuickState state, TitleSearch search) {
+  final filter = state.filter;
+  if (filter.isEmpty) return null;
+  final listOnly = isListOnly(filter);
+  return AppButton(
+    label: listOnly ? 'Search all anime' : 'Clear filters',
+    kind: ButtonKind.secondary,
+    onPressed: listOnly
+        ? () => search.setFilter(filter.clear(FilterField.list))
+        : search.clearFilters,
+  );
+}
 
 /// The row under a part of a phone's results: what was gone through, and the
 /// key for more, or a lamp while more is on its way.
@@ -398,13 +419,17 @@ class _GroupLabel extends StatelessWidget {
 }
 
 class _Note extends StatelessWidget {
-  const _Note(this.text);
+  const _Note(this.text, {this.action});
 
   final String text;
+  final Widget? action;
 
   @override
-  Widget build(BuildContext context) =>
-      Message(text, padding: const EdgeInsets.all(Tokens.space4));
+  Widget build(BuildContext context) => Message(
+    text,
+    padding: const EdgeInsets.all(Tokens.space4),
+    action: action,
+  );
 }
 
 /// Moving through the rows with the keys keeps the highlighted one in view,
@@ -673,6 +698,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
       label: joinSpoken([
         name,
         if (watching) '${count.done} of ${count.total} episodes',
+        if (watching) ?formatBehind(listRow),
         row.line,
       ]),
       focused: false,
@@ -691,12 +717,15 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
             name: name,
             nameLines: 2,
             typed: widget.typed,
-            status: watching ? status : null,
-            line: watching ? '${count.done} / ${count.total}' : row.line,
-            last: watching ? row.line : null,
-            withScore: row.malId != null,
-            malScore: row.malScore ?? row.entry?.malScore,
-            yourScore: listRow.score,
+            line: RowSmallLine(
+              watching ? '${count.done} / ${count.total}' : row.line,
+              status: watching ? status : null,
+              fresh: watching ? formatBehind(listRow) : null,
+              last: watching ? row.line : null,
+              withScore: row.malId != null,
+              malScore: row.malScore ?? row.entry?.malScore,
+              yourScore: listRow.score,
+            ),
           ),
         ),
         const SizedBox(width: Tokens.space2),
@@ -753,10 +782,12 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
         Expanded(
           child: RowTitles(
             name: name,
-            line: row.line,
-            withScore: row.malId != null,
-            malScore: row.malScore ?? row.entry?.malScore,
-            yourScore: row.entry?.score,
+            line: RowSmallLine(
+              row.line,
+              withScore: row.malId != null,
+              malScore: row.malScore ?? row.entry?.malScore,
+              yourScore: row.entry?.score,
+            ),
             typed: widget.typed,
           ),
         ),

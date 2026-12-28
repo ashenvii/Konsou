@@ -40,6 +40,7 @@ class LibraryContent extends ConsumerStatefulWidget {
     required this.onOpen,
     this.onImport,
     this.onSignIn,
+    this.onSearch,
   });
 
   /// The rows after find, before the filters; null while loading.
@@ -53,6 +54,9 @@ class LibraryContent extends ConsumerStatefulWidget {
 
   /// Goes to where Google Drive is signed in to, for the same.
   final VoidCallback? onSignIn;
+
+  /// Looks for Find's words among all anime.
+  final VoidCallback? onSearch;
 
   /// The rows before either; null while loading.
   final List<LibraryRow>? loadedRows;
@@ -173,6 +177,9 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
 
   // one callback for good: a route hands a new one each time it builds
   void _open(LibraryRow row) => widget.onOpen(row);
+  void _search() => widget.onSearch?.call();
+  void _showAll() =>
+      ref.read(libraryTabChoiceProvider.notifier).select(LibraryTab.all);
 
   // the view the rows first showed: it comes in with the skeleton's fade,
   // so it does not fade a second time
@@ -255,12 +262,15 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
                 rows.isEmpty &&
                 !widget.filter.isEmpty &&
                 filterRowsByTab(widget.found!, widget.tab).isNotEmpty;
+            // what the other statuses have of it
+            final elsewhere = rows.isEmpty ? all.length : 0;
             final inputs = (
               held.rows,
               held.kept,
               widget.loadedRows!.isEmpty,
               widget.finding,
               filtered,
+              elsewhere,
               widget.filter,
               clearFilters,
               widget.layout,
@@ -268,7 +278,8 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
               widget.columns.display,
               widget.columns.rowHeight,
               widget.gridDisplay,
-              widget.tab == LibraryTab.all,
+              widget.tab,
+              widget.onSearch != null,
             );
             final list = _list.read(
               inputs,
@@ -280,12 +291,16 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
                 onClearFilters: clearFilters.clearAll,
                 onImport: widget.onImport,
                 onSignIn: widget.onSignIn,
+                tab: widget.tab,
+                elsewhere: elsewhere,
+                onShowAll: _showAll,
+                // the words change without the rows being built again
+                onSearch: widget.onSearch == null ? null : _search,
                 restart: widget.filter,
                 layout: widget.layout,
                 sort: widget.sort,
                 columns: widget.columns,
                 gridDisplay: widget.gridDisplay,
-                showStatus: widget.tab == LibraryTab.all,
                 topInset: _topRoom,
                 onOpen: _open,
               ),

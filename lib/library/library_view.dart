@@ -5,6 +5,16 @@ import 'library_row.dart';
 /// The Library's status tabs.
 enum LibraryTab { all, watching, planned, completed, onHold, dropped }
 
+/// A tab's name.
+String formatLibraryTab(LibraryTab tab) => switch (tab) {
+  LibraryTab.all => 'All',
+  LibraryTab.watching => 'Watching',
+  LibraryTab.planned => 'Planned',
+  LibraryTab.completed => 'Completed',
+  LibraryTab.onHold => 'On hold',
+  LibraryTab.dropped => 'Dropped',
+};
+
 bool _isInTab(LibraryRow row, LibraryTab tab) => switch (tab) {
   LibraryTab.all => true,
   LibraryTab.watching => row.status.isWatching,
@@ -48,12 +58,16 @@ String foldTitle(String name) =>
 /// What the Library sorts by.
 enum SortBy { recent, name, episodes, malScore, yourScore }
 
-/// The Library's one sort, shared by the Sort key and the list's column
-/// captions.
+/// A status's sort, shared by the Sort key and the list's column captions.
 typedef LibrarySort = ({SortBy by, bool descending});
 
 /// The sort a new Library starts on: Recent, newest first.
 const recentFirst = (by: SortBy.recent, descending: true);
+
+/// The sort of [tab] among those picked: one never sorted by itself goes by
+/// All's.
+LibrarySort findSort(Map<LibraryTab, LibrarySort> sorts, LibraryTab tab) =>
+    sorts[tab] ?? sorts[LibraryTab.all] ?? recentFirst;
 
 /// The order a sort starts in when picked: A to Z for Name, newest, most or
 /// highest first for the rest.

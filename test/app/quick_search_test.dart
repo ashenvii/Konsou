@@ -197,6 +197,16 @@ void main() {
     expect(state().recent, isEmpty);
   });
 
+  test('words handed over are asked for as it opens', () async {
+    await start([]);
+    await addEntry(databases, 'a', name: 'Bleach');
+    await search().openWith('bleach');
+    await settle();
+    expect(state().open, isTrue);
+    expect(state().query, 'bleach');
+    expect(state().mine, hasLength(1));
+  });
+
   test('words typed while it settles still get their rows', () async {
     await start([]);
     await addEntry(databases, 'a', name: 'Bleach');

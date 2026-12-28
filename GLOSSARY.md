@@ -97,7 +97,7 @@ The screen that lists every entry. Its top row is the title, then the status wor
 _Avoid_: My List, Collection
 
 **Sort**:
-The one order the Library's rows are in, by Recent, Name, Episodes, MAL score or Your score, each one way or flipped. The Sort key in the heading sets it in both layouts; the list's header bar sets the same sort.
+The order the Library's rows are in, by Recent, Name, Episodes, MAL score or Your score, each one way or flipped. The Sort key in the heading sets it in both layouts; the list's header bar sets the same sort. Each status keeps its own, and one that was never sorted follows All.
 _Avoid_: Sort menu
 
 **Display**:
@@ -129,8 +129,8 @@ The whole library as it was at one moment, saved each day it is used and before 
 _Avoid_: Copy, snapshot, save point, earlier day (in words on screen)
 
 **Behind on episodes**:
-A Watching or Rewatching title with fewer episodes seen than are out so far.
-_Avoid_: Behind, catching up
+A Watching or Rewatching title with fewer episodes seen than are out so far. A title that still airs says by how many, as "2 behind", when its total is known.
+_Avoid_: Catching up
 
 **Find**:
 The Library's box that narrows the list to entries with a typed title. It is not a Filter.

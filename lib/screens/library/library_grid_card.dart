@@ -213,9 +213,14 @@ class LibraryGridCard extends StatelessWidget {
     );
   }
 
+  // what stands beside the count: how many are waiting, else its name
+  String get _episodesWords =>
+      formatBehind(row) ?? formatProperty(TitleProperty.episodes);
+
   Widget _episodesLine(TextScaler textScaler) => _ValueLine(
     height: _lineHeight(textScaler),
-    words: formatProperty(TitleProperty.episodes),
+    words: _episodesWords,
+    fresh: formatBehind(row) != null,
     wordRoom: _wordRoom,
     season: row.seasonNumber,
     value: EpisodeCount(row),
@@ -415,7 +420,12 @@ class LibraryGridCard extends StatelessWidget {
             Expanded(
               child: display.shows(property)
                   ? _NamedNumber(
-                      name: formatProperty(property),
+                      name: property == TitleProperty.episodes
+                          ? _episodesWords
+                          : formatProperty(property),
+                      fresh:
+                          property == TitleProperty.episodes &&
+                          formatBehind(row) != null,
                       season: property == TitleProperty.episodes
                           ? row.seasonNumber
                           : null,
@@ -586,11 +596,15 @@ class _ValueLine extends StatelessWidget {
     required this.words,
     required this.value,
     this.season,
+    this.fresh = false,
     this.wordRoom = 0,
   });
 
   final double height;
   final String words;
+
+  /// The words say what is new for you, so they are green.
+  final bool fresh;
 
   /// The room under which the number stands alone, without [words].
   final double wordRoom;
@@ -609,7 +623,7 @@ class _ValueLine extends StatelessWidget {
               style: AppText.caption(Tokens.inkMuted),
               child: OneLineText(
                 room.maxWidth < wordRoom ? '' : words,
-                style: AppText.caption(Tokens.inkMuted),
+                style: AppText.caption(fresh ? Tokens.live : Tokens.inkMuted),
               ),
             ),
           ),
@@ -642,9 +656,13 @@ class _NamedNumber extends StatelessWidget {
     required this.name,
     required this.number,
     required this.season,
+    required this.fresh,
   });
 
   final String name;
+
+  /// The name says what is new for you, so it is green.
+  final bool fresh;
   final Widget number;
   final int? season;
 
@@ -664,7 +682,10 @@ class _NamedNumber extends StatelessWidget {
             spacing: Tokens.space1,
             children: [
               if (season case final season?) SeasonTag(season),
-              Text(name, style: AppText.caption(Tokens.inkMuted)),
+              Text(
+                name,
+                style: AppText.caption(fresh ? Tokens.live : Tokens.inkMuted),
+              ),
             ],
           ),
         ),

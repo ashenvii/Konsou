@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart'
     show ProviderListenableSelect;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../components/countdown.dart';
+import '../components/touch_target.dart';
 import '../data/record_database.dart' show Entry;
 import '../design/timings.dart';
 import '../library/entry_edits.dart';
@@ -76,6 +78,9 @@ EntryActions entryActions(Ref ref) {
       // Undo may have given its entry another id
       ..invalidate(notLinkedPageProvider),
     pending: _ShownEdits(ref),
+    onStep: () {
+      if (TouchTarget.active) unawaited(HapticFeedback.selectionClick());
+    },
     hide: (entryIds, {required hidden}) {
       final removing = ref.read(libraryRemovingProvider.notifier);
       hidden ? removing.hide(entryIds) : removing.show(entryIds);
@@ -230,14 +235,26 @@ List<LibraryRow> _asShown(List<LibraryRow> rows, ShownEntries shown) {
   return changed ? out : rows;
 }
 
-/// The status tab the Library shows.
+const _tabKey = 'library.tab';
+
+/// The status the Library was last on.
+Future<LibraryTab> readLibraryTab() =>
+    readChoice(_tabKey, LibraryTab.values, LibraryTab.all);
+
+/// What [readLibraryTab] gave `main` before anything is drawn, so the Library
+/// does not open on All first.
+@Riverpod(keepAlive: true)
+LibraryTab savedLibraryTab(Ref ref) => LibraryTab.all;
+
+/// The status tab the Library shows, saved between runs.
 @Riverpod(keepAlive: true)
 class LibraryTabChoice extends _$LibraryTabChoice {
   @override
-  LibraryTab build() => LibraryTab.all;
+  LibraryTab build() => ref.watch(savedLibraryTabProvider);
 
   void select(LibraryTab tab) {
     state = tab;
+    unawaited(saveChoice(_tabKey, tab));
     // rows an edit left in view only stay until the tab changes
     ref.invalidate(libraryKeptProvider);
   }
@@ -448,51 +465,67 @@ class LibraryFilterJump extends _$LibraryFilterJump {
 const _sortKey = 'library.sort';
 const _sortDescendingKey = 'library.sortDescending';
 
-/// The Library's one sort, saved between runs. The Sort key and the list's
-/// column captions both change it.
+// All keeps the names from when there was one sort for every status
+String _keyFor(LibraryTab tab, String key) =>
+    tab == LibraryTab.all ? key : '$key.${tab.name}';
+
+LibrarySort? _readSort(SharedPreferences saved, LibraryTab tab) {
+  final name = saved.getString(_keyFor(tab, _sortKey));
+  // the sort menu saved A to Z as title
+  final by = name == 'title' ? SortBy.name : SortBy.values.asNameMap()[name];
+  if (by == null) return null;
+  final descending = saved.getBool(_keyFor(tab, _sortDescendingKey));
+  return descending == null
+      ? getFirstOrder(by)
+      : (by: by, descending: descending);
+}
+
+/// The sort each status was given, saved between runs. The Sort key and the
+/// list's column captions both change the one of the status that shows.
 @Riverpod(keepAlive: true)
 class LibrarySortChoice extends _$LibrarySortChoice {
   @override
-  Future<LibrarySort> build() async {
+  Future<Map<LibraryTab, LibrarySort>> build() async {
     try {
       final saved = await SharedPreferences.getInstance();
-      final name = saved.getString(_sortKey);
-      // the sort menu saved A to Z as title
-      final by = name == 'title'
-          ? SortBy.name
-          : SortBy.values.asNameMap()[name];
-      if (by == null) return recentFirst;
-      final descending = saved.getBool(_sortDescendingKey);
-      return descending == null
-          ? getFirstOrder(by)
-          : (by: by, descending: descending);
+      return {for (final tab in LibraryTab.values) tab: ?_readSort(saved, tab)};
     } on Exception {
-      return recentFirst;
+      return const {};
     }
   }
 
   /// A row of the Sort menu or a list caption: flips the sort on, starts any
   /// other.
-  Future<void> pickSort(SortBy by) =>
-      _select(getNextSort(state.value ?? recentFirst, by));
+  Future<void> pickSort(SortBy by) => _select(getNextSort(_now, by));
 
   /// One of the Sort menu's two orders: the sort's first order or flipped.
   Future<void> pickOrder({required bool first}) {
-    final now = state.value ?? recentFirst;
+    final now = _now;
     final start = getFirstOrder(now.by);
     return _select(first ? start : (by: now.by, descending: !start.descending));
   }
 
+  LibrarySort get _now =>
+      findSort(state.value ?? const {}, ref.read(libraryTabChoiceProvider));
+
   Future<void> _select(LibrarySort sort) async {
-    state = AsyncData(sort);
+    final tab = ref.read(libraryTabChoiceProvider);
+    state = AsyncData({...?state.value, tab: sort});
     try {
       final saved = await SharedPreferences.getInstance();
-      await saved.setString(_sortKey, sort.by.name);
-      await saved.setBool(_sortDescendingKey, sort.descending);
+      await saved.setString(_keyFor(tab, _sortKey), sort.by.name);
+      await saved.setBool(_keyFor(tab, _sortDescendingKey), sort.descending);
     } on Exception {
       // not remembered, but it still applies
     }
   }
+}
+
+/// The sort of the status that shows.
+@riverpod
+LibrarySort librarySort(Ref ref) {
+  final sorts = ref.watch(librarySortChoiceProvider).value ?? const {};
+  return findSort(sorts, ref.watch(libraryTabChoiceProvider));
 }
 
 /// The Library's quick panels: how many are up, and how many of those are

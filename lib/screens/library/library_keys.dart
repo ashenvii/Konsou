@@ -65,8 +65,8 @@ KeyEventResult handleLibraryKey(WidgetRef ref, KeyEvent event) {
   }
   // a letter jumps to its heading under a Name sort
   final letter = key.keyLabel.length == 1 ? key.keyLabel.toUpperCase() : '';
-  final sort = ref.read(librarySortChoiceProvider).value;
-  if (RegExp(r'^[A-Z]$').hasMatch(letter) && sort != null && isLettered(sort)) {
+  final sort = ref.read(librarySortProvider);
+  if (RegExp(r'^[A-Z]$').hasMatch(letter) && isLettered(sort)) {
     ref.read(libraryLetterJumpProvider.notifier).to(letter);
     return KeyEventResult.handled;
   }
