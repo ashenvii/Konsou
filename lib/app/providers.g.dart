@@ -768,15 +768,15 @@ final class PictureLookFamily extends $Family
   String toString() => r'pictureLookProvider';
 }
 
-/// The light the picture at [path] throws on the Detail page beside it, as it
-/// is cropped there, falling into the ground of [palette]. Null when it is not
+/// The light the picture at [path] throws on what is beside it, as it is
+/// cropped there, falling into the ground of [palette]. Null when it is not
 /// a picture.
 
 @ProviderFor(artLight)
 final artLightProvider = ArtLightFamily._();
 
-/// The light the picture at [path] throws on the Detail page beside it, as it
-/// is cropped there, falling into the ground of [palette]. Null when it is not
+/// The light the picture at [path] throws on what is beside it, as it is
+/// cropped there, falling into the ground of [palette]. Null when it is not
 /// a picture.
 
 final class ArtLightProvider
@@ -787,8 +787,8 @@ final class ArtLightProvider
           FutureOr<ui.Image?>
         >
     with $FutureModifier<ui.Image?>, $FutureProvider<ui.Image?> {
-  /// The light the picture at [path] throws on the Detail page beside it, as it
-  /// is cropped there, falling into the ground of [palette]. Null when it is not
+  /// The light the picture at [path] throws on what is beside it, as it is
+  /// cropped there, falling into the ground of [palette]. Null when it is not
   /// a picture.
   ArtLightProvider._({
     required ArtLightFamily super.from,
@@ -833,10 +833,10 @@ final class ArtLightProvider
   }
 }
 
-String _$artLightHash() => r'80ba4a6f9a5c2da172943d2626098fb7f3f89e65';
+String _$artLightHash() => r'89de1b2a43e01956ec952ebb3e8d65ea38922b19';
 
-/// The light the picture at [path] throws on the Detail page beside it, as it
-/// is cropped there, falling into the ground of [palette]. Null when it is not
+/// The light the picture at [path] throws on what is beside it, as it is
+/// cropped there, falling into the ground of [palette]. Null when it is not
 /// a picture.
 
 final class ArtLightFamily extends $Family
@@ -850,8 +850,8 @@ final class ArtLightFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// The light the picture at [path] throws on the Detail page beside it, as it
-  /// is cropped there, falling into the ground of [palette]. Null when it is not
+  /// The light the picture at [path] throws on what is beside it, as it is
+  /// cropped there, falling into the ground of [palette]. Null when it is not
   /// a picture.
 
   ArtLightProvider call(String path, Palette palette) =>

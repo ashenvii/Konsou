@@ -15,6 +15,7 @@ import '../../library/count_format.dart';
 import 'detail_section.dart';
 import 'section_note.dart';
 import '../../components/touch_target.dart';
+import 'title_picture.dart';
 
 /// MAL's trailers and promotional videos as pictures in a peeking row, each
 /// opening in the browser.
@@ -59,10 +60,7 @@ class _Trailer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pictureUrl = video.pictureUrl;
-    final picture = pictureUrl == null
-        ? null
-        : ref.watch(titlePictureProvider(malId, pictureUrl));
+    final picture = TitlePicture.watchFirst(ref, malId, video.smallPictureUrls);
     final host = video.url.host;
     final site = host.contains('youtu') ? 'YouTube' : host;
     return Pressable(
@@ -78,8 +76,8 @@ class _Trailer extends ConsumerWidget {
                 CoverImage(
                   width: width,
                   height: TrailersPart.pictureHeight(width),
-                  file: picture?.value,
-                  loading: picture?.isLoading ?? false,
+                  file: picture.value,
+                  loading: picture.isLoading,
                 ),
                 Positioned(
                   left: Tokens.space3,

@@ -2832,6 +2832,18 @@ class CoverTable extends Table with TableInfo<CoverTable, Cover> {
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
+  static const VerificationMeta _isCheckedMeta = const VerificationMeta(
+    'isChecked',
+  );
+  late final GeneratedColumn<bool> isChecked = GeneratedColumn<bool>(
+    'is_checked',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT FALSE',
+    defaultValue: const CustomExpression('FALSE'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     provider,
@@ -2842,6 +2854,7 @@ class CoverTable extends Table with TableInfo<CoverTable, Cover> {
     bytes,
     fetchedAt,
     shownAt,
+    isChecked,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2919,6 +2932,12 @@ class CoverTable extends Table with TableInfo<CoverTable, Cover> {
     } else if (isInserting) {
       context.missing(_shownAtMeta);
     }
+    if (data.containsKey('is_checked')) {
+      context.handle(
+        _isCheckedMeta,
+        isChecked.isAcceptableOrUnknown(data['is_checked']!, _isCheckedMeta),
+      );
+    }
     return context;
   }
 
@@ -2960,6 +2979,10 @@ class CoverTable extends Table with TableInfo<CoverTable, Cover> {
         DriftSqlType.int,
         data['${effectivePrefix}shown_at'],
       )!,
+      isChecked: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_checked'],
+      )!,
     );
   }
 
@@ -2987,6 +3010,10 @@ class Cover extends DataClass implements Insertable<Cover> {
   final int bytes;
   final int fetchedAt;
   final int shownAt;
+
+  /// the pool drops the least recently shown first
+  /// false on a file kept before anyone looked whether it is tall enough
+  final bool isChecked;
   const Cover({
     required this.provider,
     required this.providerId,
@@ -2996,6 +3023,7 @@ class Cover extends DataClass implements Insertable<Cover> {
     required this.bytes,
     required this.fetchedAt,
     required this.shownAt,
+    required this.isChecked,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3008,6 +3036,7 @@ class Cover extends DataClass implements Insertable<Cover> {
     map['bytes'] = Variable<int>(bytes);
     map['fetched_at'] = Variable<int>(fetchedAt);
     map['shown_at'] = Variable<int>(shownAt);
+    map['is_checked'] = Variable<bool>(isChecked);
     return map;
   }
 
@@ -3021,6 +3050,7 @@ class Cover extends DataClass implements Insertable<Cover> {
       bytes: Value(bytes),
       fetchedAt: Value(fetchedAt),
       shownAt: Value(shownAt),
+      isChecked: Value(isChecked),
     );
   }
 
@@ -3038,6 +3068,7 @@ class Cover extends DataClass implements Insertable<Cover> {
       bytes: serializer.fromJson<int>(json['bytes']),
       fetchedAt: serializer.fromJson<int>(json['fetched_at']),
       shownAt: serializer.fromJson<int>(json['shown_at']),
+      isChecked: serializer.fromJson<bool>(json['is_checked']),
     );
   }
   @override
@@ -3052,6 +3083,7 @@ class Cover extends DataClass implements Insertable<Cover> {
       'bytes': serializer.toJson<int>(bytes),
       'fetched_at': serializer.toJson<int>(fetchedAt),
       'shown_at': serializer.toJson<int>(shownAt),
+      'is_checked': serializer.toJson<bool>(isChecked),
     };
   }
 
@@ -3064,6 +3096,7 @@ class Cover extends DataClass implements Insertable<Cover> {
     int? bytes,
     int? fetchedAt,
     int? shownAt,
+    bool? isChecked,
   }) => Cover(
     provider: provider ?? this.provider,
     providerId: providerId ?? this.providerId,
@@ -3073,6 +3106,7 @@ class Cover extends DataClass implements Insertable<Cover> {
     bytes: bytes ?? this.bytes,
     fetchedAt: fetchedAt ?? this.fetchedAt,
     shownAt: shownAt ?? this.shownAt,
+    isChecked: isChecked ?? this.isChecked,
   );
   Cover copyWithCompanion(CoverCompanion data) {
     return Cover(
@@ -3086,6 +3120,7 @@ class Cover extends DataClass implements Insertable<Cover> {
       bytes: data.bytes.present ? data.bytes.value : this.bytes,
       fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
       shownAt: data.shownAt.present ? data.shownAt.value : this.shownAt,
+      isChecked: data.isChecked.present ? data.isChecked.value : this.isChecked,
     );
   }
 
@@ -3099,7 +3134,8 @@ class Cover extends DataClass implements Insertable<Cover> {
           ..write('fileName: $fileName, ')
           ..write('bytes: $bytes, ')
           ..write('fetchedAt: $fetchedAt, ')
-          ..write('shownAt: $shownAt')
+          ..write('shownAt: $shownAt, ')
+          ..write('isChecked: $isChecked')
           ..write(')'))
         .toString();
   }
@@ -3114,6 +3150,7 @@ class Cover extends DataClass implements Insertable<Cover> {
     bytes,
     fetchedAt,
     shownAt,
+    isChecked,
   );
   @override
   bool operator ==(Object other) =>
@@ -3126,7 +3163,8 @@ class Cover extends DataClass implements Insertable<Cover> {
           other.fileName == this.fileName &&
           other.bytes == this.bytes &&
           other.fetchedAt == this.fetchedAt &&
-          other.shownAt == this.shownAt);
+          other.shownAt == this.shownAt &&
+          other.isChecked == this.isChecked);
 }
 
 class CoverCompanion extends UpdateCompanion<Cover> {
@@ -3138,6 +3176,7 @@ class CoverCompanion extends UpdateCompanion<Cover> {
   final Value<int> bytes;
   final Value<int> fetchedAt;
   final Value<int> shownAt;
+  final Value<bool> isChecked;
   final Value<int> rowid;
   const CoverCompanion({
     this.provider = const Value.absent(),
@@ -3148,6 +3187,7 @@ class CoverCompanion extends UpdateCompanion<Cover> {
     this.bytes = const Value.absent(),
     this.fetchedAt = const Value.absent(),
     this.shownAt = const Value.absent(),
+    this.isChecked = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CoverCompanion.insert({
@@ -3159,6 +3199,7 @@ class CoverCompanion extends UpdateCompanion<Cover> {
     required int bytes,
     required int fetchedAt,
     required int shownAt,
+    this.isChecked = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : provider = Value(provider),
        providerId = Value(providerId),
@@ -3177,6 +3218,7 @@ class CoverCompanion extends UpdateCompanion<Cover> {
     Expression<int>? bytes,
     Expression<int>? fetchedAt,
     Expression<int>? shownAt,
+    Expression<bool>? isChecked,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3188,6 +3230,7 @@ class CoverCompanion extends UpdateCompanion<Cover> {
       if (bytes != null) 'bytes': bytes,
       if (fetchedAt != null) 'fetched_at': fetchedAt,
       if (shownAt != null) 'shown_at': shownAt,
+      if (isChecked != null) 'is_checked': isChecked,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3201,6 +3244,7 @@ class CoverCompanion extends UpdateCompanion<Cover> {
     Value<int>? bytes,
     Value<int>? fetchedAt,
     Value<int>? shownAt,
+    Value<bool>? isChecked,
     Value<int>? rowid,
   }) {
     return CoverCompanion(
@@ -3212,6 +3256,7 @@ class CoverCompanion extends UpdateCompanion<Cover> {
       bytes: bytes ?? this.bytes,
       fetchedAt: fetchedAt ?? this.fetchedAt,
       shownAt: shownAt ?? this.shownAt,
+      isChecked: isChecked ?? this.isChecked,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3243,6 +3288,9 @@ class CoverCompanion extends UpdateCompanion<Cover> {
     if (shownAt.present) {
       map['shown_at'] = Variable<int>(shownAt.value);
     }
+    if (isChecked.present) {
+      map['is_checked'] = Variable<bool>(isChecked.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3260,6 +3308,7 @@ class CoverCompanion extends UpdateCompanion<Cover> {
           ..write('bytes: $bytes, ')
           ..write('fetchedAt: $fetchedAt, ')
           ..write('shownAt: $shownAt, ')
+          ..write('isChecked: $isChecked, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4822,6 +4871,7 @@ typedef $CoverTableCreateCompanionBuilder = CoverCompanion Function({
   required int bytes,
   required int fetchedAt,
   required int shownAt,
+  Value<bool> isChecked,
   Value<int> rowid,
 });
 typedef $CoverTableUpdateCompanionBuilder = CoverCompanion Function({
@@ -4833,6 +4883,7 @@ typedef $CoverTableUpdateCompanionBuilder = CoverCompanion Function({
   Value<int> bytes,
   Value<int> fetchedAt,
   Value<int> shownAt,
+  Value<bool> isChecked,
   Value<int> rowid,
 });
 
@@ -4882,6 +4933,11 @@ class $CoverTableFilterComposer
 
   ColumnFilters<int> get shownAt => $composableBuilder(
     column: $table.shownAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isChecked => $composableBuilder(
+    column: $table.isChecked,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4934,6 +4990,11 @@ class $CoverTableOrderingComposer
     column: $table.shownAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isChecked => $composableBuilder(
+    column: $table.isChecked,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $CoverTableAnnotationComposer
@@ -4970,6 +5031,9 @@ class $CoverTableAnnotationComposer
 
   GeneratedColumn<int> get shownAt =>
       $composableBuilder(column: $table.shownAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get isChecked =>
+      $composableBuilder(column: $table.isChecked, builder: (column) => column);
 }
 
 class $CoverTableTableManager
@@ -5008,6 +5072,7 @@ class $CoverTableTableManager
                 Value<int> bytes = const Value.absent(),
                 Value<int> fetchedAt = const Value.absent(),
                 Value<int> shownAt = const Value.absent(),
+                Value<bool> isChecked = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CoverCompanion(
                 provider: provider,
@@ -5018,6 +5083,7 @@ class $CoverTableTableManager
                 bytes: bytes,
                 fetchedAt: fetchedAt,
                 shownAt: shownAt,
+                isChecked: isChecked,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5030,6 +5096,7 @@ class $CoverTableTableManager
                 required int bytes,
                 required int fetchedAt,
                 required int shownAt,
+                Value<bool> isChecked = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CoverCompanion.insert(
                 provider: provider,
@@ -5040,6 +5107,7 @@ class $CoverTableTableManager
                 bytes: bytes,
                 fetchedAt: fetchedAt,
                 shownAt: shownAt,
+                isChecked: isChecked,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

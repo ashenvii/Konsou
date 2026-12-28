@@ -73,9 +73,7 @@ Future<({LoadCount details, LoadCount covers})> readLoadCounts(
           AND detail.cover_medium_url <> '') AS covers_total,
       (SELECT COUNT(*) FROM linked JOIN details.detail detail
         ON detail.provider = 'mal' AND detail.provider_id = linked.id
-        JOIN details.cover cover ON cover.provider = 'mal'
-          AND cover.provider_id = linked.id AND cover.size = 'medium'
-          AND cover.url = detail.cover_medium_url) AS covers_done
+        JOIN $malCoverJoin) AS covers_done
     ''').getSingle();
   return (
     details: (

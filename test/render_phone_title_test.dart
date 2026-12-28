@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/detail_providers.dart';
+import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/components/date_field.dart';
@@ -25,10 +26,17 @@ import 'support/render_png.dart';
 
 /// Renders the title page as a phone shows it, upright and on its side. Does
 /// nothing in `check`. Set KONSOU_SHOTS to an output folder, KONSOU_COVER to a
-/// large cover, and run this file.
+/// large cover and KONSOU_BANNER to a trailer's picture, and run this file.
 void main() {
   final folder = Platform.environment['KONSOU_SHOTS'];
   final coverPath = Platform.environment['KONSOU_COVER'];
+  final bannerPath = Platform.environment['KONSOU_BANNER'];
+  final banner = bannerPath == null ? null : File(bannerPath);
+  final trailer = TitleVideo(
+    title: 'Main trailer',
+    url: Uri.parse('https://youtu.be/x'),
+    pictureUrl: 'https://i.ytimg.com/vi/x/mqdefault.jpg',
+  );
 
   const sizes = {
     'up': (Size(360, 780), EdgeInsets.only(top: 24, bottom: 16)),
@@ -40,7 +48,10 @@ void main() {
     'up320': (Size(320, 568), EdgeInsets.only(top: 24)),
   };
 
-  final listed = DetailPageData(details: frierenDetails(), entry: frierenEntry);
+  final listed = DetailPageData(
+    details: frierenDetails(videos: [if (banner != null) trailer]),
+    entry: frierenEntry,
+  );
   // every part there is, with a day in the last week of its month
   final full = DetailPageData(
     details: frierenDetails(
@@ -102,30 +113,40 @@ void main() {
       final look = cover == null
           ? null
           : await tester.runAsync(() => PictureLook.read(cover));
+      final bannerLook = banner == null
+          ? null
+          : await tester.runAsync(() => PictureLook.read(banner));
       final app = await pumpPhoneApp(
         tester,
         size: size,
         bars: bars,
         textScale: textScale,
         saved: {'phone.searchSide': side},
-        titlePages: buildDetailOverrides(
-          page: page,
-          order: sampleWatchOrder,
-          recommended: sampleRecommended,
-          reminders: reminders,
-          cover: cover,
-          coverLook: look,
-        ),
+        titlePages: [
+          if (banner != null) ...[
+            titlePictureProvider(
+              frierenId,
+              trailer.largePictureUrl!,
+            ).overrideWith((ref) async => banner),
+            pictureLookProvider(banner.path)
+                .overrideWith((ref) async => bannerLook),
+          ],
+          ...buildDetailOverrides(
+            page: page,
+            order: sampleWatchOrder,
+            recommended: sampleRecommended,
+            reminders: reminders,
+            cover: cover,
+            coverLook: look,
+          ),
+        ],
       );
       unawaited(app.router.push(path ?? buildTitlePath(frierenId)));
       await tester.pump(const Duration(seconds: 1));
-      for (
-        var i = 0;
-        cover != null && i < 10 && find.byType(Image).evaluate().isEmpty;
-        i++
-      ) {
+      // pictures decode off the test's clock
+      for (var i = 0; cover != null && i < 10; i++) {
         await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+          () => Future<void>.delayed(const Duration(milliseconds: 40)),
         );
         await tester.pump(const Duration(milliseconds: 250));
       }

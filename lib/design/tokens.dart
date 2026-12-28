@@ -541,13 +541,16 @@ abstract final class Tokens {
 
   // the Detail page, layout A of the redo (owner, 2026-11-18)
   // its top (DECISIONS "Title page, round 3", C, Soft, owner, 2026-12-24): at
-  // least heroHeight tall, the title's picture heroArtWidth wide at the right
-  // edge, about as large as MAL has it, the names and keys at the left at
-  // most heroTextWidth wide. The picture lights what is beside it in its own
+  // least heroHeight tall, a trailer's picture at the right edge, the whole
+  // cover in front at the left (DECISIONS "Title page, the trailer's picture",
+  // owner, 2026-12-28), titleCoverWidth wide, about half its file, on a phone
+  // titleCoverPhoneWidth, and the names and keys beside it at most
+  // heroTextWidth wide. The picture lights what is beside it in its own
   // colours, never lighter than artLightness nor stronger than artChroma
   // (OKLab), so white text reads on every one
   static const double heroHeight = 500;
-  static const double heroArtWidth = 474;
+  static const double titleCoverWidth = 226;
+  static const double titleCoverPhoneWidth = 134;
   static const double heroTextWidth = 880;
   static double get artLightness => palette.artLightness;
   static double get artChroma => palette.artChroma;

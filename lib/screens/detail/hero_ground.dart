@@ -4,57 +4,120 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/lit_cover.dart';
+import '../../app/providers.dart';
 import '../../components/cover_hero.dart';
-import '../../components/fading_portal.dart';
-import '../../components/pressable.dart';
-import '../../design/tokens.dart';
-import 'cover_viewer.dart';
-import 'expand_mark.dart';
+import '../../components/picture_crop.dart';
+import 'cover_opener.dart';
+import 'title_picture.dart';
 
-/// The picture of the Detail top. The page stays the ground's black; the
-/// title's cover stands at the right edge about as large as MAL has it, and
-/// lights only what is beside it ([LitCover]). A click opens the whole cover.
-/// On a phone width it runs across the top with no light. It moves with the
-/// page and never changes size.
+/// What is behind the names and the cover at the top of the Detail page: the
+/// picture of a trailer at the right edge, or across the top on a phone, lit
+/// in its own colours and falling into the ground. With no trailer picture a
+/// cover that is a wide picture stands there, whole and never larger than its
+/// file; with neither it is the cover's light alone, since a cover drawn that
+/// large is a blur. It moves with the page and never changes size.
 class HeroGround extends ConsumerWidget {
   const HeroGround({
     super.key,
     required this.malId,
-    required this.artWidth,
+    required this.bannerUrls,
     this.entryId,
     this.phone = false,
+    this.low = false,
   });
 
   final int malId;
 
-  /// The Library entry the page was opened from: its cover flies here.
+  /// The pictures it can show, the best first; null until they are known. Not
+  /// every one is still there.
+  final List<String>? bannerUrls;
+
+  /// The Library entry the page was opened from: a wide cover flies here.
   final String? entryId;
   final bool phone;
 
-  /// How wide the picture is.
-  final double artWidth;
+  /// A phone on its side.
+  final bool low;
 
-  /// How wide the picture is on a page [width] wide whose top is [height]
-  /// tall: the same shape however low the top is.
-  static double artWidthFor(double width, {required double height}) => min(
-    Tokens.heroArtWidth * height / Tokens.heroHeight,
-    width * _artMostShare,
-  );
+  static const _bannerShape = 16 / 9;
 
   // on a narrow window the picture leaves the names their room
-  static const _artMostShare = 0.4;
+  static const _bannerMostShare = 0.68;
+  static const _lowMostShare = 0.5;
 
-  /// How tall the picture is on a phone page [width] wide.
-  static double phoneHeightFor(double width) => width * _phoneShare;
-  static const _phoneShare = 0.9;
+  // the names lie over nearly all of it there
+  static const _lowStrength = 0.45;
+
+  /// How large the picture is on a page [width] wide with a top [height] tall.
+  static Size bannerSizeFor(
+    double width, {
+    required double height,
+    bool phone = false,
+    bool low = false,
+  }) => phone
+      ? Size(width, width / _bannerShape)
+      : Size(
+          min(
+            height * _bannerShape,
+            width * (low ? _lowMostShare : _bannerMostShare),
+          ),
+          height,
+        );
+
+  /// How tall the pictures are on a phone page [width] wide: the cover hangs
+  /// out of the picture at its foot.
+  static double phoneHeightFor(double width) =>
+      width / _bannerShape + _phoneHang;
+  static const _phoneHang = 80.0;
+
+  /// How large a cover that is a wide picture is drawn where a trailer's would
+  /// be [banner] large.
+  static Size wideCoverSizeFor(
+    PictureLook cover, {
+    required Size banner,
+    required bool phone,
+  }) {
+    // a phone has more pixels to a step, but nothing is beside it there
+    final wide = phone ? banner.width : min(banner.width, cover.width * 1.0);
+    final drawn = min(
+      wide,
+      (phone ? phoneHeightFor(banner.width) : banner.height) * cover.shape,
+    );
+    return Size(drawn, drawn / cover.shape);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final drawn = LitCover.watchLook(ref, malId) != null;
+    // Streamer mode is still being read
+    if (HiddenTitles.watchFor(ref, malId) ?? true) return const SizedBox();
+    final cover = LitCover.watchBestLook(ref, malId);
+    final wideCover = cover != null && cover.isWide ? cover : null;
+    final urls = bannerUrls;
+    final banner = urls == null
+        ? null
+        : TitlePicture.watchFirst(ref, malId, urls);
+    final file = banner?.value;
+    final read = file == null
+        ? null
+        : ref.watch(pictureLookProvider(file.path));
+    final trailer = read?.value;
+    // it waits, so what is behind the names changes once at most
+    final waiting =
+        banner == null || banner.isLoading || (read?.isLoading ?? false);
+    final picture = waiting ? null : trailer ?? wideCover;
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth;
         final height = phone ? phoneHeightFor(width) : box.maxHeight;
+        final room = bannerSizeFor(
+          width,
+          height: height,
+          phone: phone,
+          low: low,
+        );
+        final art = picture == null || picture == trailer
+            ? room
+            : wideCoverSizeFor(picture, banner: room, phone: phone);
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -63,53 +126,30 @@ class HeroGround extends ConsumerWidget {
               right: 0,
               top: 0,
               height: height,
-              child: LitCover(malId: malId, artWidth: artWidth, lit: !phone),
+              child: LitPicture(
+                look: picture,
+                lightFrom: waiting ? null : picture ?? cover,
+                artWidth: art.width,
+                artHeight: art.height,
+                underWords: !phone,
+                strength: low ? _lowStrength : 1,
+              ),
             ),
-            Positioned(
-              right: 0,
-              top: 0,
-              width: artWidth,
-              height: height,
-              child: _Art(malId: malId, entryId: entryId, drawn: drawn),
-            ),
+            if (wideCover != null)
+              Positioned(
+                right: 0,
+                top: 0,
+                width: art.width,
+                height: art.height,
+                child: CoverOpener(
+                  malId: malId,
+                  ready: picture != null,
+                  child: CoverHero.melting(entryId: entryId),
+                ),
+              ),
           ],
         );
       },
-    );
-  }
-}
-
-// the picture's place: where the cover flies to, and what opens it full size
-// once it is drawn
-class _Art extends StatefulWidget {
-  const _Art({required this.malId, required this.entryId, required this.drawn});
-
-  final int malId;
-  final String? entryId;
-  final bool drawn;
-
-  @override
-  State<_Art> createState() => _ArtState();
-}
-
-class _ArtState extends State<_Art> with FadingPortalOwner<_Art> {
-  @override
-  Widget build(BuildContext context) {
-    final place = CoverHero.melting(entryId: widget.entryId);
-    return FadingPortal(
-      controller: portal,
-      visible: portalOpen,
-      ownLayer: true,
-      overlay: (context) =>
-          CoverViewer(malId: widget.malId, onClose: closePortal),
-      child: !widget.drawn
-          ? place
-          : Pressable(
-              label: 'Open the cover full size',
-              onPressed: openPortal,
-              builder: (context, state) =>
-                  ExpandMark(lit: state.hovered || state.focused, child: place),
-            ),
     );
   }
 }

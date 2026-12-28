@@ -21,13 +21,23 @@ const _detailTable = '''
     is_full BOOLEAN NOT NULL DEFAULT FALSE,
     PRIMARY KEY (provider, provider_id))''';
 
+/// The cover table from version 2 on, before covers were looked at.
+const _coverTable =
+    'CREATE TABLE cover (provider TEXT NOT NULL, '
+    'provider_id INTEGER NOT NULL, size TEXT NOT NULL, '
+    'url TEXT NOT NULL, file_name TEXT NOT NULL, bytes INTEGER NOT NULL, '
+    'fetched_at INTEGER NOT NULL, shown_at INTEGER NOT NULL, '
+    'PRIMARY KEY (provider, provider_id, size))';
+
 /// A details file as an older Konsou left it: [statements] run on a new
-/// file stamped [version]. Its folder goes after the test.
+/// file stamped [version], beside its cover table. Its folder goes after the
+/// test.
 File oldDetailsFile(int version, List<String> statements) {
   final folder = Directory.systemTemp.createTempSync('konsou_upgrade');
   addTearDown(() => folder.deleteSync(recursive: true));
   final file = File('${folder.path}${Platform.pathSeparator}details.db');
   final db = sqlite3.open(file.path);
+  if (version > 1) db.execute(_coverTable);
   statements.forEach(db.execute);
   db
     ..execute('PRAGMA user_version = $version')
@@ -62,10 +72,12 @@ void main() {
     },
   );
 
-  test('a details file stamped version 2 with the old cover_url column gets the '
-      'medium and large columns and keeps its rows', () async {
-    final file = oldDetailsFile(2, [
-      '''
+  test(
+    'a details file stamped version 2 with the old cover_url column gets the '
+    'medium and large columns and keeps its rows',
+    () async {
+      final file = oldDetailsFile(2, [
+        '''
           CREATE TABLE detail (
             provider TEXT NOT NULL, provider_id INTEGER NOT NULL,
             fetched_at INTEGER NOT NULL, json TEXT NOT NULL,
@@ -74,25 +86,21 @@ void main() {
               json_extract(json, '\$.main_picture.large'),
               json_extract(json, '\$.main_picture.medium'))) VIRTUAL,
             PRIMARY KEY (provider, provider_id))''',
-      'CREATE TABLE cover (provider TEXT NOT NULL, '
-          'provider_id INTEGER NOT NULL, size TEXT NOT NULL, '
-          'url TEXT NOT NULL, file_name TEXT NOT NULL, bytes INTEGER NOT NULL, '
-          'fetched_at INTEGER NOT NULL, shown_at INTEGER NOT NULL, '
-          'PRIMARY KEY (provider, provider_id, size))',
-      "INSERT INTO detail (provider, provider_id, fetched_at, json) "
-          "VALUES ('mal', 5, 1, "
-          '\'{"main_picture":{"medium":"m.jpg","large":"l.jpg"}}\')',
-    ]);
+        "INSERT INTO detail (provider, provider_id, fetched_at, json) "
+            "VALUES ('mal', 5, 1, "
+            '\'{"main_picture":{"medium":"m.jpg","large":"l.jpg"}}\')',
+      ]);
 
-    final details = openUpgraded(file);
-    final row = await details
-        .customSelect(
-          'SELECT cover_medium_url AS m, cover_large_url AS l FROM detail',
-        )
-        .getSingle();
-    expect(row.read<String>('m'), 'm.jpg');
-    expect(row.read<String>('l'), 'l.jpg');
-  });
+      final details = openUpgraded(file);
+      final row = await details
+          .customSelect(
+            'SELECT cover_medium_url AS m, cover_large_url AS l FROM detail',
+          )
+          .getSingle();
+      expect(row.read<String>('m'), 'm.jpg');
+      expect(row.read<String>('l'), 'l.jpg');
+    },
+  );
 
   test('a version 3 details file gets the MAL score column', () async {
     final file = oldDetailsFile(3, [
@@ -183,5 +191,14 @@ void main() {
     final details = openUpgraded(file);
     expect(await tableNames(details), contains('mal_list'));
     expect(await details.select(details.gonePage).get(), hasLength(1));
+  });
+
+  test('a version 10 details file keeps its covers, none looked at', () async {
+    final file = oldDetailsFile(10, [
+      "INSERT INTO cover VALUES ('mal', 5, 'medium', 'u', 'f', 1, 2, 3)",
+    ]);
+
+    final cover = await openUpgraded(file).managers.cover.getSingle();
+    expect((cover.fileName, cover.shownAt, cover.isChecked), ('f', 3, false));
   });
 }

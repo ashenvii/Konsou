@@ -61,6 +61,14 @@ class LinkedDetail extends ConsumerWidget {
   /// "Wrong title" unlinked this entry: go to its page picker.
   final ValueChanged<String> onShowPicker;
 
+  // the newest trailers; an old one often has no large picture left
+  static const _mostTrailers = 3;
+
+  static List<String> _listBannerUrls(TitleDetails? details) => [
+    for (final video in (details?.videos ?? const []).take(_mostTrailers))
+      ?video.largePictureUrl,
+  ];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = detailPageProvider(malId, entryId: entryId);
@@ -79,6 +87,7 @@ class LinkedDetail extends ConsumerWidget {
                   ? const SizedBox.shrink()
                   : const SkeletonLines(),
               entryId: entryId,
+              bannerUrls: page.hasError ? const [] : null,
             ),
             if (page.hasError) const _Notice('This title could not be read.'),
           ],
@@ -155,6 +164,10 @@ class LinkedDetail extends ConsumerWidget {
             malId: malId,
             entryId: entryId,
             hidden: hidden,
+            // the trailers only come with the full details
+            bannerUrls: fetching && !(details?.isFull ?? false)
+                ? null
+                : _listBannerUrls(details),
             fills: shown != null || missingOnTop,
             header: name.isEmpty
                 ? (fetching

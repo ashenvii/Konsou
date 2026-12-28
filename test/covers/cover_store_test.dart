@@ -10,6 +10,7 @@ import 'package:konsou/data/databases.dart';
 import 'package:konsou/data/details_database.dart';
 import 'package:konsou/mal/request_gate.dart';
 
+import '../support/blank_png.dart';
 import '../support/detail_rows.dart';
 
 const _mediumUrl = 'https://cdn.myanimelist.net/images/anime/1/10.webp';
@@ -23,6 +24,8 @@ void main() {
   late Databases databases;
   late List<String> asked;
   late int answer;
+  late Map<String, List<int>> files;
+  late Set<String> failing;
   var now = DateTime.utc(2026, 11, 9, 12);
 
   setUp(() async {
@@ -30,6 +33,8 @@ void main() {
     databases = await openDatabases(folder);
     asked = [];
     answer = 200;
+    files = {};
+    failing = {};
     now = DateTime.utc(2026, 11, 9, 12);
   });
 
@@ -46,7 +51,10 @@ void main() {
     final client = MockClient((request) async {
       asked.add(request.url.toString());
       if (throws) throw http.ClientException('offline');
-      final bytes = List.filled(100, request.url.path.length);
+      if (failing.contains('${request.url}')) return http.Response('', 500);
+      final bytes =
+          files[request.url.toString()] ??
+          List.filled(100, request.url.path.length);
       return http.Response.bytes(
         bytes,
         answer,
@@ -115,7 +123,7 @@ void main() {
       expect(file, isNotNull);
       expect(
         file!.path.replaceAll(r'\', '/'),
-        endsWith('covers/10-medium.webp'),
+        endsWith('covers/10-medium-10.webp'),
       );
       expect(file.lengthSync(), 100);
       final row = await databases.details
@@ -145,7 +153,7 @@ void main() {
       expect(asked, [_largeUrl]);
       expect(
         (await store.readCover(10, CoverSize.large))!.path,
-        endsWith('10-large.webp'),
+        endsWith('10-large-10l.webp'),
       );
     });
 
@@ -169,6 +177,13 @@ void main() {
       await addDetail(databases, 10, _json());
       final store = buildStore();
       await store.fetchCover(10, CoverSize.medium, lane: Lane.screen);
+      // the same picture as another file type is not a new one
+      final asJpg = _mediumUrl.replaceFirst('.webp', '.jpg');
+      await addDetail(databases, 10, _json(medium: asJpg));
+      expect(
+        await store.fetchCover(10, CoverSize.medium, lane: Lane.screen),
+        CoverOutcome.current,
+      );
       await addDetail(
         databases,
         10,
@@ -182,8 +197,73 @@ void main() {
       expect(outcome, CoverOutcome.fetched);
       final files = Directory('${folder.path}/covers').listSync();
       expect(files.map((file) => file.path.split(RegExp(r'[\\/]')).last), [
-        '10-medium.jpg',
+        '10-medium-20.jpg',
       ]);
+    });
+
+    group('where the picture is a wide still', () {
+      setUp(() async {
+        await addDetail(databases, 10, _json());
+        files = {
+          _mediumUrl: await blankPng(225, 127),
+          _largeUrl: await blankPng(600, 338),
+        };
+      });
+
+      Future<Cover> readRow() =>
+          databases.details.select(databases.details.cover).getSingle();
+
+      test('medium keeps the large file, asked for once', () async {
+        final store = buildStore();
+        await store.fetchCover(10, CoverSize.medium, lane: Lane.screen);
+        expect(asked, [_mediumUrl, _largeUrl]);
+        final file = await store.readCover(10, CoverSize.medium);
+        expect(file!.readAsBytesSync(), files[_largeUrl]);
+        expect((await readRow()).isChecked, isTrue);
+
+        expect(
+          await store.fetchCover(10, CoverSize.medium, lane: Lane.screen),
+          CoverOutcome.current,
+        );
+        expect(asked, hasLength(2));
+      });
+
+      test('a cover of a usual shape stays medium', () async {
+        files[_mediumUrl] = await blankPng(225, 318);
+        await buildStore().fetchCover(10, CoverSize.medium, lane: Lane.screen);
+        expect(asked, [_mediumUrl]);
+        expect((await readRow()).isChecked, isTrue);
+      });
+
+      test('the low one stays while the large one cannot be had, and the next '
+          'fetch gets it under a new name', () async {
+        final largeFile = files[_largeUrl]!;
+        failing = {_largeUrl};
+        final store = buildStore();
+        await store.fetchCover(10, CoverSize.medium, lane: Lane.screen);
+        final low = await store.readCover(10, CoverSize.medium);
+        expect(low!.readAsBytesSync(), files[_mediumUrl]);
+        expect(
+          await store.fetchCover(10, CoverSize.medium, lane: Lane.screen),
+          CoverOutcome.failed,
+        );
+        expect(low.existsSync(), isTrue);
+
+        // a new store, since the gate of this one waits after a failure
+        failing = {};
+        expect(
+          await buildStore().fetchCover(
+            10,
+            CoverSize.medium,
+            lane: Lane.screen,
+          ),
+          CoverOutcome.fetched,
+        );
+        final tall = await store.readCover(10, CoverSize.medium);
+        expect(tall!.readAsBytesSync(), largeFile);
+        expect(tall.path, isNot(low.path));
+        expect(low.existsSync(), isFalse);
+      });
     });
 
     test('a file deleted from disk is fetched again', () async {

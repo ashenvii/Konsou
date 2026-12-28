@@ -18,6 +18,10 @@ class PictureLook {
   final int width;
   final int height;
 
+  /// Its width over its height.
+  double get shape => width / height;
+  bool get isWide => width > height;
+
   /// Detail per row, top to bottom, of a [sampleWidth] wide copy.
   final List<double> rows;
 

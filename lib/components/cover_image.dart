@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
@@ -6,23 +7,19 @@ import '../design/tokens.dart';
 import 'presence.dart';
 import 'skeleton.dart';
 
-/// How many device pixels wide to decode a cover drawn [drawn] wide. It goes
-/// up in steps, so a window being resized decodes a cover again only when it
-/// crosses one, not on every pixel. A small cover has smaller steps: a picture
-/// over 1.39 times as wide as it is drawn shimmers.
-int _decodeWidth(double drawn) {
-  var step = 64;
-  // MAL's covers are a little wider than the box they fill, which cuts their
-  // sides, so the whole picture is wider than it is drawn
-  final whole = drawn * _coverOverhang;
-  while (step > 1 && step > whole * 0.39) {
+/// How many device pixels tall to decode a cover drawn [drawn] tall. By height,
+/// since MAL's pictures are wider than the box they fill, some far wider: by
+/// width a wide still would be decoded low and blown up. It goes up in steps,
+/// so a window being resized decodes a cover again only when it crosses one,
+/// not on every pixel. A small cover has smaller steps: a picture over 1.39
+/// times as tall as it is drawn shimmers.
+int _decodeHeight(double drawn) {
+  var step = 96;
+  while (step > 1 && step > drawn * 0.39) {
     step ~/= 2;
   }
-  return (whole / step).ceil() * step;
+  return (drawn / step).ceil() * step;
 }
-
-// 225 by 318, MAL's widest, in a box of 2 by 3
-const _coverOverhang = 1.07;
 
 /// A cover picture from a file, or a skeleton while it loads. Once a picture
 /// is drawn it stays until the next one is ready: a new size or a new file
@@ -35,7 +32,17 @@ class CoverImage extends StatefulWidget {
     this.height,
     this.file,
     this.loading = false,
-  });
+  }) : whole = false;
+
+  /// The picture uncropped in a box of [width] by [height], for looking at it
+  /// full size. What it does not fill shows the page.
+  const CoverImage.whole({
+    super.key,
+    required this.width,
+    required double this.height,
+    this.file,
+    this.loading = false,
+  }) : whole = true;
 
   final double width;
 
@@ -43,6 +50,7 @@ class CoverImage extends StatefulWidget {
   final double? height;
   final File? file;
   final bool loading;
+  final bool whole;
 
   static double heightFor(double width) => width * 3 / 2;
 
@@ -63,12 +71,16 @@ class _CoverImageState extends State<CoverImage> {
     final height = widget.height ?? CoverImage.heightFor(width);
     // the file is looked up again at a new size: keep the one drawn meanwhile
     final file = widget.file ?? (widget.loading && _drawn ? _lastFile : null);
-    final blank = widget.loading && !_drawn
-        ? Skeleton(width: width, height: height, radius: 0)
+    final blankWidth = widget.whole
+        ? math.min(width, height / CoverImage.heightFor(1))
+        : width;
+    final slab = widget.loading && !_drawn
+        ? Skeleton(width: blankWidth, height: height, radius: 0)
         : ColoredBox(
             color: Tokens.keyCapSlab,
-            child: SizedBox(width: width, height: height),
+            child: SizedBox(width: blankWidth, height: height),
           );
+    final blank = widget.whole ? Center(child: slab) : slab;
     if (file == null) {
       _drawn = false;
       return blank;
@@ -80,9 +92,9 @@ class _CoverImageState extends State<CoverImage> {
       height: height,
       child: Image.file(
         file,
-        fit: BoxFit.cover,
+        fit: widget.whole ? BoxFit.contain : BoxFit.cover,
         // decoded about the size it is drawn, not the file's size
-        cacheWidth: _decodeWidth(width * ratio),
+        cacheHeight: _decodeHeight(height * ratio),
         gaplessPlayback: true,
         // the blank block while the first file is decoded; after that the
         // last picture stays under a new one until it is ready
@@ -90,15 +102,15 @@ class _CoverImageState extends State<CoverImage> {
           if (frame == null && !_drawn) return blank;
           if (!_drawn) _sync = sync;
           _drawn = true;
-          return ColoredBox(
-            color: Tokens.keyCapSlab,
-            child: Presence(
-              visible: true,
-              startShown: _sync,
-              openTime: Tokens.motionSlide,
-              child: child,
-            ),
+          final picture = Presence(
+            visible: true,
+            startShown: _sync,
+            openTime: Tokens.motionSlide,
+            child: child,
           );
+          return widget.whole
+              ? picture
+              : ColoredBox(color: Tokens.keyCapSlab, child: picture);
         },
         errorBuilder: (context, error, stack) => blank,
       ),

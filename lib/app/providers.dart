@@ -11,7 +11,6 @@ import '../covers/cover_size.dart';
 import '../covers/cover_store.dart';
 import '../data/databases.dart';
 import '../design/palette.dart';
-import '../design/tokens.dart';
 import '../detail/streamer_mode.dart';
 import '../mal/detail_request.dart';
 import '../mal/request_gate.dart';
@@ -238,8 +237,8 @@ Future<File?> largeCover(Ref ref, int malId) async {
 Future<PictureLook?> pictureLook(Ref ref, String path) =>
     PictureLook.read(File(path));
 
-/// The light the picture at [path] throws on the Detail page beside it, as it
-/// is cropped there, falling into the ground of [palette]. Null when it is not
+/// The light the picture at [path] throws on what is beside it, as it is
+/// cropped there, falling into the ground of [palette]. Null when it is not
 /// a picture.
 @riverpod
 Future<ui.Image?> artLight(Ref ref, String path, Palette palette) async {
@@ -247,7 +246,8 @@ Future<ui.Image?> artLight(Ref ref, String path, Palette palette) async {
   if (look == null) return null;
   final light = await ArtLight.read(
     look,
-    Tokens.heroArtWidth / Tokens.heroHeight,
+    // a cover is drawn about square, a wide picture whole
+    look.isWide ? look.shape : 1,
     palette,
   );
   // the page was left while it was worked out

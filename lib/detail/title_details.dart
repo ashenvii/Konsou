@@ -33,6 +33,25 @@ class TitleVideo {
   final String title;
   final Uri url;
   final String? pictureUrl;
+
+  /// YouTube's largest picture of it, 1280 by 720. Not every video has one.
+  String? get largePictureUrl => _youTubePicture('maxresdefault');
+
+  /// Its pictures for a small place, the sharpest first: the one MAL names is
+  /// 320 by 180, and YouTube has most at twice that.
+  List<String> get smallPictureUrls => [
+    ?_youTubePicture('sddefault'),
+    ?pictureUrl,
+  ];
+
+  String? _youTubePicture(String size) {
+    final uri = Uri.tryParse(pictureUrl ?? '');
+    if (uri == null || !uri.host.endsWith('ytimg.com')) return null;
+    final path = [...uri.pathSegments];
+    if (path.isEmpty) return null;
+    path.last = '$size.jpg';
+    return uri.replace(pathSegments: path).toString();
+  }
 }
 
 /// Another title MAL links to this one: a recommendation with how many

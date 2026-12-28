@@ -99,5 +99,7 @@ CREATE TABLE cover (
   bytes        INTEGER NOT NULL,
   fetched_at   INTEGER NOT NULL,
   shown_at     INTEGER NOT NULL,    -- the pool drops the least recently shown first
+  -- false on a file kept before anyone looked whether it is tall enough
+  is_checked   BOOLEAN NOT NULL DEFAULT FALSE,
   PRIMARY KEY (provider, provider_id, size)
 ) AS Cover;

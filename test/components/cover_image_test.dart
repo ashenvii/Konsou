@@ -29,6 +29,14 @@ void main() {
     expect((image.image as ResizeImage).imageProvider, isA<FileImage>());
   });
 
+  testWidgets('whole shows the picture uncropped', (tester) async {
+    await pumpWidget(
+      tester,
+      CoverImage.whole(width: 300, height: 300, file: File('none.webp')),
+    );
+    expect(tester.widget<Image>(find.byType(Image)).fit, BoxFit.contain);
+  });
+
   test('the height is one and a half widths', () {
     expect(CoverImage.heightFor(200), 300);
   });
@@ -40,15 +48,15 @@ void main() {
     final file = File('${folder.path}/1.webp')..writeAsBytesSync([1, 2, 3]);
     int? decodedAt(double width) {
       final image = tester.widget<Image>(find.byType(Image));
-      return (image.image as ResizeImage).width;
+      return (image.image as ResizeImage).height;
     }
 
     await pumpWidget(tester, CoverImage(width: 168, file: file));
     final at168 = decodedAt(168);
     await pumpWidget(tester, CoverImage(width: 170, file: file));
     expect(decodedAt(170), at168);
-    expect(at168! % 64, 0);
-    expect(at168, greaterThanOrEqualTo(168));
+    expect(at168! % 96, 0);
+    expect(at168, greaterThanOrEqualTo(252));
   });
 
   testWidgets('it is decoded no smaller than drawn and never over 1.39 times', (
@@ -67,11 +75,11 @@ void main() {
           ),
         );
         final image = tester.widget<Image>(find.byType(Image));
-        final decoded = (image.image as ResizeImage).width!;
+        // by height, so a wide still fills the box at its own sharpness too
+        final decoded = (image.image as ResizeImage).height!;
         expect(
-          decoded / (width * ratio),
-          // MAL's cover is 225 by 318 in a box of 2 by 3
-          inInclusiveRange(3 / 2 * 225 / 318, 1.39 * 1.07),
+          decoded / (width * 3 / 2 * ratio),
+          inInclusiveRange(1, 1.39),
           reason: '$width at $ratio',
         );
       }

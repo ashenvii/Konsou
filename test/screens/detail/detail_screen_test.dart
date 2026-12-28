@@ -13,6 +13,7 @@ import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/components/app_menu.dart';
+import 'package:konsou/components/cover_image.dart';
 import 'package:konsou/components/pressable.dart';
 import 'package:konsou/components/skeleton_line.dart';
 import 'package:konsou/components/skeleton_lines.dart';
@@ -38,6 +39,7 @@ import 'package:konsou/components/page_frame.dart';
 import 'package:konsou/screens/detail/airing_tag.dart';
 import 'package:konsou/screens/detail/detail_band.dart';
 import 'package:konsou/screens/detail/hero_ground.dart';
+import 'package:konsou/screens/detail/title_cover.dart';
 import 'package:konsou/screens/detail/detail_header.dart';
 import 'package:konsou/components/picture_crop.dart';
 import 'package:konsou/screens/detail/detail_top.dart';
@@ -982,7 +984,7 @@ void main() {
   testWidgets('on a phone width the top is centred under the picture', (
     tester,
   ) async {
-    await openOnList(tester, size: const Size(390, 800));
+    await openOnList(tester, size: const Size(390, 844));
     final page = tester.getRect(find.byType(DetailTop));
     final name = nameRect(tester);
     final status = tester.getRect(
@@ -991,7 +993,7 @@ void main() {
         matching: find.text('Watching'),
       ),
     );
-    // over the picture's faded foot, clear of the picture itself
+    // under the cover, which hangs out of the picture's foot
     expect(name.top - page.top, greaterThan(page.width * 0.7));
     expect(name.center.dx, closeTo(page.center.dx, 1));
     // the keys centred, ⋯ in the bar at the top
@@ -1355,22 +1357,64 @@ void main() {
     );
   });
 
-  testWidgets('the picture is at the right edge, the names at the foot of the '
-      'left', (tester) async {
+  Future<Rect> openWithCover(WidgetTester tester, double width) async {
+    await open(
+      tester,
+      page: onList,
+      size: Size(width, 900),
+      cover: File('cover.webp'),
+    );
+    return tester.getRect(find.byType(DetailTop));
+  }
+
+  Rect coverRect(WidgetTester tester) => tester.getRect(
+    find.descendant(
+      of: find.byType(TitleCover),
+      matching: find.byType(CoverImage),
+    ),
+  );
+
+  testWidgets('the cover is at the foot of the left, the names beside it', (
+    tester,
+  ) async {
     for (final width in [1800.0, 960.0]) {
-      await open(tester, page: onList, size: Size(width, 900));
-      final top = tester.getRect(find.byType(DetailTop));
-      final ground = tester.getRect(find.byType(HeroGround));
-      expect(ground, top);
+      final top = await openWithCover(tester, width);
+      expect(tester.getRect(find.byType(HeroGround)), top);
       expect(top.height, Tokens.heroHeight);
+      final cover = coverRect(tester);
+      expect(
+        cover.width,
+        width == 1800 ? Tokens.titleCoverWidth : lessThan(180),
+      );
+      expect(cover.left, closeTo(top.left + 32, 1));
       final name = nameRect(tester);
-      final art = HeroGround.artWidthFor(top.width, height: Tokens.heroHeight);
-      // MAL's own size where there is room, never over the names
-      expect(art, width == 1800 ? Tokens.heroArtWidth : lessThan(400));
-      expect(name.right, lessThan(top.right - art * 0.7));
+      expect(name.left, closeTo(cover.right + Tokens.space5, 1));
+      // over the picture only where it is faint
+      final banner = HeroGround.bannerSizeFor(
+        top.width,
+        height: Tokens.heroHeight,
+        phone: false,
+      );
+      expect(name.right, lessThan(top.right - banner.width * 0.4));
       final keys = tester.getRect(find.byType(EntryControls).first);
       expect(keys.bottom, closeTo(top.bottom - 32, 1));
+      expect(cover.bottom, closeTo(keys.bottom, 1));
       expect(keys.left, closeTo(name.left, 1));
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
+  testWidgets('on a phone the cover stands between the picture and the names', (
+    tester,
+  ) async {
+    for (final width in [360.0, 430.0]) {
+      final top = await openWithCover(tester, width);
+      final cover = coverRect(tester);
+      expect(cover.center.dx, closeTo(top.center.dx, 1));
+      expect(cover.size.aspectRatio, closeTo(425 / 600, 0.01));
+      // under the Back key, and never on the name
+      expect(cover.top, greaterThan(top.top + DetailTop.titleTop));
+      expect(nameRect(tester).top, greaterThan(cover.bottom));
       await tester.pumpWidget(const SizedBox.shrink());
     }
   });

@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../components/cover_image.dart';
 import '../../components/picture_overlay.dart';
 import '../../components/solid_icon_button.dart';
 import '../../design/text_styles.dart';
@@ -61,10 +60,9 @@ class _PictureViewerState extends State<PictureViewer> {
       builder: (context, room) {
         final side = TouchTarget.keyHeight + Tokens.space4;
         const top = Tokens.text1 + Tokens.space4;
-        final width = math.min(
-          room.maxWidth - (many ? 2 * side : 0),
-          (room.maxHeight - top) / CoverImage.heightFor(1),
-        );
+        final height = room.maxHeight - top;
+        // no wider than tall, so a wide still is not blown up past a cover
+        final width = math.min(room.maxWidth - (many ? 2 * side : 0), height);
         return Stack(
           children: [
             Positioned.fill(
@@ -75,6 +73,7 @@ class _PictureViewerState extends State<PictureViewer> {
                   malId: widget.malId,
                   url: widget.pictures[_index],
                   width: width,
+                  wholeHeight: height,
                 ),
               ),
             ),

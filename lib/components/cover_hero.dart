@@ -11,17 +11,25 @@ import 'touch_target.dart';
 /// is the cover alone.
 class CoverHero extends StatelessWidget {
   const CoverHero({super.key, required this.entryId, required this.child})
-    : _melts = false;
+    : _flight = _Flight.usual;
+
+  /// The cover on a title's page: the one that left the Library flies all the
+  /// way and gives way to [child] as it lands, which has had the time to load.
+  const CoverHero.landing({
+    super.key,
+    required this.entryId,
+    required this.child,
+  }) : _flight = _Flight.landing;
 
   /// The place on a title's page the cover flies to, where the picture is
   /// drawn already: the cover melts into it as it lands.
   const CoverHero.melting({super.key, required this.entryId})
     : child = const SizedBox.expand(),
-      _melts = true;
+      _flight = _Flight.melting;
 
   final String? entryId;
   final Widget child;
-  final bool _melts;
+  final _Flight _flight;
 
   // gone by the time it lands, on the way home there from the start
   static final _melt = TweenSequence<double>([
@@ -41,27 +49,25 @@ class CoverHero extends StatelessWidget {
   }
 
   static Widget _flyCover(
-    BuildContext context,
-    Animation<double> animation,
-    HeroFlightDirection direction,
-    BuildContext from,
-    BuildContext to,
-  ) {
-    final (cover, page) = direction == HeroFlightDirection.push
-        ? (from, to)
-        : (to, from);
+    Animation<double> animation, {
+    required BuildContext cover,
+    required BuildContext page,
+    required bool melts,
+  }) {
+    final flying = ClipRRect(
+      borderRadius: Tokens.coverCorners,
+      child: FittedBox(
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        child: (cover.widget as Hero).child,
+      ),
+    );
+    if (!melts) return flying;
     return FadeTransition(
       opacity: animation
           .drive(CurveTween(curve: Interval(0, _sharpShare(cover, page))))
           .drive(_melt),
-      child: ClipRRect(
-        borderRadius: Tokens.coverCorners,
-        child: FittedBox(
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
-          child: (cover.widget as Hero).child,
-        ),
-      ),
+      child: flying,
     );
   }
 
@@ -69,9 +75,21 @@ class CoverHero extends StatelessWidget {
   Widget build(BuildContext context) => switch (entryId) {
     final id? => Hero(
       tag: (#cover, id),
-      flightShuttleBuilder: _melts ? _flyCover : null,
+      flightShuttleBuilder: _flight == _Flight.usual
+          ? null
+          : (context, animation, direction, from, to) {
+              final leaves = direction == HeroFlightDirection.push;
+              return _flyCover(
+                animation,
+                cover: leaves ? from : to,
+                page: leaves ? to : from,
+                melts: _flight == _Flight.melting,
+              );
+            },
       child: child,
     ),
     null => child,
   };
 }
+
+enum _Flight { usual, landing, melting }

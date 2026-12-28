@@ -7,8 +7,11 @@ import 'package:konsou/covers/cover_size.dart';
 import 'package:konsou/covers/cover_store.dart';
 import 'package:konsou/covers/cover_trickle.dart';
 import 'package:konsou/data/databases.dart';
+// the table class shares the name
+import 'package:konsou/data/details_database.dart';
 import 'package:konsou/mal/request_gate.dart';
 
+import '../support/blank_png.dart';
 import '../support/detail_rows.dart';
 import '../support/detail_rows.dart' as rows;
 
@@ -17,7 +20,10 @@ String _url(int malId, [String ext = 'webp']) =>
 
 String _json(int malId, [String ext = 'webp']) =>
     '{"main_picture": {"medium": "${_url(malId, ext)}", '
-    '"large": "${_url(malId, ext)}l"}}';
+    '"large": "${_largeUrl(malId, ext)}"}}';
+
+String _largeUrl(int malId, [String ext = 'webp']) =>
+    'https://cdn.myanimelist.net/images/anime/1/${malId}l.$ext';
 
 void main() {
   late Directory folder;
@@ -25,6 +31,7 @@ void main() {
   late List<String> asked;
   late Set<int> failing;
   late Set<int> dead;
+  late Map<String, List<int>> files;
 
   setUp(() async {
     folder = Directory.systemTemp.createTempSync('konsou_cover_trickle');
@@ -32,6 +39,7 @@ void main() {
     asked = [];
     failing = {};
     dead = {};
+    files = {};
   });
 
   tearDown(() async {
@@ -54,7 +62,7 @@ void main() {
       if (failing.contains(malId)) return http.Response('', 500);
       if (dead.contains(malId)) return http.Response('', 404);
       return http.Response.bytes(
-        [1, 2, 3],
+        files[request.url.toString()] ?? [1, 2, 3],
         200,
         headers: {'content-type': 'image/webp'},
       );
@@ -97,7 +105,54 @@ void main() {
     await addDetail(databases, 1, _json(1, 'jpg'));
     asked.clear();
     await CoverTrickle(databases: databases, store: store).run();
-    expect(asked, [_url(1, 'jpg')]);
+    expect(asked, isEmpty, reason: 'the same picture as another file type');
+    await addDetail(databases, 1, _json(100));
+    await CoverTrickle(databases: databases, store: store).run();
+    expect(asked, [_url(100)]);
+  });
+
+  test('covers kept before their shape was looked at are looked at once, and '
+      'only a wide still is fetched, on the list or not', () async {
+    await addEntry('a', 1, changedAt: 10);
+    await addEntry('b', 2, changedAt: 20);
+    await addDetail(databases, 3, _json(3));
+    files = {
+      for (final malId in [1, 2, 3])
+        _url(malId): await blankPng(225, malId == 2 ? 318 : 127),
+    };
+    final store = buildStore();
+    final cover = databases.details.cover;
+    // as an older Konsou left them
+    for (final malId in [1, 2, 3]) {
+      final name = '$malId-medium.webp';
+      File('${folder.path}/covers/$name')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(files[_url(malId)]!);
+      await databases.details
+          .into(cover)
+          .insert(
+            CoverCompanion.insert(
+              provider: 'mal',
+              providerId: malId,
+              size: 'medium',
+              url: _url(malId),
+              fileName: name,
+              bytes: 1,
+              fetchedAt: 1,
+              shownAt: 1,
+            ),
+          );
+    }
+    final trickle = CoverTrickle(databases: databases, store: store);
+    await trickle.run();
+    expect(asked, unorderedEquals([_largeUrl(1), _largeUrl(3)]));
+    expect(trickle.leftBehind, isFalse);
+    final rows = await databases.details.select(cover).get();
+    expect(rows.every((row) => row.isChecked), isTrue);
+
+    asked.clear();
+    await trickle.run();
+    expect(asked, isEmpty);
   });
 
   test('a cover whose file was deleted is fetched again', () async {

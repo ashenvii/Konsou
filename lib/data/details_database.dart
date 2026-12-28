@@ -9,7 +9,7 @@ class DetailsDatabase extends _$DetailsDatabase {
 
   // details.db is safe to delete, so an upgrade only adds what is new
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -38,6 +38,13 @@ class DetailsDatabase extends _$DetailsDatabase {
       if (from < 7) await customStatement('DROP TABLE IF EXISTS search_cache');
       if (from < 9) await customStatement('DROP TABLE IF EXISTS cover_tone');
       if (from < 10) await migrator.createTable(malList);
+      if (from < 11) {
+        await _addMissingColumn(
+          'is_checked',
+          'INTEGER NOT NULL DEFAULT 0',
+          table: 'cover',
+        );
+      }
     },
   );
 
@@ -71,8 +78,12 @@ class DetailsDatabase extends _$DetailsDatabase {
   };
 
   // a table made by an earlier step of the same upgrade already has the column
-  Future<void> _addMissingColumn(String name, String definition) async {
-    if ((await _readColumns('detail')).contains(name)) return;
-    await customStatement('ALTER TABLE detail ADD COLUMN $name $definition');
+  Future<void> _addMissingColumn(
+    String name,
+    String definition, {
+    String table = 'detail',
+  }) async {
+    if ((await _readColumns(table)).contains(name)) return;
+    await customStatement('ALTER TABLE $table ADD COLUMN $name $definition');
   }
 }

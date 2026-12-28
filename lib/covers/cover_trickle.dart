@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart';
+
 import '../data/databases.dart';
 import '../mal/request_gate.dart';
 import '../net/drain_queue.dart';
@@ -6,7 +8,8 @@ import 'cover_store.dart';
 
 /// Keeps the medium cover of every entry on the list, fetched in the
 /// background once its details are in. Newest change first, so what the user
-/// is working on comes before the old shelf.
+/// is working on comes before the old shelf. Covers kept before their shape
+/// was looked at come last.
 class CoverTrickle {
   CoverTrickle({required this.databases, required this.store, this.onProgress});
 
@@ -30,7 +33,10 @@ class CoverTrickle {
     final run = await drainQueue<int>(
       tag: 'covers',
       isStopped: () => _stopped,
-      next: (skip) => _nextTitle({...skip, ...gone}),
+      next: (skip) async {
+        final left = {...skip, ...gone};
+        return await _nextTitle(left) ?? await _nextUnchecked(left);
+      },
       // a failure or a title with no picture is left alone for this run
       work: (malId) async {
         final outcome = await store.fetchCover(
@@ -42,7 +48,7 @@ class CoverTrickle {
           gone.add(malId);
           return false;
         }
-        return outcome != CoverOutcome.fetched;
+        return outcome == CoverOutcome.failed || outcome == CoverOutcome.none;
       },
       onItem: onProgress,
     );
@@ -58,17 +64,31 @@ class CoverTrickle {
       FROM entry
       JOIN $malReferenceJoin
       JOIN $malDetailJoin
-      LEFT JOIN details.cover cover
-        ON cover.provider = 'mal' AND cover.provider_id = detail.provider_id
-        AND cover.size = 'medium'
+      LEFT JOIN $malCoverJoin
       WHERE detail.cover_medium_url IS NOT NULL
         AND detail.cover_medium_url <> ''
-        AND (cover.provider_id IS NULL OR cover.url <> detail.cover_medium_url)
+        AND cover.provider_id IS NULL
         AND reference.provider_id NOT IN (${skip.join(', ')})
       GROUP BY reference.provider_id
       ORDER BY MAX(entry.updated_at) DESC, reference.provider_id
       LIMIT 1
       ''').get();
     return rows.isEmpty ? null : rows.single.read<int>('provider_id');
+  }
+
+  Future<int?> _nextUnchecked(Set<int> skip) async {
+    final cover = databases.details.cover;
+    final row =
+        await (databases.details.select(cover)
+              ..where(
+                (row) =>
+                    row.provider.equals('mal') &
+                    row.size.equals(CoverSize.medium.name) &
+                    row.isChecked.not() &
+                    row.providerId.isNotIn(skip),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    return row?.providerId;
   }
 }

@@ -113,8 +113,8 @@ The values here and at the top are Dark's, which Konsou starts in. White has its
 - **Remove Red** (#FF453A): remove, exclude, sync lost. Never the only cue. A true red, the same one other apps use, whatever the app color. The orange-red tried on 2026-11-22 read as orange and was dropped.
 
 ### The cover's own colour (Detail page only)
-- The top of the page stays Konsou's own ground. The title's cover stands at the right edge, about as large as MyAnimeList has it and never blurred, fading out at its left and its foot.
-- **Art light:** beside the cover its own strong colours, height by height, fall off into the ground: never lighter than 0.35 nor stronger than 0.075 (OKLab), so white text reads on every cover. Nowhere else: never on keys, text, tags or rules. It is light from the art, not a second accent.
+- The top of the page stays Konsou's own ground. A trailer's picture stands at the right edge and falls into the ground at its left and its foot, fainter where the names lie. The title's cover stands whole in front of it at the left, smaller than its file, so it is never blurred. On a phone the picture runs across the top and the cover hangs out of its foot, centred, with the names under it. With no trailer picture there is only the cover's light; a cover that is a wide picture stands in the trailer's place.
+- **Art light:** beside the picture its own strong colours, height by height, fall off into the ground: never lighter than 0.35 nor stronger than 0.075 (OKLab), so white text reads on every cover. Nowhere else: never on keys, text, tags or rules. It is light from the art, not a second accent.
 
 ### Neutral
 - **Night Ground** (#111113): every page.

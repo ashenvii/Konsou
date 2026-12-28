@@ -14,6 +14,7 @@ import 'package:konsou/app/providers.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/components/picture_crop.dart';
 import 'package:konsou/covers/cover_size.dart';
+import 'package:konsou/detail/title_details.dart';
 import 'package:konsou/gallery/detail_parts_section.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
@@ -26,6 +27,12 @@ import 'support/detail_app.dart';
 import 'support/library_rows.dart';
 import 'support/pump_widget.dart';
 import 'support/render_png.dart';
+
+final _trailer = TitleVideo(
+  title: 'PV',
+  url: Uri.parse('https://www.youtube.com/watch?v=a'),
+  pictureUrl: 'https://i.ytimg.com/vi/a/mqdefault.jpg',
+);
 
 /// Renders the Library and the title page with real covers, which the other
 /// render tests draw as grey boxes. Does nothing in `check`. Set KONSOU_SHOTS
@@ -41,6 +48,15 @@ void main() {
           for (var i = 0; File('$art/$i.png').existsSync(); i++)
             File('$art/$i.png'),
         ];
+
+  // the trailer's picture of each cover, b0.png and up, where it has one
+  final banners = [
+    for (var i = 0; i < covers.length; i++)
+      if (File('$art/b$i.png') case final file when file.existsSync())
+        file
+      else
+        null,
+  ];
 
   const names = [
     'Sousou no Frieren',
@@ -107,7 +123,7 @@ void main() {
     final key = GlobalKey();
     final looks = <String, PictureLook?>{};
     await tester.runAsync(() async {
-      for (final file in covers) {
+      for (final file in [...covers, ...banners.nonNulls]) {
         looks[file.path] = await PictureLook.read(file);
       }
     });
@@ -133,16 +149,20 @@ void main() {
               titlePictureProvider(frierenId, url).overrideWith(
                 (ref) async => covers[(cover + i) % covers.length],
               ),
-            for (final file in covers)
+            for (final file in [...covers, ...banners.nonNulls])
               pictureLookProvider(file.path)
                   .overrideWith((ref) async => looks[file.path]),
+            titlePictureProvider(
+              frierenId,
+              _trailer.largePictureUrl!,
+            ).overrideWith((ref) async => banners[cover]),
             coverStoreProvider.overrideWithValue(null),
             hiddenTitlesProvider.overrideWithBuild((ref, notifier) => hidden),
             pageLinkingProvider.overrideWithValue(null),
             libraryRowsProvider.overrideWith((ref) async => rows()),
             detailPageProvider(frierenId).overrideWithBuild(
               (ref, notifier) => DetailPageData(
-                details: frierenDetails(),
+                details: frierenDetails(videos: [_trailer]),
                 entry: frierenEntry,
               ),
             ),
@@ -299,6 +319,16 @@ void main() {
         );
       }, skip: off);
     }
+    testWidgets('render the first cover full size, $tag', (tester) async {
+      await shoot(
+        tester,
+        name: 'art_whole_$tag',
+        size: size,
+        path: buildTitlePath(frierenId),
+        pointAt: Offset(size.width - 80, 200),
+        press: kPrimaryButton,
+      );
+    }, skip: off);
     for (var c = 0; c < covers.length; c++) {
       testWidgets('render the title page lit by cover $c, $tag', (
         tester,

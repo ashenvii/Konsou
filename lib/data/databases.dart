@@ -37,6 +37,17 @@ const malDetailJoin =
     "details.detail detail ON detail.provider = 'mal' "
     "AND detail.provider_id = reference.provider_id";
 
+/// Joins a `detail` to its kept medium cover, named `cover`, while it is still
+/// the picture MAL gives. The end of a link does not count (`isSamePicture`).
+/// Goes after JOIN, or LEFT JOIN to keep details with none.
+const malCoverJoin =
+    "details.cover cover ON cover.provider = 'mal' "
+    "AND cover.provider_id = detail.provider_id AND cover.size = 'medium' "
+    "AND rtrim(cover.url, $_linkEnding) "
+    "= rtrim(detail.cover_medium_url, $_linkEnding)";
+
+const _linkEnding = "'.abcdefghijklmnopqrstuvwxyz'";
+
 /// Every entry with its MAL reference and details where it has them, for
 /// FROM.
 const entryWithMalDetails =

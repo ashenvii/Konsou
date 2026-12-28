@@ -140,8 +140,24 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse);
   });
 
+  double flightOpacity(WidgetTester tester) => tester
+      .widget<FadeTransition>(
+        find
+            .ancestor(
+              of: find.byType(FittedBox),
+              matching: find.byType(FadeTransition),
+            )
+            .first,
+      )
+      .opacity
+      .value;
+
   // a list's cover [small] wide that flies to a picture 400 wide
-  Future<GoRouter> pumpFlight(WidgetTester tester, double small) async {
+  Future<GoRouter> pumpFlight(
+    WidgetTester tester,
+    double small, {
+    Widget end = const CoverHero.melting(entryId: 'a'),
+  }) async {
     Widget page(Widget child, {bool fades = false}) =>
         Align(alignment: Alignment.topLeft, child: child);
     final router = GoRouter(
@@ -165,13 +181,7 @@ void main() {
           path: '/title',
           pageBuilder: (context, state) => QuietPage(
             fades: true,
-            child: page(
-              const SizedBox(
-                width: 400,
-                height: 300,
-                child: CoverHero.melting(entryId: 'a'),
-              ),
-            ),
+            child: page(SizedBox(width: 400, height: 300, child: end)),
           ),
         ),
       ],
@@ -200,16 +210,8 @@ void main() {
         await tester.pump();
         for (var time = 0; time < 400; time += 8) {
           if (flying.evaluate().isNotEmpty) {
-            final fade = tester.widget<FadeTransition>(
-              find
-                  .ancestor(
-                    of: find.byType(FittedBox),
-                    matching: find.byType(FadeTransition),
-                  )
-                  .first,
-            );
             final width = tester.getRect(flying).width;
-            if (fade.opacity.value > 0.01 && width > widest) widest = width;
+            if (flightOpacity(tester) > 0.01 && width > widest) widest = width;
           }
           await tester.pump(const Duration(milliseconds: 8));
         }
@@ -222,6 +224,36 @@ void main() {
       expect(await fly(), inExclusiveRange(small * 1.2, small * 2.01));
     });
   }
+
+  testWidgets('a cover flies all the way to the cover on its page', (
+    tester,
+  ) async {
+    TouchTarget.debugForce = true;
+    addTearDown(() => TouchTarget.debugForce = null);
+    final router = await pumpFlight(
+      tester,
+      40,
+      end: const CoverHero.landing(
+        entryId: 'a',
+        child: SizedBox.expand(key: Key('page cover')),
+      ),
+    );
+    final flying = find.descendant(
+      of: find.byType(FittedBox),
+      matching: find.byKey(const Key('cover')),
+    );
+    router.push('/title');
+    await tester.pump();
+    await tester.pump();
+    var widest = 0.0;
+    while (flying.evaluate().isNotEmpty) {
+      expect(flightOpacity(tester), 1);
+      widest = tester.getRect(flying).width;
+      await tester.pump(const Duration(milliseconds: 8));
+    }
+    expect(widest, greaterThan(300));
+    expect(find.byKey(const Key('page cover')), findsOneWidget);
+  });
 
   for (final (touch, out, home) in [(true, 300, 250), (false, 420, 360)]) {
     testWidgets('a title page is in after $out ms and out after $home', (

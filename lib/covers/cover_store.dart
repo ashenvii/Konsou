@@ -89,7 +89,8 @@ class CoverStore {
   }
 
   /// Fetches the cover of [malId]. A title with no details saved, such as a
-  /// recommendation, can name its picture in [pictureUrl].
+  /// recommendation, can name its picture in [pictureUrl]. Where MAL's medium
+  /// file is too low for a cover, the large one is kept in its place.
   Future<CoverOutcome> fetchCover(
     int malId,
     CoverSize size, {
@@ -97,19 +98,55 @@ class CoverStore {
     bool Function()? wanted,
     String? pictureUrl,
   }) async {
-    final url = await _readUrl(malId, size) ?? pictureUrl;
-    if (url == null) return CoverOutcome.none;
+    final detail = await _readDetail(malId);
     final old = await _readRow(malId, size);
-    if (old != null && old.url == url && await _fileOf(old.fileName).exists()) {
+    final large = _nullIfEmpty(detail?.coverLargeUrl);
+    final url =
+        (size == CoverSize.large
+            ? large
+            : _nullIfEmpty(detail?.coverMediumUrl)) ??
+        pictureUrl ??
+        old?.url;
+    if (url == null) return CoverOutcome.none;
+    final kept =
+        old != null &&
+            isSamePicture(old.url, url) &&
+            await _fileOf(old.fileName).exists()
+        ? old
+        : null;
+    if (kept != null && (kept.isChecked || size == CoverSize.large)) {
       return CoverOutcome.current;
     }
 
-    final (:bytes, :gone) = await _getImage(url, lane, wanted);
+    final (:bytes, :gone) = kept == null
+        ? await _getImage(url, lane, wanted)
+        : (bytes: await _fileOf(kept.fileName).readAsBytes(), gone: false);
     if (gone) return CoverOutcome.gone;
     if (bytes == null) return CoverOutcome.failed;
 
-    final fileName = '$malId-${size.name}${_extension(url)}';
-    await _save(_fileOf(fileName), bytes);
+    final askTaller =
+        size == CoverSize.medium &&
+        large != null &&
+        large != (kept?.url ?? url) &&
+        await isTooLowForCover(bytes);
+    final taller = askTaller ? await _getImage(large, lane, wanted) : null;
+    final tallerBytes = taller?.bytes;
+    // without the taller one the low one does, until a later run gets it
+    final isChecked = taller == null || tallerBytes != null || taller.gone;
+    if (kept != null && tallerBytes == null) {
+      if (!isChecked) return CoverOutcome.failed;
+      await (_details.update(_details.cover)..where(_coverFilter(malId, size)))
+          .write(const CoverCompanion(isChecked: Value(true)));
+      return CoverOutcome.current;
+    }
+
+    final savedUrl = tallerBytes == null ? url : large!;
+    final savedBytes = tallerBytes ?? bytes;
+    // named by its picture too: a new one under the old name would be drawn
+    // from memory as the old one
+    final fileName =
+        '$malId-${size.name}-${Uri.parse(savedUrl).pathSegments.last}';
+    await _save(_fileOf(fileName), savedBytes);
     if (old != null && old.fileName != fileName) {
       await _deleteFile(old.fileName);
     }
@@ -121,11 +158,12 @@ class CoverStore {
             provider: 'mal',
             providerId: malId,
             size: size.name,
-            url: url,
+            url: savedUrl,
             fileName: fileName,
-            bytes: bytes.length,
+            bytes: savedBytes.length,
             fetchedAt: at,
             shownAt: at,
+            isChecked: Value(isChecked),
           ),
         );
     onSaved?.call(malId);
@@ -335,14 +373,7 @@ class CoverStore {
           ))
           .getSingleOrNull();
 
-  Future<String?> _readUrl(int malId, CoverSize size) async {
-    final row = await _readDetail(malId);
-    if (row == null) return null;
-    final url = size == CoverSize.medium
-        ? row.coverMediumUrl
-        : row.coverLargeUrl;
-    return url == null || url.isEmpty ? null : url;
-  }
+  String? _nullIfEmpty(String? url) => url == null || url.isEmpty ? null : url;
 
   Future<({Uint8List? bytes, bool gone})> _getImage(
     String url,
