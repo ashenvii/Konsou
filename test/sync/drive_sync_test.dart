@@ -14,6 +14,7 @@ import 'package:konsou/sync/drive_client.dart';
 import 'package:konsou/sync/drive_sync.dart';
 import 'package:konsou/sync/google_sign_in.dart';
 import 'package:konsou/sync/local_record.dart';
+import 'package:konsou/sync/packed_record.dart';
 import 'package:konsou/sync/sync_record.dart';
 
 import '../support/fake_google.dart';
@@ -115,11 +116,8 @@ void main() {
     final report = await pc.sync.run();
     expect(report!.wentUp, 1);
     expect(pc.sync.status.phase, SyncPhase.synced);
-    expect(
-      google.file(recordFileName)!.content,
-      (await pc.readRecord()).toJson(),
-    );
-    expect(google.file(recordFileName)!.content, isNot(contains('"name":"')));
+    expect(google.readRecord(), (await pc.readRecord()).toJson());
+    expect(google.readRecord(), isNot(contains('"name":"')));
 
     google.asked.clear();
     await pc.sync.run();
@@ -305,11 +303,91 @@ void main() {
     await pc.sync.run();
 
     expect(pc.sync.status.phase, SyncPhase.synced);
-    expect(
-      google.file(recordFileName)!.content,
-      (await pc.readRecord()).toJson(),
-    );
+    expect(google.readRecord(), (await pc.readRecord()).toJson());
     expect(google.file(damagedFileName)!.content, '{"format": 1, "entries": [');
+  });
+
+  group('the synced file is packed', () {
+    String packOtherwise(String text) {
+      final packed = base64.encode(
+        GZipCodec(level: 1).encode(utf8.encode(text)),
+      );
+      return '{"format":3,"gzip":"$packed"}';
+    }
+
+    test('small, and one without the unpacking stops at it', () async {
+      final pc = await buildDevice();
+      await pc.save(
+        SyncRecord(
+          entries: [
+            for (var i = 1; i <= 50; i++) buildEntry('é葬送 $i', malId: i),
+          ],
+        ),
+      );
+      await pc.sync.run();
+      final file = google.file(recordFileName)!.content;
+      final text = (await pc.readRecord()).toJson();
+      expect(google.readRecord(), text);
+      expect(file.length, lessThan(text.length / 3));
+      // the way a Konsou from before reads it
+      expect(() => SyncRecord.fromJson(file), throwsA(isA<NewerFormat>()));
+    });
+
+    test('one packed another way with the same inside is no news', () async {
+      final pc = await buildDevice();
+      await pc.save(SyncRecord(entries: [buildEntry('a', malId: 1)]));
+      final theirs = packOtherwise((await pc.readRecord()).toJson());
+      expect(theirs, isNot(packRecord((await pc.readRecord()).toJson())));
+      google.addFile(recordFileName, theirs);
+      await pc.sync.run();
+      expect(pc.sync.status.phase, SyncPhase.synced);
+      expect(google.uploads, 0);
+      expect(google.file(recordFileName)!.content, theirs);
+    });
+
+    test('one from before is read, and packed at the next change', () async {
+      final before = SyncRecord(entries: [buildEntry('a', malId: 1)]).toJson();
+      google.addFile(recordFileName, before);
+      final pc = await buildDevice();
+      expect((await pc.sync.run())!.cameIn, 1);
+      expect(google.file(recordFileName)!.content, before);
+
+      await pc.save(
+        SyncRecord(
+          entries: [buildEntry('a', malId: 1), buildEntry('b', malId: 2)],
+        ),
+      );
+      await pc.sync.run();
+      expect(google.uploads, 1);
+      expect(google.file(recordFileName)!.content, isNot(contains('entries')));
+      expect(google.readRecord(), contains('"b"'));
+    });
+
+    for (final (how, damage) in <(String, String Function(String))>[
+      ('cut off', (file) => file.substring(0, file.length ~/ 2)),
+      ('not packed', (_) => '{"format":3,"gzip":"bm90IHBhY2tlZA=="}'),
+      (
+        'with half of it inside',
+        (file) {
+          final bytes = base64.decode(
+            (jsonDecode(file) as Map<String, dynamic>)['gzip'] as String,
+          );
+          final half = base64.encode(bytes.sublist(0, bytes.length ~/ 2));
+          return '{"format":3,"gzip":"$half"}';
+        },
+      ),
+    ]) {
+      test('a damaged one, $how, is kept beside and replaced', () async {
+        final pc = await buildDevice();
+        await pc.save(SyncRecord(entries: [buildEntry('a', malId: 1)]));
+        final broken = damage(packRecord((await pc.readRecord()).toJson()));
+        google.addFile(recordFileName, broken);
+        await pc.sync.run();
+        expect(pc.sync.status.phase, SyncPhase.synced);
+        expect(google.file(damagedFileName)!.content, broken);
+        expect(google.readRecord(), (await pc.readRecord()).toJson());
+      });
+    }
   });
 
   test('an upload Drive holds differently goes up again', () async {
@@ -322,10 +400,7 @@ void main() {
     google.spoil = null;
     await pc.sync.run();
     expect(pc.sync.status.phase, SyncPhase.synced);
-    expect(
-      google.file(recordFileName)!.content,
-      (await pc.readRecord()).toJson(),
-    );
+    expect(google.readRecord(), (await pc.readRecord()).toJson());
   });
 
   group('two lists at a sign-in', () {
@@ -375,7 +450,7 @@ void main() {
         'phone-6',
       ]);
       expect(phone.sync.status.titles, 6);
-      expect(google.file(recordFileName)!.content, contains('phone-6'));
+      expect(google.readRecord(), contains('phone-6'));
     });
 
     test("or Drive's takes the place of the one here", () async {
@@ -894,7 +969,7 @@ void main() {
 
     final ids = (await pc.readRecord()).entries.map((e) => e['entry_id']);
     expect(ids, ['a', 'b']);
-    expect(google.file(recordFileName)!.content, contains('"a"'));
+    expect(google.readRecord(), contains('"a"'));
   });
 
   test('a file that reads but cannot be saved is replaced too', () async {
@@ -942,9 +1017,9 @@ void main() {
 
       await pc.sync.run();
 
-      expect(google.files['id-1']!.content, contains('"first"'));
-      expect(google.files['id-1']!.content, contains('"mine"'));
-      expect(google.files['id-2']!.content, isNot(contains('"first"')));
+      expect(google.readRecord(id: 'id-1'), contains('"first"'));
+      expect(google.readRecord(id: 'id-1'), contains('"mine"'));
+      expect(google.readRecord(id: 'id-2'), isNot(contains('"first"')));
       expect(
         google.asked,
         contains('PATCH www.googleapis.com/upload/drive/v3/files/id-1'),

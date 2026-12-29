@@ -318,7 +318,7 @@ void main() {
     expect(google.uploads, 1);
     await addEntry(databases, 'late');
     await services.syncBeforeLeaving();
-    expect(google.file('record.json')!.content, contains('late'));
+    expect(google.readRecord(), contains('late'));
   });
 
   test('stop saves which covers were on show', () async {
@@ -340,7 +340,7 @@ void main() {
     await services.start();
     await addEntry(databases, 'late');
     await services.stop();
-    expect(google.file('record.json')!.content, contains('late'));
+    expect(google.readRecord(), contains('late'));
   });
 }
 

@@ -4,7 +4,8 @@ import 'dart:convert';
 typedef Row = Map<String, Object?>;
 
 // 2: finished watches and alerts taken back travel as removal rows, which a
-// format 1 app would drop on its next upload
+// format 1 app would drop on its next upload. 3 is taken by the packed file,
+// see packRecord, so the next one here is 4
 /// The format number written into `record.json`. A file with a higher one
 /// came from a newer Konsou and is never overwritten.
 const recordFormat = 2;

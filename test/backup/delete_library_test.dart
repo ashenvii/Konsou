@@ -74,9 +74,7 @@ void main() {
       entry['entry_id'],
   ];
   List<Object?> onDrive() => [
-    for (final entry in SyncRecord.fromJson(
-      google.file('record.json')!.content,
-    ).entries)
+    for (final entry in SyncRecord.fromJson(google.readRecord()).entries)
       entry['entry_id'],
   ];
   Future<void> delete(_Device device, {required bool everywhere}) => device

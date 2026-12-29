@@ -21,6 +21,7 @@ import 'google_sign_in.dart';
 import 'join_choice.dart';
 import 'local_record.dart';
 import 'merge_records.dart';
+import 'packed_record.dart';
 import 'sync_errors.dart';
 import 'sync_record.dart';
 
@@ -566,8 +567,8 @@ class DriveSync {
   }
 }
 
-/// Merges Drive's copy into `konsou.db` and gives back the record's text as it
-/// is then, with the hashes of both. On an isolate of its own, through drift's
+/// Merges Drive's copy into `konsou.db` and gives back the file to send up as
+/// the record is then, with the hashes of what is inside both. On an isolate of its own, through drift's
 /// `computeWithDatabase`: reading, merging and writing out a big list takes
 /// many frames.
 Future<
@@ -591,7 +592,8 @@ _mergeAside(
 }) => record.computeWithDatabase(
   connect: RecordDatabase.new,
   computation: (record) async {
-    final file = remoteText == null ? null : _readRemote(remoteText);
+    final remote = remoteText == null ? null : _unpack(remoteText);
+    final file = remote == null ? null : _readRecord(remote);
     var damaged = remoteText != null && file == null;
     var old = oldList;
     if (oldList != null && bringBackAt != null) {
@@ -625,9 +627,12 @@ _mergeAside(
     return (
       report: report,
       titles: now.entries.length,
-      text: text,
+      text: packRecord(text),
       hash: _hashText(text),
-      remoteHash: remoteText == null ? null : _hashText(remoteText),
+      remoteHash: switch (remote ?? remoteText) {
+        final text? => _hashText(text),
+        null => null,
+      },
       damaged: damaged,
     );
   },
@@ -690,7 +695,20 @@ Future<String> _hashRecordAside(RecordDatabase record) =>
     );
 
 /// A damaged copy reads as nothing, so this device's record replaces it.
-SyncRecord? _readRemote(String text) {
+SyncRecord? _readRemote(String file) => switch (_unpack(file)) {
+  final text? => _readRecord(text),
+  null => null,
+};
+
+String? _unpack(String file) {
+  try {
+    return unpackRecord(file);
+  } on FormatException {
+    return null;
+  }
+}
+
+SyncRecord? _readRecord(String text) {
   try {
     return SyncRecord.fromJson(text);
   } on FormatException {

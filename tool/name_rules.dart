@@ -51,6 +51,7 @@ const verbs = {
   'merge',
   'open',
   'order',
+  'pack',
   'parse',
   'pick',
   'place',
@@ -73,6 +74,7 @@ const verbs = {
   'suggest',
   'toggle',
   'tint',
+  'unpack',
   'write',
 };
 

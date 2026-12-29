@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:konsou/sync/google_sign_in.dart';
+import 'package:konsou/sync/packed_record.dart';
 
 /// A file in the fake app folder.
 class FakeDriveFile {
@@ -52,6 +53,10 @@ class FakeGoogle {
     }
     return null;
   }
+
+  /// What is inside the synced file, or the one with [id].
+  String readRecord({String? id}) =>
+      unpackRecord((id == null ? file('record.json') : files[id])!.content);
 
   late final http.Client client = MockClient(_answer);
 
