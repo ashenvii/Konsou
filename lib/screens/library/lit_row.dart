@@ -81,13 +81,12 @@ class _LitRowState extends ConsumerState<LitRow> {
       box.size.center(Offset.zero),
       ancestor: view,
     );
-    return ((view as RenderBox).paintBounds).contains(middle);
+    return (view as RenderBox).paintBounds.contains(middle);
   }
 
   @override
   Widget build(BuildContext context) {
-    bool holdsAny(Set<String>? ids) =>
-        ids != null && widget.row.entryIds.any(ids.contains);
+    bool holdsAny(Set<String>? ids) => ids != null && widget.row.holdsAny(ids);
     final undone = ref.watch(
       libraryLitProvider.select((lit) => holdsAny(lit?.entryIds)),
     );

@@ -90,23 +90,17 @@ Uint8List _unzip(Uint8List bytes) {
 Future<ListFile> _readThroughScratch(
   Future<ImportReport> Function(Databases scratch, Directory folder) import,
 ) async {
-  final folder = await Directory.systemTemp.createTemp('konsou_list_file');
   try {
-    final scratch = await openDatabases(folder);
-    try {
+    return await openScratch('konsou_list_file', (scratch, folder) async {
       final report = await import(scratch, folder);
       return (
         record: await readLocalRecord(scratch.record),
         names: await readEntryNames(scratch.record),
         unread: report.rowsSkipped,
       );
-    } on ImportRefused {
-      throw ListFileRefused(RefusedFile.notAList);
-    } finally {
-      await scratch.close();
-    }
-  } finally {
-    await folder.delete(recursive: true);
+    });
+  } on ImportRefused {
+    throw ListFileRefused(RefusedFile.notAList);
   }
 }
 

@@ -309,10 +309,8 @@ List<Map<String, dynamic>> filterBegan(
   final name = getSeasonName(season);
   return [
     for (final page in pages)
-      if (page['start_season'] case {
-        'year': final year,
-        'season': final part,
-      } when year == season.year && part == name)
+      if (page['start_season'] case {'year': final year, 'season': final part}
+          when year == season.year && part == name)
         page,
   ];
 }
@@ -327,8 +325,7 @@ SearchSource? planSearch({
   required SearchOrder order,
   required DateTime now,
 }) {
-  final list = filter.pickedIn(FilterField.list);
-  if (list.contains(onYourList) && list.length == 1) return null;
+  if (isListOnly(filter)) return null;
   if (typed) return const WordSource();
   final forYou = filter.pickedIn(FilterField.forYou);
   if (forYou.contains(inYourFranchise) && forYou.length == 1) {
@@ -409,7 +406,7 @@ int compareFound(SearchOrder order, LibraryEntry first, LibraryEntry second) {
 }
 
 /// The studios the user rates high: [_likedTitles] of their titles scored or
-/// more, [_likedScore] on average or better.
+/// more, [likedScore] on average or better.
 Set<String> findLikedStudios(Iterable<LibraryEntry> entries) {
   final scores = <String, List<int>>{};
   for (final entry in entries) {
@@ -423,10 +420,18 @@ Set<String> findLikedStudios(Iterable<LibraryEntry> entries) {
     for (final MapEntry(key: studio, value: given) in scores.entries)
       if (given.length >= _likedTitles &&
           given.reduce((sum, score) => sum + score) >=
-              given.length * _likedScore)
+              given.length * likedScore)
         studio,
   };
 }
 
 const _likedTitles = 3;
-const _likedScore = 8;
+
+/// The least of the user's own scores that says they liked a title.
+const likedScore = 8;
+
+/// Whether [filter] leaves only titles on the list.
+bool isListOnly(LibraryFilter filter) {
+  final list = filter.pickedIn(FilterField.list);
+  return list.length == 1 && list.contains(onYourList);
+}

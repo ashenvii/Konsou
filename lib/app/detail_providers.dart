@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../components/countdown.dart';
 import '../data/databases.dart';
@@ -21,6 +20,8 @@ import '../mal/search_request.dart';
 import 'find_earlier_titles.dart';
 import 'library_providers.dart';
 import 'providers.dart';
+import 'reload_once_per.dart';
+import 'saved_choice.dart';
 import 'services.dart';
 
 export '../mal/matching.dart' show maxSuggestions;
@@ -159,14 +160,12 @@ class DetailPage extends _$DetailPage {
 // Library's
 void _reloadOnNewData(Ref ref, Services services) {
   _reloadOnEdit(ref, services.databases, ref.invalidateSelf);
-  final reload = Countdown(onDone: ref.invalidateSelf);
-  final listener = services.screenDataChanged.listen((_) {
-    if (!reload.running) reload.start(Timings.screenReloadGap);
-  });
-  ref.onDispose(() {
-    reload.dispose();
-    listener.cancel();
-  });
+  reloadOncePer(
+    ref,
+    Timings.screenReloadGap,
+    services.screenDataChanged,
+    ref.invalidateSelf,
+  );
 }
 
 const _franchiseOrderKey = 'detail.franchise.order';
@@ -182,44 +181,30 @@ const _storyWithExtras = (order: FranchiseOrder.story, hideExtras: false);
 @Riverpod(keepAlive: true)
 class FranchiseViewChoice extends _$FranchiseViewChoice {
   @override
-  Future<FranchiseView> build() async {
-    try {
-      final saved = await SharedPreferences.getInstance();
-      return (
-        order:
-            FranchiseOrder.values.asNameMap()[saved.getString(
-              _franchiseOrderKey,
-            )] ??
-            FranchiseOrder.story,
-        hideExtras: saved.getBool(_franchiseHideExtrasKey) ?? false,
-      );
-    } on Exception {
-      return _storyWithExtras;
-    }
-  }
+  Future<FranchiseView> build() => readKept(
+    (saved) => (
+      order:
+          FranchiseOrder.values.asNameMap()[saved.getString(
+            _franchiseOrderKey,
+          )] ??
+          FranchiseOrder.story,
+      hideExtras: saved.getBool(_franchiseHideExtrasKey) ?? false,
+    ),
+    _storyWithExtras,
+  );
 
   Future<void> pickOrder(FranchiseOrder order) async {
     // the saved choice is read first, so it never lands over this pick
     final now = await future;
     state = AsyncData((order: order, hideExtras: now.hideExtras));
-    try {
-      final saved = await SharedPreferences.getInstance();
-      await saved.setString(_franchiseOrderKey, order.name);
-    } on Exception {
-      // not remembered, but it still applies
-    }
+    await saveChoice(_franchiseOrderKey, order);
   }
 
   Future<void> toggleHideExtras() async {
     final now = await future;
     final hide = !now.hideExtras;
     state = AsyncData((order: now.order, hideExtras: hide));
-    try {
-      final saved = await SharedPreferences.getInstance();
-      await saved.setBool(_franchiseHideExtrasKey, hide);
-    } on Exception {
-      // not remembered, but it still applies
-    }
+    await saveKept((saved) => saved.setBool(_franchiseHideExtrasKey, hide));
   }
 }
 

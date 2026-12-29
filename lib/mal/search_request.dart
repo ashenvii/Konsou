@@ -27,7 +27,6 @@ Future<http.Response> getSearch(
   required String clientId,
   required String query,
   int limit = 10,
-  int offset = 0,
 }) => getMal(
   client,
   clientId: clientId,
@@ -35,7 +34,6 @@ Future<http.Response> getSearch(
   query: {
     'q': query,
     'limit': '$limit',
-    if (offset > 0) 'offset': '$offset',
     'fields': listFields,
     // MAL hides adult titles from search unless asked; the app shows all
     'nsfw': 'true',
@@ -77,7 +75,6 @@ class SearchRequest extends SavingRequest {
     String query, {
     required Lane lane,
     int limit = 10,
-    int offset = 0,
   }) async {
     final runes = query.trim().runes;
     if (runes.length < minQueryLength) return [];
@@ -86,13 +83,7 @@ class SearchRequest extends SavingRequest {
     try {
       response = await gate.send(
         lane,
-        () => getSearch(
-          client,
-          clientId: clientId,
-          query: sent,
-          limit: limit,
-          offset: offset,
-        ),
+        () => getSearch(client, clientId: clientId, query: sent, limit: limit),
       );
     } on Exception {
       return null;

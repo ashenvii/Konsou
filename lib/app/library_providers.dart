@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart'
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../components/countdown.dart';
 import '../components/touch_target.dart';
 import '../data/record_database.dart' show Entry;
 import '../design/timings.dart';
@@ -24,6 +23,7 @@ import 'shown_entries.dart';
 import 'detail_providers.dart';
 import 'entry_actions.dart';
 import 'providers.dart';
+import 'reload_once_per.dart';
 import 'saved_choice.dart';
 import 'toast_host.dart';
 
@@ -34,20 +34,18 @@ part 'library_providers.g.dart';
 Future<List<LibraryRow>> libraryRows(Ref ref) async {
   final services = ref.watch(servicesProvider);
   // one reload per gap, not one per save
-  final slow = Countdown(onDone: ref.invalidateSelf);
-  final quick = Countdown(onDone: ref.invalidateSelf);
-  final listener = services.dataChanged.listen((_) {
-    if (!slow.running) slow.start(Timings.reloadGap);
-  });
-  final screenListener = services.screenDataChanged.listen((_) {
-    if (!quick.running) quick.start(Timings.screenReloadGap);
-  });
-  ref.onDispose(() {
-    slow.dispose();
-    quick.dispose();
-    listener.cancel();
-    screenListener.cancel();
-  });
+  reloadOncePer(
+    ref,
+    Timings.reloadGap,
+    services.dataChanged,
+    ref.invalidateSelf,
+  );
+  reloadOncePer(
+    ref,
+    Timings.screenReloadGap,
+    services.screenDataChanged,
+    ref.invalidateSelf,
+  );
   final databases = services.databases;
   return loadLibraryRowsAside(
     databases,
@@ -312,6 +310,8 @@ class LibraryFindChoice extends _$LibraryFindChoice {
 /// The title index over the user's entries, rebuilt when the rows change.
 @riverpod
 Future<EntrySearch> entrySearch(Ref ref) async {
+  // the whole state and not only its rows: read during a reload, this waits for
+  // an index with the edit in it
   ref.watch(libraryRowsProvider);
   final search = EntrySearch(ref.watch(servicesProvider).databases);
   await search.refresh();
@@ -406,16 +406,10 @@ const _presetsKey = 'library.presets';
 @Riverpod(keepAlive: true)
 class LibraryPresets extends _$LibraryPresets {
   @override
-  Future<List<FilterPreset>> build() async {
-    try {
-      final saved = (await SharedPreferences.getInstance()).getString(
-        _presetsKey,
-      );
-      return saved == null ? const [] : decodePresets(saved);
-    } on Exception {
-      return const [];
-    }
-  }
+  Future<List<FilterPreset>> build() => readKept((saved) {
+    final presets = saved.getString(_presetsKey);
+    return presets == null ? const [] : decodePresets(presets);
+  }, const []);
 
   /// [filter] saved as a new preset under [name].
   Future<void> add(String name, LibraryFilter filter) async => _save([
@@ -445,16 +439,11 @@ class LibraryPresets extends _$LibraryPresets {
     return state.requireValue;
   }
 
-  Future<void> _save(List<FilterPreset> presets) async {
+  Future<void> _save(List<FilterPreset> presets) {
     state = AsyncData(presets);
-    try {
-      await (await SharedPreferences.getInstance()).setString(
-        _presetsKey,
-        encodePresets(presets),
-      );
-    } on Exception {
-      // not remembered, but they still apply
-    }
+    return saveKept(
+      (saved) => saved.setString(_presetsKey, encodePresets(presets)),
+    );
   }
 }
 
@@ -518,14 +507,12 @@ LibrarySort? _readSort(SharedPreferences saved, LibraryTab tab) {
 @Riverpod(keepAlive: true)
 class LibrarySortChoice extends _$LibrarySortChoice {
   @override
-  Future<Map<LibraryTab, LibrarySort>> build() async {
-    try {
-      final saved = await SharedPreferences.getInstance();
-      return {for (final tab in LibraryTab.values) tab: ?_readSort(saved, tab)};
-    } on Exception {
-      return const {};
-    }
-  }
+  Future<Map<LibraryTab, LibrarySort>> build() => readKept(
+    (saved) => {
+      for (final tab in LibraryTab.values) tab: ?_readSort(saved, tab),
+    },
+    const {},
+  );
 
   /// A row of the Sort menu or a list caption: flips the sort on, starts any
   /// other.
@@ -541,16 +528,13 @@ class LibrarySortChoice extends _$LibrarySortChoice {
   LibrarySort get _now =>
       findSort(state.value ?? const {}, ref.read(libraryTabChoiceProvider));
 
-  Future<void> _select(LibrarySort sort) async {
+  Future<void> _select(LibrarySort sort) {
     final tab = ref.read(libraryTabChoiceProvider);
     state = AsyncData({...?state.value, tab: sort});
-    try {
-      final saved = await SharedPreferences.getInstance();
+    return saveKept((saved) async {
       await saved.setString(_keyFor(tab, _sortKey), sort.by.name);
       await saved.setBool(_keyFor(tab, _sortDescendingKey), sort.descending);
-    } on Exception {
-      // not remembered, but it still applies
-    }
+    });
   }
 }
 
@@ -594,6 +578,7 @@ class LibraryPanelOpen extends _$LibraryPanelOpen {
 
 const _listShownKey = 'library.list.shown';
 const _listRowHeightKey = 'library.list.rowHeight';
+
 Set<TitleProperty>? _readProperties(SharedPreferences saved, String key) {
   final names = saved.getStringList(key);
   if (names == null) return null;
@@ -601,31 +586,21 @@ Set<TitleProperty>? _readProperties(SharedPreferences saved, String key) {
   return {for (final name in names) ?byName[name]};
 }
 
-Future<void> _save(Future<void> Function(SharedPreferences saved) write) async {
-  try {
-    await write(await SharedPreferences.getInstance());
-  } on Exception {
-    // not remembered, but it still applies
-  }
-}
-
 /// The list's Display: its columns and row height, saved between runs.
 @Riverpod(keepAlive: true)
 class LibraryListDisplayChoice extends _$LibraryListDisplayChoice {
   @override
-  Future<ListDisplay> build() async {
+  Future<ListDisplay> build() {
     const fallback = ListDisplay();
-    try {
-      final saved = await SharedPreferences.getInstance();
-      return ListDisplay(
+    return readKept(
+      (saved) => ListDisplay(
         shown: _readProperties(saved, _listShownKey) ?? fallback.shown,
         rowHeight:
             RowHeight.values.asNameMap()[saved.getString(_listRowHeightKey)] ??
             fallback.rowHeight,
-      );
-    } on Exception {
-      return fallback;
-    }
+      ),
+      fallback,
+    );
   }
 
   ListDisplay get _now => state.value ?? const ListDisplay();
@@ -633,7 +608,7 @@ class LibraryListDisplayChoice extends _$LibraryListDisplayChoice {
   Future<void> toggle(TitleProperty property) {
     final shown = toggleProperty(_now.shown, property);
     state = AsyncData(_now.copyWith(shown: shown));
-    return _save(
+    return saveKept(
       (saved) =>
           saved.setStringList(_listShownKey, [for (final p in shown) p.name]),
     );
@@ -641,13 +616,13 @@ class LibraryListDisplayChoice extends _$LibraryListDisplayChoice {
 
   Future<void> setRowHeight(RowHeight height) {
     state = AsyncData(_now.copyWith(rowHeight: height));
-    return _save((saved) => saved.setString(_listRowHeightKey, height.name));
+    return saveKept((saved) => saved.setString(_listRowHeightKey, height.name));
   }
 
   /// Back to the columns and row height a new list starts with.
   Future<void> reset() {
     state = const AsyncData(ListDisplay());
-    return _save((saved) async {
+    return saveKept((saved) async {
       await saved.remove(_listShownKey);
       await saved.remove(_listRowHeightKey);
     });
@@ -677,10 +652,9 @@ class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
   }
 
   @override
-  Future<GridDisplay> build({required bool wide, bool onSide = false}) async {
+  Future<GridDisplay> build({required bool wide, bool onSide = false}) {
     final fallback = GridDisplay.start(wide: wide);
-    try {
-      final saved = await SharedPreferences.getInstance();
+    return readKept((saved) {
       final kept = saved.getInt(_perRowKey);
       final count =
           kept != null &&
@@ -693,9 +667,7 @@ class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
         count: count,
         auto: count == null || (saved.getBool(_autoKey) ?? false),
       );
-    } on Exception {
-      return fallback;
-    }
+    }, fallback);
   }
 
   GridDisplay get _now => state.value ?? GridDisplay.start(wide: wide);
@@ -703,7 +675,7 @@ class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
   Future<void> toggle(TitleProperty property) {
     final shown = toggleProperty(_now.shown, property);
     state = AsyncData(_now.copyWith(shown: shown));
-    return _save(
+    return saveKept(
       (saved) =>
           saved.setStringList(_shownKey, [for (final p in shown) p.name]),
     ).then((_) => _tellOther());
@@ -714,7 +686,7 @@ class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
     state = AsyncData(_now.copyWith(count: count));
     final auto = _now.auto;
     // Auto too: a count with no Auto saved reads as Auto off
-    return _save((saved) async {
+    return saveKept((saved) async {
       await saved.setInt(_perRowKey, count);
       await saved.setBool(_autoKey, auto);
     });
@@ -723,13 +695,13 @@ class LibraryGridDisplayChoice extends _$LibraryGridDisplayChoice {
   /// Turns Auto on or off; off starts at the count the slider shows.
   Future<void> setAuto(bool auto) {
     state = AsyncData(_now.copyWith(auto: auto));
-    return _save((saved) => saved.setBool(_autoKey, auto));
+    return saveKept((saved) => saved.setBool(_autoKey, auto));
   }
 
   /// Back to what a new view shows, on Auto; the slider keeps its count.
   Future<void> reset() {
     state = AsyncData(GridDisplay.start(wide: wide, count: _now.count));
-    return _save((saved) async {
+    return saveKept((saved) async {
       await saved.remove(_shownKey);
       await saved.setBool(_autoKey, true);
     }).then((_) => _tellOther());

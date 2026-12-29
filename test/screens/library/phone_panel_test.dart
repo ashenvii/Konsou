@@ -372,7 +372,7 @@ void main() {
                   row: shown,
                   listed: false,
                   sheet: true,
-                  details: CardDetails.forRow(shown, details: null),
+                  details: CardDetails(shown, details: null),
                   onStatus: (status) => taken.add(status.name),
                   onMinus: (_) => taken.add('minus'),
                   onPlus: (_) => taken.add('plus'),

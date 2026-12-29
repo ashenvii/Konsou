@@ -168,7 +168,7 @@ void main() {
     () async {
       await importOldDatabase(File(testListPath), databases);
       final entries = await loadLibraryEntries(
-        databases,
+        databases.record,
         TitleLanguage.english,
       );
       final rows = await loadLibraryRows(databases, TitleLanguage.english);

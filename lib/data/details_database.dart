@@ -48,6 +48,15 @@ class DetailsDatabase extends _$DetailsDatabase {
     },
   );
 
+  Future<Detail?> readMalDetail(int malId) async =>
+      (await readMalDetails([malId])).firstOrNull;
+
+  Future<List<Detail>> readMalDetails(Iterable<int> malIds) =>
+      (select(detail)..where(
+            (row) => row.provider.equals('mal') & row.providerId.isIn(malIds),
+          ))
+          .get();
+
   // version 2 added the cover table but left detail with the old single
   // cover_url column, so a file made before it lacked the two new ones
   Future<void> _fixCoverColumns(Migrator migrator) async {

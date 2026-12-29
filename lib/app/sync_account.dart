@@ -12,6 +12,7 @@ import 'open_settings.dart' show syncPartLabel;
 import '../shell/sync_cloud.dart';
 import '../sync/drive_sync.dart';
 import '../sync/google_sign_in.dart';
+import '../sync/merge_aside.dart';
 import '../sync/sync_errors.dart';
 import '../sync/sync_record.dart' show NewerFormat;
 import 'library_providers.dart';
@@ -20,8 +21,8 @@ import 'toast_host.dart';
 import 'toast_words.dart';
 
 export '../shell/sync_cloud.dart' show SyncCue;
-export '../sync/drive_sync.dart'
-    show ListsMet, StopReason, SyncPhase, SyncStatus;
+export '../sync/drive_sync.dart' show StopReason, SyncPhase, SyncStatus;
+export '../sync/merge_aside.dart' show ListsMet;
 
 part 'sync_account.g.dart';
 
@@ -125,11 +126,9 @@ class SyncAccount extends _$SyncAccount {
     _toldStopped = true;
     ref
         .read(toastHostProvider.notifier)
-        .show(
-          ToastMessage.of(
-            formatSyncStopped(status.stopReason),
-            settingsPart: syncPartLabel,
-          ),
+        .showWords(
+          formatSyncStopped(status.stopReason),
+          settingsPart: syncPartLabel,
         );
   }
 
@@ -142,7 +141,7 @@ class SyncAccount extends _$SyncAccount {
   }
 
   void _say(ToastWords words) =>
-      ref.read(toastHostProvider.notifier).show(ToastMessage.of(words));
+      ref.read(toastHostProvider.notifier).showWords(words);
 
   /// Opens Google's page in the browser, then syncs. An account whose list
   /// this device does not share yet is looked at first, and the user says how
@@ -164,9 +163,7 @@ class SyncAccount extends _$SyncAccount {
       final isNew = await _readKeptEmail(signIn) != email;
       if (isNew) {
         // presses and removals still waiting count as this device's list
-        final actions = ref.read(entryActionsProvider);
-        await actions.finishEdits();
-        await actions.finishRemovals();
+        await ref.read(entryActionsProvider).finishWaiting();
         var lists = await sync.compareLists();
         if (attempt != _attempt) return;
         if (lists.removed > 0) {

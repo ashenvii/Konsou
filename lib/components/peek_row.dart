@@ -86,8 +86,6 @@ class PeekRow extends StatefulWidget {
     required this.itemBuilder,
     required this.items,
     required this.arrowTop,
-    this.gap = Tokens.space3,
-    this.startAt = 0,
   });
 
   final int count;
@@ -103,10 +101,8 @@ class PeekRow extends StatefulWidget {
   /// Where the arrows sit, from the item width, so they centre on the
   /// pictures rather than on the whole item.
   final double Function(double itemWidth) arrowTop;
-  final double gap;
 
-  /// The item to have on screen when the row first shows.
-  final int startAt;
+  static const _gap = Tokens.space3;
 
   @override
   State<PeekRow> createState() => _PeekRowState();
@@ -180,12 +176,11 @@ class _PeekRowState extends State<PeekRow> {
         final layout = PeekLayout.fit(
           width: constraints.maxWidth,
           minItem: widget.minItemWidth,
-          gap: widget.gap,
+          gap: PeekRow._gap,
           count: widget.count,
         );
         final before = _layout;
         _layout = layout;
-        if (before == null) _first = layout.firstShowing(widget.startAt, 0);
         if (before == null ||
             before.itemWidth != layout.itemWidth ||
             before.count != layout.count) {
@@ -196,7 +191,7 @@ class _PeekRowState extends State<PeekRow> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (var i = 0; i < widget.count; i++) ...[
-              if (i > 0) SizedBox(width: widget.gap),
+              if (i > 0) const SizedBox(width: PeekRow._gap),
               Focus(
                 canRequestFocus: false,
                 skipTraversal: true,
@@ -213,7 +208,7 @@ class _PeekRowState extends State<PeekRow> {
             if (!layout.fitsAll)
               SizedBox(
                 width:
-                    widget.gap +
+                    PeekRow._gap +
                     constraints.maxWidth -
                     layout.whole * layout.step,
               ),

@@ -3,13 +3,13 @@ import 'package:flutter/widgets.dart';
 import '../components/app_button.dart';
 import '../components/app_checkbox.dart';
 import '../components/app_switch.dart';
-import '../components/app_tab.dart';
+import '../components/tab_key.dart';
 import '../components/key_count.dart';
 import '../components/app_menu.dart';
 import '../components/icon_square_button.dart';
 import '../components/page_frame.dart';
 import '../components/page_title.dart';
-import '../components/status_mark.dart';
+import '../components/status_icon.dart';
 import '../components/sweep_button.dart';
 import '../components/tab_row.dart';
 import 'card_pieces_section.dart';
@@ -81,7 +81,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 SweepButton(label: 'Sweep', onPressed: () {}),
               ],
             ),
-            const _Section('Tab and count badge'),
+            const _Section('Tab and count'),
             Wrap(
               children: [
                 for (final (i, label) in [
@@ -89,17 +89,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
                   'For you',
                   'Top 10',
                 ].indexed)
-                  AppTab(
+                  TabKey(
                     label: label,
                     selected: _tab == i,
                     onPressed: () => setState(() => _tab = i),
                   ),
-                AppTab(
-                  label: 'Watching',
-                  count: 5,
-                  selected: _tab == 3,
-                  onPressed: () => setState(() => _tab = 3),
-                ),
               ],
             ),
             const SizedBox(height: Tokens.space3),
@@ -116,9 +110,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
             const _Section('Tab row'),
             TabRow(
               tabs: const [
-                (label: 'All', icon: AppIcons.library, count: null),
-                (label: 'Watching', icon: AppIcons.watching, count: '12'),
-                (label: 'Dropped', icon: AppIcons.dropped, count: null),
+                (label: 'All', icon: AppIcons.library),
+                (label: 'Watching', icon: AppIcons.watching),
+                (label: 'Dropped', icon: AppIcons.dropped),
               ],
               shown: 1,
               onPick: (_) {},
@@ -258,7 +252,6 @@ class _PageHeader extends StatelessWidget {
                 label: 'Watching',
                 kind: ButtonKind.secondary,
                 opensMenu: true,
-                count: 571,
                 onPressed: () {},
               ),
               const Spacer(),
@@ -369,7 +362,11 @@ class _IconSheet extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  StatusMark(status),
+                  AppIcon(
+                    getStatusIcon(status),
+                    size: Tokens.iconSize,
+                    color: Tokens.ink,
+                  ),
                   const SizedBox(width: Tokens.space2),
                   _Note(status.value),
                 ],

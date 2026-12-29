@@ -290,7 +290,8 @@ class _Open extends StatelessWidget {
                           child: ColoredBox(
                             color: Tokens.panelFill,
                             child: Column(
-                              // the panel is as tall as its rows, up to the window
+                              // the panel is as tall as its rows, up to the
+                              // window
                               mainAxisSize: MainAxisSize.min,
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -299,7 +300,8 @@ class _Open extends StatelessWidget {
                                   child: SingleChildScrollView(
                                     controller: scroll,
                                     // the scrollbar lies in the margin beside
-                                    // the highlight, clear of what the rows hold
+                                    // the highlight, clear of what the rows
+                                    // hold
                                     child: SearchResults(
                                       insideRegion: QuickSearchField,
                                       state: state,

@@ -1,3 +1,5 @@
+import '../../library/typed_match.dart';
+
 /// The words of one setting: its [name], a plain [description] under it, and
 /// the other [words] people look for it by.
 class SettingText {
@@ -11,19 +13,13 @@ class SettingText {
   /// name of its part of the page.
   bool matches(String typed, {String part = ''}) {
     final all = '$part $name ${description ?? ''} $words'.toLowerCase();
-    return splitTyped(typed).every(all.contains);
+    return splitTypedWords(typed).every(all.contains);
   }
 }
 
-/// The words of a search, in lower case.
-List<String> splitTyped(String typed) => [
-  for (final word in typed.toLowerCase().split(RegExp(r'\s+')))
-    if (word.isNotEmpty) word,
-];
-
 /// [text] in pieces, the ones that hold a word of [typed] marked as found.
 List<({String text, bool found})> splitFound(String text, String typed) {
-  final words = splitTyped(typed);
+  final words = splitTypedWords(typed);
   if (words.isEmpty) return [(text: text, found: false)];
   // the longest first, so "key" does not end a match of "keyboard"
   words.sort((a, b) => b.length.compareTo(a.length));

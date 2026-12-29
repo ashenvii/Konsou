@@ -20,78 +20,33 @@ import '../../components/skeleton_line.dart';
 /// One height whatever it holds, so nothing under it moves. With [phone] it is
 /// a [PhonePanelTop] of the same words instead.
 class CardDetails extends StatelessWidget {
-  const CardDetails({
+  const CardDetails(
+    this.row, {
     super.key,
-    required this.name,
     required this.details,
-    required this.malScore,
     this.hidden = false,
     this.picture,
-    this.mediaType,
-    this.startDate,
-    this.episodes,
-    this.season,
-    this.scorePending = false,
-    this.notLinked = false,
     this.phone,
   });
 
-  /// The top for a Library [row], with what its title's page has so far.
-  CardDetails.forRow(
-    LibraryRow row, {
-    Key? key,
-    required TitleDetails? details,
-    bool? hidden = false,
-    Widget? picture,
-    PhonePanelParts? phone,
-  }) : this(
-         key: key,
-         name: row.name,
-         hidden: hidden,
-         mediaType: row.mediaType,
-         startDate: row.startDate,
-         episodes: row.episodes,
-         season: formatPanelSeason(row),
-         details: details,
-         malScore: row.malScore,
-         scorePending: row.isScorePending,
-         notLinked: row.isNotLinked,
-         picture: picture,
-         phone: phone,
-       );
+  final LibraryRow row;
 
-  /// The card's name, until the details give theirs.
-  final String name;
+  /// What the title's page has so far; the row's own until then.
+  final TitleDetails? details;
 
   /// Whether Streamer mode hides the name, null until that is read.
   final bool? hidden;
-  final TitleDetails? details;
-  final double? malScore;
 
   /// The cover and its light, behind the words.
   final Widget? picture;
-
-  /// The saved type, start and episode count, until the details give theirs.
-  final String? mediaType;
-  final String? startDate;
-  final int? episodes;
-
-  /// Where a franchise is, such as "Season 2 of 3"; null for one title.
-  final String? season;
-
-  /// Details saved, but MAL's score not asked for yet: a skeleton, not "?".
-  final bool scorePending;
-
-  /// No MAL page found for the title yet.
-  final bool notLinked;
 
   /// Set for a phone's panel: what its top has besides.
   final PhonePanelParts? phone;
 
   static const notLinkedNote = 'Not linked to a MyAnimeList page yet';
 
-  /// How tall it is, and how wide its picture is beside it: it grows with the text, as the
-  /// panel's width does.
+  /// How tall it is, and how wide its picture is beside it: it grows with the
+  /// text, as the panel's width does.
   static double heightOf(BuildContext context) =>
       MediaQuery.textScalerOf(context).scale(Tokens.titlePanelTop);
 
@@ -100,16 +55,17 @@ class CardDetails extends StatelessWidget {
     final details = this.details;
     final shownName = formatShownName(switch (details?.name) {
       final name? when name.isNotEmpty => name,
-      _ => name,
+      _ => row.name,
     }, hidden: hidden);
-    final count = details?.episodes ?? episodes;
-    final meta = notLinked
+    final season = formatPanelSeason(row);
+    final count = details?.episodes ?? row.episodes;
+    final meta = row.isNotLinked
         ? notLinkedNote
         : joinParts([
             season,
             formatTypeYear(
-              details?.mediaType ?? mediaType,
-              details?.startDate ?? startDate,
+              details?.mediaType ?? row.mediaType,
+              details?.startDate ?? row.startDate,
             ),
             if (season == null && count != null && count > 0)
               formatEpisodes(count),
@@ -138,16 +94,16 @@ class CardDetails extends StatelessWidget {
           child: Row(
             children: [
               Flexible(child: OneLineText(meta, style: caption)),
-              if (!notLinked) ...[
+              if (!row.isNotLinked) ...[
                 if (meta.isNotEmpty) Text(partsDot, style: caption),
                 SkeletonSwap(
-                  loading: scorePending,
+                  loading: row.isScorePending,
                   // as wide as the score has in a list row
                   skeleton: const SizedBox(
                     width: ListColumns.mal,
                     child: SkeletonLine(size: Tokens.text1),
                   ),
-                  child: MalScoreLine(score: malScore),
+                  child: MalScoreLine(score: row.malScore),
                 ),
               ],
             ],

@@ -5,13 +5,14 @@ import '../../components/app_menu.dart';
 import '../../components/app_popover.dart';
 import '../../components/episode_control.dart';
 import '../../components/icon_square_button.dart';
-import '../../components/status_mark.dart';
+import '../../components/status_icon.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
 import '../../icons/icon_def.dart';
 import '../../library/entry_status.dart';
 import '../../library/row_labels.dart';
 import 'detail_frame.dart';
+import 'detail_shape.dart';
 
 /// The user's own controls for a title, under its name on the Detail page,
 /// as one row of keys: the status as the one main key (it opens the status
@@ -66,14 +67,14 @@ class EntryControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = this.status;
-    final phone = !statusOnly && DetailFrame.isPhone(context);
-    final moreOnTop = phone || DetailFrame.lowHeightOf(context) != null;
-    final more = moreOnTop || statusOnly ? null : this.more;
+    final shape = DetailFrame.shapeOf(context);
+    final phone = !statusOnly && shape == DetailShape.phone;
+    final more = shape != DetailShape.wide || statusOnly ? null : this.more;
     final key = _menuKey(
       label: status?.label ?? 'Add to list',
-      icon: status == null ? null : StatusMark.iconFor(status),
+      icon: status == null ? null : getStatusIcon(status),
       // beside the title there is no room for a word
-      iconOnly: statusOnly && DetailFrame.isPhone(context),
+      iconOnly: statusOnly && shape == DetailShape.phone,
     );
     if (status == null || statusOnly) {
       return Align(

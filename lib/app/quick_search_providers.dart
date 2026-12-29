@@ -8,7 +8,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../components/touch_target.dart';
 import '../design/timings.dart';
-import '../detail/streamer_mode.dart';
 import '../library/earlier_titles.dart';
 import '../library/entry_status.dart';
 import '../library/library_filter.dart';
@@ -253,13 +252,11 @@ mixin TitleSearch on AnyNotifier<QuickState, QuickState> {
     // the first open, before the list was ever read, has to wait for it;
     // after that the list is read again once the panel has settled, not
     // while it grows
-    if (_search == null) {
-      await _readList();
-    } else {
+    if (_search != null) {
       await Future<void>.delayed(Timings.quickOpenSettle);
       if (!state.open) return;
-      await _readList();
     }
+    await _readList();
     if (!state.open) return;
     await _showRecent();
     if (state.asking) _find(state.query, wait: Timings.searchDebounce);
@@ -659,10 +656,7 @@ mixin TitleSearch on AnyNotifier<QuickState, QuickState> {
       for (final page in pages) {
         _unsaved[page['id'] as int] = page;
       }
-      ref.read(hiddenTitlesProvider.notifier).addFound([
-        for (final page in pages)
-          if (adultMarks.contains(page['nsfw'])) page['id'] as int,
-      ]);
+      ref.read(hiddenTitlesProvider.notifier).addFoundIn(pages);
       _part++;
       _answeredRun = run;
       final online = await _filterOnline(_search!);
@@ -725,12 +719,9 @@ mixin TitleSearch on AnyNotifier<QuickState, QuickState> {
       case SeasonSource(:final seasons):
         // filters can leave no season at all, as a year still to come does
         if (seasons.isEmpty) {
-          return (
-            rows: const <QuickRow>[],
-            pages: const <Map<String, dynamic>>[],
-            asked: 0,
-            isLast: true,
-          );
+          pages = const [];
+          isLast = true;
+          break;
         }
         final season = seasons[part];
         final name = getSeasonName(season);
@@ -805,7 +796,7 @@ mixin TitleSearch on AnyNotifier<QuickState, QuickState> {
   Future<void> _readList() async {
     final databases = ref.read(servicesProvider).databases;
     _language = await readTitleLanguage(databases.record);
-    final entries = await loadLibraryEntries(databases, _language);
+    final entries = await loadLibraryEntries(databases.record, _language);
     _entries = {for (final entry in entries) entry.entryId: entry};
     _studios = findLikedStudios(entries);
     _search = await readEntrySearch(ref);

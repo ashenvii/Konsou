@@ -56,7 +56,7 @@ class ListFiles extends _$ListFiles {
   Services get _services => ref.read(servicesProvider);
 
   void _say(ToastWords words) =>
-      ref.read(toastHostProvider.notifier).show(ToastMessage.of(words));
+      ref.read(toastHostProvider.notifier).showWords(words);
 
   /// Closes the box of a chosen or a saved file.
   void close() {
@@ -215,9 +215,7 @@ class ListFiles extends _$ListFiles {
 
   // edits and removals still waiting on their toast are saved first
   Future<void> _settleEdits() async {
-    final actions = ref.read(entryActionsProvider);
-    await actions.finishEdits();
-    await actions.finishRemovals();
+    await ref.read(entryActionsProvider).finishWaiting();
   }
 
   String _today() => DateTime.now().toIso8601String().substring(0, 10);

@@ -68,33 +68,23 @@ class FoundTitle extends ConsumerWidget {
       coverOf: coverOf,
       onOpen: (_) => onOpen(row),
       onAdd: shown == null ? add : null,
-      builder: (context, handle, held) => Builder(
-        builder: (context) {
-          void openPanel() => openQuickPanel(
-            context,
-            handle,
-            grid: coverOf == null,
-            coverOf: coverOf,
-          );
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            excludeFromSemantics: true,
-            onSecondaryTap: openPanel,
-            onLongPress: openPanel,
-            child: builder(context, (
-              row: view,
-              name: HiddenTitles.nameFor(ref, malId, row.name),
-              held: held,
-              mark: shown == null
-                  ? SolidIconButton(
-                      icon: AppIcons.plus,
-                      label: 'Plan to watch',
-                      onPressed: () => add(EntryStatus.planned),
-                    )
-                  : StatusChip(status: shown.status, onPressed: openPanel),
-            )),
-          );
-        },
+      builder: (context, panel) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onSecondaryTap: panel.open,
+        onLongPress: panel.open,
+        child: builder(context, (
+          row: view,
+          name: HiddenTitles.nameFor(ref, malId, row.name),
+          held: panel.held,
+          mark: shown == null
+              ? SolidIconButton(
+                  icon: AppIcons.plus,
+                  label: 'Plan to watch',
+                  onPressed: () => add(EntryStatus.planned),
+                )
+              : StatusChip(status: shown.status, onPressed: panel.open),
+        )),
       ),
     );
   }

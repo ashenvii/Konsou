@@ -8,10 +8,9 @@ import '../design/tokens.dart';
 
 /// A page that shows only its name, for the places not built yet.
 class TitlePage extends StatelessWidget {
-  const TitlePage(this.title, {super.key, this.action});
+  const TitlePage(this.title, {super.key});
 
   final String title;
-  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -30,16 +29,7 @@ class TitlePage extends StatelessWidget {
     }
     return Padding(
       padding: PageFrame.top,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          PageTitle(title),
-          if (action != null) ...[
-            const SizedBox(height: Tokens.space4),
-            action!,
-          ],
-        ],
-      ),
+      child: Align(alignment: Alignment.topLeft, child: PageTitle(title)),
     );
   }
 }

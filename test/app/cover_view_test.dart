@@ -245,7 +245,10 @@ void main() {
           keptCoversProvider.overrideWith(() => _Kept(file)),
           largeCoverProvider(1).overrideWith((ref) async => file),
           pictureLookProvider(file.path).overrideWith((ref) async => look),
-          artLightProvider(file.path, Palette.dark).overrideWith((ref) async => null),
+          artLightProvider(
+            file.path,
+            Palette.dark,
+          ).overrideWith((ref) async => null),
         ],
       );
       addTearDown(container.dispose);
@@ -262,7 +265,7 @@ void main() {
                 SizedBox(
                   width: 200,
                   height: 100,
-                  child: LitCover(malId: 1, artWidth: 60, lit: false),
+                  child: LitCover(malId: 1, artWidth: 60),
                 ),
               ],
             ),

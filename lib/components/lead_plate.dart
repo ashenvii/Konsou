@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import 'cover_image.dart';
 import 'edged_plate.dart';
@@ -43,6 +44,10 @@ class LeadPlate extends StatelessWidget {
 
   static double coverWidthOf(BuildContext context) =>
       isPhone(context) ? Tokens.leadCoverPhoneWidth : Tokens.leadCoverWidth;
+
+  static TextStyle nameStyle({required bool small}) => small
+      ? AppText.heading.wrapped
+      : AppText.label(Tokens.ink, bold: true, size: Tokens.text5).wrapped;
 
   /// Where the cover lies in [item], the whole of it.
   static Rect findCover(BuildContext context, Rect item) {

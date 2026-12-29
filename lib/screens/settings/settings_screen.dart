@@ -309,8 +309,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // held in place as the page scrolls under it, so the wheel
-                      // works over the list too
+                      // held in place as the page scrolls under it, so the
+                      // wheel works over the list too
                       AnimatedBuilder(
                         animation: _scroll,
                         builder: (context, list) => Transform.translate(

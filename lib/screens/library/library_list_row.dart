@@ -85,7 +85,8 @@ class LibraryListRow extends StatelessWidget {
             on: menuShown || state.hovered || state.focused,
             child: Container(
               height: columns.rowHeight,
-              // the checkbox's tap zone is the whole left cell, so no left padding
+              // the checkbox's tap zone is the whole left cell, so no left
+              // padding
               padding: EdgeInsets.only(right: columns.endRoom),
               child: Row(
                 children: [

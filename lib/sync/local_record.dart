@@ -87,10 +87,7 @@ Future<void> writeLocalRecord(
           in await record.customSelect('SELECT entry_id FROM entry').get())
         row.read<String>('entry_id'),
     };
-    final mergedIds = {for (final entry in merged.entries) entry['entry_id']};
-    final aliases = {
-      for (final row in merged.aliases) row['alias_id']: row['entry_id'],
-    };
+    final SyncRecord(entryIds: mergedIds, foldedInto: aliases) = merged;
     final completionNames = {
       for (final row
           in await record

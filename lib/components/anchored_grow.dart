@@ -6,15 +6,15 @@ import 'layer_fade.dart';
 import 'popover_placement.dart';
 import 'touch_target.dart';
 
-/// Lays a popover out next to its anchor by [place], as [AnchoredLayout]
-/// does, and grows it out of the anchor as [shown] runs from 0 to 1: it scales
-/// up from [Tokens.popoverGrowScale] about the point of its edge nearest the
+/// Lays a popover out next to its anchor by [place], as [AnchoredLayout] does,
+/// and grows it out of the anchor as [shown] runs from 0 to 1: it scales up
+/// from [Tokens.popoverGrowScale] about the point of its edge nearest the
 /// anchor, and fades in over the first [Tokens.popoverFadeShare] of the way.
 /// Leaving runs the same path back. Under a finger its words do not change
 /// size: it fades in as it moves [_step] away from the anchor. One that
-/// [slides] comes up from under the area's foot instead. Only the layer moves and fades; nothing
-/// is laid out or painted again per frame. It keeps clear of [bars] at the
-/// area's edges and is never taller than what they leave.
+/// [slides] comes up from under the area's foot instead. Only the layer moves
+/// and fades; nothing is laid out or painted again per frame. It keeps clear of
+/// [bars] at the area's edges and is never taller than what they leave.
 class AnchoredGrow extends SingleChildRenderObjectWidget {
   const AnchoredGrow({
     super.key,

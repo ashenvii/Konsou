@@ -85,6 +85,9 @@ class QuickRow {
   final int batch;
   final String? under;
 
+  String get lineWithEpisodes =>
+      joinParts([line, if (episodes case final count?) formatEpisodes(count)]);
+
   /// What tells this row from every other: the entry's id, or the MAL page's.
   String get key => keptKey ?? entryId ?? 'm$malId';
 
@@ -302,12 +305,6 @@ List<QuickRow> rankQuickRows(String query, List<QuickRow> rows) {
   final ranked = [for (final (index, row) in rows.indexed) rank(index, row)]
     ..sort(_Ranked.compare);
   return [for (final one in ranked) one.row];
-}
-
-/// Whether [filter] leaves only titles on the list.
-bool isListOnly(LibraryFilter filter) {
-  final list = filter.pickedIn(FilterField.list);
-  return list.length == 1 && list.contains(onYourList);
 }
 
 /// Whether [row] stands under the list's own heading on a phone. A title

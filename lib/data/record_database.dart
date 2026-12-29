@@ -30,6 +30,20 @@ class RecordDatabase extends _$RecordDatabase {
     },
   );
 
+  Future<Entry?> readEntry(String entryId) => (select(
+    entry,
+  )..where((entry) => entry.entryId.equals(entryId))).getSingleOrNull();
+
+  /// The MAL page [entryId] is linked to, or null.
+  Future<int?> readMalId(String entryId) async {
+    final row =
+        await (select(entryReference)..where(
+              (row) => row.entryId.equals(entryId) & row.provider.equals('mal'),
+            ))
+            .getSingleOrNull();
+    return row?.providerId;
+  }
+
   Future<String?> readSetting(String key) async {
     final row = await (select(
       setting,
@@ -42,4 +56,9 @@ class RecordDatabase extends _$RecordDatabase {
       .insertOnConflictUpdate(
         SettingCompanion.insert(key: key, value: value, updatedAt: Value(time)),
       );
+
+  /// Forgets [key]. Only for one that stays on this device: a synced one would
+  /// come back.
+  Future<void> removeSetting(String key) =>
+      (delete(setting)..where((setting) => setting.key.equals(key))).go();
 }

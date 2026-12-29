@@ -1,10 +1,9 @@
 import 'dart:convert';
 
-import 'package:drift/drift.dart';
-
 import '../data/databases.dart';
 import '../data/details_database.dart';
 import '../library/title_language.dart';
+import '../library/aired_episodes.dart';
 import 'theme_song.dart';
 import '../library/count_format.dart';
 
@@ -197,6 +196,15 @@ class TitleDetails {
     return counts.completed / users;
   }
 
+  AiringSchedule get schedule => AiringSchedule(
+    airingStatus: airingStatus,
+    mediaType: mediaType,
+    startDate: startDate,
+    total: episodes,
+    broadcastDay: broadcastDay,
+    broadcastTime: broadcastTime,
+  );
+
   bool needsFetch(DateTime now) =>
       !isFull ||
       isStale(airingStatus: airingStatus, fetchedAt: fetchedAt, now: now);
@@ -224,12 +232,7 @@ Future<TitleDetails?> readTitleDetails(
   int malId,
   TitleLanguage language,
 ) async {
-  final details = databases.details;
-  final row =
-      await (details.select(details.detail)..where(
-            (row) => row.provider.equals('mal') & row.providerId.equals(malId),
-          ))
-          .getSingleOrNull();
+  final row = await databases.details.readMalDetail(malId);
   return row == null ? null : _parseTitleDetails(row, language);
 }
 
@@ -311,35 +314,22 @@ TitleDetails _parseTitleDetails(Detail row, TitleLanguage language) {
             ),
     ],
     pictures: [
-      for (final item in _list(json['pictures']))
-        if (_map(item)['large'] ?? _map(item)['medium'] case final String url)
-          url,
+      for (final item in _list(json['pictures'])) ?_findPicture(_map(item)),
     ],
-    coverUrl: switch (_map(json['main_picture'])) {
-      final picture => (picture['large'] ?? picture['medium']) as String?,
-    },
+    coverUrl: _findPicture(_map(json['main_picture'])),
     recommendations: [
       for (final item in _list(json['recommendations']))
-        if (_linked(item) case final linked?)
-          LinkedTitle(
-            malId: linked.malId,
-            name: linked.name,
-            pictureUrl: linked.pictureUrl,
-            note: switch (_int(_map(item)['num_recommendations'])) {
-              final count? when count > 0 => formatCountOf(count, 'user'),
-              _ => null,
-            },
-          ),
+        ?_linked(
+          item,
+          note: switch (_int(_map(item)['num_recommendations'])) {
+            final count? when count > 0 => formatCountOf(count, 'user'),
+            _ => null,
+          },
+        ),
     ],
     manga: [
       for (final item in _list(json['related_manga']))
-        if (_linked(item) case final linked?)
-          LinkedTitle(
-            malId: linked.malId,
-            name: linked.name,
-            pictureUrl: linked.pictureUrl,
-            note: _map(item)['relation_type_formatted'] as String?,
-          ),
+        ?_linked(item, note: _text(_map(item)['relation_type_formatted'])),
     ],
   );
 }
@@ -351,18 +341,24 @@ List<ThemeSong> _readThemes(Object? value) => [
 ];
 
 // the node of a recommendation or related title
-LinkedTitle? _linked(Object? item) {
+LinkedTitle? _linked(Object? item, {String? note}) {
   final node = _map(_map(item)['node']);
   final id = _int(node['id']);
   final name = _text(node['title']);
   if (id == null || name == null) return null;
-  final picture = _map(node['main_picture']);
   return LinkedTitle(
     malId: id,
     name: name,
-    pictureUrl: (picture['large'] ?? picture['medium']) as String?,
+    pictureUrl: _findPicture(_map(node['main_picture'])),
+    note: note,
   );
 }
+
+String? _findPicture(Map<String, dynamic> picture) =>
+    switch (picture['large'] ?? picture['medium']) {
+      final String url => url,
+      _ => null,
+    };
 
 Map<String, dynamic> _map(Object? value) =>
     value is Map<String, dynamic> ? value : const {};

@@ -7,11 +7,12 @@ import '../design/tokens.dart';
 import '../icons/app_icon.dart';
 import '../icons/app_icons.dart';
 import '../library/entry_status.dart';
+import '../library/kept_result.dart';
 import 'cap_centered.dart';
 import 'measure_text.dart';
 import 'pressable.dart';
 import 'spring_to.dart';
-import 'status_mark.dart';
+import 'status_icon.dart';
 import 'touch_target.dart';
 
 /// Where a title stands, as a square well with the status icon. While [open]
@@ -61,10 +62,16 @@ class StatusChip extends StatelessWidget {
 
   /// The widest an open one that is pressed gets, so a slot can hold any
   /// status.
-  static double widest(TextScaler textScaler) => [
-    null,
-    ...EntryStatus.values,
-  ].map((status) => openWidth(status, textScaler, keySize)).reduce(max);
+  static double widest(TextScaler textScaler) => _widest.read(
+    (textScaler, keySize),
+    () => [
+      null,
+      ...EntryStatus.values,
+    ].map((status) => openWidth(status, textScaler, keySize)).reduce(max),
+  );
+
+  // every row of a list asks for it
+  static final _widest = KeptResult<double>();
 
   @override
   Widget build(BuildContext context) {
@@ -121,9 +128,7 @@ class StatusChip extends StatelessWidget {
                               borderRadius: Tokens.checkboxCorners,
                             ),
                       child: AppIcon(
-                        status == null
-                            ? AppIcons.plus
-                            : StatusMark.iconFor(status),
+                        status == null ? AppIcons.plus : getStatusIcon(status),
                         size: size > Tokens.statusChipHeight
                             ? Tokens.iconSize
                             : Tokens.statusIconSize,

@@ -73,11 +73,11 @@ class Pressable extends StatefulWidget {
   /// itself.
   final bool ring;
 
-  /// For a key that steps while it is held: told how many each step takes,
-  /// once as the button goes down and again and again while it stays down
+  /// For a key that steps while it is held: told how many each step takes, once
+  /// as the button goes down and again and again while it stays down
   /// (`HoldRepeat`). A finger steps as it lifts or once it holds, and not at
-  /// all when it moves off into a scroll. The key's own press and Enter step by one through
-  /// [onPressed]; the tap itself does nothing more.
+  /// all when it moves off into a scroll. The key's own press and Enter step by
+  /// one through [onPressed]; the tap itself does nothing more.
   final ValueChanged<int>? onRepeat;
 
   // the press the innermost control took: a control inside another, as a

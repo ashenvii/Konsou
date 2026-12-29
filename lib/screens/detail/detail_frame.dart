@@ -13,12 +13,13 @@ import '../../components/scroll_through_popovers.dart';
 import '../../components/slide_to.dart';
 import '../../components/smooth_scroll.dart';
 import '../../components/spring_to.dart';
+import '../../components/touch_target.dart';
 import '../../design/tokens.dart';
 import 'detail_back_button.dart';
+import 'detail_shape.dart';
 import 'hero_ground.dart';
 import 'jump_bar.dart';
 import 'phone_heading.dart';
-import '../../components/touch_target.dart';
 
 /// One part of the Detail page: its name in the jump bar, and what it shows.
 class DetailPart {
@@ -33,16 +34,16 @@ class DetailPart {
 }
 
 /// The Detail page as one scroll over the title's picture, which stays behind
-/// it ([HeroGround]): the [top], then the jump bar, which sticks
-/// to the top once it gets there and takes over the back button, then the
-/// [parts]. On a wide window the [facts] stand in a column at the right of
-/// the parts and stay in view under the bar as the parts scroll by, until
-/// the parts end; on a phone width they come after what the title is about
-/// ([DetailPart.beforeFacts]). Until the bar is at the
-/// top, the back button floats over the top on its own. With one part or
-/// none there is no bar, only the floating back button: a bar of one name
-/// jumps nowhere. On a phone width the bar sticks under a [PhoneHeading], and
-/// the top fades out as it goes under the two. A phone on its side has the wide page, with its top fitted
+/// it ([HeroGround]): the [top], then the jump bar, which sticks to the top
+/// once it gets there and takes over the back button, then the [parts]. On a
+/// wide window the [facts] stand in a column at the right of the parts and
+/// stay in view under the bar as the parts scroll by, until the parts end; on
+/// a phone width they come after what the title is about
+/// ([DetailPart.beforeFacts]). Until the bar is at the top, the back button
+/// floats over the top on its own. With one part or none there is no bar, only
+/// the floating back button: a bar of one name jumps nowhere. On a phone width
+/// the bar sticks under a [PhoneHeading], and the top fades out as it goes
+/// under the two. A phone on its side has the wide page, with its top fitted
 /// to the low screen ([lowHeightOf]) and one column when two have no room.
 class DetailFrame extends StatefulWidget {
   const DetailFrame({
@@ -54,7 +55,6 @@ class DetailFrame extends StatefulWidget {
     this.facts,
     this.lead,
     this.malId,
-    this.hideCover = false,
     this.bannerUrls = const [],
     this.status,
     this.more,
@@ -74,11 +74,8 @@ class DetailFrame extends StatefulWidget {
   final Widget? lead;
 
   /// The title whose picture is behind the page, and whose cover shows small
-  /// in the bar once that is at the top.
+  /// in the bar once that is at the top. Null for neither.
   final int? malId;
-
-  /// Streamer mode on an adult title: neither.
-  final bool hideCover;
 
   /// See [HeroGround.bannerUrls].
   final List<String>? bannerUrls;
@@ -98,19 +95,22 @@ class DetailFrame extends StatefulWidget {
   /// late and pushes down the ones under it.
   final bool bodyRead;
 
-  /// Whether the page stands up and is narrower than [Tokens.phoneWidth], for
-  /// the parts of it that take a phone layout. False outside a Detail page.
+  /// [DetailShape.wide] outside a Detail page.
+  static DetailShape shapeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_ShapeScope>()?.shape ??
+      DetailShape.wide;
+
   static bool isPhone(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_PhoneScope>()?.phone ?? false;
+      shapeOf(context) == DetailShape.phone;
 
   /// How tall the page is on a phone held on its side, where the top has to fit
   /// the little height there is; null on any other page.
   static double? lowHeightOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_PhoneScope>()?.lowHeight;
+      context.dependOnInheritedWidgetOfExactType<_ShapeScope>()?.lowHeight;
 
   /// Told how tall the picture's place at the top is, by what stands on it.
   static ValueSetter<double>? pictureHeightOf(BuildContext context) => context
-      .dependOnInheritedWidgetOfExactType<_PhoneScope>()
+      .dependOnInheritedWidgetOfExactType<_ShapeScope>()
       ?.onPictureHeight;
 
   /// The space at the page's sides: a wide window has a step more, so the text
@@ -156,11 +156,13 @@ class _DetailFrameState extends State<DetailFrame>
   int? _picked;
   double? _restsAt;
   var _jumps = 0;
-  var _phone = false;
-  var _onSide = false;
+  var _shape = DetailShape.wide;
   var _oneColumn = false;
   Size? _size;
   var _hasBar = false;
+
+  bool get _phone => _shape == DetailShape.phone;
+  bool get _onSide => _shape == DetailShape.low;
 
   // the bar's height at the top, which is where it is when a part is in
   // view or a jump lands
@@ -319,12 +321,15 @@ class _DetailFrameState extends State<DetailFrame>
           _readSoon();
         }
         _size = constraints.biggest;
-        _onSide = isPhoneOnSide(context);
-        _phone = !_onSide && width < Tokens.phoneWidth;
+        _shape = isPhoneOnSide(context)
+            ? DetailShape.low
+            : width < Tokens.phoneWidth
+            ? DetailShape.phone
+            : DetailShape.wide;
         // on its side a phone may have no room for two columns
         _oneColumn = _phone || (_onSide && width < _twoColumnsWidth);
-        return _PhoneScope(
-          phone: _phone,
+        return _ShapeScope(
+          shape: _shape,
           lowHeight: _onSide ? constraints.maxHeight : null,
           onPictureHeight: _setPictureHeight,
           // a menu open on the page leaves it scrolling under the wheel, as
@@ -379,7 +384,6 @@ class _DetailFrameState extends State<DetailFrame>
       // under the stuck bar, a step down, where the parts start; with no
       // bar, a step under the page's top
       pinTop: (_hasBar ? _stuckHeight : PageFrame.edge) + Tokens.space5,
-      foot: Tokens.space5,
       children: [
         SizedBox(width: Tokens.detailFactsWidth, child: facts),
         column,
@@ -405,15 +409,14 @@ class _DetailFrameState extends State<DetailFrame>
       children: [
         // the ground, fixed behind the page as it scrolls
         Positioned.fill(child: ColoredBox(color: Tokens.ground)),
-        if (widget.malId case final malId? when !widget.hideCover)
+        if (widget.malId case final malId?)
           Positioned.fill(
             child: HeroGround(
               malId: malId,
               bannerUrls: widget.bannerUrls,
               topHeight: _pictureHeight ?? Tokens.heroHeight,
               held: _held,
-              phone: _phone,
-              low: _onSide,
+              shape: _shape,
             ),
           ),
         Positioned.fill(
@@ -462,7 +465,6 @@ class _DetailFrameState extends State<DetailFrame>
                         onBack: widget.onBack,
                         onTop: _toTop,
                         malId: widget.malId,
-                        hideCover: widget.hideCover,
                         status: widget.status,
                         rise: _phone ? _rise : null,
                         keepsTitle: !_onSide,
@@ -550,21 +552,21 @@ class DetailInset extends StatelessWidget {
   }
 }
 
-class _PhoneScope extends InheritedWidget {
-  const _PhoneScope({
-    required this.phone,
+class _ShapeScope extends InheritedWidget {
+  const _ShapeScope({
+    required this.shape,
     required this.lowHeight,
     required this.onPictureHeight,
     required super.child,
   });
 
-  final bool phone;
+  final DetailShape shape;
   final double? lowHeight;
   final ValueSetter<double> onPictureHeight;
 
   @override
-  bool updateShouldNotify(_PhoneScope old) =>
-      phone != old.phone || lowHeight != old.lowHeight;
+  bool updateShouldNotify(_ShapeScope old) =>
+      shape != old.shape || lowHeight != old.lowHeight;
 }
 
 class _BarDelegate extends SliverPersistentHeaderDelegate {
@@ -593,12 +595,11 @@ class _BarDelegate extends SliverPersistentHeaderDelegate {
 /// apart, as tall as the taller. The facts are drawn held at [pinTop] under
 /// the viewport's top while the parts scroll past, never above their own
 /// place nor past the parts' foot. Facts too tall for the window are held by
-/// their foot, [foot] above the window's.
+/// their foot, [_foot] above the window's.
 class _SideColumns extends MultiChildRenderObjectWidget {
   const _SideColumns({
     required this.scroll,
     required this.pinTop,
-    required this.foot,
     required super.children,
   });
 
@@ -606,11 +607,10 @@ class _SideColumns extends MultiChildRenderObjectWidget {
 
   final ScrollController scroll;
   final double pinTop;
-  final double foot;
 
   @override
   _RenderSideColumns createRenderObject(BuildContext context) =>
-      _RenderSideColumns(scroll: scroll, pinTop: pinTop, foot: foot);
+      _RenderSideColumns(scroll: scroll, pinTop: pinTop);
 
   @override
   void updateRenderObject(
@@ -619,8 +619,7 @@ class _SideColumns extends MultiChildRenderObjectWidget {
   ) {
     renderObject
       ..scroll = scroll
-      ..pinTop = pinTop
-      ..foot = foot;
+      ..pinTop = pinTop;
   }
 }
 
@@ -631,11 +630,9 @@ class _RenderSideColumns extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _SideParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _SideParentData> {
-  _RenderSideColumns({
-    required this._scroll,
-    required this._pinTop,
-    required this._foot,
-  });
+  _RenderSideColumns({required this._scroll, required this._pinTop});
+
+  static const _foot = Tokens.space5;
 
   ScrollController _scroll;
   set scroll(ScrollController value) {
@@ -649,13 +646,6 @@ class _RenderSideColumns extends RenderBox
   set pinTop(double value) {
     if (value == _pinTop) return;
     _pinTop = value;
-    markNeedsPaint();
-  }
-
-  double _foot;
-  set foot(double value) {
-    if (value == _foot) return;
-    _foot = value;
     markNeedsPaint();
   }
 

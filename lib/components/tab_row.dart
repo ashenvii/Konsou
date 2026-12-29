@@ -5,9 +5,8 @@ import '../icons/icon_def.dart';
 import 'motion.dart';
 import 'tab_key.dart';
 
-/// One name of a [TabRow], with the icon before it and the count after it when
-/// it has them.
-typedef TabName = ({String label, IconDef? icon, String? count});
+/// One name of a [TabRow], with the icon before it when it has one.
+typedef TabName = ({String label, IconDef? icon});
 
 /// Tabs side by side, to swipe where they do not fit, with the [shown] one
 /// brought into view. Its [padding] scrolls with them, so they pass under the
@@ -74,7 +73,6 @@ class _TabRowState extends State<TabRow> {
             child: TabKey(
               label: tab.label,
               icon: tab.icon,
-              count: tab.count,
               selected: index == widget.shown,
               onPressed: () => widget.onPick(index),
             ),

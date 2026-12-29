@@ -302,7 +302,8 @@ class GoogleSignIn {
         Uri.parse(_tokenUrl),
         body: {'client_id': clientId, 'client_secret': clientSecret, ...fields},
       ),
-      // google answers 400 invalid_grant when a refresh token is revoked or expired
+      // google answers 400 invalid_grant when a refresh token is revoked or
+      // expired
       signInStatuses: const {400, 401},
     );
     if (reply case {

@@ -447,9 +447,8 @@ class _FranchiseRow extends ConsumerWidget {
       onWrongTitle: row.isOpenTitle && entryId != null && wrongTitle != null
           ? () => wrongTitle(entryId)
           : null,
-      builder: (context, handle, held) {
-        void openPanel() =>
-            openQuickPanel(context, handle, grid: false, endOf: _wellOf);
+      builder: (context, panel) {
+        void openPanel() => panel.open(endOf: _wellOf);
         return Pressable(
           label: name,
           // the open title is this page
@@ -460,12 +459,12 @@ class _FranchiseRow extends ConsumerWidget {
             onLongPress: openPanel,
             child: PressWash(
               child: RowGlide(
-                on: state.hovered || state.focused || held,
+                on: state.hovered || state.focused || panel.held,
                 rests: row.isOpenTitle,
                 child: _frame(
                   context,
                   ref,
-                  lit: state.hovered || state.focused || held,
+                  lit: state.hovered || state.focused || panel.held,
                   completed: completed,
                   textScaler: textScaler,
                   onStatus: openPanel,

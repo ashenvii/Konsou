@@ -18,8 +18,7 @@ class FinishedKeys extends ConsumerStatefulWidget {
   const FinishedKeys({super.key, required this.row, required this.builder});
 
   final LibraryRow row;
-  final Widget Function(BuildContext context, Widget keys, Widget? stars)
-  builder;
+  final Widget Function(Widget keys, Widget? stars) builder;
 
   @override
   ConsumerState<FinishedKeys> createState() => _FinishedKeysState();
@@ -50,7 +49,6 @@ class _FinishedKeysState extends ConsumerState<FinishedKeys> {
   Widget build(BuildContext context) {
     final LibraryRow(:entryId, :score) = widget.row;
     return widget.builder(
-      context,
       Wrap(
         spacing: Tokens.space2,
         runSpacing: Tokens.space2,

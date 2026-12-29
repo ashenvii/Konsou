@@ -21,3 +21,13 @@ enum EntryStatus {
   static EntryStatus parse(String stored) =>
       values.firstWhere((status) => status.value == stored);
 }
+
+/// The statuses the user picks from, in the order every menu and keys 1 to 5
+/// have them. Rewatching is not one: it only follows a finished title.
+const pickableStatuses = [
+  EntryStatus.watching,
+  EntryStatus.planned,
+  EntryStatus.completed,
+  EntryStatus.onHold,
+  EntryStatus.dropped,
+];

@@ -4,7 +4,6 @@ import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../icons/icon_def.dart';
 import 'cap_centered_text.dart';
-import 'key_count.dart';
 import 'key_icon.dart';
 import 'menu_chevron.dart';
 import 'pressable.dart';
@@ -15,8 +14,8 @@ import 'touch_target.dart';
 /// deletes.
 enum ButtonKind { primary, secondary, danger }
 
-/// The text button in one of the [ButtonKind]s, with an optional leading [icon];
-/// can open a menu or show a count.
+/// The text button in one of the [ButtonKind]s, with an optional leading
+/// [icon]; it can open a menu.
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
@@ -27,9 +26,7 @@ class AppButton extends StatelessWidget {
     this.kind = ButtonKind.primary,
     this.opensMenu = false,
     this.menuOpen = false,
-    this.count,
     this.icon,
-    this.corners = Tokens.keyCorners,
   });
 
   final String label;
@@ -47,13 +44,8 @@ class AppButton extends StatelessWidget {
   /// The menu it opens is showing, so the chevron points up.
   final bool menuOpen;
 
-  final int? count;
-
   /// Drawn before the label in the label's ink.
   final IconDef? icon;
-
-  /// Square on a side that joins another key.
-  final BorderRadius corners;
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +69,6 @@ class AppButton extends StatelessWidget {
         // red turns to a red face with light words: red on grey is too faint
         tint: danger ? Tokens.red : Tokens.ink,
         main: primary && enabled,
-        corners: corners,
         lit: enabled && state.hovered,
         sunk: enabled && state.pressed,
         child: Container(
@@ -106,10 +97,6 @@ class AppButton extends StatelessWidget {
                   ),
                 ),
                 if (opensMenu) MenuChevron(color: ink, open: menuOpen),
-                if (count != null) ...[
-                  const SizedBox(width: Tokens.space2),
-                  KeyCount(count!, onAccent: primary && enabled),
-                ],
               ],
             ),
           ),

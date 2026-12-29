@@ -45,8 +45,7 @@ class _SystemBackState extends ConsumerState<SystemBack> {
     final services = ref.read(servicesProvider);
     final actions = ref.read(entryActionsProvider);
     final covers = ref.read(coverStoreProvider);
-    await actions.finishEdits();
-    await actions.finishRemovals();
+    await actions.finishWaiting();
     unawaited(services.syncBeforeLeaving());
     await covers?.saveShown();
   }

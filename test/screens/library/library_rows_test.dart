@@ -14,7 +14,6 @@ import 'package:konsou/components/app_checkbox.dart';
 import 'package:konsou/components/cover_image.dart';
 import 'package:konsou/components/season_tag.dart';
 import 'package:konsou/components/skeleton.dart';
-import 'package:konsou/components/status_mark.dart';
 import 'package:konsou/components/skeleton_lines.dart';
 import 'package:konsou/components/row_small_line.dart';
 import 'package:konsou/design/tokens.dart';
@@ -167,7 +166,6 @@ void main() {
         await pump(tester, listRow(row(malId: 1, malScore: 9.29)));
         expect(find.text('Frieren'), findsOneWidget);
         expect(find.text('Watching · TV', findRichText: true), findsOneWidget);
-        expect(find.byType(StatusMark), findsNothing);
         expect(countOf(tester), '4 / 12');
         expect(find.text('9.29'), findsOneWidget);
         expect(find.text('MAL'), findsNothing);

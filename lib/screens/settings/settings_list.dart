@@ -20,8 +20,8 @@ typedef SettingsListItem = ({
   String? says,
 });
 
-/// The parts of Settings at the page's left: the page's name, the search, then a
-/// key for each part that goes to it, the one in view garnet.
+/// The parts of Settings at the page's left: the page's name, the search, then
+/// a key for each part that goes to it, the one in view garnet.
 class SettingsList extends StatelessWidget {
   const SettingsList({
     super.key,

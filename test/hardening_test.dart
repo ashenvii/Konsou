@@ -2,8 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/app_button.dart';
 import 'package:konsou/components/app_checkbox.dart';
-import 'package:konsou/components/app_tab.dart';
 import 'package:konsou/components/key_count.dart';
+import 'package:konsou/components/tab_key.dart';
 import 'package:konsou/design/tokens.dart';
 
 import 'support/pump_widget.dart';
@@ -33,33 +33,6 @@ void main() {
     expect(label.overflow, TextOverflow.ellipsis);
   });
 
-  testWidgets('a long tab label shrinks to fit, with its count', (
-    tester,
-  ) async {
-    await pumpWidget(
-      tester,
-      squeezed(
-        Row(
-          children: [
-            Flexible(
-              child: AppTab(
-                label: long,
-                selected: true,
-                count: 120,
-                onPressed: () {},
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    expect(tester.takeException(), isNull);
-    expect(
-      tester.getSize(find.byType(AppTab)).width,
-      lessThanOrEqualTo(narrow),
-    );
-  });
-
   for (final scale in [1.5, 2.0, 3.0]) {
     testWidgets('a text size of $scale times does not break the controls', (
       tester,
@@ -76,12 +49,7 @@ void main() {
               child: Wrap(
                 children: [
                   AppButton(label: 'Browse', onPressed: () {}),
-                  AppTab(
-                    label: 'Watching',
-                    selected: true,
-                    count: 12,
-                    onPressed: () {},
-                  ),
+                  TabKey(label: 'Watching', selected: true, onPressed: () {}),
                   AppCheckbox(value: CheckValue.checked, onChanged: (_) {}),
                 ],
               ),
@@ -95,7 +63,6 @@ void main() {
         tester.getSize(find.byType(AppButton)).height,
         Tokens.controlHeight,
       );
-      expect(find.text('12'), findsOneWidget);
     });
   }
 
@@ -110,13 +77,8 @@ void main() {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AppTab(
-                label: 'مشاهدة',
-                selected: true,
-                count: 3,
-                onPressed: () {},
-              ),
-              AppTab(label: 'Top 10', selected: false, onPressed: () {}),
+              TabKey(label: 'مشاهدة', selected: true, onPressed: () {}),
+              TabKey(label: 'Top 10', selected: false, onPressed: () {}),
               AppButton(label: 'تصفح', onPressed: () {}),
             ],
           ),
@@ -142,19 +104,8 @@ void main() {
   ) async {
     await pumpRow(tester, [
       AppButton(label: '', onPressed: () {}),
-      AppTab(label: '', selected: true, onPressed: () {}),
+      TabKey(label: '', selected: true, onPressed: () {}),
     ]);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('a disabled tab does not fire and stays unselected', (
-    tester,
-  ) async {
-    await pumpWidget(
-      tester,
-      const AppTab(label: 'Dropped', selected: false, onPressed: null),
-    );
-    await tester.tap(find.byType(AppTab));
     expect(tester.takeException(), isNull);
   });
 

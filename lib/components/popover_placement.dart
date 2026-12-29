@@ -2,8 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/rendering.dart';
 
-import '../design/tokens.dart';
-
 /// Puts a popover under its anchor, else above, else as low as fits.
 Offset placePopover({
   required Rect anchor,
@@ -96,35 +94,32 @@ Offset placeUnderEnd({
   gap: gap,
 );
 
-/// A placer that puts the child right of the anchor, or left of it when there
-/// is no room on the right, at the height [top] gives, kept inside the area
-/// up and down.
-Placer _beside(double Function(Rect anchor, Size child, Size area) top) =>
-    ({
-      required Rect anchor,
-      required Size child,
-      required Size area,
-      double gap = 0,
-    }) {
-      final x = anchor.right + gap + child.width <= area.width
-          ? anchor.right + gap
-          : max(0.0, anchor.left - gap - child.width);
-      final y = top(anchor, child, area);
-      return Offset(x, y.clamp(0.0, max(0.0, area.height - child.height)));
-    };
-
 /// Beside the anchor, on its right, centred on it; on its left when there is
 /// no room on the right. Kept inside the area up and down.
-final Placer placeBeside = _beside(
-  (anchor, child, area) => anchor.center.dy - child.height / 2,
-);
+Offset placeBeside({
+  required Rect anchor,
+  required Size child,
+  required Size area,
+  double gap = 0,
+}) {
+  final top = anchor.center.dy - child.height / 2;
+  return _placeAtSide(anchor, child, area, gap, top);
+}
 
-/// A submenu beside the row that opens it: on its right, its first row level
-/// with that row, on its left when there is no room on the right. Kept
-/// inside the area up and down.
-final Placer placeSubmenu = _beside(
-  (anchor, child, area) => anchor.top - Tokens.space1,
-);
+// on the anchor's right, or on its left with no room there, [top] held inside
+// the area
+Offset _placeAtSide(
+  Rect anchor,
+  Size child,
+  Size area,
+  double gap,
+  double top,
+) {
+  final x = anchor.right + gap + child.width <= area.width
+      ? anchor.right + gap
+      : max(0.0, anchor.left - gap - child.width);
+  return Offset(x, top.clamp(0.0, max(0.0, area.height - child.height)));
+}
 
 /// How far down a cover the quick panel starts, and how far up from its foot
 /// it ends at the second spot.
@@ -135,13 +130,19 @@ const coverDrop = 0.2;
 /// the pointer was. When that runs past the bottom, the second spot: the
 /// bottom [coverDrop] of the way up from the cover's foot. Held inside the
 /// area if it still does not fit.
-final Placer placeBesideCover = _beside((anchor, child, area) {
+Offset placeBesideCover({
+  required Rect anchor,
+  required Size child,
+  required Size area,
+  double gap = 0,
+}) {
   final drop = anchor.height * coverDrop;
   final first = anchor.top + drop;
-  return first + child.height > area.height
+  final top = first + child.height > area.height
       ? anchor.bottom - drop - child.height
       : first;
-});
+  return _placeAtSide(anchor, child, area, gap, top);
+}
 
 /// Places a popover; [placePopover] is the default.
 typedef Placer = Offset Function({

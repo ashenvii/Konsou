@@ -66,7 +66,8 @@ Future<Databases> openDatabases(Directory folder) async {
       File(detailsPath),
       setup: (raw) {
         _setUp(raw);
-        // refetchable only: a power cut can lose the last commits, never the file
+        // refetchable only: a power cut can lose the last commits, never the
+        // file
         raw.execute('PRAGMA synchronous = NORMAL');
       },
     ),
@@ -87,6 +88,29 @@ Future<Databases> openDatabases(Directory folder) async {
   );
   await record.customSelect('SELECT 1').get();
   return Databases(record, details, detailsRebuilt: detailsRebuilt);
+}
+
+/// Runs [use] on a pair of databases in a folder [name]d for the job, both
+/// gone after it. With [copyOf] the record starts as a copy of that file.
+Future<T> openScratch<T>(
+  String name,
+  Future<T> Function(Databases scratch, Directory folder) use, {
+  File? copyOf,
+}) async {
+  final folder = await Directory.systemTemp.createTemp(name);
+  try {
+    await copyOf?.copy(
+      '${folder.path}${Platform.pathSeparator}$recordDatabaseName',
+    );
+    final scratch = await openDatabases(folder);
+    try {
+      return await use(scratch, folder);
+    } finally {
+      await scratch.close();
+    }
+  } finally {
+    await folder.delete(recursive: true);
+  }
 }
 
 /// details.db holds only what can be fetched again, so a copy that fails the

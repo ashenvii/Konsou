@@ -1,13 +1,13 @@
 import 'package:flutter/widgets.dart';
 
-import '../../components/page_frame.dart';
-import '../../design/text_styles.dart';
-import '../../design/tokens.dart';
+import '../design/text_styles.dart';
+import '../design/tokens.dart';
+import 'page_frame.dart';
 
-/// The name over a shelf or a group on Discover, with a small [note] beside
-/// it, or under it where there is no room.
-class DiscoverHeading extends StatelessWidget {
-  const DiscoverHeading(this.title, {super.key, this.note});
+/// The name over a shelf or a group of a page's list, with a small [note]
+/// beside it, or under it where there is no room.
+class PartHeading extends StatelessWidget {
+  const PartHeading(this.title, {super.key, this.note});
 
   final String title;
   final String? note;

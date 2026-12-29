@@ -171,7 +171,7 @@ void main() {
 
     expect((order.onList, order.rows.length), (2, 4));
     // a rewatch has seen all 12 of S1
-    expect((order.episodesWatched, order.episodesTotal), (17, 37));
+    expect(order.episodesWatched, 17);
   });
 
   test('of two entries on one page, the one changed last shows', () async {

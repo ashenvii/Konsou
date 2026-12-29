@@ -67,7 +67,8 @@ class ToggleChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // a long label ends in an ellipsis where the chip runs out of room
+                // a long label ends in an ellipsis where the chip runs out of
+                // room
                 Flexible(
                   child: CapCenteredText(label, style: getChipStyle(color)),
                 ),

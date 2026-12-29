@@ -82,9 +82,6 @@ class WatchOrder {
   int get onList => rows.where((row) => row.entryId != null).length;
 
   int get episodesWatched => rows.fold(0, (sum, row) => sum + row.episodesSeen);
-
-  int get episodesTotal =>
-      rows.fold(0, (sum, row) => sum + (row.episodes ?? 0));
 }
 
 /// Builds the watch order of the franchise holding a title.
@@ -182,15 +179,10 @@ Future<WatchOrder> loadWatchOrder(
 // prequel or sequel, the rule the grouping uses
 Map<int, List<int>> _confirmedSequels(List<FranchiseTitle> members) {
   final byId = {for (final title in members) title.id: title};
-  bool linksBack(int from, int to) =>
-      byId[from]?.relations.any(
-        (back) => back.id == to && storyRelations.contains(back.type),
-      ) ??
-      false;
   final sequels = <int, Set<int>>{};
   for (final title in members) {
     for (final relation in title.relations) {
-      if (!linksBack(relation.id, title.id)) continue;
+      if (!(byId[relation.id]?.linksStoryTo(title.id) ?? false)) continue;
       if (relation.type == 'sequel') {
         sequels.putIfAbsent(title.id, () => {}).add(relation.id);
       } else if (relation.type == 'prequel') {

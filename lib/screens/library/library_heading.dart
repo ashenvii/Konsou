@@ -136,7 +136,7 @@ class _LibraryHeadingState extends ConsumerState<LibraryHeading> {
     final sortChoice = ref.read(librarySortChoiceProvider.notifier);
     // a phone's row is too short to share: Find takes all of it while open
     final alone =
-        (isUpright(context) || isPhone(context)) &&
+        isPhoneSized(context) &&
         ref.watch(libraryFindChoiceProvider.select((find) => find != null));
     final row = KeyedSubtree(
       key: _rowKey,

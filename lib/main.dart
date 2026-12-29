@@ -142,11 +142,9 @@ Future<void> main() async {
   services.start();
   container.read(appUpdateProvider.notifier).start();
   final toasts = container.read(toastHostProvider.notifier);
-  if (brought != null) toasts.show(ToastMessage.of(brought));
+  if (brought != null) toasts.showWords(brought);
   if (repair != null) {
-    toasts.show(
-      ToastMessage.of(formatRecordRepaired(repair.savedAt, DateTime.now())),
-    );
+    toasts.showWords(formatRecordRepaired(repair.savedAt, DateTime.now()));
   }
   Timer(
     Timings.quickWarmDelay,

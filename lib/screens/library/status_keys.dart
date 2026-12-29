@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 
-/// Keys 1 to 5, which set the statuses.
+import '../../library/entry_status.dart';
+
+/// Keys 1 to 5, which set the [pickableStatuses] in their order.
 const digitKeys = [
   LogicalKeyboardKey.digit1,
   LogicalKeyboardKey.digit2,
@@ -17,3 +19,10 @@ const numpadKeys = [
   LogicalKeyboardKey.numpad4,
   LogicalKeyboardKey.numpad5,
 ];
+
+/// The status [key] sets, null when it is none of them.
+EntryStatus? findStatusFor(LogicalKeyboardKey key) {
+  final digit = digitKeys.indexOf(key);
+  final index = digit >= 0 ? digit : numpadKeys.indexOf(key);
+  return index < 0 ? null : pickableStatuses[index];
+}

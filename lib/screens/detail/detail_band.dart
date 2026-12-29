@@ -11,6 +11,7 @@ import '../../icons/score_star.dart';
 import '../../library/count_format.dart';
 import '../../library/row_labels.dart';
 import 'detail_frame.dart';
+import 'detail_shape.dart';
 
 /// MyAnimeList's numbers as one band: the score, rank, popularity and the
 /// share who finish it, side by side with a line between, each with a few
@@ -69,9 +70,7 @@ class DetailBand extends StatelessWidget {
         load: load,
       ),
     ];
-    final pairs =
-        DetailFrame.isPhone(context) ||
-        DetailFrame.lowHeightOf(context) != null;
+    final pairs = DetailFrame.shapeOf(context) != DetailShape.wide;
     final across = pairs ? 2 : cells.length;
     final rows = [
       for (var i = 0; i < cells.length; i += across)

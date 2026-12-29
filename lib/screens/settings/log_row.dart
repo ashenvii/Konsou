@@ -25,10 +25,10 @@ class LogRow extends ConsumerWidget {
     final host = ref.read(toastHostProvider.notifier);
     final log = await ref.read(logReaderProvider)();
     if (log == null || log.isEmpty) {
-      return host.show(ToastMessage.of(noLogToast));
+      return host.showWords(noLogToast);
     }
     await Clipboard.setData(ClipboardData(text: log));
-    host.show(ToastMessage.of(logCopiedToast));
+    host.showWords(logCopiedToast);
   }
 
   @override

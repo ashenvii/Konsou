@@ -11,8 +11,8 @@ import 'title_bar_room.dart';
 import 'window_buttons.dart';
 import 'window_config.dart';
 
-/// The window's title bar: the mascot, wordmark and sync cloud, Quick search in the
-/// middle, then Support and the window buttons.
+/// The window's title bar: the mascot, wordmark and sync cloud, Quick search in
+/// the middle, then Support and the window buttons.
 class TitleBar extends StatelessWidget {
   const TitleBar({
     super.key,
@@ -64,8 +64,8 @@ class TitleBar extends StatelessWidget {
                           excludeFromSemantics: true,
                           behavior: HitTestBehavior.opaque,
                           onDoubleTap: onToggleMaximize,
-                          // the window's own menu, as on any title bar. Its Move
-                          // would take a full screen window off the screen
+                          // the window's own menu, as on any title bar. Its
+                          // Move would take a full screen window off the screen
                           onSecondaryTapUp: fullScreen
                               ? null
                               : (_) => windowManager.popUpWindowMenu(),

@@ -16,10 +16,10 @@ import '../design/tokens.dart';
 import '../icons/app_icons.dart';
 import 'title_bar_room.dart';
 
-/// The search field in the middle of the title bar. Closed it is a button:
-/// icon and the words it searches, the shortcut in a hover tip. Open (owner picked A on the
-/// scratch page, 2026-12-05) it grows in place to the width of the results
-/// panel under it, joins the panel and is the field the words are typed in.
+/// The search field in the middle of the title bar. Closed it is a button: icon
+/// and the words it searches, the shortcut in a hover tip. Open it grows in
+/// place to the width of the results panel under it, joins the panel and is the
+/// field the words are typed in.
 class QuickSearchField extends StatefulWidget {
   const QuickSearchField({
     super.key,
@@ -213,31 +213,39 @@ class _QuickSearchFieldState extends State<QuickSearchField> {
                                   child: Row(
                                     children: [
                                       WordIcon(AppIcons.search, color: ink),
-                                      const SizedBox(width: Tokens.space2),
                                       Expanded(
-                                        child: open
-                                            ? FieldText(
-                                                controller: _text,
-                                                focusNode: _focus,
-                                                hint: 'Type a title',
-                                                label: 'Type a title',
-                                                style: AppText.label(
-                                                  Tokens.ink,
-                                                  size: Tokens.text2,
+                                        child: Padding(
+                                          // inside, so the smallest key has room
+                                          // for its icon in large text
+                                          padding: const EdgeInsets.only(
+                                            left: Tokens.space2,
+                                          ),
+                                          child: open
+                                              ? FieldText(
+                                                  controller: _text,
+                                                  focusNode: _focus,
+                                                  hint: 'Type a title',
+                                                  label: 'Type a title',
+                                                  style: AppText.label(
+                                                    Tokens.ink,
+                                                    size: Tokens.text2,
+                                                  ),
+                                                  autofocus: true,
+                                                  // a click in the panel keeps
+                                                  // the keyboard here
+                                                  onTapOutside: (_) {},
+                                                  onChanged: widget.onChanged,
+                                                )
+                                              : CapCenteredText(
+                                                  room.closed.width <
+                                                          Tokens
+                                                              .quickSearchWidth
+                                                      ? 'Search'
+                                                      : 'Search your list and all '
+                                                            'anime',
+                                                  style: AppText.label(ink),
                                                 ),
-                                                autofocus: true,
-                                                // a click in the panel keeps the keyboard here
-                                                onTapOutside: (_) {},
-                                                onChanged: widget.onChanged,
-                                              )
-                                            : CapCenteredText(
-                                                room.closed.width <
-                                                        Tokens.quickSearchWidth
-                                                    ? 'Search'
-                                                    : 'Search your list and all '
-                                                          'anime',
-                                                style: AppText.label(ink),
-                                              ),
+                                        ),
                                       ),
                                       if (open) ...[
                                         const SizedBox(width: Tokens.space2),

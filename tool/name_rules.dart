@@ -37,6 +37,7 @@ const verbs = {
   'group',
   'handle',
   'has',
+  'hash',
   'hold',
   'import',
   'is',
@@ -59,6 +60,7 @@ const verbs = {
   'rank',
   'read',
   'redraw',
+  'reload',
   'remove',
   'restore',
   'save',
@@ -72,9 +74,10 @@ const verbs = {
   'start',
   'step',
   'suggest',
-  'toggle',
   'tint',
+  'toggle',
   'unpack',
+  'watch',
   'write',
 };
 

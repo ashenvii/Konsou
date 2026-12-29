@@ -89,6 +89,10 @@ bool hasManyValues(FilterField field) =>
     field == FilterField.without ||
     field == FilterField.studio;
 
+/// What a field with no values to pick from says.
+String formatNoneSaved(FilterField field) =>
+    'No ${formatFilterField(field).toLowerCase()} saved yet.';
+
 /// A field's name, as its label reads.
 String formatFilterField(FilterField field) => switch (field) {
   FilterField.airing => 'Airing',

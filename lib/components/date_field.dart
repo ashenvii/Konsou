@@ -109,9 +109,7 @@ class _CalendarPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final height = TouchTarget.active
-        ? Tokens.touchTarget
-        : TouchTarget.keyHeight;
+    final height = TouchTarget.room;
     return LayoutBuilder(
       builder: (context, constraints) {
         final room = constraints.maxWidth;

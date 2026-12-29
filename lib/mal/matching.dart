@@ -168,11 +168,8 @@ class Matching {
     bool full = false,
   }) async {
     final linked = await _record.transaction(() async {
-      final entry = await (_record.select(
-        _record.entry,
-      )..where((entry) => entry.entryId.equals(entryId))).getSingleOrNull();
       // the entry can be removed while a search for it is out
-      if (entry == null) return false;
+      if (await _record.readEntry(entryId) == null) return false;
       await _record
           .into(_record.entryReference)
           .insertOnConflictUpdate(

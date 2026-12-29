@@ -14,7 +14,7 @@ import 'touch_target.dart';
 /// are: a flat key in soft ink, the wash under the pointer, and the one in view
 /// in full ink on the deeper wash a pressed key has, as a menu row in view. One
 /// that opens a menu stays washed while the menu is open. It can carry an
-/// [icon] before its name and a [count] after it.
+/// [icon] before its name.
 class TabKey extends StatelessWidget {
   const TabKey({
     super.key,
@@ -22,7 +22,6 @@ class TabKey extends StatelessWidget {
     required this.selected,
     required this.onPressed,
     this.icon,
-    this.count,
     this.opensMenu = false,
     this.open = false,
   });
@@ -31,7 +30,6 @@ class TabKey extends StatelessWidget {
   final bool selected;
   final VoidCallback onPressed;
   final IconDef? icon;
-  final String? count;
   final bool opensMenu;
 
   /// Its menu is showing.
@@ -40,7 +38,7 @@ class TabKey extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Pressable(
-      label: count == null ? label : '$label, $count',
+      label: label,
       selected: selected,
       expanded: opensMenu ? open : null,
       onPressed: onPressed,
@@ -62,13 +60,6 @@ class TabKey extends StatelessWidget {
                 children: [
                   if (icon case final icon?) KeyIcon(icon, color: ink),
                   CapCenteredText(label, style: AppText.label(ink)),
-                  if (count case final count?) ...[
-                    const SizedBox(width: Tokens.space2),
-                    CapCenteredText(
-                      count,
-                      style: AppText.tally(Tokens.inkSoft),
-                    ),
-                  ],
                   if (opensMenu) MenuChevron(color: ink, open: open),
                 ],
               ),

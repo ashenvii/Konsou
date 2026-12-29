@@ -8,6 +8,7 @@ import '../../components/cover_hero.dart';
 import '../../components/cover_image.dart';
 import '../../design/tokens.dart';
 import 'cover_opener.dart';
+import 'detail_shape.dart';
 
 /// The title's cover in front of the picture of the Detail top, whole and
 /// smaller than its file, so it is sharp on every screen. The cover of the
@@ -33,14 +34,13 @@ class TitleCover extends ConsumerWidget {
   /// The space after it, gone when it is.
   final double gap;
 
-  /// How wide it is on a page [width] wide. [low] is a phone on its side, where the names have the least room.
-  static double widthFor(
-    double width, {
-    required bool phone,
-    required bool low,
-  }) => phone
-      ? min(Tokens.titleCoverPhoneWidth, width * _phoneShare)
-      : min(Tokens.titleCoverWidth, width * (low ? _lowShare : _share));
+  /// How wide it is on a page [width] wide. The names have the least room
+  /// beside it on a phone's side.
+  static double widthFor(double width, DetailShape shape) => switch (shape) {
+    DetailShape.phone => min(Tokens.titleCoverPhoneWidth, width * _phoneShare),
+    DetailShape.low => min(Tokens.titleCoverWidth, width * _lowShare),
+    DetailShape.wide => min(Tokens.titleCoverWidth, width * _share),
+  };
   static const _share = 0.18;
   static const _lowShare = 0.14;
   static const _phoneShare = 0.35;

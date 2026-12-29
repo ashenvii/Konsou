@@ -39,7 +39,7 @@ List<LibraryRow> filterRowsByFind(List<LibraryRow> rows, Set<String>? matches) {
   if (matches == null) return rows;
   return [
     for (final row in rows)
-      if (row.entryIds.any(matches.contains)) row,
+      if (row.holdsAny(matches)) row,
   ];
 }
 

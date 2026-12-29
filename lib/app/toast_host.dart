@@ -239,6 +239,10 @@ class ToastHost extends _$ToastHost {
     return const ToastState();
   }
 
+  /// Shows [words], with a key to [settingsPart] of Settings if one is given.
+  void showWords(ToastWords words, {String? settingsPart}) =>
+      show(ToastMessage.of(words, settingsPart: settingsPart));
+
   // panels open over the page
   var _panels = 0;
 

@@ -60,9 +60,7 @@ class _ScrollToLitState extends ConsumerState<ScrollToLit> {
     final wanted = _wanted;
     final controller = widget.controller;
     if (wanted == null || !controller.hasClients) return;
-    final index = widget.rows.indexWhere(
-      (row) => row.entryIds.any(wanted.contains),
-    );
+    final index = widget.rows.indexWhere((row) => row.holdsAny(wanted));
     if (index < 0 || index == _found) return;
     _found = index;
     final position = controller.position;

@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/app_button.dart';
-import 'package:konsou/components/app_tab.dart';
+import 'package:konsou/components/tab_key.dart';
 import 'package:konsou/components/flat_key.dart';
 import 'package:konsou/components/icon_square_button.dart';
 import 'package:konsou/design/tokens.dart';
@@ -34,7 +34,7 @@ void main() {
   testWidgets('a tab that opens a menu ends in a chevron', (tester) async {
     await pumpWidget(
       tester,
-      AppTab(label: 'More', selected: false, opensMenu: true, onPressed: () {}),
+      TabKey(label: 'More', selected: false, opensMenu: true, onPressed: () {}),
     );
     expect(
       tester.widget<AppIcon>(find.byType(AppIcon)).def,

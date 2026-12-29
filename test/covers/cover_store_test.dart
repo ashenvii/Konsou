@@ -456,6 +456,14 @@ void main() {
       expect(dropped.last, {(3, CoverSize.large)});
     });
 
+    test('with the folder gone every cover is forgotten', () async {
+      final store = buildStore(poolLimit: 100);
+      await keep(store, 1, CoverSize.large, 1);
+      store.folder.deleteSync(recursive: true);
+      await store.forgetMissingFiles();
+      expect(await kept(), isEmpty);
+    });
+
     test('the medium cover of a library entry is never dropped', () async {
       final store = buildStore(poolLimit: 0);
       await addEntry(databases, 'a', malId: 1);

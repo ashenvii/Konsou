@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../data/databases.dart';
 import '../data/record_database.dart' show Entry, RecordDatabase;
 import '../design/timings.dart';
 import '../detail/strip_title.dart';
+import '../detail/title_entry.dart';
 import '../library/entry_status.dart';
 import '../net/log.dart';
 import 'library_providers.dart';
@@ -122,6 +124,23 @@ ShownValues? buildOwnEntry(StripTitle title, {int? score}) {
   );
 }
 
+/// [entry] as shown, an edit not saved yet included. The page's own copy until
+/// the shown entries are read.
+ShownValues watchShownEntry(WidgetRef ref, TitleEntry entry) {
+  final own = (
+    entryId: entry.entryId,
+    status: entry.status,
+    episodes: entry.episodesWatched,
+    score: entry.score,
+  );
+  return ref.watch(
+        shownEntryProvider.select(
+          (map) => map.value?.findEntry(own.entryId, own: own),
+        ),
+      ) ??
+      own;
+}
+
 // how many times a first read that failed is tried again, as Riverpod tries
 // a provider that fails
 const _readTries = 10;
@@ -156,8 +175,6 @@ class ShownEntry extends _$ShownEntry {
   var _build = 0;
   var _reading = false;
   var _readAgain = false;
-  // build publishes its own first read
-  var _building = false;
 
   @override
   Future<ShownEntries> build() async {
@@ -171,7 +188,6 @@ class ShownEntry extends _$ShownEntry {
     final run = ++_build;
     _reading = false;
     _readAgain = false;
-    _building = true;
     final record = ref.watch(servicesProvider).databases.record;
     // drift reports a transaction's writes once, after it commits
     final listener = record
@@ -197,8 +213,6 @@ class ShownEntry extends _$ShownEntry {
       // presses and removals still show while the read is tried again
       logError('entries', 'shown entries read failed', error, stack);
       _readLater(run, Timings.entriesReadRetry);
-    } finally {
-      _building = false;
     }
     _loaded = true;
     return _snapshot();
@@ -337,10 +351,8 @@ class ShownEntry extends _$ShownEntry {
     } finally {
       if (build == _build) _reading = false;
     }
-    if (build != _build || _building) return;
-    // a later read can bring the map in after a first one that failed
-    _loaded = true;
-    _publish();
+    // does nothing for the first read, which build publishes itself
+    if (build == _build) _publish();
   }
 
   Future<void> _read(int build) async {

@@ -45,15 +45,14 @@ class PictureLook {
   }
 }
 
-/// [file] decoded to a small copy [width] wide, and [height] tall or to its
-/// own shape, by the engine away from the UI thread: the picture's full size
-/// and the copy's RGBA pixels. Null when it is not a picture.
+/// [file] decoded to a small copy [width] wide by the engine away from the UI
+/// thread: the picture's full size and the copy's RGBA pixels. Null when it is
+/// not a picture.
 Future<({int width, int height, Uint8List rgba})?> shrinkPicture(
   File file, {
   required int width,
-  int? height,
 }) async {
-  final small = await decodeSmall(file, width: width, height: height);
+  final small = await decodeSmall(file, width: width);
   if (small == null) return null;
   try {
     final data = await small.image.toByteData();
@@ -75,7 +74,6 @@ Future<({int width, int height, Uint8List rgba})?> shrinkPicture(
 Future<({int width, int height, ui.Image image})?> decodeSmall(
   File file, {
   required int width,
-  int? height,
 }) async {
   ui.ImmutableBuffer? buffer;
   ui.ImageDescriptor? descriptor;
@@ -83,10 +81,7 @@ Future<({int width, int height, ui.Image image})?> decodeSmall(
   try {
     buffer = await ui.ImmutableBuffer.fromFilePath(file.path);
     descriptor = await ui.ImageDescriptor.encoded(buffer);
-    codec = await descriptor.instantiateCodec(
-      targetWidth: width,
-      targetHeight: height,
-    );
+    codec = await descriptor.instantiateCodec(targetWidth: width);
     return (
       width: descriptor.width,
       height: descriptor.height,

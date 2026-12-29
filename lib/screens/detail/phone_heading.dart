@@ -39,89 +39,81 @@ class PhoneHeading extends StatelessWidget {
   final Widget? more;
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: rise,
-    builder: (context, _) {
-      final share = rise.value;
-      final here = share >= 0.5;
-      final shown = _comes.transform(share);
-      Widget come(Widget child) => FadeTransition(
-        opacity: AlwaysStoppedAnimation(shown),
-        child: Transform.translate(
-          offset: Offset(0, Tokens.headingRise * (1 - shown)),
-          child: IgnorePointer(
-            ignoring: !here,
-            child: ExcludeFocus(excluding: !here, child: child),
+  Widget build(BuildContext context) {
+    // built once, not each frame of the rise
+    final back = DetailBackButton(onBack: onBack);
+    final bar = BarTitle(title: title, showCover: false, onPressed: onTop);
+    return AnimatedBuilder(
+      animation: rise,
+      builder: (context, _) {
+        final share = rise.value;
+        final here = share >= 0.5;
+        final shown = _comes.transform(share);
+        Widget come(Widget child) => FadeTransition(
+          opacity: AlwaysStoppedAnimation(shown),
+          child: Transform.translate(
+            offset: Offset(0, Tokens.headingRise * (1 - shown)),
+            child: IgnorePointer(
+              ignoring: !here,
+              child: ExcludeFocus(excluding: !here, child: child),
+            ),
           ),
-        ),
-      );
-      return Stack(
-        children: [
-          // what has scrolled under the bar is not pressed through it
-          if (here)
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: JumpBar.height,
-              child: const Listener(behavior: HitTestBehavior.opaque),
-            ),
-          Padding(
-            key: const ValueKey('row'),
-            padding: EdgeInsets.fromLTRB(
-              PageFrame.edge,
-              lerpDouble(
+        );
+        return Stack(
+          children: [
+            // what has scrolled under the bar is not pressed through it
+            if (here)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: JumpBar.height,
+                child: const Listener(behavior: HitTestBehavior.opaque),
+              ),
+            Padding(
+              key: const ValueKey('row'),
+              padding: EdgeInsets.fromLTRB(
                 PageFrame.edge,
-                (JumpBar.height - _keyRoom) / 2,
-                share,
-              )!,
-              PageFrame.edge,
-              0,
-            ),
-            child: SizedBox(
-              height: _keyRoom,
-              child: Row(
-                children: [
-                  GlassKeyGround(
-                    share: 1 - share,
-                    child: DetailBackButton(onBack: onBack),
-                  ),
-                  const SizedBox(width: Tokens.space2),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: come(
-                        BarTitle(
-                          title: title,
-                          showCover: false,
-                          onPressed: onTop,
-                        ),
+                lerpDouble(
+                  PageFrame.edge,
+                  (JumpBar.height - TouchTarget.room) / 2,
+                  share,
+                )!,
+                PageFrame.edge,
+                0,
+              ),
+              child: SizedBox(
+                height: TouchTarget.room,
+                child: Row(
+                  children: [
+                    GlassKeyGround(share: 1 - share, child: back),
+                    const SizedBox(width: Tokens.space2),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: come(bar),
                       ),
                     ),
-                  ),
-                  if (status case final status?) ...[
-                    const SizedBox(width: Tokens.space2),
-                    come(status),
+                    if (status case final status?) ...[
+                      const SizedBox(width: Tokens.space2),
+                      come(status),
+                    ],
+                    if (more case final more?) ...[
+                      const SizedBox(width: Tokens.space2),
+                      GlassKeyGround(share: 1 - share, child: more),
+                    ],
                   ],
-                  if (more case final more?) ...[
-                    const SizedBox(width: Tokens.space2),
-                    GlassKeyGround(share: 1 - share, child: more),
-                  ],
-                ],
+                ),
               ),
             ),
-          ),
-        ],
-      );
-    },
-  );
+          ],
+        );
+      },
+    );
+  }
 
   // once the keys of the page's top have gone from their place
   static const _comes = Interval(0.4, 1);
-
-  // a key with what a finger can hit round it
-  static double get _keyRoom =>
-      TouchTarget.active ? Tokens.touchTarget : TouchTarget.keyHeight;
 }
 
 /// Holds [child] over the top of the page's scroll view, on everything after

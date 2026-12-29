@@ -16,8 +16,6 @@ class IconSquareButton extends StatelessWidget {
     this.selected,
     this.flat = false,
     this.main = false,
-    this.corners = Tokens.keyCorners,
-    this.onRepeat,
   });
 
   final IconDef icon;
@@ -34,25 +32,17 @@ class IconSquareButton extends StatelessWidget {
   /// Solid garnet, as a screen's main action is.
   final bool main;
 
-  /// Square on a side that joins another key.
-  final BorderRadius corners;
-
-  /// Steps while held, told how many each time; see `Pressable.onRepeat`.
-  final ValueChanged<int>? onRepeat;
-
   @override
   Widget build(BuildContext context) {
     final on = selected ?? false;
     return Pressable(
       label: label,
       onPressed: onPressed,
-      onRepeat: onRepeat,
       selected: selected,
       builder: (context, state) => FlatKey(
         face: !flat,
         on: on,
         main: main,
-        corners: corners,
         lit: state.hovered || state.focused,
         sunk: state.pressed,
         child: IconFace(

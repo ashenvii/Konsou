@@ -150,9 +150,7 @@ class _FilterValuePageState extends State<FilterValuePage> {
                 vertical: Tokens.space2,
               ),
               child: Text(
-                values.isEmpty
-                    ? 'No ${name.toLowerCase()} saved yet.'
-                    : 'Nothing matches.',
+                values.isEmpty ? formatNoneSaved(field) : 'Nothing matches.',
                 style: AppText.label(Tokens.inkSoft),
               ),
             );

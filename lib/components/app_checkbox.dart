@@ -33,8 +33,8 @@ class AppCheckbox extends StatelessWidget {
   final ValueChanged<CheckValue>? onChanged;
   final bool allowExclude;
 
-  /// The area that takes the tap, with the box in it at [alignment]. Without it only
-  /// the box does (and a touch screen widens that to the touch target).
+  /// The area that takes the tap, with the box in it at [alignment]. Without it
+  /// only the box does (and a touch screen widens that to the touch target).
   final Size? zone;
   final Alignment alignment;
 

@@ -17,7 +17,6 @@ import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../library/entry_status.dart';
 import '../../library/quick_search.dart';
-import '../../library/row_labels.dart';
 import 'found_title.dart';
 
 /// The one title that leads For you: its cover, what it is and why it is
@@ -118,9 +117,7 @@ class _Words extends StatelessWidget {
         name,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: small
-            ? AppText.heading.wrapped
-            : AppText.label(Tokens.ink, bold: true, size: Tokens.text5).wrapped,
+        style: LeadPlate.nameStyle(small: small),
       ),
       Wrap(
         spacing: Tokens.space2,
@@ -129,10 +126,7 @@ class _Words extends StatelessWidget {
         children: [
           if (row.malScore != null) MalScoreLine(score: row.malScore),
           Text(
-            joinParts([
-              row.line,
-              if (row.episodes case final count?) formatEpisodes(count),
-            ]),
+            row.lineWithEpisodes,
             style: AppText.caption(Tokens.inkSoft).wrapped,
           ),
         ],

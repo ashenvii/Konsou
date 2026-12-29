@@ -49,15 +49,8 @@ class TitleEntry {
 /// An entry by id, or null when it is gone.
 Future<TitleEntry?> readEntry(Databases databases, String entryId) async {
   final record = databases.record;
-  final entry = await (record.select(
-    record.entry,
-  )..where((row) => row.entryId.equals(entryId))).getSingleOrNull();
+  final entry = await record.readEntry(entryId);
   if (entry == null) return null;
-  final reference =
-      await (record.select(record.entryReference)..where(
-            (row) => row.entryId.equals(entryId) & row.provider.equals('mal'),
-          ))
-          .getSingleOrNull();
   final watches =
       await (record.select(record.completion)
             ..where((row) => row.entryId.equals(entryId))
@@ -76,7 +69,7 @@ Future<TitleEntry?> readEntry(Databases databases, String entryId) async {
         ),
     ],
     name: entry.name,
-    malId: reference?.providerId,
+    malId: await record.readMalId(entryId),
     score: entry.score,
     notes: entry.notes,
     startedAt: entry.startedAt,

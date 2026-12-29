@@ -13,7 +13,7 @@ import '../../components/foot_sheet.dart';
 import '../../components/hairline.dart';
 import '../../components/episode_control.dart';
 import '../../components/phone_window.dart';
-import '../../components/status_mark.dart';
+import '../../components/status_icon.dart';
 import '../../components/touch_target.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
@@ -31,11 +31,12 @@ import 'status_keys.dart';
 /// title, one height for every title (DECISIONS "A calmer look, round 4",
 /// option C): the title page made small. Its picture and name on top
 /// ([details]); then the edits, the five statuses as keys with their words and
-/// the current one lit, the only place that says it, the episode with minus
-/// and plus, and your score; then Open details, and Remove from list last, in
-/// red. Shortcuts show at the rows' ends, but not on a touch screen: Enter opens, Delete removes, 1 to 5
-/// set the statuses. An edit keeps the panel open, so the change shows in it;
-/// Open details and Remove close it, as do Escape and a click outside.
+/// the current one lit, the only place that says it, the episode with minus and
+/// plus, and your score; then Open details, and Remove from list last, in red.
+/// Shortcuts show at the rows' ends, but not on a touch screen: Enter opens,
+/// Delete removes, 1 to 5 set the statuses. An edit keeps the panel open, so
+/// the change shows in it; Open details and Remove close it, as do Escape and a
+/// click outside.
 ///
 /// A phone has the same panel laid out for a finger ([PhonePanelEdits]), with
 /// Rewatching a key of its own.
@@ -93,15 +94,6 @@ class QuickPanel extends StatelessWidget {
   final VoidCallback onRemove;
   final VoidCallback onClose;
 
-  /// The statuses with keys, which keys 1 to 5 also set while it is open.
-  static const keyed = [
-    EntryStatus.watching,
-    EntryStatus.planned,
-    EntryStatus.completed,
-    EntryStatus.onHold,
-    EntryStatus.dropped,
-  ];
-
   static const openKeys = 'Enter';
   static const removeKeys = 'Delete';
 
@@ -119,7 +111,7 @@ class QuickPanel extends StatelessWidget {
     void open() => _closeAfter(onOpen!);
     void remove() => _closeAfter(onRemove);
     final bindings = <SingleActivator, VoidCallback>{
-      for (final (index, status) in keyed.indexed) ...{
+      for (final (index, status) in pickableStatuses.indexed) ...{
         SingleActivator(digitKeys[index]): () => onStatus(status),
         SingleActivator(numpadKeys[index]): () => onStatus(status),
       },
@@ -203,6 +195,20 @@ class QuickPanel extends StatelessWidget {
     );
   }
 
+  Widget _buildStatusKey(int index, EntryStatus? current) {
+    // the first of them says which kind of watching
+    final shown = index == 0 && current == EntryStatus.rewatching
+        ? EntryStatus.rewatching
+        : pickableStatuses[index];
+    return PanelStatusKey(
+      shown,
+      number: index + 1,
+      current: shown == current,
+      onPressed: () => onStatus(pickableStatuses[index]),
+      builder: (ink) => _StatusFace(shown, ink),
+    );
+  }
+
   // everything under the top but on a phone
   List<Widget> _buildRows(
     EntryStatus? current, {
@@ -223,27 +229,9 @@ class QuickPanel extends StatelessWidget {
           CloseOnlyGuard(
             child: Row(
               children: [
-                for (final (index, status) in keyed.indexed) ...[
-                  if (index > 0) const SizedBox(width: Tokens.space1),
-                  Expanded(
-                    child: PanelStatusKey(
-                      // the first of them says which kind of watching
-                      index == 0 && current == EntryStatus.rewatching
-                          ? EntryStatus.rewatching
-                          : status,
-                      number: index + 1,
-                      current: index == 0
-                          ? current?.isWatching ?? false
-                          : status == current,
-                      onPressed: () => onStatus(status),
-                      builder: (ink) => _StatusFace(
-                        index == 0 && current == EntryStatus.rewatching
-                            ? EntryStatus.rewatching
-                            : status,
-                        ink,
-                      ),
-                    ),
-                  ),
+                for (var i = 0; i < pickableStatuses.length; i++) ...[
+                  if (i > 0) const SizedBox(width: Tokens.space1),
+                  Expanded(child: _buildStatusKey(i, current)),
                 ],
               ],
             ),
@@ -420,7 +408,7 @@ class _StatusFace extends StatelessWidget {
     ),
     child: Column(
       children: [
-        AppIcon(StatusMark.iconFor(status), size: Tokens.iconSize, color: ink),
+        AppIcon(getStatusIcon(status), size: Tokens.iconSize, color: ink),
         const SizedBox(height: Tokens.space2),
         SizedBox(
           height: MediaQuery.textScalerOf(context).scale(Tokens.text1),

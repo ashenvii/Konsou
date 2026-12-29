@@ -13,6 +13,11 @@ class FranchiseTitle {
   final String? mediaType;
   final String? startDate;
   final List<TitleRelation> relations;
+
+  /// Whether it lists the title [id] as its sequel or prequel.
+  bool linksStoryTo(int id) => relations.any(
+    (relation) => relation.id == id && storyRelations.contains(relation.type),
+  );
 }
 
 /// One of MAL's related titles, with MAL's own word for the relation.
@@ -59,9 +64,7 @@ Map<int, FranchisePlace> groupFranchises(Iterable<FranchiseTitle> titles) {
       final other = byId[relation.id];
       if (storyRelations.contains(relation.type) &&
           other != null &&
-          other.relations.any(
-            (back) => back.id == title.id && storyRelations.contains(back.type),
-          )) {
+          other.linksStoryTo(title.id)) {
         stories.union(title.id, relation.id);
       }
       final holderIsExtra = parentRelations[relation.type];

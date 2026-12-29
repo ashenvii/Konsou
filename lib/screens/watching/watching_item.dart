@@ -1,8 +1,13 @@
 import 'package:flutter/widgets.dart';
 
+import '../../app/cover_view.dart';
+import '../../app/turned_count.dart';
+import '../../components/cover_hero.dart';
+import '../../components/row_small_line.dart';
 import '../../components/touch_target.dart';
 import '../../library/entry_status.dart';
 import '../../library/library_row.dart';
+import '../../library/row_labels.dart';
 import '../../library/watching_titles.dart';
 import '../library/library_row_menu.dart';
 import '../library/lit_row.dart';
@@ -11,9 +16,9 @@ import 'finished_keys.dart';
 import 'watching_words.dart';
 
 /// What a [WatchingItem] is drawn with: whether it is lit, by the pointer or
-/// while its panel is open, and what opens that panel.
-/// A finished one has Rate and Undo ([finish]) in place of its key, and the ten
-/// [stars] under them once they are out.
+/// while its panel is open, and what opens that panel. A finished one has Rate
+/// and Undo ([finish]) in place of its key, and the ten [stars] under them once
+/// they are out.
 typedef WatchingItemView = ({
   bool lit,
   VoidCallback openPanel,
@@ -50,49 +55,66 @@ abstract class WatchingItem extends StatelessWidget {
   @protected
   Rect findCover(BuildContext context, Rect item);
 
+  /// The cover, [width] wide, which flies to the title's page.
+  @protected
+  Widget buildCover(double width) => CoverHero(
+    // on a phone the page only fades in, as from the Library
+    entryId: TouchTarget.active ? null : title.row.entryId,
+    child: CoverView(
+      malId: title.row.malId,
+      width: width,
+      loading: title.row.isLoadingDetails,
+    ),
+  );
+
+  /// The small line under the name, on [plate]: your score once it is
+  /// finished, when the next episode comes if it [waits], else the count.
+  @protected
+  Widget buildSmallLine(Color plate, {bool waits = false}) {
+    final row = title.row;
+    return TurnedCount(
+      entryId: row.entryId,
+      plate: plate,
+      child: finished
+          ? RowSmallLine(formatFinished(row), status: row.status)
+          : RowSmallLine(
+              waits ? formatNextEpisode(title) : formatWatched(title),
+              status: row.status == EntryStatus.rewatching ? row.status : null,
+              fresh: formatBehind(row, aired: title.aired),
+            ),
+    );
+  }
+
   @protected
   Widget buildItem(BuildContext context, WatchingItemView view);
 
   @override
-  Widget build(BuildContext context) {
-    Rect coverOf(Rect item) => findCover(context, item);
-    return LitRow(
+  Widget build(BuildContext context) => LitRow(
+    row: title.row,
+    card: cardInset != null,
+    inset: cardInset ?? EdgeInsets.zero,
+    child: LibraryRowMenu(
       row: title.row,
-      card: cardInset != null,
-      inset: cardInset ?? EdgeInsets.zero,
-      child: LibraryRowMenu(
+      onOpen: onOpen,
+      grid: false,
+      coverOf: (item) => findCover(context, item),
+      builder: (context, panel) => RowTapArea(
         row: title.row,
-        onOpen: onOpen,
-        grid: false,
-        coverOf: coverOf,
-        builder: (context, handle, held) => Builder(
-          builder: (context) {
-            void openPanel() =>
-                openQuickPanel(context, handle, grid: false, coverOf: coverOf);
-            return RowTapArea(
-              row: title.row,
-              describe: (_, name) => describeWatching(title, name, now),
-              onOpen: () => onOpen(title.row),
-              onContextMenu: (_) => openPanel(),
-              builder: (context, state) {
-                Widget item([Widget? finish, Widget? stars]) =>
-                    buildItem(context, (
-                      lit: state.hovered || state.focused || held,
-                      openPanel: openPanel,
-                      finish: finish,
-                      stars: stars,
-                    ));
-                return finished
-                    ? FinishedKeys(
-                        row: title.row,
-                        builder: (_, keys, stars) => item(keys, stars),
-                      )
-                    : item();
-              },
-            );
-          },
-        ),
+        describe: (_, name) => describeWatching(title, name, now),
+        onOpen: () => onOpen(title.row),
+        onContextMenu: (_) => panel.open(),
+        builder: (context, state) {
+          Widget item([Widget? finish, Widget? stars]) => buildItem(context, (
+            lit: state.hovered || state.focused || panel.held,
+            openPanel: panel.open,
+            finish: finish,
+            stars: stars,
+          ));
+          return finished
+              ? FinishedKeys(row: title.row, builder: item)
+              : item();
+        },
       ),
-    );
-  }
+    ),
+  );
 }

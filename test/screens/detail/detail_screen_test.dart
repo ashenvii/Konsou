@@ -1387,7 +1387,6 @@ void main() {
       final banner = HeroGround.bannerSizeFor(
         top.width,
         height: Tokens.heroHeight,
-        phone: false,
       );
       expect(name.right, lessThan(top.right - banner.width * 0.4));
       final keys = tester.getRect(find.byType(EntryControls).first);

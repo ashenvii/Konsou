@@ -16,6 +16,7 @@ import '../../detail/title_details.dart';
 import '../../icons/score_star.dart';
 import '../../library/row_labels.dart';
 import 'detail_frame.dart';
+import 'detail_shape.dart';
 
 /// The title, the one big line of the page, its [otherNames] on one soft line
 /// under it, then what most people look for first, from [details]: MAL's
@@ -45,9 +46,10 @@ class DetailHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final phone = DetailFrame.isPhone(context);
-    final onSide = DetailFrame.lowHeightOf(context) != null;
-    final small = phone || onSide;
+    final shape = DetailFrame.shapeOf(context);
+    final phone = shape == DetailShape.phone;
+    final onSide = shape == DetailShape.low;
+    final small = shape != DetailShape.wide;
     final gap = SizedBox(height: onSide ? Tokens.space3 : Tokens.space4);
     final details = this.details;
     final genres = details?.genres ?? const [];

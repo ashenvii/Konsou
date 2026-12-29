@@ -61,7 +61,7 @@ void main() {
   Widget panel(LibraryRow row, ValueChanged<EntryStatus> onStatus) =>
       QuickPanel(
         row: row,
-        details: CardDetails.forRow(row, details: details(row.name)),
+        details: CardDetails(row, details: details(row.name)),
         onStatus: onStatus,
         onMinus: (_) {},
         onPlus: (_) {},

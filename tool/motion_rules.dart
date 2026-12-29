@@ -27,12 +27,18 @@ final _rules = <(String, RegExp, Set<String>)>[
   (
     'ColorFiltered and ShaderMask make a layer over their whole subtree',
     RegExp(r'\b(ColorFiltered|ShaderMask)\('),
-    {'lib/app/lit_cover.dart', 'lib/screens/detail/jump_bar.dart'},
+    {'lib/app/lit_cover.dart', 'lib/screens/detail/section_names.dart'},
   ),
   (
     'a shader is built once and kept, never per paint',
     RegExp(r'\.createShader\('),
     {},
+  ),
+  (
+    'a blur keeps its strength; fade how much of it shows',
+    RegExp(r'\bsigma[XY]:[^,]*\*'),
+    // drawn once into a picture
+    {'lib/components/soft_picture.dart'},
   ),
   (
     'shouldRepaint must compare, never answer true',

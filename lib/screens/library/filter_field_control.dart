@@ -60,7 +60,7 @@ class FilterFieldControl extends StatelessWidget {
     final values = offer.listValues(rows, filter, field);
     if (values.isEmpty) {
       return OneLineText(
-        'No ${formatFilterField(field).toLowerCase()} saved yet.',
+        formatNoneSaved(field),
         style: AppText.label(Tokens.inkSoft),
       );
     }

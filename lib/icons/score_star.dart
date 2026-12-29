@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-/// The score star: a plain filled five-point star with sharp points. It is the one icon not on
-/// the 45 degree grid, because a star that reads as a star needs its own
-/// angles. [size] is its width and height.
+/// The score star: a plain filled five-point star with sharp points. It is the
+/// one icon not on the 45 degree grid, because a star that reads as a star
+/// needs its own angles. [size] is its width and height.
 class ScoreStar extends StatelessWidget {
   const ScoreStar({super.key, required this.size, required this.color});
 

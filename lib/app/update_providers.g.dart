@@ -47,7 +47,7 @@ final class AppUpdateProvider
   }
 }
 
-String _$appUpdateHash() => r'0d55fca285e60d4986834e4a3935df7472c79c15';
+String _$appUpdateHash() => r'a10a13579110b18261a2d5b68f58c1dd5354548f';
 
 /// Where updates stand, null when this Konsou does not update itself. Says
 /// once when a version is ready.

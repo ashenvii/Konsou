@@ -98,7 +98,7 @@ class CoverStore {
     bool Function()? wanted,
     String? pictureUrl,
   }) async {
-    final detail = await _readDetail(malId);
+    final detail = await _details.readMalDetail(malId);
     final old = await _readRow(malId, size);
     final large = _nullIfEmpty(detail?.coverLargeUrl);
     final url =
@@ -309,15 +309,27 @@ class CoverStore {
 
   Future<void> forgetMissingFiles() async {
     final rows = await _details.select(_details.cover).get();
+    final listed = await _listCovers();
     final dropped = <(int, CoverSize)>{};
     for (final row in rows) {
-      if (!await _fileOf(row.fileName).exists()) {
+      final file = _fileOf(row.fileName);
+      if (!listed.contains(file.path) && !await file.exists()) {
         final size = CoverSize.values.byName(row.size);
         await _deleteRow(row.providerId, size);
         dropped.add((row.providerId, size));
       }
     }
     if (dropped.isNotEmpty) _dropped.add(dropped);
+  }
+
+  // one listing in place of a look at each of several thousand files. A cover it
+  // misses is looked for by itself
+  Future<Set<String>> _listCovers() async {
+    try {
+      return {for (final file in await folder.list().toList()) file.path};
+    } on FileSystemException {
+      return const {};
+    }
   }
 
   Future<void> trimPool() async {
@@ -365,13 +377,6 @@ class CoverStore {
 
   Future<void> _deleteRow(int malId, CoverSize size) =>
       (_details.delete(_details.cover)..where(_coverFilter(malId, size))).go();
-
-  Future<Detail?> _readDetail(int malId) =>
-      (_details.select(_details.detail)..where(
-            (detail) =>
-                detail.provider.equals('mal') & detail.providerId.equals(malId),
-          ))
-          .getSingleOrNull();
 
   String? _nullIfEmpty(String? url) => url == null || url.isEmpty ? null : url;
 

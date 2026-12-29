@@ -47,11 +47,7 @@ class DiscoverScreen extends ConsumerWidget {
       padding: padding,
       tabs: [
         for (final tab in tabs)
-          (
-            label: tab.label,
-            icon: TouchTarget.active ? _iconFor(tab) : null,
-            count: null,
-          ),
+          (label: tab.label, icon: TouchTarget.active ? _iconFor(tab) : null),
       ],
       shown: tabs.indexOf(tab),
       onPick: (index) =>

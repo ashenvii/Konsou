@@ -183,7 +183,7 @@ void main() {
     }
 
     Future<void> editEntry() async {
-      await tester.tap(find.bySemanticsLabel('More'));
+      await tester.tap(find.bySemanticsLabel('More').hitTestable().first);
       await settle();
       await tester.tap(find.text('Edit entry'));
       await settle();

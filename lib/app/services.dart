@@ -18,6 +18,7 @@ import '../net/net_timings.dart';
 import '../sync/drive_client.dart';
 import '../sync/drive_sync.dart';
 import '../sync/google_sign_in.dart';
+import '../sync/merge_aside.dart' show SyncReport;
 import '../update/app_updater.dart';
 import 'daily_copy.dart';
 import 'file_windows.dart';
@@ -326,8 +327,9 @@ class Services {
   }
 
   /// Runs [change], a [kind] of change to the whole list, once a copy of the
-  /// list as it is now is saved. Then syncs and fetches what new titles lack, without
-  /// waiting for either. [reads] is a copy the change needs, which stays.
+  /// list as it is now is saved. Then syncs and fetches what new titles lack,
+  /// without waiting for either. [reads] is a copy the change needs, which
+  /// stays.
   Future<T> changeList<T>(
     ListChange kind,
     Future<T> Function() change, {

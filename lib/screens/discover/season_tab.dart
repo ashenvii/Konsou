@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/discover_providers.dart';
+import '../../components/part_heading.dart';
 import '../../components/part_list.dart';
 import '../../components/message.dart';
 import '../../components/new_day.dart';
@@ -16,7 +17,6 @@ import '../../library/quick_search.dart';
 import '../../library/row_labels.dart';
 import '../../library/search_filter.dart';
 import 'card_rows.dart';
-import 'discover_heading.dart';
 import 'list_note.dart';
 
 /// Discover's This season: what began in it, most people first, then what
@@ -127,7 +127,7 @@ class _SeasonTabState extends ConsumerState<SeasonTab> with NewDay<SeasonTab> {
         ? rows.length
         : min(few, rows.length);
     return [
-      () => DiscoverHeading(title, note: note),
+      () => PartHeading(title, note: note),
       if (rows != null && rows.isEmpty)
         () => Message(
           none,

@@ -56,7 +56,7 @@ void main() {
                           left: anchorRight - 100,
                           top: 100,
                           child: AppPopover(
-                            place: placeSubmenu,
+                            place: placeBeside,
                             builder: (context, handle) => GestureDetector(
                               behavior: HitTestBehavior.opaque,
                               onTap: handle.open,

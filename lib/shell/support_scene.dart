@@ -16,8 +16,9 @@ import 'season_tones.dart';
 enum SupportSceneShape { up, side, wide }
 
 /// The picture behind the Support page: the old house at night under the moon.
-/// It moves in slowly while the lights flicker on, then only what the season has
-/// in the air moves. With animations off it is still, lit, and the air is empty.
+/// It moves in slowly while the lights flicker on, then only what the season
+/// has in the air moves. With animations off it is still, lit, and the air is
+/// empty.
 class SupportScene extends StatefulWidget {
   const SupportScene({
     super.key,

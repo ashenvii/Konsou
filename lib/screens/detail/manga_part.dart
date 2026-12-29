@@ -68,7 +68,7 @@ class _MangaRow extends StatelessWidget {
         ),
         if (note != null) ...[const SizedBox(width: Tokens.space3), Tag(note)],
         const SizedBox(width: Tokens.space3),
-        WordIcon(AppIcons.external, color: lit ? Tokens.ink : Tokens.inkMuted),
+        WordIcon.atEnd(AppIcons.external, lit: lit),
       ],
     );
   }

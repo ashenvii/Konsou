@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import '../../components/word_icon.dart';
 import '../../app/open_settings.dart';
-import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
 import 'setting_text.dart';
 import 'settings_press_row.dart';
@@ -21,9 +20,6 @@ class DataLinkRow extends StatelessWidget {
   Widget build(BuildContext context) => SettingsPressRow(
     text: text,
     onPressed: () => openSettings(context, dataPartLabel),
-    end: (lit) => WordIcon(
-      AppIcons.chevronRight,
-      color: lit ? Tokens.ink : Tokens.inkMuted,
-    ),
+    end: (lit) => WordIcon.atEnd(AppIcons.chevronRight, lit: lit),
   );
 }

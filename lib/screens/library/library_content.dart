@@ -124,7 +124,10 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
         order[row.entryId] ??
         row.entryIds.map((id) => order[id]).nonNulls.firstOrNull ??
         order.length;
-    return [...rows]..sort((a, b) => placeOf(a).compareTo(placeOf(b)));
+    return _inOrder.read((
+      rows,
+      order,
+    ), () => [...rows]..sort((a, b) => placeOf(a).compareTo(placeOf(b))));
   }
 
   // rows an edit left in place settle into their order once the status, sort,
@@ -153,6 +156,7 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
   // sorted before it is filtered, so a step of a filter sorts nothing
   final _sorted = KeptResult<List<LibraryRow>>();
   final _filtered = KeptResult<List<LibraryRow>>();
+  final _inOrder = KeptResult<List<LibraryRow>>();
 
   // the room over the first row, told to the scroll view by itself: it moves
   // as the line of filters slides, and the rows are not built again for it

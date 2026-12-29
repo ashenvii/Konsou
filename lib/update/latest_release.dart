@@ -24,8 +24,8 @@ typedef Release = ({String version, Uri installer, String signature});
 /// The name of the installer of [version].
 String formatInstallerName(String version) => 'Konsou_${version}_x64-setup.exe';
 
-/// Reads the [text] of latest.json. Null when it has nothing for this system or is
-/// not a release.
+/// Reads the [text] of latest.json. Null when it has nothing for this system or
+/// is not a release.
 Release? parseLatestRelease(String text) {
   final Object? json;
   try {

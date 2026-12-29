@@ -53,7 +53,8 @@ Future<ImportReport> importOldDatabase(
   await _refuseUnlessEmpty(databases);
   final scratch = _newScratchFile();
   try {
-    // copying and migrating a large list would freeze the screen on this isolate
+    // copying and migrating a large list would freeze the screen on this
+    // isolate
     await Isolate.run(() => _copyAndBringUp(oldFile, scratch));
     return await _importScratch(scratch, databases);
   } finally {

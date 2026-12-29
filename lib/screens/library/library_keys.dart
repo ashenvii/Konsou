@@ -5,12 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/library_providers.dart';
 import '../../components/is_typing.dart';
 import '../../components/open_layer.dart';
-import '../../library/entry_status.dart';
 import '../../library/library_view.dart';
 import 'edit_entry.dart';
 import 'library_display_key.dart';
 import 'library_filters.dart';
-import 'quick_panel.dart';
 import 'row_marker.dart';
 import 'status_keys.dart';
 
@@ -88,7 +86,7 @@ KeyEventResult handleRowKey(WidgetRef ref, KeyEvent event) {
   if (keys.isControlPressed || keys.isAltPressed || keys.isMetaPressed) {
     return KeyEventResult.ignored;
   }
-  final status = _statusFor(key);
+  final status = findStatusFor(key);
   final addEpisode =
       key == LogicalKeyboardKey.numpadAdd ||
       (key == LogicalKeyboardKey.equal && keys.isShiftPressed);
@@ -113,10 +111,4 @@ KeyEventResult handleRowKey(WidgetRef ref, KeyEvent event) {
         : actions.addEpisode(entryId),
   );
   return KeyEventResult.handled;
-}
-
-EntryStatus? _statusFor(LogicalKeyboardKey key) {
-  final digit = digitKeys.indexOf(key);
-  final index = digit >= 0 ? digit : numpadKeys.indexOf(key);
-  return index < 0 ? null : QuickPanel.keyed[index];
 }

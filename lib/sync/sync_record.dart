@@ -181,6 +181,13 @@ class SyncRecord {
   final List<Row> aliases;
   final List<Row> settings;
 
+  Set<Object?> get entryIds => {for (final entry in entries) entry['entry_id']};
+
+  /// The entry each alias was folded into, by the alias's id.
+  Map<Object?, Object?> get foldedInto => {
+    for (final row in aliases) row['alias_id']: row['entry_id'],
+  };
+
   /// The file's text. Rows and columns come in a fixed order, so the same
   /// record always gives the same text and two records compare as text.
   String toJson() => jsonEncode({

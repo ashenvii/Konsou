@@ -1,4 +1,4 @@
-import 'dart:ui' show ImageFilter, TileMode, lerpDouble;
+import 'dart:ui' show ImageFilter, TileMode;
 
 import 'package:flutter/widgets.dart';
 
@@ -11,14 +11,17 @@ import 'touch_target.dart';
 /// stand on it.
 final ImageFilter barGlassFilter = buildBarGlass(1);
 
-/// [barGlassFilter] part of the way in, from 0 to 1.
+/// [barGlassFilter] part of the way in, from 0 to 1. Only how much of it shows
+/// changes: a blur that grows is worked out anew on every frame.
 ImageFilter buildBarGlass(double share) => ImageFilter.compose(
-  outer: buildSaturation(lerpDouble(1, Tokens.barSaturate, share)!),
-  inner: ImageFilter.blur(
-    sigmaX: Tokens.barBlur * share,
-    sigmaY: Tokens.barBlur * share,
-    tileMode: TileMode.clamp,
-  ),
+  outer: buildSaturation(Tokens.barSaturate, alpha: share),
+  inner: _barBlur,
+);
+
+final _barBlur = ImageFilter.blur(
+  sigmaX: Tokens.barBlur,
+  sigmaY: Tokens.barBlur,
+  tileMode: TileMode.clamp,
 );
 
 /// A key's ground of the stuck bar's glass, for a key floating over the

@@ -6,6 +6,7 @@ import '../../design/tokens.dart';
 import '../../components/height_report.dart';
 import '../../components/page_frame.dart';
 import 'detail_frame.dart';
+import 'detail_shape.dart';
 import 'hero_ground.dart';
 import 'title_cover.dart';
 import 'jump_bar.dart';
@@ -14,11 +15,11 @@ import '../../components/touch_target.dart';
 /// The top of the Detail page: the [header] and the user's [controls] at the
 /// foot of its left side beside the whole cover ([TitleCover]). What is behind
 /// them, a trailer's picture at the right, does not scroll and is the page's
-/// own ([HeroGround]). The back button floats above. On a phone width the picture
-/// runs across the top, the cover hangs out of its foot, and the rest stands
-/// centred under it. On a phone's side it fills the
-/// screen down to the jump bar, the text beside the back button. With no
-/// picture to show it is only as tall as its text.
+/// own ([HeroGround]). The back button floats above. On a phone width the
+/// picture runs across the top, the cover hangs out of its foot, and the rest
+/// stands centred under it. On a phone's side it fills the screen down to the
+/// jump bar, the text beside the back button. With no picture to show it is
+/// only as tall as its text.
 class DetailTop extends StatelessWidget {
   const DetailTop({
     super.key,
@@ -68,10 +69,11 @@ class DetailTop extends StatelessWidget {
   Widget build(BuildContext context) {
     final malId = this.malId;
     final pictures = !hidden && malId != null;
-    final phone = DetailFrame.isPhone(context);
+    final shape = DetailFrame.shapeOf(context);
+    final phone = shape == DetailShape.phone;
+    final onSide = shape == DetailShape.low;
     final side = DetailFrame.sideOf(context);
     final lowHeight = DetailFrame.lowHeightOf(context);
-    final onSide = lowHeight != null;
     final left = onSide ? _besideBack : side;
     final least = lowHeight == null
         ? Tokens.heroHeight
@@ -95,19 +97,14 @@ class DetailTop extends StatelessWidget {
         final banner = HeroGround.bannerSizeFor(
           width,
           height: least,
-          phone: phone,
-          low: onSide,
+          shape: shape,
         );
         final beside = pictures && !phone
             ? width -
                   left -
                   banner.width * (1 - (onSide ? _overLowArt : _overArt))
             : width - left - (onSide ? _besideBack : side);
-        final coverWidth = TitleCover.widthFor(
-          width,
-          phone: phone,
-          low: onSide,
-        );
+        final coverWidth = TitleCover.widthFor(width, shape);
         final pictureHeight = HeroGround.phoneHeightFor(width);
         final words = ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: Tokens.heroTextWidth),
@@ -121,8 +118,7 @@ class DetailTop extends StatelessWidget {
                 child: WideCoverSpot(
                   malId: malId,
                   entryId: entryId,
-                  phone: phone,
-                  low: onSide,
+                  shape: shape,
                   bannerUrls: bannerUrls,
                 ),
               ),

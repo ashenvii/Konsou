@@ -92,9 +92,10 @@ String? formatMalDate(String? date) {
   return day == null ? '$name $year' : '$day $name $year';
 }
 
-/// What a count display reads: [done] out of [total] ("?" while MAL has
-/// none), then [unit]: none for your episodes, "aired" for the episodes out so far of a title airing that is not on your
-/// list (`countAiredEpisodes`), "ep" for a total alone.
+/// What a count display reads: [done] out of [total] ("?" while MAL has none),
+/// then [unit]: none for your episodes, "aired" for the episodes out so far of
+/// a title airing that is not on your list (`countAiredEpisodes`), "ep" for a
+/// total alone.
 typedef CardCount = ({String? done, String total, String? unit});
 
 /// A card's count: watched of total on the list, else aired or the total.
@@ -193,6 +194,9 @@ String describeLibraryRow(LibraryRow row, String name) {
     else if (total > 0)
       '$watched of ${formatCountOf(total, 'episode')}',
     ?formatBehind(row),
-    if (row.score case final score?) 'your score $score',
+    if (row.score case final score?) formatYourScore(score),
   ]);
 }
+
+/// A score as a line about a title says it.
+String formatYourScore(int score) => 'your score $score';

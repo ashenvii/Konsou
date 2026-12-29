@@ -216,12 +216,6 @@ class FakeEdits implements EntryActions {
   }
 
   @override
-  Future<EditResult> removeEpisode(String entryId) async {
-    _did('episode less $entryId');
-    return EditResult.done;
-  }
-
-  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

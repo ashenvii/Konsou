@@ -80,15 +80,13 @@ void main() {
                             row: row('$i'),
                             onOpen: (_) {},
                             grid: true,
-                            builder: (context, handle, held) => Builder(
+                            onOpenChanged: (_, handle) {
+                              if (i == 0) panel = handle;
+                            },
+                            builder: (context, menu) => Builder(
                               builder: (context) {
                                 if (i == 0) {
-                                  panel = handle;
-                                  open = () => openQuickPanel(
-                                    context,
-                                    handle,
-                                    grid: true,
-                                  );
+                                  open = menu.open;
                                 }
                                 return Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,

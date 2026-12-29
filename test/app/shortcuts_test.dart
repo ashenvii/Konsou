@@ -6,7 +6,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/settings_providers.dart';
-import 'package:konsou/screens/library/quick_panel.dart';
 import 'package:konsou/app/edit_history.dart';
 import 'package:konsou/app/entry_actions.dart';
 import 'package:konsou/app/library_providers.dart';
@@ -90,7 +89,7 @@ void main() {
   });
 
   test('every status key of the quick panel is listed', () {
-    for (final (index, status) in QuickPanel.keyed.indexed) {
+    for (final (index, status) in pickableStatuses.indexed) {
       expect(
         appShortcuts.where(
           (each) =>

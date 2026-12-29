@@ -44,18 +44,6 @@ void main() {
       );
     });
 
-    test('a submenu sits beside its row, its first row level with it', () {
-      expect(
-        placeSubmenu(
-          anchor: const Rect.fromLTWH(0, 100, 290, 36),
-          child: const Size(200, 80),
-          area: area,
-          gap: Tokens.space1,
-        ),
-        const Offset(290 + Tokens.space1, 100 - Tokens.space1),
-      );
-    });
-
     test('under the anchor, lined up on the left', () {
       expect(
         placePopover(

@@ -1,10 +1,12 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 
 import '../../components/cap_centered_text.dart';
 import '../../components/close_only_guard.dart';
 import '../../components/measure_text.dart';
 import '../../components/one_line_text.dart';
-import '../../components/status_mark.dart';
+import '../../components/status_icon.dart';
 import '../../components/word_icon.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
@@ -41,7 +43,7 @@ class PhoneStatusKeys extends StatelessWidget {
             textScaler: textScaler,
           ).width,
         )
-        .reduce((a, b) => a > b ? a : b);
+        .reduce(max);
     if ((width - 2 * _gap) / 3 >= word + 2 * Tokens.space1) return 3;
     final beside =
         word + WordIcon.sizeFor(textScaler) + 2 * Tokens.space2 + Tokens.space3;
@@ -49,7 +51,7 @@ class PhoneStatusKeys extends StatelessWidget {
   }
 
   Widget _face(EntryStatus status, Color ink, {required bool over}) {
-    final icon = WordIcon(StatusMark.iconFor(status), color: ink);
+    final icon = WordIcon(getStatusIcon(status), color: ink);
     return Container(
       width: double.infinity,
       padding: over

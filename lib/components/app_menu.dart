@@ -92,16 +92,11 @@ class AppMenu extends StatelessWidget {
     this.footnote,
     this.panel = true,
     this.marks,
-    this.tickAtEnd = false,
   });
 
   /// Room for the check marks: by default only once a row is checked; on
   /// for a list of choices that starts with none, so the labels never move.
   final bool? marks;
-
-  /// The check mark goes at the row's end, so nothing moves as it comes, for
-  /// rows beside others with no marks.
-  final bool tickAtEnd;
 
   final List<MenuEntry> entries;
 
@@ -114,8 +109,7 @@ class AppMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final marks =
-        !tickAtEnd && (this.marks ?? entries.any((entry) => entry.selected));
+    final marks = this.marks ?? entries.any((entry) => entry.selected);
     final rows = RowGlideScope(
       corners: Tokens.coverCorners,
       child: Column(
@@ -124,7 +118,7 @@ class AppMenu extends StatelessWidget {
         children: [
           for (final entry in entries) ...[
             if (entry.hairlineAbove) const _GroupLine(),
-            _MenuRow(entry, showMarks: marks, tickAtEnd: tickAtEnd),
+            _MenuRow(entry, showMarks: marks),
           ],
           if (footnote != null) ...[
             const _GroupLine(),
@@ -175,15 +169,10 @@ class _GroupLine extends StatelessWidget {
 }
 
 class _MenuRow extends StatelessWidget {
-  const _MenuRow(
-    this.entry, {
-    required this.showMarks,
-    required this.tickAtEnd,
-  });
+  const _MenuRow(this.entry, {required this.showMarks});
 
   final MenuEntry entry;
   final bool showMarks;
-  final bool tickAtEnd;
 
   @override
   Widget build(BuildContext context) {
@@ -198,7 +187,7 @@ class _MenuRow extends StatelessWidget {
     return Pressable(
       onPressed: entry.onPressed,
       // the check says it on screen
-      selected: showMarks || tickAtEnd ? entry.selected : null,
+      selected: showMarks ? entry.selected : null,
       expanded: entry.opensMenu ? entry.menuOpen : null,
       builder: (context, state) {
         final ink = entry.destructive ? Tokens.red : Tokens.ink;
@@ -251,7 +240,6 @@ class _MenuRow extends StatelessWidget {
                           ),
                     ),
                   ],
-                  if (tickAtEnd && entry.selected) _Tick(Tokens.pop),
                   // last, so the chevrons of rows that open a menu line up
                   if (entry.opensMenu) ...[
                     SizedBox(

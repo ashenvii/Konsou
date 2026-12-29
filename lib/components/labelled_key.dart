@@ -25,7 +25,6 @@ class LabelledKey extends StatelessWidget {
     this.bare = false,
     this.iconOnly = false,
     this.trailing,
-    this.corners = Tokens.keyCorners,
     this.enabled = true,
   }) : assert((icon == null) != (mark == null));
 
@@ -45,7 +44,6 @@ class LabelledKey extends StatelessWidget {
   /// [label] still names it for a screen reader and a tip.
   final bool iconOnly;
   final Widget? trailing;
-  final BorderRadius corners;
 
   /// Off while it cannot be used: muted, whatever else it is.
   final bool enabled;
@@ -65,7 +63,6 @@ class LabelledKey extends StatelessWidget {
       on: on,
       lit: lit,
       sunk: sunk,
-      corners: corners,
       child: Container(
         height: TouchTarget.keyHeight,
         // a bare icon is a square, as the layout key beside it is

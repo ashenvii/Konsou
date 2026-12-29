@@ -5,6 +5,7 @@ import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/title_details.dart';
 import 'package:konsou/screens/library/card_details.dart';
 
+import '../../support/library_rows.dart';
 import '../../support/render_png.dart' show loadAppFonts;
 
 const _full = TitleDetails(
@@ -26,7 +27,7 @@ void main() {
     double? malScore = 9.29,
     bool scorePending = false,
     bool notLinked = false,
-    String? season,
+    int? seasonNumber,
     String name = 'Card name',
     double textScale = 1,
   }) async {
@@ -41,12 +42,16 @@ void main() {
             child: SizedBox(
               width: Tokens.titlePanelWidth * textScale,
               child: CardDetails(
-                name: name,
+                buildRow(
+                  'a',
+                  name: name,
+                  malId: notLinked ? null : 1,
+                  malScore: malScore,
+                  scorePending: scorePending,
+                  seasonNumber: seasonNumber,
+                  seasonsTotal: seasonNumber == null ? null : 3,
+                ),
                 details: details,
-                malScore: malScore,
-                scorePending: scorePending,
-                notLinked: notLinked,
-                season: season,
               ),
             ),
           ),
@@ -67,7 +72,7 @@ void main() {
   testWidgets('a franchise says where it is in place of the episodes', (
     tester,
   ) async {
-    await pump(tester, _full, season: 'Season 2 of 3');
+    await pump(tester, _full, seasonNumber: 2);
     expect(find.text('Season 2 of 3 · TV · 2023'), findsOneWidget);
   });
 

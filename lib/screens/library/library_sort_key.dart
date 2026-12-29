@@ -37,7 +37,7 @@ class LibrarySortKey extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = formatSortBy(sort.by);
     final phone = hasFootSheets(context);
-    final iconOnly = phone || isPhone(context);
+    final iconOnly = isPhoneSized(context);
     return AppPopover(
       // the sheet is drawn in a layer of its own, which it cannot change to
       // while open

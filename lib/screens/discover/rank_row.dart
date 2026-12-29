@@ -14,7 +14,6 @@ import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../library/count_format.dart';
 import '../../library/quick_search.dart';
-import '../../library/row_labels.dart';
 import 'found_title.dart';
 
 /// A title of Top 10: its place, cover, name, what it is, MAL's score with how
@@ -37,15 +36,11 @@ class RankRow extends StatelessWidget {
   static double get _coverWidth =>
       TouchTarget.active ? Tokens.rankCoverPhoneWidth : Tokens.rankCoverWidth;
 
-  static Rect _coverOf(Rect item) {
-    final height = CoverImage.heightFor(_coverWidth);
-    return Rect.fromLTWH(
-      item.left + PageFrame.edge + Tokens.rankNumberWidth + Tokens.space3,
-      item.top + (item.height - height) / 2,
-      _coverWidth,
-      height,
-    );
-  }
+  static Rect _coverOf(Rect item) => CoverImage.placeIn(
+    item,
+    left: PageFrame.edge + Tokens.rankNumberWidth + Tokens.space3,
+    width: _coverWidth,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -142,13 +137,7 @@ class _Words extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: AppText.label(Tokens.ink, bold: true).wrapped,
         ),
-        OneLineText(
-          joinParts([
-            row.line,
-            if (row.episodes case final count?) formatEpisodes(count),
-          ]),
-          style: small,
-        ),
+        OneLineText(row.lineWithEpisodes, style: small),
         Row(
           children: [
             MalScoreLine(score: row.malScore),

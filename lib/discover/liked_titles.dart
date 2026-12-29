@@ -1,10 +1,9 @@
 import '../library/entry_status.dart';
 import '../library/library_row.dart';
-
-const _likedScore = 8;
+import '../library/search_filter.dart' show likedScore;
 
 /// The titles on the list that Discover's shelves can begin from, best to ask
-/// first: what the user scored [_likedScore] or more, or, with nothing scored
+/// first: what the user scored [likedScore] or more, or, with nothing scored
 /// so, what they finished without a score. One for each franchise. The one
 /// changed last leads and the rest take turns by [day], so the page is another
 /// one tomorrow.
@@ -21,7 +20,7 @@ List<LibraryEntry> orderLiked(Iterable<LibraryEntry> entries, DateTime day) {
     ];
   }
 
-  var liked = pick((entry) => (entry.score ?? 0) >= _likedScore);
+  var liked = pick((entry) => (entry.score ?? 0) >= likedScore);
   if (liked.isEmpty) {
     liked = pick(
       (entry) => entry.status == EntryStatus.completed && entry.score == null,

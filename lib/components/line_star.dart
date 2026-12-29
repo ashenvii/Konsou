@@ -6,8 +6,9 @@ import '../icons/score_star.dart';
 import 'score_tip.dart';
 
 /// The score star on a line of small text, level with the digits after it,
-/// which are in the style [beside]: MAL's, or [yours] in garnet. [textScaler] is for a star that nothing
-/// else scales: one inside a paragraph grows with it.
+/// which are in the style [beside]: MAL's, or [yours] in garnet. [textScaler]
+/// is for a star that nothing else scales: one inside a paragraph grows with
+/// it.
 class LineStar extends StatelessWidget {
   const LineStar({
     super.key,

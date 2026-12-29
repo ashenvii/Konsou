@@ -97,9 +97,8 @@ void main() {
   });
 
   group('the row', () {
-    Widget row(int count, {int startAt = 0}) => PeekRow(
+    Widget row(int count) => PeekRow(
       count: count,
-      startAt: startAt,
       minItemWidth: 112,
       items: 'titles',
       arrowTop: (width) => 0,
@@ -140,16 +139,6 @@ void main() {
       await pumpWidget(tester, SizedBox(width: 880, child: row(3)));
       expect(arrow('Later titles'), findsNothing);
       expect(arrow('Earlier titles'), findsNothing);
-    });
-    testWidgets('it can start with a later item on screen', (tester) async {
-      await pumpWidget(
-        tester,
-        SizedBox(width: 880, child: row(20, startAt: 15)),
-      );
-      final left = tester.getTopLeft(find.byType(PeekRow)).dx;
-      final x = tester.getTopLeft(find.text('item 15')).dx;
-      expect(x, inInclusiveRange(left, left + 880));
-      expect(arrow('Earlier titles'), findsOneWidget);
     });
 
     group('on a touch screen', () {

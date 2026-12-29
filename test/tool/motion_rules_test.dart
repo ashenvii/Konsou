@@ -24,6 +24,16 @@ void main() {
     expect(found.first, startsWith('lib/a.dart:1'));
   });
 
+  test('fails a blur whose strength is worked out, not one that stays', () {
+    expect(
+      motionProblems({
+        'lib/a.dart': 'ImageFilter.blur(sigmaX: Tokens.barBlur * share)',
+        'lib/b.dart': 'ImageFilter.blur(sigmaX: Tokens.barBlur)',
+      }),
+      [startsWith('lib/a.dart:1')],
+    );
+  });
+
   test('does not mistake AnimatedOpacity or a method for Opacity', () {
     expect(
       motionProblems({

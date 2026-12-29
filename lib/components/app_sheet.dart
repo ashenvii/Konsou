@@ -17,10 +17,11 @@ import 'smooth_scroll.dart';
 import 'text_action.dart';
 
 /// A sheet over the dimmed page for editing one thing: [SheetPanel] centred
-/// under the top when the window has room, else up from the bottom, full
-/// width, on a [FadingPortal] that [comesUp]. Cancel, Escape, a click on the
-/// dim, Back and a pull down close it at once when nothing [changed]; with changes they ask "Discard changes?" first. Done
-/// saves (DECISIONS "Detail, the sheet's Cancel").
+/// under the top when the window has room, else up from the bottom, full width,
+/// on a [FadingPortal] that [comesUp]. Cancel, Escape, a click on the dim, Back
+/// and a pull down close it at once when nothing [changed]; with changes they
+/// ask "Discard changes?" first. Done saves (DECISIONS "Detail, the sheet's
+/// Cancel").
 class AppSheet extends StatefulWidget {
   const AppSheet({
     super.key,

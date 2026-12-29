@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/settings_providers.dart';
-import '../../components/choice_key.dart';
+import 'build_choice_keys.dart';
 import 'setting_text.dart';
 import 'settings_row.dart';
 
@@ -24,19 +24,14 @@ class TitleNamesRow extends ConsumerWidget {
     return SettingsRow(
       text: text,
       stacks: phone ? true : null,
-      keys: [
-        for (final language in TitleLanguage.values)
-          ChoiceKey(
-            // new keys once it is read, so the picked one is just there and
-            // does not press itself in
-            key: ValueKey((language, picked == null)),
-            label: language.label,
-            on: language == picked,
-            hugs: true,
-            onPressed: () =>
-                ref.read(titleNamesProvider.notifier).pick(language),
-          ),
-      ],
+      keys: buildChoiceKeys(
+        [
+          for (final language in TitleLanguage.values)
+            (language, language.label),
+        ],
+        picked: picked,
+        onPick: ref.read(titleNamesProvider.notifier).pick,
+      ),
     );
   }
 }

@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'dart:ui' as ui show Gradient, Image;
+import 'dart:ui' as ui show Image;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -14,6 +14,7 @@ import '../../components/picture_crop.dart';
 import '../../components/soft_picture.dart';
 import '../../design/tokens.dart';
 import 'cover_opener.dart';
+import 'detail_shape.dart';
 import 'title_picture.dart';
 
 /// What is behind the Detail page. At its top that is the picture of a trailer
@@ -34,8 +35,7 @@ class HeroGround extends ConsumerWidget {
     required this.bannerUrls,
     required this.topHeight,
     required this.held,
-    this.phone = false,
-    this.low = false,
+    this.shape = DetailShape.wide,
   });
 
   final int malId;
@@ -49,10 +49,7 @@ class HeroGround extends ConsumerWidget {
 
   /// From 0 at the page's top to 1 once it has scrolled far enough.
   final ValueListenable<double> held;
-  final bool phone;
-
-  /// A phone on its side.
-  final bool low;
+  final DetailShape shape;
 
   static const _bannerShape = 16 / 9;
 
@@ -70,17 +67,17 @@ class HeroGround extends ConsumerWidget {
   static Size bannerSizeFor(
     double width, {
     required double height,
-    bool phone = false,
-    bool low = false,
-  }) => phone
-      ? Size(width, width / _bannerShape)
-      : Size(
-          min(
-            height * _bannerShape,
-            width * (low ? _lowMostShare : _bannerMostShare),
-          ),
-          height,
-        );
+    DetailShape shape = DetailShape.wide,
+  }) => switch (shape) {
+    DetailShape.phone => Size(width, width / _bannerShape),
+    DetailShape.low || DetailShape.wide => Size(
+      min(
+        height * _bannerShape,
+        width * (shape == DetailShape.low ? _lowMostShare : _bannerMostShare),
+      ),
+      height,
+    ),
+  };
 
   /// How tall the pictures are on a phone page [width] wide: the cover hangs
   /// out of the picture at its foot.
@@ -123,13 +120,9 @@ class HeroGround extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, page) {
         final width = page.maxWidth;
+        final phone = shape == DetailShape.phone;
         final height = phone ? phoneHeightFor(width) : topHeight;
-        final art = behind.sizeIn(
-          width,
-          height: height,
-          phone: phone,
-          low: low,
-        );
+        final art = behind.sizeIn(width, height: height, shape: shape);
         final box = Offset(width - art.width, 0) & art;
         final heldBox = phone
             ? Offset.zero & Size(width, page.maxHeight * _phoneHeldShare)
@@ -162,7 +155,7 @@ class HeroGround extends ConsumerWidget {
                     artWidth: art.width,
                     artHeight: art.height,
                     underWords: !phone,
-                    strength: low ? _lowStrength : 1,
+                    strength: shape == DetailShape.low ? _lowStrength : 1,
                   ),
                 ),
               ),
@@ -219,8 +212,7 @@ class WideCoverSpot extends ConsumerWidget {
     required this.malId,
     required this.bannerUrls,
     this.entryId,
-    this.phone = false,
-    this.low = false,
+    this.shape = DetailShape.wide,
   });
 
   final int malId;
@@ -230,8 +222,7 @@ class WideCoverSpot extends ConsumerWidget {
 
   /// The Library entry the page was opened from.
   final String? entryId;
-  final bool phone;
-  final bool low;
+  final DetailShape shape;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -243,11 +234,10 @@ class WideCoverSpot extends ConsumerWidget {
         child: SizedBox.fromSize(
           size: behind.sizeIn(
             box.maxWidth,
-            height: phone
+            height: shape == DetailShape.phone
                 ? HeroGround.phoneHeightFor(box.maxWidth)
                 : box.maxHeight,
-            phone: phone,
-            low: low,
+            shape: shape,
           ),
           child: CoverOpener(
             malId: malId,
@@ -299,19 +289,17 @@ class _Behind {
   Size sizeIn(
     double width, {
     required double height,
-    required bool phone,
-    required bool low,
+    required DetailShape shape,
   }) {
-    final room = HeroGround.bannerSizeFor(
-      width,
-      height: height,
-      phone: phone,
-      low: low,
-    );
+    final room = HeroGround.bannerSizeFor(width, height: height, shape: shape);
     final picture = this.picture;
     return picture == null || picture == trailer
         ? room
-        : HeroGround.wideCoverSizeFor(picture, banner: room, phone: phone);
+        : HeroGround.wideCoverSizeFor(
+            picture,
+            banner: room,
+            phone: shape == DetailShape.phone,
+          );
   }
 }
 
@@ -375,15 +363,9 @@ class _HeldPainter extends CustomPainter {
       ..restore();
   }
 
-  // only the alpha counts, the colour is any opaque one
-  static Paint _mask(Offset clear, Offset full) {
-    final colors = DownFade.easeIn(Tokens.ground);
-    return Paint()
-      ..blendMode = BlendMode.dstIn
-      ..shader = ui.Gradient.linear(clear, full, colors, [
-        for (var i = 0; i < colors.length; i++) i / (colors.length - 1),
-      ]);
-  }
+  static Paint _mask(Offset clear, Offset full) => Paint()
+    ..blendMode = BlendMode.dstIn
+    ..shader = DownFade.buildMask(clear, full);
 
   @override
   bool shouldRepaint(_HeldPainter old) =>

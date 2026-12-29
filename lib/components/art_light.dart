@@ -162,7 +162,8 @@ abstract final class ArtLight {
             sum += rs * weight;
           }
           final own = _Lab(l / sum, a / sum, b / sum);
-          // words lie on it, so in Dark it stays dark and in White it stays light
+          // words lie on it, so in Dark it stays dark and in White it stays
+          // light
           final lit = own.at(
             Tokens.isLight
                 ? max(0.8 + own.l * 0.2, Tokens.artLightness)

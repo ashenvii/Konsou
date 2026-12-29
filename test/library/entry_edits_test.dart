@@ -777,7 +777,7 @@ void main() {
         earlier(1),
         earlier(2),
       ]);
-      await undo.run();
+      await undo();
       final record = databases.record;
       final kept = await record.select(record.alert).get();
       expect(kept.map((alert) => alert.relatedProviderId), [1]);
@@ -953,4 +953,9 @@ void main() {
       expect(changes, 2);
     });
   });
+}
+
+extension on EntryEdits {
+  Future<EditResult> addEpisode(String entryId) async =>
+      setEpisodes(entryId, (await readFacts(entryId)).episodes + 1);
 }

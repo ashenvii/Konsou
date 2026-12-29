@@ -13,25 +13,8 @@ class YourScore extends ConsumerWidget {
   final TitleEntry entry;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // as shown, a score not saved yet included; the page's own copy until the
-    // shown entries are read
-    final shown = ref.watch(
-      shownEntryProvider.select(
-        (map) => map.value?.findEntry(
-          entry.entryId,
-          own: (
-            entryId: entry.entryId,
-            status: entry.status,
-            episodes: entry.episodesWatched,
-            score: entry.score,
-          ),
-        ),
-      ),
-    );
-    return ScoreKey(
-      entryId: entry.entryId,
-      score: shown == null ? entry.score : shown.score,
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) => ScoreKey(
+    entryId: entry.entryId,
+    score: watchShownEntry(ref, entry).score,
+  );
 }

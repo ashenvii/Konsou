@@ -38,7 +38,8 @@ Future<bool> isTooLowForCover(Uint8List bytes) async {
 }
 
 /// Whether two of MAL's links lead to the same picture. MAL gives one as jpg on
-/// one day and as webp on another, and its large file has an l after the number.
+/// one day and as webp on another, and its large file has an l after the
+/// number.
 bool isSamePicture(String url, String other) =>
     _dropEnding(url) == _dropEnding(other);
 

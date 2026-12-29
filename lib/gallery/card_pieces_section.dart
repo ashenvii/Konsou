@@ -97,7 +97,7 @@ Widget _popovers() => _samples(Tokens.space4, [
         );
         return QuickPanel(
           row: row,
-          details: CardDetails.forRow(row, details: details),
+          details: CardDetails(row, details: details),
           onStatus: (_) {},
           onMinus: (_) {},
           onPlus: (_) {},

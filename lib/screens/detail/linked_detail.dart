@@ -148,12 +148,12 @@ class LinkedDetail extends ConsumerWidget {
     return DetailFrame(
       title: name,
       onBack: onBack,
-      malId: malId,
+      // Streamer mode on an adult title shows no picture of it
+      malId: hidden ? null : malId,
       bodyRead:
           (watchOrder.hasValue || watchOrder.hasError) &&
           (recommendations.hasValue || recommendations.hasError) &&
           (reminders == null || reminders.hasValue || reminders.hasError),
-      hideCover: hidden,
       bannerUrls: bannerUrls,
       status: hasControls
           ? LiveEntryControls(entry: entry, details: details, statusOnly: true)

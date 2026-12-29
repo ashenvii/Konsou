@@ -13,12 +13,6 @@ import 'title_language.dart';
 /// Every entry as the Library reads it, joined with its MAL details. The
 /// aired count is as of [now].
 Future<List<LibraryEntry>> loadLibraryEntries(
-  Databases databases,
-  TitleLanguage language, {
-  DateTime? now,
-}) => _readEntries(databases.record, language, now: now);
-
-Future<List<LibraryEntry>> _readEntries(
   RecordDatabase record,
   TitleLanguage language, {
   DateTime? now,
@@ -87,12 +81,13 @@ Future<List<LibraryEntry>> _readEntries(
         // a finished title has every episode out
         airedEpisodes: row.read<String?>('airing_status') == 'finished_airing'
             ? row.read<int?>('episodes')
-            : _readSchedule(row).countAired(asOf),
+            : readSchedule(row).countAired(asOf),
       ),
   ];
 }
 
-AiringSchedule _readSchedule(QueryRow row) => AiringSchedule(
+/// When the episodes of [row]'s title come out, by the columns of its details.
+AiringSchedule readSchedule(QueryRow row) => AiringSchedule(
   airingStatus: row.read<String?>('airing_status'),
   mediaType: row.read<String?>('media_type'),
   startDate: row.read<String?>('start_date'),
@@ -114,7 +109,7 @@ List<String> _readNames(QueryRow row, String column) {
 Future<List<LibraryRow>> loadLibraryRows(
   Databases databases,
   TitleLanguage language,
-) async => foldFranchises(await loadLibraryEntries(databases, language));
+) async => foldFranchises(await loadLibraryEntries(databases.record, language));
 
 /// [loadLibraryRows] on a short-lived isolate of its own, through drift's
 /// `computeWithDatabase`: the read rows land there, not
@@ -128,7 +123,7 @@ Future<List<LibraryRow>> loadLibraryRowsAside(
 ) => databases.record.computeWithDatabase(
   connect: RecordDatabase.new,
   computation: (record) async =>
-      foldFranchises(await _readEntries(record, language)),
+      foldFranchises(await loadLibraryEntries(record, language)),
 );
 
 /// A row's title in the user's language, else the entry's own name.
@@ -182,7 +177,7 @@ Future<Map<int, TitleFacts>> readTitleFacts(
 };
 
 TitleFacts _readFacts(QueryRow row, TitleLanguage language, DateTime now) {
-  final schedule = _readSchedule(row);
+  final schedule = readSchedule(row);
   final aired = schedule.countAired(now, zeroBeforeAiring: false);
   return (
     name: _pickTitleName(row, language),

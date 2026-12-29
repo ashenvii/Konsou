@@ -37,7 +37,7 @@ LibraryRow row({
 
 void main() {
   late List<String> taken;
-  final words = [for (final status in QuickPanel.keyed) status.label];
+  final words = [for (final status in pickableStatuses) status.label];
 
   Future<void> pumpPanel(
     WidgetTester tester,

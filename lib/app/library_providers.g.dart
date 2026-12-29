@@ -50,7 +50,7 @@ final class LibraryRowsProvider
   }
 }
 
-String _$libraryRowsHash() => r'3f8b754afa97e123fd5ae393930c2b9512b9a8f6';
+String _$libraryRowsHash() => r'07af6da859482dee813e78bb2f1bc47a3939bd96';
 
 /// The shared [EntryEdits], telling sync about each change.
 
@@ -996,7 +996,7 @@ final class LibraryPresetsProvider
   LibraryPresets create() => LibraryPresets();
 }
 
-String _$libraryPresetsHash() => r'74b02286f7d258584a0b6bda9414acf69836ddb3';
+String _$libraryPresetsHash() => r'2d5d9b5142f88ff01e16a791c1231cc83f3cb6cb';
 
 /// The Library's saved filter presets, kept between runs, in the order they
 /// were saved.
@@ -1198,7 +1198,7 @@ final class LibrarySortChoiceProvider
   LibrarySortChoice create() => LibrarySortChoice();
 }
 
-String _$librarySortChoiceHash() => r'2b7972782d705a76d344cf4af24d8a073a09bd1e';
+String _$librarySortChoiceHash() => r'e329be138960f291d08f073a051cb1a6cadee28a';
 
 /// The sort each status was given, saved between runs. The Sort key and the
 /// list's column captions both change the one of the status that shows.
@@ -1371,7 +1371,7 @@ final class LibraryListDisplayChoiceProvider
 }
 
 String _$libraryListDisplayChoiceHash() =>
-    r'1b8317579b50b73186b9277a69c1f7abb8f59b2b';
+    r'05a63c940f3e244fd491b4f5a18a94ce70d51842';
 
 /// The list's Display: its columns and row height, saved between runs.
 
@@ -1446,7 +1446,7 @@ final class LibraryGridDisplayChoiceProvider
 }
 
 String _$libraryGridDisplayChoiceHash() =>
-    r'610749d52f57e4199ea3f7252938c9b08307709e';
+    r'c48d2b814ab8c4017067841e81618390b1cafe2f';
 
 /// The Cards or the Wide view's Display: what a card shows and how many go
 /// across, saved between runs, each view its own. A phone held on its side

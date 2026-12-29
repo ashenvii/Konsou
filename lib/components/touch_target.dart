@@ -28,6 +28,10 @@ class TouchTarget extends StatelessWidget {
   static double get overhang =>
       active ? (Tokens.touchTarget - keyHeight) / 2 : 0;
 
+  /// How tall the room is a key is hit in, its drawn height and the
+  /// [overhang] at both sides.
+  static double get room => active ? Tokens.touchTarget : keyHeight;
+
   @override
   Widget build(BuildContext context) {
     if (!active) return child;

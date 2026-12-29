@@ -144,7 +144,8 @@ class _StarRatingState extends State<StarRating> {
                   _star(score, lit),
                 if (!TouchTarget.active) ...[
                   const SizedBox(width: Tokens.space2),
-                  // every caption sits in the stack, so the width never moves under the pointer
+                  // every caption sits in the stack, so the width never moves
+                  // under the pointer
                   Stack(
                     alignment: Alignment.centerLeft,
                     children: [

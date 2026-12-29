@@ -22,6 +22,11 @@ bool isUpright(BuildContext context) =>
     MediaQuery.sizeOf(context).width < Tokens.phoneWidth &&
     !isPhoneOnSide(context);
 
+/// Whether the page has only a phone's room: a phone whichever way it is held,
+/// or a window as narrow as one.
+bool isPhoneSized(BuildContext context) =>
+    isUpright(context) || isPhone(context);
+
 // the screen with its bars: less them, a small tablet would pass for a phone
 Size _screen(BuildContext context) {
   // a view does not tell when it changes

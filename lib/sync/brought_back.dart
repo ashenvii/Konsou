@@ -29,9 +29,8 @@ Future<Set<String>> readBroughtBack(RecordDatabase record) async {
 }
 
 /// Forgets what [saveBroughtBack] kept.
-Future<void> removeBroughtBack(RecordDatabase record) => (record.delete(
-  record.setting,
-)..where((setting) => setting.key.equals(_broughtBackKey))).go();
+Future<void> removeBroughtBack(RecordDatabase record) =>
+    record.removeSetting(_broughtBackKey);
 
 /// The old app's list with the titles that the removals in [known] would keep
 /// out changed at [time], so they come in again, and how many those are. Their
@@ -42,10 +41,7 @@ Future<void> removeBroughtBack(RecordDatabase record) => (record.delete(
   int time,
 ) {
   final merged = mergeRecords(known, oldList);
-  final alive = {for (final entry in merged.entries) entry['entry_id']};
-  final foldedInto = {
-    for (final row in merged.aliases) row['alias_id']: row['entry_id'],
-  };
+  final SyncRecord(entryIds: alive, :foldedInto) = merged;
   final removed = {
     for (final entry in oldList.entries)
       if (entry['entry_id'] case final id
@@ -80,10 +76,7 @@ Future<void> removeBroughtBack(RecordDatabase record) => (record.delete(
 ({SyncRecord local, SyncRecord merged, Map<String, String> newIds})
 mergeWithDrive(SyncRecord local, SyncRecord drive, Set<String> broughtBack) {
   final merged = mergeRecords(local, drive);
-  final alive = {for (final entry in merged.entries) entry['entry_id']};
-  final foldedInto = {
-    for (final row in merged.aliases) row['alias_id']: row['entry_id'],
-  };
+  final SyncRecord(entryIds: alive, :foldedInto) = merged;
   final newIds = {
     for (final entry in local.entries)
       if (entry['entry_id'] case final String id

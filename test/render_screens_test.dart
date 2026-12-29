@@ -92,7 +92,10 @@ void main() {
     await loadAppFonts();
     await renderPng(
       tester,
-      child: onGround(const Size(1100, 1900), const GalleryScreen()),
+      child: ProviderScope(
+        overrides: _pageOverrides,
+        child: onGround(const Size(1100, 1900), const GalleryScreen()),
+      ),
       size: const Size(1100, 1900),
       path: '$folder/gallery.png',
     );
@@ -118,14 +121,17 @@ void main() {
     await loadAppFonts();
     await renderPng(
       tester,
-      child: onGround(
-        const Size(1600, 1100),
-        const Padding(
-          padding: EdgeInsets.all(Tokens.space5),
-          child: CardPiecesSection(),
+      child: ProviderScope(
+        overrides: _pageOverrides,
+        child: onGround(
+          const Size(1600, 1200),
+          const Padding(
+            padding: EdgeInsets.all(Tokens.space5),
+            child: CardPiecesSection(),
+          ),
         ),
       ),
-      size: const Size(1600, 1100),
+      size: const Size(1600, 1200),
       path: '$folder/card_pieces.png',
     );
   }, skip: folder == null);

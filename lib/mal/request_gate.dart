@@ -138,7 +138,8 @@ class RequestGate {
           if (_nextStart != nextStart) continue;
         }
       }
-      // picked after the wait, so a page or screen request that arrived meanwhile wins
+      // picked after the wait, so a page or screen request that arrived
+      // meanwhile wins
       final job = _next();
       if (job == null) continue;
       _startIn(gap);

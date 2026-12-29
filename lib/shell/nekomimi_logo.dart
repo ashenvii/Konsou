@@ -14,10 +14,10 @@ import '../components/shuffle_bag.dart';
 import '../design/timings.dart';
 
 /// The Nekomimi of the logo, all of his head at the middle of its box's height
-/// with his paws in front of him. He opens his eyes for a mouse that comes near and follows it, a press
-/// gets an act and says his name, and now and then he does something small on
-/// his own. With reduced motion he only says his name. All of the box takes
-/// the press.
+/// with his paws in front of him. He opens his eyes for a mouse that comes near
+/// and follows it, a press gets an act and says his name, and now and then he
+/// does something small on his own. With reduced motion he only says his name.
+/// All of the box takes the press.
 class NekomimiLogo extends StatefulWidget {
   const NekomimiLogo({
     super.key,

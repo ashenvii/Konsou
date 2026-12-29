@@ -126,9 +126,9 @@ class _LoadWordmarkState extends State<LoadWordmark> {
 }
 
 /// How far the job is, in percent so it is never wider than the wordmark and
-/// the cloud beside it stays put: each digit flaps on its own as it changes. While
-/// the gate waits it goes plain ink with a pause mark, so the wait does not
-/// read by color alone.
+/// the cloud beside it stays put: each digit flaps on its own as it changes.
+/// While the gate waits it goes plain ink with a pause mark, so the wait does
+/// not read by color alone.
 class _LoadCount extends StatelessWidget {
   const _LoadCount(this.progress);
 

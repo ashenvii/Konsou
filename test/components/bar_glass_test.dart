@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/components/bar_glass.dart';
@@ -32,4 +34,12 @@ void main() {
       );
     });
   }
+
+  test('the glass comes in with its whole blur, never a growing one', () {
+    String blurOf(ImageFilter filter) =>
+        RegExp(r'blur\([^)]*\)').firstMatch('$filter')!.group(0)!;
+    for (final share in [0.1, 0.5, 0.9]) {
+      expect(blurOf(buildBarGlass(share)), blurOf(barGlassFilter));
+    }
+  });
 }

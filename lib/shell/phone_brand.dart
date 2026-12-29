@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 
-import '../components/measure_text.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import 'nekomimi_logo.dart';
+import 'title_bar_room.dart';
 import 'window_config.dart';
 
 /// The Nekomimi, the wordmark and the sync cloud in a phone's heading, in the
@@ -42,11 +42,7 @@ class PhoneBrand extends StatelessWidget {
 
   // the wordmark's own place whatever it says, so the cloud never moves
   Widget _word(BuildContext context) => SizedBox(
-    width: measureText(
-      WindowConfig.title,
-      AppText.heading,
-      textScaler: MediaQuery.textScalerOf(context),
-    ).width,
+    width: TitleBarRoom.getNameWidth(context),
     child: Align(
       alignment: Alignment.centerLeft,
       child: Padding(

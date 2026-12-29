@@ -2,9 +2,7 @@ import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../components/countdown.dart';
 import '../design/timings.dart';
-import '../detail/streamer_mode.dart';
 import '../detail/title_details.dart';
 import '../discover/liked_titles.dart';
 import '../discover/shelf.dart';
@@ -21,6 +19,7 @@ import '../mal/search_request.dart' show listPageSize;
 import '../net/log.dart';
 import 'providers.dart';
 import 'quick_search_providers.dart';
+import 'reload_once_per.dart';
 
 part 'discover_providers.g.dart';
 
@@ -232,10 +231,7 @@ class MalList extends _$MalList {
     TitleLanguage language,
   ) {
     ref.read(foundTitlesProvider.notifier).note(pages);
-    ref.read(hiddenTitlesProvider.notifier).addFound([
-      for (final page in pages)
-        if (adultMarks.contains(page['nsfw'])) page['id'] as int,
-    ]);
+    ref.read(hiddenTitlesProvider.notifier).addFoundIn(pages);
     // MAL may say a title twice; two cards with one key break the page
     final seen = <int>{};
     return [
@@ -291,15 +287,13 @@ class ForYou extends _$ForYou {
   ForYouState build() {
     final services = ref.watch(servicesProvider);
     // a card fetches the title it shows; what came in is read in one go
-    final reload = Countdown(onDone: () => unawaited(_readAgain()));
-    final listener = services.screenDataChanged.listen((_) {
-      if (!reload.running) reload.start(Timings.screenReloadGap);
-    });
-    ref.onDispose(() {
-      _run++;
-      reload.dispose();
-      listener.cancel();
-    });
+    reloadOncePer(
+      ref,
+      Timings.screenReloadGap,
+      services.screenDataChanged,
+      () => unawaited(_readAgain()),
+    );
+    ref.onDispose(() => _run++);
     return const ForYouState();
   }
 
@@ -313,7 +307,7 @@ class ForYou extends _$ForYou {
     try {
       final databases = ref.read(servicesProvider).databases;
       final language = await readTitleLanguage(databases.record);
-      final entries = await loadLibraryEntries(databases, language);
+      final entries = await loadLibraryEntries(databases.record, language);
       if (gone()) return;
       final liked = [
         for (final entry in orderLiked(entries, DateTime.now()))

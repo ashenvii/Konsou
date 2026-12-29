@@ -59,8 +59,8 @@ void _saveCopy(String folder, DateTime today) {
 }
 
 /// Saves the record as it is now, next to the daily copies, before [change].
-/// The newest three are kept, one for updates, and [keep] with them: the copy that change is
-/// about to read.
+/// The newest three are kept, one for updates, and [keep] with them: the copy
+/// that change is about to read.
 Future<void> saveExtraCopy(
   Directory folder,
   DateTime now,

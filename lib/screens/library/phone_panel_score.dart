@@ -37,7 +37,7 @@ class PhonePanelScore extends ConsumerWidget {
         children: [
           SizedBox(
             // as tall with Clear as without, so nothing under it moves
-            height: TouchTarget.keyHeight + 2 * TouchTarget.overhang,
+            height: TouchTarget.room,
             child: Row(
               children: [
                 Expanded(

@@ -13,15 +13,11 @@ class CardName extends StatelessWidget {
     this.name, {
     super.key,
     this.loading = false,
-    this.held = true,
     this.large = false,
   });
 
   final String name;
   final bool loading;
-
-  /// Off where nothing lines up under it: a short name takes one line.
-  final bool held;
 
   /// A heading's size, on a card with the room for it.
   final bool large;
@@ -39,15 +35,10 @@ class CardName extends StatelessWidget {
       ).height;
 
   @override
-  Widget build(BuildContext context) {
-    final style = large ? _large : _small;
-    return held || loading
-        ? HeldLines(name, lines: 2, style: style, loading: loading)
-        : Text(
-            name,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: style,
-          );
-  }
+  Widget build(BuildContext context) => HeldLines(
+    name,
+    lines: 2,
+    style: large ? _large : _small,
+    loading: loading,
+  );
 }

@@ -186,7 +186,7 @@ final class MalListProvider extends $NotifierProvider<MalList, MalListState> {
   }
 }
 
-String _$malListHash() => r'94dacb460f471a4bcefd32e7746d1bcddb334509';
+String _$malListHash() => r'4425c7842661b6345fc47f69e9ce0ab02d4ff17f';
 
 /// One of MAL's lists for Discover's tabs, by where it comes from: a ranked
 /// list or a season. Adult titles are left out; a search still finds them.
@@ -281,7 +281,7 @@ final class ForYouProvider extends $NotifierProvider<ForYou, ForYouState> {
   }
 }
 
-String _$forYouHash() => r'a0f65bf8a303ea317951a28816e57625cf44e19c';
+String _$forYouHash() => r'fb0b7837fb2e0c78a601ca344bfeb017282e60aa';
 
 /// The shelves of For you. They are laid out as the page comes up and stay
 /// until it does again, so a title added from one keeps its place.

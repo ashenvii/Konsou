@@ -82,6 +82,21 @@ void main() {
     expect((await container.read(libraryRowsProvider.future)).length, 2);
   });
 
+  test('a search read during a reload has the edit in it', () async {
+    await addEntry(databases, 'a', name: 'Alpha');
+    final rows = container.listen(libraryRowsProvider, (_, _) {});
+    addTearDown(rows.close);
+    final search = container.listen(entrySearchProvider, (_, _) {});
+    addTearDown(search.close);
+    // the index follows rows that are in, not ones on their first load
+    await container.read(libraryRowsProvider.future);
+    await container.read(entrySearchProvider.future);
+    await addEntry(databases, 'b', name: 'Bravo');
+    container.invalidate(libraryRowsProvider);
+    final read = await container.read(entrySearchProvider.future);
+    expect(read.findEntries('bravo'), contains('b'));
+  });
+
   test('a press on an entry the Library does not hold leaves its rows as '
       'they are', () async {
     await addEntry(databases, 'a', name: 'Alpha');

@@ -60,26 +60,26 @@ class CoverView extends ConsumerWidget {
     if (!listRead) {
       return CoverImage(key: ValueKey(id), width: width, loading: loading);
     }
+    final coverFile = coverFileProvider(
+      id,
+      size,
+      pictureUrl: pictureUrl,
+      lane: lane,
+    );
     if (loading) {
       // without details the cover lookup came back empty, so look again later
       ref.listen(detailOnScreenProvider(id, lane: lane), (_, state) {
         if (state is AsyncData) {
-          ref.invalidate(
-            coverFileProvider(id, size, pictureUrl: pictureUrl, lane: lane),
-          );
+          ref.invalidate(coverFile);
         }
       });
     }
-    final cover = ref.watch(
-      coverFileProvider(id, size, pictureUrl: pictureUrl, lane: lane),
-    );
+    final cover = ref.watch(coverFile);
     final file = cover.value;
     // a cover saved after this one was drawn blank: read it again
     ref.listen(coverSavedProvider, (_, saved) {
       if (file == null && saved.asData?.value == id) {
-        ref.invalidate(
-          coverFileProvider(id, size, pictureUrl: pictureUrl, lane: lane),
-        );
+        ref.invalidate(coverFile);
       }
     });
     // a blank cover looks again when any title's details come in: its own may
@@ -87,9 +87,7 @@ class CoverView extends ConsumerWidget {
     // to say so
     if (file == null && !cover.isLoading) {
       ref.listen(screenDataChangedProvider, (_, _) {
-        ref.invalidate(
-          coverFileProvider(id, size, pictureUrl: pictureUrl, lane: lane),
-        );
+        ref.invalidate(coverFile);
       });
     }
     // keyed by title, so a row that now shows another title never keeps the

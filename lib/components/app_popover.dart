@@ -42,18 +42,16 @@ typedef PopoverBuilder = Widget Function(
 /// A click outside closes it and, with no [backdrop], still does its job, so
 /// one click leaves one menu and opens the next (Apple's popover guidance).
 /// A [CloseOnlyGuard] takes the click instead: the titles of a list and their
-/// edit controls, a dim, and the anchor itself. Under [ScrollThroughPopovers] the wheel still
-/// scrolls the page.
+/// edit controls, a dim, and the anchor itself. Under [ScrollThroughPopovers]
+/// the wheel still scrolls the page.
 class AppPopover extends StatefulWidget {
   const AppPopover({
     super.key,
     required this.builder,
     required this.popoverBuilder,
     this.gap = 0,
-    this.onAnchorHover,
     this.place = placePopover,
     this.backdrop,
-    this.tapGroup,
     this.onOpenChanged,
     this.ownLayer = false,
     this.scrollThrough = true,
@@ -86,13 +84,6 @@ class AppPopover extends StatefulWidget {
   /// and going from the popover's spring ([Presence.shownOf]).
   final Widget Function(BuildContext context, PopoverHandle handle, Rect lift)?
   backdrop;
-
-  final ValueChanged<bool>? onAnchorHover;
-
-  /// Under [ScrollThroughPopovers], a tap on a [TapRegion] in this group
-  /// counts as inside the popover: it stays open and the tap goes through,
-  /// as Display's layout key does.
-  final Object? tapGroup;
 
   /// Told when the popover opens (true) and when it closes (false), with its
   /// handle, so a screen that has its own keys can give Escape to it first.
@@ -236,14 +227,13 @@ class _AppPopoverState extends State<AppPopover>
       place: _placeNow,
       scope: scope,
       open: portalOpen,
-      tapGroup: widget.tapGroup ?? this,
+      tapGroup: this,
       // built inside the popover's Presence, so it reads the popover's own
       // spring
       backdrop: switch (widget.backdrop) {
         final backdrop? => (context) => backdrop(context, this, _lift),
         null => null,
       },
-      onAnchorHover: widget.onAnchorHover,
       onClose: close,
       child: KeyedSubtree(
         key: ValueKey(_opening),
@@ -364,7 +354,6 @@ class _PopoverLayer extends StatelessWidget {
     required this.open,
     required this.tapGroup,
     required this.backdrop,
-    required this.onAnchorHover,
     required this.onClose,
     required this.child,
   });
@@ -378,7 +367,6 @@ class _PopoverLayer extends StatelessWidget {
   final bool open;
   final Object tapGroup;
   final WidgetBuilder? backdrop;
-  final ValueChanged<bool>? onAnchorHover;
   final VoidCallback onClose;
   final Widget child;
 
@@ -409,16 +397,6 @@ class _PopoverLayer extends StatelessWidget {
                       .register(event, (_) {}),
                   onPointerPanZoomStart: (_) => onClose(),
                 ),
-          ),
-        if (onAnchorHover != null)
-          Positioned.fromRect(
-            rect: anchor,
-            child: MouseRegion(
-              opaque: true,
-              onEnter: (_) => onAnchorHover!(true),
-              onExit: (_) => onAnchorHover!(false),
-              child: GestureDetector(behavior: HitTestBehavior.opaque),
-            ),
           ),
         Positioned.fill(
           child: AnchoredGrow(

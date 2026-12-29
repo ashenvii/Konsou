@@ -15,7 +15,6 @@ class DetailSection extends StatelessWidget {
     required this.child,
     this.count,
     this.aside,
-    this.last = false,
   });
 
   final String title;
@@ -26,9 +25,6 @@ class DetailSection extends StatelessWidget {
 
   /// A note at the heading's right, such as where the data comes from.
   final Widget? aside;
-
-  /// The page's last part, with no gap under it.
-  final bool last;
 
   /// The space between one part and the next.
   static const gap = 2 * Tokens.space5;
@@ -43,7 +39,7 @@ class DetailSection extends StatelessWidget {
     );
     final named = count == null ? heading : _besideOrUnder(heading, count);
     return Padding(
-      padding: EdgeInsets.only(bottom: last ? 0 : gap),
+      padding: const EdgeInsets.only(bottom: gap),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

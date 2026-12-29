@@ -117,8 +117,7 @@ GoRouter buildRouter({
                     context,
                     listen: false,
                   ).read(entryActionsProvider);
-                  await actions.finishEdits();
-                  await actions.finishRemovals();
+                  await actions.finishWaiting();
                 } finally {
                   // the last sync runs whatever happened above
                   await beforeClose?.call();

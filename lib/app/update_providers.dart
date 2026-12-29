@@ -37,12 +37,7 @@ class AppUpdate extends _$AppUpdate {
     _told = version;
     ref
         .read(toastHostProvider.notifier)
-        .show(
-          ToastMessage.of(
-            formatUpdateReady(version),
-            settingsPart: aboutPartLabel,
-          ),
-        );
+        .showWords(formatUpdateReady(version), settingsPart: aboutPartLabel);
   }
 
   /// Checks now and then every day.
@@ -61,9 +56,7 @@ class AppUpdate extends _$AppUpdate {
       await services.saveUpdateCopy();
     } catch (error) {
       logWarning('update', 'cannot restart: ${error.runtimeType}');
-      ref
-          .read(toastHostProvider.notifier)
-          .show(ToastMessage.of(cannotRestartToast));
+      ref.read(toastHostProvider.notifier).showWords(cannotRestartToast);
       return;
     }
     if (!await updater.prepareRestart()) return;

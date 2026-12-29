@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../data/databases.dart';
-import '../data/record_database.dart';
 import 'title_index.dart';
 import 'title_words.dart';
 import 'title_tree.dart';
@@ -78,24 +77,17 @@ class EntrySearch {
       for (final other in await findPicks())
         if (!same(other)) other,
     ].take(picksKept);
-    final record = _databases.record;
-    await record
-        .into(record.setting)
-        .insertOnConflictUpdate(
-          SettingCompanion.insert(
-            key: _picksKey,
-            value: jsonEncode([
-              for (final pick in picks)
-                {'entry': pick.entryId, 'mal': pick.malId},
-            ]),
-          ),
-        );
+    await _databases.record.writeSetting(
+      _picksKey,
+      jsonEncode([
+        for (final pick in picks) {'entry': pick.entryId, 'mal': pick.malId},
+      ]),
+      0,
+    );
   }
 
   /// Forgets every pick.
-  Future<void> removePicks() => (_databases.record.delete(
-    _databases.record.setting,
-  )..where((row) => row.key.equals(_picksKey))).go();
+  Future<void> removePicks() => _databases.record.removeSetting(_picksKey);
 
   /// [malIds] without the pages one of the user's entries already uses, so a
   /// MAL result never repeats a row from the list.

@@ -17,7 +17,8 @@ class SavedTitle {
   final int fetchedAt;
 }
 
-/// Every saved title's facts by MAL id, or only [malId]'s; a row without related titles (a search row) is left out.
+/// Every saved title's facts by MAL id, or only [malId]'s; a row without
+/// related titles (a search row) is left out.
 Future<Map<int, SavedTitle>> readSavedTitles(
   RecordDatabase record, {
   int? malId,

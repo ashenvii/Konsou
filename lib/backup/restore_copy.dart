@@ -42,25 +42,14 @@ Future<void> restoreCopy(Databases databases, File copy, DateTime now) async {
 
 /// Opened in a folder of its own, so an older copy is brought up to date
 /// there and the copy itself is never written to.
-Future<(SyncRecord, Map<String, String>)> _readCopy(File copy) async {
-  final folder = await Directory.systemTemp.createTemp('konsou_restore');
-  try {
-    await copy.copy(
-      '${folder.path}${Platform.pathSeparator}$recordDatabaseName',
-    );
-    final scratch = await openDatabases(folder);
-    try {
-      return (
-        await readLocalRecord(scratch.record),
-        await readEntryNames(scratch.record),
-      );
-    } finally {
-      await scratch.close();
-    }
-  } finally {
-    await folder.delete(recursive: true);
-  }
-}
+Future<(SyncRecord, Map<String, String>)> _readCopy(File copy) => openScratch(
+  'konsou_restore',
+  (scratch, _) async => (
+    await readLocalRecord(scratch.record),
+    await readEntryNames(scratch.record),
+  ),
+  copyOf: copy,
+);
 
 /// A record that turns [present] into [old] when the two are merged, on this
 /// device and on any other holding [present]. [time] is later than every

@@ -40,6 +40,5 @@ Future<JoinChoice?> readJoinChoice(RecordDatabase record, String email) async {
 }
 
 /// Forgets what [saveJoinChoice] kept.
-Future<void> removeJoinChoice(RecordDatabase record) => (record.delete(
-  record.setting,
-)..where((setting) => setting.key.equals(_joinKey))).go();
+Future<void> removeJoinChoice(RecordDatabase record) =>
+    record.removeSetting(_joinKey);

@@ -53,10 +53,7 @@ class _FakeActions implements EntryActions {
   final calls = <String>[];
 
   @override
-  Future<void> finishEdits() async => calls.add('edits');
-
-  @override
-  Future<void> finishRemovals() async => calls.add('removals');
+  Future<void> finishWaiting() async => calls.add('waiting');
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -592,7 +589,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pump();
-    expect(actions.calls, ['back', 'edits', 'removals', 'sync']);
+    expect(actions.calls, ['back', 'waiting', 'sync']);
     tester.binding
       ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
       ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);

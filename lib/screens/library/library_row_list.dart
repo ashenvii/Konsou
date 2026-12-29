@@ -265,16 +265,15 @@ class LibraryRowList extends StatelessWidget {
         grid: grid,
         coverOf: grid ? cover : null,
         columns: columns,
-        builder: (context, handle, held) => grid
+        builder: (context, panel) => grid
             ? LibraryGridCard(
                 row: row,
                 display: gridDisplay,
                 onOpen: () => onOpen(row),
                 onCheck: check,
                 onPlus: plus,
-                onContextMenu: (_) =>
-                    openQuickPanel(context, handle, grid: true, coverOf: cover),
-                held: held,
+                onContextMenu: (_) => panel.open(),
+                held: panel.held,
               )
             : ScoreFill(
                 malId: row.malId,
@@ -285,13 +284,8 @@ class LibraryRowList extends StatelessWidget {
                   columns: columns,
                   onOpen: () => onOpen(row),
                   onCheck: check,
-                  onContextMenu: (_) => openQuickPanel(
-                    context,
-                    handle,
-                    grid: false,
-                    columns: columns,
-                  ),
-                  menuShown: held,
+                  onContextMenu: (_) => panel.open(),
+                  menuShown: panel.held,
                   // on a phone the row's one key does what is done most
                   menu: columns.phone && row.status.isWatching
                       ? IconSquareButton(
@@ -302,13 +296,8 @@ class LibraryRowList extends StatelessWidget {
                       : IconSquareButton(
                           icon: AppIcons.more,
                           label: 'More',
-                          selected: handle.isOpen,
-                          onPressed: () => openQuickPanel(
-                            context,
-                            handle,
-                            grid: false,
-                            endOf: columns.menuKeyOf,
-                          ),
+                          selected: panel.isOpen,
+                          onPressed: () => panel.open(endOf: columns.menuKeyOf),
                         ),
                 ),
               ),

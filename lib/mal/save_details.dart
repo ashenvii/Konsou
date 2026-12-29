@@ -4,7 +4,8 @@ import 'package:drift/drift.dart';
 
 import '../data/details_database.dart';
 
-/// Saves MAL answers to `detail`: each replaces the [fields] it was asked for and keeps the rest.
+/// Saves MAL answers to `detail`: each replaces the [fields] it was asked for
+/// and keeps the rest.
 Future<void> saveDetails(
   DetailsDatabase details,
   List<Map<String, dynamic>> answers, {
@@ -20,12 +21,7 @@ Future<void> saveDetails(
       .toSet();
   final malIds = {for (final answer in answers) answer['id'] as int};
   final savedRows = {
-    for (final row
-        in await (details.select(details.detail)..where(
-              (row) => row.provider.equals('mal') & row.providerId.isIn(malIds),
-            ))
-            .get())
-      row.providerId: row,
+    for (final row in await details.readMalDetails(malIds)) row.providerId: row,
   };
   for (final answer in answers) {
     final malId = answer['id'] as int;

@@ -77,7 +77,7 @@ AddCounts _count(ListFile file, List<Row> found) => (
 
 /// The entries of [incoming] whose id and pages are both unknown here.
 List<Row> _findNew(SyncRecord present, SyncRecord incoming) {
-  final ids = {for (final entry in present.entries) entry['entry_id']};
+  final ids = present.entryIds;
   final pages = {for (final entry in present.entries) ..._readPages(entry)};
   return [
     for (final entry in incoming.entries)

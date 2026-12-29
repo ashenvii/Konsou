@@ -16,10 +16,10 @@ import '../../components/nekomimi_set.dart';
 /// goes on where the last one stopped.
 final nekomimiLuckProvider = Provider<NekomimiLuck>((ref) => NekomimiLuck());
 
-/// The page or panel the Nekomimi plays on. He does something when it opens
-/// and now and then after that; left alone for a while he plays one long
-/// scene, which puts out everything but the key until it is over. While [away] is on, the
-/// browser is open over it: he holds still, and spins once when it ends.
+/// The page or panel the Nekomimi plays on. He does something when it opens and
+/// now and then after that; left alone for a while he plays one long scene,
+/// which puts out everything but the key until it is over. While [away] is on,
+/// the browser is open over it: he holds still, and spins once when it ends.
 class NekomimiStage extends ConsumerStatefulWidget {
   const NekomimiStage({super.key, required this.child, this.away = false});
 

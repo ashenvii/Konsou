@@ -172,39 +172,40 @@ class LibraryEntry {
 
   @override
   bool operator ==(Object other) =>
+      identical(this, other) ||
       other is LibraryEntry &&
-      other.entryId == entryId &&
-      other.name == name &&
-      other.status == status &&
-      other.episodesWatched == episodesWatched &&
-      other.addedAt == addedAt &&
-      other.changedAt == changedAt &&
-      other.score == score &&
-      other.malScore == malScore &&
-      other.malId == malId &&
-      other.hasDetails == hasDetails &&
-      other.scorePending == scorePending &&
-      other.episodes == episodes &&
-      other.mediaType == mediaType &&
-      other.startDate == startDate &&
-      other.broadcastDay == broadcastDay &&
-      other.broadcastTime == broadcastTime &&
-      other.franchiseId == franchiseId &&
-      other.isExtra == isExtra &&
-      other.isNotAired == isNotAired &&
-      other.airingStatus == airingStatus &&
-      other.season == season &&
-      _sameItems(other.genres, genres) &&
-      _sameItems(other.studios, studios) &&
-      other.hasNotes == hasNotes &&
-      other.airedEpisodes == airedEpisodes &&
-      other.hasGenres == hasGenres &&
-      other.source == source &&
-      other.ageRating == ageRating &&
-      other.secondsPerEpisode == secondsPerEpisode &&
-      other.members == members &&
-      _sameItems(other.forYou, forYou) &&
-      other.isListed == isListed;
+          other.entryId == entryId &&
+          other.name == name &&
+          other.status == status &&
+          other.episodesWatched == episodesWatched &&
+          other.addedAt == addedAt &&
+          other.changedAt == changedAt &&
+          other.score == score &&
+          other.malScore == malScore &&
+          other.malId == malId &&
+          other.hasDetails == hasDetails &&
+          other.scorePending == scorePending &&
+          other.episodes == episodes &&
+          other.mediaType == mediaType &&
+          other.startDate == startDate &&
+          other.broadcastDay == broadcastDay &&
+          other.broadcastTime == broadcastTime &&
+          other.franchiseId == franchiseId &&
+          other.isExtra == isExtra &&
+          other.isNotAired == isNotAired &&
+          other.airingStatus == airingStatus &&
+          other.season == season &&
+          _sameItems(other.genres, genres) &&
+          _sameItems(other.studios, studios) &&
+          other.hasNotes == hasNotes &&
+          other.airedEpisodes == airedEpisodes &&
+          other.hasGenres == hasGenres &&
+          other.source == source &&
+          other.ageRating == ageRating &&
+          other.secondsPerEpisode == secondsPerEpisode &&
+          other.members == members &&
+          _sameItems(other.forYou, forYou) &&
+          other.isListed == isListed;
 
   @override
   int get hashCode => Object.hashAll([
@@ -288,10 +289,10 @@ class LibraryRow {
   /// No MAL page: Konsou has not found one yet.
   bool get isNotLinked => current.malId == null;
 
-  /// A MAL page, but its details have not come in yet.
   /// MAL's score is still on its way: a skeleton, not a "?".
   bool get isScorePending => current.scorePending;
 
+  /// A MAL page, but its details have not come in yet.
   bool get isLoadingDetails => current.malId != null && !current.hasDetails;
 
   bool get isFranchise => seasonsTotal != null;
@@ -323,14 +324,15 @@ class LibraryRow {
 
   @override
   bool operator ==(Object other) =>
+      identical(this, other) ||
       other is LibraryRow &&
-      other.current == current &&
-      _sameItems(other.entryIds, entryIds) &&
-      other.addedAt == addedAt &&
-      other.changedAt == changedAt &&
-      other.seasonsDone == seasonsDone &&
-      other.seasonsTotal == seasonsTotal &&
-      other.seasonNumber == seasonNumber;
+          other.current == current &&
+          _sameItems(other.entryIds, entryIds) &&
+          other.addedAt == addedAt &&
+          other.changedAt == changedAt &&
+          other.seasonsDone == seasonsDone &&
+          other.seasonsTotal == seasonsTotal &&
+          other.seasonNumber == seasonNumber;
 
   @override
   int get hashCode => Object.hash(

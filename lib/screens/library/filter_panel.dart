@@ -353,17 +353,15 @@ class _FilterPanelState extends State<FilterPanel> {
   }
 
   Widget _field(FilterField field) {
+    final name = formatFilterField(field);
+    final isOn = widget.filter.isOn(field);
     if (hasManyValues(field)) {
       return _PageRow(
-        name: formatFilterField(field),
-        set: widget.filter.isOn(field)
-            ? formatFilterSummary(widget.filter, field)
-            : null,
+        name: name,
+        set: isOn ? formatFilterSummary(widget.filter, field) : null,
         onPressed: () => _openPage(field),
       );
     }
-    final name = formatFilterField(field);
-    final isOn = widget.filter.isOn(field);
     return PanelGroup(
       title: name,
       // only while there is something to clear, in a place that is always kept
@@ -495,15 +493,11 @@ class _FilterPanelState extends State<FilterPanel> {
             ),
           ),
           if (widget.presets != null)
-            Wrap(
-              children: [
-                TextAction(
-                  label: 'Save preset...',
-                  onPressed: can
-                      ? () => setState(() => _mode = const _Saving())
-                      : null,
-                ),
-              ],
+            TextAction(
+              label: 'Save preset...',
+              onPressed: can
+                  ? () => setState(() => _mode = const _Saving())
+                  : null,
             ),
         ],
       ),
@@ -556,10 +550,7 @@ class _PageRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: Tokens.space2),
-        WordIcon(
-          AppIcons.chevronRight,
-          color: lit ? Tokens.ink : Tokens.inkMuted,
-        ),
+        WordIcon.atEnd(AppIcons.chevronRight, lit: lit),
         const SizedBox(width: Tokens.space3),
       ],
     );

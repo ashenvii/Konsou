@@ -8,6 +8,7 @@ import '../../app/providers.dart';
 import '../../components/foot_room.dart';
 import '../../components/new_day.dart';
 import '../../components/page_frame.dart';
+import '../../components/part_heading.dart';
 import '../../components/peek_row.dart';
 import '../../components/smooth_scroll.dart';
 import '../../components/touch_target.dart';
@@ -16,7 +17,6 @@ import '../../design/tokens.dart';
 import '../../discover/shelf.dart';
 import '../../library/quick_search.dart';
 import '../../library/row_labels.dart';
-import 'discover_heading.dart';
 import 'found_card.dart';
 import 'lead_title.dart';
 import 'list_note.dart';
@@ -189,7 +189,7 @@ class _ShelfPart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DiscoverHeading(title, note: note),
+          PartHeading(title, note: note),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: PageFrame.edge),
             child: PeekRow(
@@ -223,7 +223,7 @@ class _NothingYet extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const DiscoverHeading('Nothing to go on yet'),
+      const PartHeading('Nothing to go on yet'),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: PageFrame.edge),
         child: Text(

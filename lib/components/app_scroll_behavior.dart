@@ -5,8 +5,8 @@ import 'smooth_scroll.dart';
 import 'touch_scroll_physics.dart';
 import 'touch_target.dart';
 
-/// How every scrolling area in the app scrolls. It replaces the platform's
-/// own scrollbar, so there is one scrollbar everywhere: a square muted ink thumb
+/// How every scrolling area in the app scrolls. It replaces the platform's own
+/// scrollbar, so there is one scrollbar everywhere: a square muted ink thumb
 /// with no track, always in view, kept off the window's resize strip. Phones
 /// get no scrollbar, as the platform does.
 class AppScrollBehavior extends ScrollBehavior {

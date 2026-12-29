@@ -63,7 +63,7 @@ class StepPlate extends StatelessWidget {
         child: words == null
             // as wide as a finger hits, so the wash fills its end of the plate
             ? SizedBox(
-                width: TouchTarget.keyHeight + 2 * TouchTarget.overhang,
+                width: TouchTarget.room,
                 child: Center(child: IconFace(icon, color: ink)),
               )
             : _worded(icon, words, ink),
@@ -144,7 +144,7 @@ class StepPlate extends StatelessWidget {
     );
     // drawn as tall as the keys beside it, and hit over a finger's height
     return SizedBox(
-      height: TouchTarget.keyHeight + 2 * TouchTarget.overhang,
+      height: TouchTarget.room,
       child: Center(
         widthFactor: wide ? null : 1,
         child: SizedBox(

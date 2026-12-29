@@ -2,11 +2,12 @@ import 'package:drift/drift.dart';
 
 import '../data/databases.dart';
 import '../library/earlier_titles.dart';
+import '../library/entry_status.dart';
 import '../library/load_library.dart';
 import '../library/title_language.dart';
 import '../mal/franchise_members.dart';
 
-const _skipped = {'completed', 'rewatching'};
+const _skipped = {EntryStatus.completed, EntryStatus.rewatching};
 
 /// The earlier titles in an entry's watch order, for the review after a finish.
 Future<List<EarlierTitle>> findEarlierTitles(
@@ -15,14 +16,8 @@ Future<List<EarlierTitle>> findEarlierTitles(
   TitleLanguage language,
 ) async {
   final record = databases.record;
-  final own = await record
-      .customSelect(
-        "SELECT provider_id FROM entry_reference WHERE entry_id = ? AND provider = 'mal'",
-        variables: [Variable.withString(entryId)],
-      )
-      .getSingleOrNull();
-  if (own == null) return [];
-  final malId = own.read<int>('provider_id');
+  final malId = await record.readMalId(entryId);
+  if (malId == null) return [];
 
   final franchise = await readFranchiseMembers(record, malId);
   if (franchise == null) return [];
@@ -30,21 +25,12 @@ Future<List<EarlierTitle>> findEarlierTitles(
   final position = members.indexWhere((title) => title.id == malId);
   if (position <= 0) return [];
 
-  final onList = {
-    for (final row in await record.customSelect('''
-      SELECT entry.entry_id, entry.status, reference.provider_id
-      FROM entry JOIN $malReferenceJoin
-    ''').get())
-      row.read<int>('provider_id'): (
-        entryId: row.read<String>('entry_id'),
-        status: row.read<String>('status'),
-      ),
-  };
-
   final before = members.sublist(0, position);
+  final malIds = [for (final title in before) title.id];
+  final onList = await readEntriesOnPages(record, malIds);
   final names = await readTitleFacts(
     record,
-    [for (final title in before) title.id],
+    malIds,
     language,
     now: DateTime.now(),
   );
@@ -64,7 +50,7 @@ Future<List<EarlierTitle>> findEarlierTitles(
         mediaType: title.mediaType,
         startDate: title.startDate,
         episodes: names[title.id]?.episodes,
-        status: entry?.status,
+        status: entry?.status.value,
       ),
     );
   }

@@ -35,50 +35,26 @@ import 'quick_panel.dart';
 import 'row_marker.dart';
 import 'where_you_are.dart';
 
-/// Opens a title's quick panel against the card or row [context] draws: in
-/// the grid beside the cover (`placeBesideCover`), in the list under the row
-/// with its left edge on the name column, above it with no room under. A row
-/// that gives [coverOf] (where its cover lies in it) opens it beside the
-/// cover as a card does; one that gives [endOf] (where the control at its
-/// end lies) opens it under the row from that control, the right edges
-/// lined up. On a phone, either way it is held, and in a window narrower than
-/// [Tokens.phoneWidth] it is a sheet that grows up from the window's foot, the
-/// card or row still risen in its place. Never where the pointer was.
-void openQuickPanel(
-  BuildContext context,
-  PopoverHandle handle, {
-  required bool grid,
-  ListColumns columns = const ListColumns(),
-  Rect Function(Rect item)? coverOf,
-  Rect Function(Rect item)? endOf,
-}) {
-  final box = context.findRenderObject()! as RenderBox;
-  final item = box.localToGlobal(Offset.zero) & box.size;
-  if (_opensAtFoot(context)) {
-    openAtFoot(context, handle, lift: item);
-  } else if (endOf != null) {
-    handle.openOver(endOf(item), lift: item, place: placeUnderEnd);
-  } else if (coverOf != null) {
-    handle.openOver(coverOf(item), lift: item);
-  } else if (grid) {
-    final cover =
-        item.topLeft & Size(item.width, CoverImage.heightFor(item.width));
-    handle.openOver(cover, lift: item);
-  } else {
-    handle.openOver(
-      Rect.fromLTRB(
-        item.left + columns.lead,
-        item.top,
-        item.right,
-        item.bottom,
-      ),
-      lift: item,
-    );
-  }
-}
+/// A row's own quick panel, as what the row draws has it.
+class RowPanel {
+  const RowPanel({
+    required this.isOpen,
+    required this.held,
+    required this._open,
+  });
 
-bool _opensAtFoot(BuildContext context) =>
-    hasFootSheets(context) || isPhone(context);
+  final bool isOpen;
+
+  /// Open, or its copy not yet settled back: the row stays lit through the
+  /// close and never goes dark for the frame before the pointer is found on it
+  /// again.
+  final bool held;
+  final void Function(Rect Function(Rect item)? endOf) _open;
+
+  /// Opens it. With [endOf], where the control at the row's end lies in it, it
+  /// opens under the row from that control, the right edges lined up.
+  void open({Rect Function(Rect item)? endOf}) => _open(endOf);
+}
 
 /// A Library card or row with its quick panel. While the panel is open the
 /// page under it is dimmed, as under Quick search, and the card or row is
@@ -89,6 +65,13 @@ bool _opensAtFoot(BuildContext context) =>
 /// step apart, even while the page scrolls under the closing panel. The
 /// copy fades only at the very start and end of the rise, so where it lies
 /// over the top it goes softly as it settles, not cut off at once.
+///
+/// It opens against the card or row: in the grid beside the cover
+/// (`placeBesideCover`), and in a row that gives [coverOf] alike, else under
+/// the row with its left edge on the name column, above it with no room under.
+/// On a phone, either way it is held, and in a window narrower than
+/// [Tokens.phoneWidth] it is a sheet that grows up from the window's foot, the
+/// card or row still risen in its place. Never where the pointer was.
 class LibraryRowMenu extends StatefulWidget {
   const LibraryRowMenu({
     super.key,
@@ -139,11 +122,8 @@ class LibraryRowMenu extends StatefulWidget {
   /// A grid card; else a list row.
   final bool grid;
 
-  /// The card or row; [held] while its panel is open and until its copy has
-  /// settled back, so it stays lit through the close and never goes dark
-  /// for the frame before the pointer is found on it again.
-  final Widget Function(BuildContext context, PopoverHandle handle, bool held)
-  builder;
+  /// The card or row.
+  final Widget Function(BuildContext context, RowPanel panel) builder;
 
   @override
   State<LibraryRowMenu> createState() => _LibraryRowMenuState();
@@ -158,16 +138,39 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
   // where the card or row is drawn on the page, so its copy follows it
   final _link = LayerLink();
 
+  void _open(PopoverHandle handle, Rect Function(Rect item)? endOf) {
+    final box = context.findRenderObject()! as RenderBox;
+    final item = box.localToGlobal(Offset.zero) & box.size;
+    if (isPhoneSized(context)) {
+      openAtFoot(context, handle, lift: item);
+    } else if (endOf != null) {
+      handle.openOver(endOf(item), lift: item, place: placeUnderEnd);
+    } else if (widget.coverOf case final coverOf?) {
+      handle.openOver(coverOf(item), lift: item);
+    } else if (widget.grid) {
+      final cover =
+          item.topLeft & Size(item.width, CoverImage.heightFor(item.width));
+      handle.openOver(cover, lift: item);
+    } else {
+      final Rect(:left, :top, :right, :bottom) = item;
+      final names = left + widget.columns.lead;
+      handle.openOver(Rect.fromLTRB(names, top, right, bottom), lift: item);
+    }
+  }
+
+  RowPanel _panelOf(PopoverHandle handle, {bool risen = false}) => RowPanel(
+    isOpen: handle.isOpen,
+    held: handle.isOpen || risen,
+    open: (endOf) => _open(handle, endOf),
+  );
+
   @override
   Widget build(BuildContext context) {
     final row = widget.row;
-    final grid = widget.grid;
     final builder = widget.builder;
-    final columns = widget.columns;
     final onOpen = widget.onOpen;
-    final coverOf = widget.coverOf;
-    final sheet = _opensAtFoot(context);
-    final beside = grid || coverOf != null;
+    final sheet = isPhoneSized(context);
+    final beside = widget.grid || widget.coverOf != null;
     final region = widget.insideRegion;
     Widget inside(Widget child) =>
         region == null ? child : TapRegion(groupId: region, child: child);
@@ -235,7 +238,10 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
                           // Tab stays in the panel
                           child: ExcludeFocus(
                             child: RowGlideOff(
-                              child: builder(context, handle, true),
+                              child: builder(
+                                context,
+                                _panelOf(handle, risen: true),
+                              ),
                             ),
                           ),
                         ),
@@ -262,18 +268,12 @@ class _LibraryRowMenuState extends State<LibraryRowMenu> {
             child: RowMarker(
               entryId: row.entryId,
               onAdd: widget.onAdd,
-              openMenu: () => openQuickPanel(
-                context,
-                handle,
-                grid: grid,
-                columns: columns,
-                coverOf: coverOf,
-              ),
+              openMenu: () => _open(handle, null),
               // a press meant to close a menu opens no title. The page's own
               // title opens nothing, and its keys do their job
               child: CloseOnlyGuard.when(
                 onOpen != null,
-                child: builder(context, handle, handle.isOpen || shown != null),
+                child: builder(context, _panelOf(handle, risen: shown != null)),
               ),
             ),
           ),
@@ -376,7 +376,7 @@ class _Details extends ConsumerWidget {
               )
               .value;
     final hidden = malId == null ? false : HiddenTitles.watchFor(ref, malId);
-    return CardDetails.forRow(
+    return CardDetails(
       row,
       details: page?.details,
       hidden: hidden,
@@ -407,9 +407,9 @@ class _Details extends ConsumerWidget {
 }
 
 /// The card or row above the dim, risen toward you as the panel arrives and
-/// settled back as it leaves: a little larger, casting a shadow. Under a finger
-/// only the shadow comes.
-/// Only layers move; the copy is not drawn again per frame.
+/// settled back as it leaves: a little larger, casting a shadow. Under a
+/// finger only the shadow comes. Only layers move; the copy is not drawn again
+/// per frame.
 class _Risen extends StatefulWidget {
   const _Risen({required this.shown, required this.risen, required this.child});
 

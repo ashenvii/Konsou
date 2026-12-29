@@ -10,16 +10,13 @@ import 'aired_episodes.dart';
 import 'earlier_titles.dart';
 import 'entry_copies.dart';
 import 'entry_status.dart';
+import 'load_library.dart' show readSchedule;
 
 /// Whether an edit went through, and why not.
 enum EditResult { done, notAiredYet, stillAiring, notWatching, notCompleted }
 
 /// Puts an edit back.
-class UndoEdit {
-  const UndoEdit(this.run);
-
-  final Future<void> Function() run;
-}
+typedef UndoEdit = Future<void> Function();
 
 /// What an earlier-titles mark did: how many titles it changed, and what they
 /// were before.
@@ -119,12 +116,10 @@ EditPlan planStatus(EntryFacts facts, EntryStatus target) {
   }
   final locked = findAiringLock(facts.airing, target);
   if (locked != null) return _unchanged(facts, locked);
-  final total = facts.total;
-  final filled = total == null || total < facts.episodes
-      ? facts.episodes
-      : total;
   return (
-    episodes: target == EntryStatus.completed ? filled : facts.episodes,
+    episodes: target == EntryStatus.completed
+        ? _maxOf(facts.total, facts.episodes)
+        : facts.episodes,
     status: target,
     result: EditResult.done,
   );
@@ -166,18 +161,6 @@ class EntryEdits {
         }
       },
     );
-  }
-
-  Future<EditResult> addEpisode(String entryId) async {
-    final facts = await _readFacts(entryId);
-    return setEpisodes(entryId, facts.episodesWatched + 1);
-  }
-
-  /// One episode less, read from the saved count, so quick presses each take
-  /// one off; none is the least.
-  Future<EditResult> removeEpisode(String entryId) async {
-    final facts = await _readFacts(entryId);
-    return setEpisodes(entryId, facts.episodesWatched - 1);
   }
 
   /// Sets the episode count of a title being watched. Reaching the total
@@ -365,8 +348,8 @@ class EntryEdits {
           await _matchWatches(current, target, time);
         }
         saved.add((
-          entry: (await _readEntry(id))!,
-          malId: await _findMalId(id),
+          entry: (await _record.readEntry(id))!,
+          malId: await _record.readMalId(id),
         ));
       }
     });
@@ -535,7 +518,8 @@ class EntryEdits {
 
   Future<void> setNotes(String entryId, String text) async {
     final notes = text.trim().isEmpty ? null : text;
-    final entry = await _readEntry(entryId);
+    // null once removed: the Detail page stays open after a remove
+    final entry = await _record.readEntry(entryId);
     if (entry == null || entry.notes == notes) return;
     await _edit((time) async {
       await _writeEntry(
@@ -547,7 +531,7 @@ class EntryEdits {
 
   Future<void> setStartedDate(String entryId, DateTime? date) async {
     final startedAt = date?.millisecondsSinceEpoch;
-    final entry = await _readEntry(entryId);
+    final entry = await _record.readEntry(entryId);
     if (entry == null || entry.startedAt == startedAt) return;
     await _edit((time) async {
       await _writeEntry(
@@ -583,11 +567,6 @@ class EntryEdits {
     return result;
   }
 
-  // null once removed: the Detail page stays open after a remove
-  Future<Entry?> _readEntry(String entryId) => (_record.select(
-    _record.entry,
-  )..where((row) => row.entryId.equals(entryId))).getSingleOrNull();
-
   Future<String?> _findEntryOf(int malId) async {
     final row =
         await (_record.select(_record.entryReference)
@@ -598,15 +577,6 @@ class EntryEdits {
               ..limit(1))
             .getSingleOrNull();
     return row?.entryId;
-  }
-
-  Future<int?> _findMalId(String entryId) async {
-    final row =
-        await (_record.select(_record.entryReference)..where(
-              (row) => row.entryId.equals(entryId) & row.provider.equals('mal'),
-            ))
-            .getSingleOrNull();
-    return row?.providerId;
   }
 
   Future<void> _writeEntry(String entryId, EntryCompanion changes) =>
@@ -693,7 +663,7 @@ class EntryEdits {
         applied++;
       }
       for (final MapEntry(key: malId, value: entryId) in known.entries) {
-        saved[malId] = (await _readEntry(entryId!))!;
+        saved[malId] = (await _record.readEntry(entryId!))!;
       }
     });
     return EarlierMark(
@@ -736,12 +706,10 @@ class EntryEdits {
       }
     });
     onChanged?.call();
-    return UndoEdit(
-      () => _edit(
-        (time) => _dropAlerts(
-          _remindersOf(entryId) & _record.alert.relatedProviderId.isIn(added),
-          time,
-        ),
+    return () => _edit(
+      (time) => _dropAlerts(
+        _remindersOf(entryId) & _record.alert.relatedProviderId.isIn(added),
+        time,
       ),
     );
   }
@@ -757,20 +725,18 @@ class EntryEdits {
       _record.alert,
     )..where((_) => _remindersOf(entryId))).get();
     await _edit((time) => _dropAlerts(_remindersOf(entryId), time));
-    return UndoEdit(
-      () => _edit((_) async {
-        for (final alert in dropped) {
-          // later than the one dropped, whose mark would take it away again
-          final createdAt = max(
-            _now().millisecondsSinceEpoch,
-            alert.createdAt + 1,
-          );
-          await _record
-              .into(_record.alert)
-              .insertOnConflictUpdate(alert.copyWith(createdAt: createdAt));
-        }
-      }),
-    );
+    return () => _edit((_) async {
+      for (final alert in dropped) {
+        // later than the one dropped, whose mark would take it away again
+        final createdAt = max(
+          _now().millisecondsSinceEpoch,
+          alert.createdAt + 1,
+        );
+        await _record
+            .into(_record.alert)
+            .insertOnConflictUpdate(alert.copyWith(createdAt: createdAt));
+      }
+    });
   }
 
   // leaves a mark for each, so sync does not bring them back
@@ -873,8 +839,8 @@ class EntryEdits {
           SELECT entry.status, entry.episodes_watched, entry.started_at,
             detail.airing_status, detail.episodes, detail.media_type,
             detail.start_date,
-            json_extract(detail.json, '\$.broadcast.day_of_the_week') AS day,
-            json_extract(detail.json, '\$.broadcast.start_time') AS time,
+            json_extract(detail.json, '\$.broadcast.day_of_the_week') AS broadcast_day,
+            json_extract(detail.json, '\$.broadcast.start_time') AS broadcast_time,
             json_extract(detail.json, '\$.average_episode_duration') AS seconds
           FROM $entryWithMalDetails
           WHERE entry.entry_id = ?
@@ -886,24 +852,15 @@ class EntryEdits {
     return _Facts(
       status: EntryStatus.parse(row.read<String>('status')),
       episodesWatched: row.read<int>('episodes_watched'),
-      airing: row.read<String?>('airing_status'),
-      total: row.read<int?>('episodes'),
       secondsPerEpisode: row.read<int?>('seconds'),
       startedAt: row.read<int?>('started_at'),
-      schedule: AiringSchedule(
-        airingStatus: row.read<String?>('airing_status'),
-        mediaType: row.read<String?>('media_type'),
-        startDate: row.read<String?>('start_date'),
-        total: row.read<int?>('episodes'),
-        broadcastDay: row.read<String?>('day'),
-        broadcastTime: row.read<String?>('time'),
-      ),
+      schedule: readSchedule(row),
     );
   }
-
-  int _maxOf(int? total, int watched) =>
-      total == null || total < watched ? watched : total;
 }
+
+int _maxOf(int? total, int watched) =>
+    total == null || total < watched ? watched : total;
 
 // the answer to an edit, and what it writes, null when that is nothing
 typedef _Decision = (EditResult, Future<void> Function(int time)?);
@@ -913,17 +870,16 @@ class _Facts {
     required this.status,
     required this.episodesWatched,
     required this.schedule,
-    this.airing,
-    this.total,
     this.secondsPerEpisode,
     this.startedAt,
   });
 
   final EntryStatus status;
   final int episodesWatched;
-  final String? airing;
-  final int? total;
   final int? secondsPerEpisode;
   final int? startedAt;
   final AiringSchedule schedule;
+
+  String? get airing => schedule.airingStatus;
+  int? get total => schedule.total;
 }

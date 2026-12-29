@@ -29,7 +29,8 @@ const fullDetailFields =
     'background,related_manga,recommendations,statistics,videos,'
     'opening_themes,ending_themes';
 
-/// Every field MAL's search and lists can carry of a title: asking for one they ignore would clear it from a saved row.
+/// Every field MAL's search and lists can carry of a title: asking for one they
+/// ignore would clear it from a saved row.
 const listFields = '$_listFields,$_pageFields';
 
 /// The fields a search's row shows and its filters read, for the long lists:
@@ -100,7 +101,8 @@ class DetailRequest extends SavingRequest {
     bool Function()? wanted,
   }) async {
     // a full row is never swapped for a short one
-    final keepFull = full || await _holdsFull(malId);
+    final keepFull =
+        full || ((await details.readMalDetail(malId))?.isFull ?? false);
     final fields = keepFull ? fullDetailFields : shortDetailFields;
     final http.Response response;
     try {
@@ -130,7 +132,8 @@ class DetailRequest extends SavingRequest {
     }
     if (response.statusCode != 200) return FetchOutcome.failed;
     final title = _readTitle(response.bodyBytes, malId);
-    // the title columns read this json, so a bad row would break every list read
+    // the title columns read this json, so a bad row would break every list
+    // read
     if (title == null) return FetchOutcome.failed;
     await saveDetails(
       details,
@@ -147,14 +150,4 @@ class DetailRequest extends SavingRequest {
         final Map<String, dynamic> title when title['id'] == malId => title,
         _ => null,
       };
-
-  Future<bool> _holdsFull(int malId) async {
-    final saved =
-        await (details.select(details.detail)..where(
-              (row) =>
-                  row.provider.equals('mal') & row.providerId.equals(malId),
-            ))
-            .getSingleOrNull();
-    return saved?.isFull ?? false;
-  }
 }

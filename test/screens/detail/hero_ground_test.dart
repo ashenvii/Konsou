@@ -14,6 +14,7 @@ import 'package:konsou/covers/cover_size.dart';
 import 'package:konsou/design/palette.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/title_details.dart';
+import 'package:konsou/screens/detail/detail_shape.dart';
 import 'package:konsou/screens/detail/hero_ground.dart';
 import 'package:konsou/screens/detail/title_cover.dart';
 
@@ -140,7 +141,11 @@ void main() {
       final phone = page < 600;
       return HeroGround.wideCoverSizeFor(
         still,
-        banner: HeroGround.bannerSizeFor(page, height: 500, phone: phone),
+        banner: HeroGround.bannerSizeFor(
+          page,
+          height: 500,
+          shape: phone ? DetailShape.phone : DetailShape.wide,
+        ),
         phone: phone,
       );
     }
@@ -153,11 +158,14 @@ void main() {
   });
 
   test('on its side a phone leaves more of the width to the names', () {
-    double wordsBeside({required bool low}) =>
+    double wordsBeside(DetailShape shape) =>
         780 -
-        HeroGround.bannerSizeFor(780, height: 500, low: low).width -
-        TitleCover.widthFor(780, phone: false, low: low);
-    expect(wordsBeside(low: true), greaterThan(wordsBeside(low: false) + 100));
+        HeroGround.bannerSizeFor(780, height: 500, shape: shape).width -
+        TitleCover.widthFor(780, shape);
+    expect(
+      wordsBeside(DetailShape.low),
+      greaterThan(wordsBeside(DetailShape.wide) + 100),
+    );
   });
 
   test("YouTube's larger pictures are asked for by name", () {
@@ -187,7 +195,7 @@ void main() {
     /// top has scrolled by. It is white, so its strength is what is read.
     Future<List<double>> readHeld(
       WidgetTester tester, {
-      required bool phone,
+      required DetailShape shape,
       required List<Offset> at,
       double held = 1,
     }) async {
@@ -224,7 +232,7 @@ void main() {
                     bannerUrls: const ['a'],
                     topHeight: 135,
                     held: AlwaysStoppedAnimation(held),
-                    phone: phone,
+                    shape: shape,
                   ),
                 ),
               ),
@@ -254,7 +262,7 @@ void main() {
       // 240 by 135: 16 to 9 on the top
       final [right, left, under] = await readHeld(
         tester,
-        phone: false,
+        shape: DetailShape.wide,
         at: const [Offset(395, 5), Offset(150, 5), Offset(395, 140)],
       );
       expect(right, closeTo(Tokens.heldPictureAlpha, 0.03));
@@ -266,7 +274,7 @@ void main() {
         'and the foot', (tester) async {
       final [right, left, middle, low, under] = await readHeld(
         tester,
-        phone: true,
+        shape: DetailShape.phone,
         at: const [
           Offset(395, 5),
           Offset(5, 5),
@@ -286,7 +294,7 @@ void main() {
     testWidgets('is not over the sharp one at the top', (tester) async {
       final read = await readHeld(
         tester,
-        phone: true,
+        shape: DetailShape.phone,
         held: 0,
         at: const [Offset(395, 5)],
       );

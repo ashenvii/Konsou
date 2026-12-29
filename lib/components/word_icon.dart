@@ -12,6 +12,10 @@ import 'touch_target.dart';
 class WordIcon extends StatelessWidget {
   const WordIcon(this.icon, {super.key, required this.color});
 
+  /// At the end of a row that opens something, brighter while that is [lit].
+  WordIcon.atEnd(this.icon, {super.key, required bool lit})
+    : color = lit ? Tokens.ink : Tokens.inkMuted;
+
   final IconDef icon;
   final Color color;
 

@@ -115,11 +115,14 @@ class HiddenTitles extends _$HiddenTitles {
   // adult titles a search found, which are not saved
   final _found = <int>{};
 
-  /// Hides the titles [malIds] of a search's answer too. MAL marks them adult,
-  /// but nothing of them is saved for this to read it from.
-  void addFound(Iterable<int> malIds) {
+  /// Hides the adult titles among a search's [pages] too. MAL marks them, but
+  /// nothing of them is saved for this to read it from.
+  void addFoundIn(Iterable<Map<String, dynamic>> pages) {
     final before = _found.length;
-    _found.addAll(malIds);
+    _found.addAll([
+      for (final page in pages)
+        if (adultMarks.contains(page['nsfw'])) page['id'] as int,
+    ]);
     if (_off || _found.length == before) return;
     // still being read, which takes them along
     final hidden = state.value;

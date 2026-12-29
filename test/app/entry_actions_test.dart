@@ -165,8 +165,8 @@ void main() {
   test('two quick presses of minus take two episodes off', () async {
     await addTitle(databases, 5, '2020-01-01', entryId: 'e5', watched: 5);
     await Future.wait([
-      actions.removeEpisode('e5'),
-      actions.removeEpisode('e5'),
+      actions.stepEpisodes('e5', -1),
+      actions.stepEpisodes('e5', -1),
     ]);
     expect((await readEntry('e5')).episodesWatched, 3);
   });

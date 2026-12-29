@@ -54,6 +54,14 @@ class CoverImage extends StatefulWidget {
 
   static double heightFor(double width) => width * 3 / 2;
 
+  /// Where a cover [width] wide lies in a [row] that centers it, [left] from
+  /// the row's start.
+  static Rect placeIn(Rect row, {required double left, required double width}) {
+    final height = heightFor(width);
+    final top = row.top + (row.height - height) / 2;
+    return Rect.fromLTWH(row.left + left, top, width, height);
+  }
+
   @override
   State<CoverImage> createState() => _CoverImageState();
 }

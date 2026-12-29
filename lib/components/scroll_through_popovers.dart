@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart';
 
-/// Popovers opened under it leave the page scrolling, as the Library top's
-/// do: they lay no backdrop over the page, so the wheel still reaches it, and
-/// a click outside one closes it and carries on to what it landed on. A tap in one counts as
-/// inside [group] too, so a popover in that group (the Library's Filter)
-/// stays open while a menu opened from inside it is used.
+/// Popovers opened under it leave the page scrolling, as the Library top's do:
+/// they lay no backdrop over the page, so the wheel still reaches it, and a
+/// click outside one closes it and carries on to what it landed on. A tap in
+/// one counts as inside [group] too, so a popover in that group (the Library's
+/// Filter) stays open while a menu opened from inside it is used.
 class ScrollThroughPopovers extends InheritedWidget {
   const ScrollThroughPopovers({
     super.key,

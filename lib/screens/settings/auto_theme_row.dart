@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/appearance_choice.dart';
-import '../../components/choice_key.dart';
+import 'build_choice_keys.dart';
 import 'setting_text.dart';
 import 'settings_row.dart';
 
@@ -26,19 +26,11 @@ class AutoThemeRow extends ConsumerWidget {
     return SettingsRow(
       text: text,
       stacks: phone ? true : null,
-      keys: [
-        for (final (choice, label) in const [
-          (AutoBy.time, 'Time'),
-          (AutoBy.device, 'This device'),
-        ])
-          ChoiceKey(
-            label: label,
-            on: choice == autoBy,
-            hugs: true,
-            onPressed: () =>
-                ref.read(appearanceChoiceProvider.notifier).goBy(choice),
-          ),
-      ],
+      keys: buildChoiceKeys(
+        const [(AutoBy.time, 'Time'), (AutoBy.device, 'This device')],
+        picked: autoBy,
+        onPick: ref.read(appearanceChoiceProvider.notifier).goBy,
+      ),
     );
   }
 }

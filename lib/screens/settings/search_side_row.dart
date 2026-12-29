@@ -2,8 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/phone_frame.dart';
-import '../../components/choice_key.dart';
 import '../../components/search_side.dart';
+import 'build_choice_keys.dart';
 import 'setting_text.dart';
 import 'settings_row.dart';
 
@@ -32,16 +32,9 @@ class SearchSideRow extends ConsumerWidget {
   static List<Widget> buildKeys(
     SearchSide picked,
     ValueChanged<SearchSide> onPick,
-  ) => [
-    for (final (side, label) in const [
-      (SearchSide.left, 'Left'),
-      (SearchSide.right, 'Right'),
-    ])
-      ChoiceKey(
-        label: label,
-        on: side == picked,
-        hugs: true,
-        onPressed: () => onPick(side),
-      ),
-  ];
+  ) => buildChoiceKeys(
+    const [(SearchSide.left, 'Left'), (SearchSide.right, 'Right')],
+    picked: picked,
+    onPick: onPick,
+  );
 }

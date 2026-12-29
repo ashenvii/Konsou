@@ -5,9 +5,7 @@ import 'skeleton_line.dart';
 
 /// The stand-in for a title and the small line under it.
 class SkeletonLines extends StatelessWidget {
-  const SkeletonLines({super.key, this.gap = Tokens.space2});
-
-  final double gap;
+  const SkeletonLines({super.key});
 
   @override
   Widget build(BuildContext context) => Column(
@@ -15,7 +13,7 @@ class SkeletonLines extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const SkeletonLine(),
-      SizedBox(height: gap),
+      const SizedBox(height: Tokens.space2),
       const SkeletonLine.short(size: Tokens.text1),
     ],
   );

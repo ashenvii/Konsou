@@ -13,6 +13,7 @@ import '../../components/heading_row.dart';
 import '../../components/message.dart';
 import '../../components/page_frame.dart';
 import '../../components/page_title.dart';
+import '../../components/part_heading.dart';
 import '../../components/part_list.dart';
 import '../../components/skeleton_lines.dart';
 import '../../components/touch_target.dart';
@@ -23,7 +24,6 @@ import '../../library/library_view.dart';
 import '../../library/row_labels.dart';
 import '../../library/watching_titles.dart';
 import '../../library/when_format.dart';
-import '../discover/discover_heading.dart';
 import 'watching_lead.dart';
 import 'watching_note.dart';
 import 'watching_row.dart';
@@ -55,10 +55,10 @@ class _WatchingScreenState extends ConsumerState<WatchingScreen>
   // the entries that were ready while the page has been open, in the order
   // they showed. A title keeps its place when it is watched, so a second press
   // never lands on another title's plus
-  final _held = <String>[];
+  final _held = <String>{};
 
   // the same for the ones with every episode watched, once they are completed
-  final _heldSeen = <String>[];
+  final _heldSeen = <String>{};
 
   late final ToastHost _messages;
 
@@ -74,8 +74,6 @@ class _WatchingScreenState extends ConsumerState<WatchingScreen>
     _messages.saidOnPage = const {};
     super.dispose();
   }
-
-  void _open(LibraryRow row) => widget.onOpen(row);
 
   @override
   Widget build(BuildContext context) {
@@ -110,19 +108,13 @@ class _WatchingScreenState extends ConsumerState<WatchingScreen>
       filterRowsByTab(rows, LibraryTab.watching),
       now,
     );
-    for (final title in titles.ready) {
-      if (!_held.contains(title.row.entryId)) _held.add(title.row.entryId);
-    }
+    _held.addAll(titles.ready.map((title) => title.row.entryId));
+    _heldSeen.addAll(titles.seen.map((title) => title.row.entryId));
     final byEntry = {
       for (final row in rows)
         for (final id in row.entryIds) id: row,
     };
     final held = {for (final id in _held) ?byEntry[id]}.toList();
-    for (final title in titles.seen) {
-      if (!_heldSeen.contains(title.row.entryId)) {
-        _heldSeen.add(title.row.entryId);
-      }
-    }
     List<WatchingTitle> rest(List<WatchingTitle> titles) => [
       for (final title in titles)
         if (!held.contains(title.row)) title,
@@ -161,10 +153,10 @@ class _WatchingScreenState extends ConsumerState<WatchingScreen>
       key: ValueKey(title.row.entryId),
       title: title,
       now: now,
-      onOpen: _open,
+      onOpen: widget.onOpen,
     );
     final ready = [
-      () => DiscoverHeading(
+      () => PartHeading(
         'Ready to watch',
         note: titles.ready.isEmpty ? null : '${titles.ready.length}',
       ),
@@ -178,17 +170,15 @@ class _WatchingScreenState extends ConsumerState<WatchingScreen>
           key: ValueKey(held.first.entryId),
           title: placeWatching(held.first, now),
           now: now,
-          onOpen: _open,
+          onOpen: widget.onOpen,
         ),
       for (final row in held.skip(1)) () => buildRow(placeWatching(row, now)),
       () => const SizedBox(height: Tokens.space5),
     ];
     final waiting = [
       if (coming.isNotEmpty || undated.isNotEmpty) ...[
-        () => DiscoverHeading(
-          'Coming up',
-          note: '${coming.length + undated.length}',
-        ),
+        () =>
+            PartHeading('Coming up', note: '${coming.length + undated.length}'),
         for (final (index, title) in coming.indexed) ...[
           if (index == 0 ||
               nameDay(title, now) != nameDay(coming[index - 1], now))
@@ -202,7 +192,7 @@ class _WatchingScreenState extends ConsumerState<WatchingScreen>
         () => const SizedBox(height: Tokens.space5),
       ],
       if (seen.isNotEmpty) ...[
-        () => DiscoverHeading(
+        () => PartHeading(
           'All watched',
           note: seenLeft == 0 ? null : '$seenLeft',
         ),

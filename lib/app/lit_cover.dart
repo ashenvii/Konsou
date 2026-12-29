@@ -1,4 +1,4 @@
-import 'dart:ui' as ui show Gradient, Image;
+import 'dart:ui' as ui show Image;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,7 +19,6 @@ class LitCover extends ConsumerWidget {
     super.key,
     required this.malId,
     required this.artWidth,
-    this.lit = true,
     this.footFade = LitPicture.usualFootFade,
     this.foot,
   });
@@ -28,7 +27,6 @@ class LitCover extends ConsumerWidget {
 
   /// See [LitPicture].
   final double artWidth;
-  final bool lit;
   final double footFade;
   final Color? foot;
 
@@ -65,7 +63,7 @@ class LitCover extends ConsumerWidget {
     final look = watchLook(ref, malId);
     return LitPicture(
       look: look,
-      lightFrom: lit ? look : null,
+      lightFrom: look,
       artWidth: artWidth,
       footFade: footFade,
       foot: foot,
@@ -142,32 +140,21 @@ class LitPicture extends ConsumerWidget {
           child: child,
         );
 
-  // a mask: only the alpha counts, the colour is any opaque one
-  static Shader _fadeFrom(Offset clear, Offset full, [double strength = 1]) {
-    final colors = [
-      for (final color in DownFade.easeIn(Tokens.ground))
-        color.withValues(alpha: color.a * strength),
-    ];
-    return ui.Gradient.linear(clear, full, colors, [
-      for (var i = 0; i < colors.length; i++) i / (colors.length - 1),
-    ]);
-  }
-
-  static Shader _fadeLow(Rect box) => _fadeFrom(
+  static Shader _fadeLow(Rect box) => DownFade.buildMask(
     box.bottomLeft,
     box.bottomLeft - Offset(0, box.height * _lowFade),
   );
 
-  Shader _fadeLeft(Rect box) => _fadeFrom(
+  Shader _fadeLeft(Rect box) => DownFade.buildMask(
     box.topLeft,
     box.topLeft +
         Offset(box.width * (underWords ? _edgeFadeUnderWords : _edgeFade), 0),
   );
 
-  Shader _fadeCorner(Rect box) => _fadeFrom(
+  Shader _fadeCorner(Rect box) => DownFade.buildMask(
     box.bottomLeft,
     box.bottomLeft + Offset(box.width * 0.9, -box.height * 0.6),
-    strength,
+    strength: strength,
   );
 
   // one fill to its end, plain ground from [_solidFoot] on

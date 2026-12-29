@@ -162,8 +162,6 @@ class EntryActions {
   /// one edit, with one toast that counts, once the presses rest.
   Future<EditResult> addEpisode(String entryId) => stepEpisodes(entryId, 1);
 
-  Future<EditResult> removeEpisode(String entryId) => stepEpisodes(entryId, -1);
-
   /// [by] episodes more, or fewer when negative: a held key steps by more.
   Future<EditResult> stepEpisodes(String entryId, int by) =>
       _press(entryId, (shown) => shown + by);
@@ -226,7 +224,7 @@ class EntryActions {
     burst.timer = Timer(episodeSettle, () => unawaited(_save(burst)));
     // the toast follows the count by a read of the title; the count is already
     // on screen
-    burst.subject ??= _subject(entryId).catchError((Object _) => null);
+    burst.subject ??= _subject(entryId);
     // said as the press was made, though the title is read a moment later
     final text = burst.status == burst.firstStatus
         ? formatEpisodeAdded(burst.episodes)
@@ -319,11 +317,14 @@ class EntryActions {
     }
   });
 
+  void _letGo(_Burst burst) {
+    if (_live[burst.id] != burst) return;
+    _live.remove(burst.id);
+    _bursts.remove(burst.id);
+  }
+
   void _end(_Burst burst, {bool saved = true}) {
-    if (_live[burst.id] == burst) {
-      _live.remove(burst.id);
-      _bursts.remove(burst.id);
-    }
+    _letGo(burst);
     final step = burst.step;
     if (!burst.dirty) step?.finish = null;
     // a run that ended where it began is no edit
@@ -364,10 +365,7 @@ class EntryActions {
           ..quiet = true
           ..timer?.cancel();
         // a press from here on is an edit of its own
-        if (_live[burst.id] == burst) {
-          _live.remove(burst.id);
-          _bursts.remove(burst.id);
-        }
+        _letGo(burst);
         if (burst.dirty) await _save(burst);
       };
   }
@@ -382,6 +380,12 @@ class EntryActions {
     } else {
       await _inTurn(() async {});
     }
+  }
+
+  /// Saves all that still waits on a toast: presses, reviews and removals.
+  Future<void> finishWaiting() async {
+    await finishEdits();
+    await finishRemovals();
   }
 
   /// Saves every press still waiting and keeps every review not answered for
@@ -460,7 +464,7 @@ class EntryActions {
     show(
       ToastMessage(
         formatAddedAs(added.status),
-        undo: step == null ? takeBack : _undoOf(step),
+        undo: _undoOf(step) ?? takeBack,
         step: step,
         subject: await _subject(added.entryId),
         kind: kept.isEmpty && added.status == status
@@ -496,7 +500,9 @@ class EntryActions {
       _inTurn(() async {
         try {
           // an edit to an entry that is gone does nothing and says nothing
-          if (await _entry(entryId) == null) throw StateError('entry is gone');
+          if (await databases.record.readEntry(entryId) == null) {
+            throw StateError('entry is gone');
+          }
           await _recorded(entryId, edit);
           return true;
         } catch (error, stack) {
@@ -574,7 +580,7 @@ class EntryActions {
     history.add(step);
     // hidden at once; the toast follows once its title is read, and says
     // only what happened if it cannot be read
-    final subject = await _subjectOf(entryIds).catchError((Object _) => null);
+    final subject = await _subjectOf(entryIds);
     // taken back or kept meanwhile: it is not removed after all
     if (!_waiting.containsKey(finish)) return;
     show(
@@ -598,21 +604,27 @@ class EntryActions {
 
   /// The title a toast about [entryId] shows: the name its page goes by,
   /// else the entry's own, and the MAL id for its cover. Null when the entry
-  /// is gone or has no name.
+  /// is gone or has no name, and when it cannot be read: the edit the toast is
+  /// about stands without it.
   Future<ToastSubject?> _subject(String entryId) async {
-    final entry = await readEntry(databases, entryId);
-    if (entry == null) return null;
-    final malId = entry.malId;
-    final page = malId == null
-        ? null
-        : await readTitleDetails(
-            databases,
-            malId,
-            await readTitleLanguage(databases.record),
-          );
-    final name = page?.name ?? entry.name;
-    if (name == null || name.isEmpty) return null;
-    return (name: name, malId: malId);
+    try {
+      final entry = await readEntry(databases, entryId);
+      if (entry == null) return null;
+      final malId = entry.malId;
+      final page = malId == null
+          ? null
+          : await readTitleDetails(
+              databases,
+              malId,
+              await readTitleLanguage(databases.record),
+            );
+      final name = page?.name ?? entry.name;
+      if (name == null || name.isEmpty) return null;
+      return (name: name, malId: malId);
+    } catch (error, stack) {
+      logError('entries', 'title not read for its message', error, stack);
+      return null;
+    }
   }
 
   // one title's subject; several titles have none
@@ -642,7 +654,7 @@ class EntryActions {
         ToastMessage(
           saveFailedText,
           failed: true,
-          subject: await _subjectOf(entryIds).catchError((Object _) => null),
+          subject: await _subjectOf(entryIds),
         ),
       );
     }
@@ -704,7 +716,7 @@ class EntryActions {
       try {
         var dropped = await edits.dropEarlierReminders(offer.entryId);
         step?.along = ({required back}) async => back
-            ? await dropped.run()
+            ? await dropped()
             : dropped = await edits.dropEarlierReminders(offer.entryId);
       } catch (error, stack) {
         logError('entries', 'reminder not dropped', error, stack);
@@ -713,7 +725,7 @@ class EntryActions {
     answerReview(
       ToastMessage(
         formatReviewMarked(mark.applied, status),
-        undo: step == null || mark.applied == 0 ? null : _undoOf(step),
+        undo: mark.applied == 0 ? null : _undoOf(step),
         step: step,
         subject: await _subject(offer.entryId),
       ),
@@ -722,13 +734,13 @@ class EntryActions {
 
   /// Drops the reminder of earlier titles on the page of [entryId].
   Future<void> dropReminder(String entryId) => _inTurn(() async {
-    final subject = await _subject(entryId).catchError((Object _) => null);
+    final subject = await _subject(entryId);
     try {
       final dropped = await edits.dropEarlierReminders(entryId);
       show(
         ToastMessage(
           reminderRemovedText,
-          undo: () => _inTurn(dropped.run),
+          undo: () => _inTurn(dropped),
           newest: history.lastDone,
           subject: subject,
         ),
@@ -752,7 +764,7 @@ class EntryActions {
     var saved = first;
     // a finish taken back has nothing to remind of
     offer.finish?.along = ({required back}) async =>
-        back ? await saved.run() : saved = await save();
+        back ? await saved() : saved = await save();
     return first;
   }
 
@@ -774,7 +786,7 @@ class EntryActions {
     final kept = _offers.remove(offer);
     offer.finish?.along = null;
     try {
-      await kept?.run();
+      await kept?.call();
     } catch (error, stack) {
       logError('entries', 'reminder not dropped', error, stack);
     }
@@ -787,7 +799,7 @@ class EntryActions {
       ToastMessage(
         saved == null ? reviewLeftText : reviewSavedForLater,
         undo: _backToReview(offer, () async {
-          if (saved != null) await _inTurn(saved.run);
+          if (saved != null) await _inTurn(saved);
         }),
         newest: history.lastDone,
         rateEntryId: offer.entryId,
@@ -804,22 +816,14 @@ class EntryActions {
           await save();
         } catch (error, stack) {
           logError('entries', 'review answer failed', error, stack);
-          final subject = await _subject(offer.entryId)
-              .catchError((Object _) => null);
+          final subject = await _subject(offer.entryId);
           if (offer.isReminder) {
             // it is still on the page to open again
             return answerReview(
               ToastMessage(saveFailedText, failed: true, subject: subject),
             );
           }
-          answerReview(
-            _reviewToast(
-              offer,
-              text: saveFailedText,
-              failed: true,
-              subject: subject,
-            ),
-          );
+          answerReview(_reviewToast(offer, failed: true, subject: subject));
         }
       });
 
@@ -830,7 +834,7 @@ class EntryActions {
       show(
         _reviewToast(
           offer,
-          rating: await _score(offer.entryId),
+          rating: (await databases.record.readEntry(offer.entryId))?.score,
           subject: await _subject(offer.entryId),
         ),
       );
@@ -839,7 +843,6 @@ class EntryActions {
 
   ToastMessage _reviewToast(
     ReviewOffer offer, {
-    String? text,
     bool failed = false,
     int? rating,
     ToastSubject? subject,
@@ -847,7 +850,7 @@ class EntryActions {
   }) {
     _offers.putIfAbsent(offer, () => null);
     return ToastMessage(
-      text ?? EntryStatus.completed.label,
+      failed ? saveFailedText : EntryStatus.completed.label,
       failed: failed,
       subject: subject,
       undo: offer.undoFinish,
@@ -859,12 +862,6 @@ class EntryActions {
       onMissed: () => _keepOffer(offer, over: true),
     );
   }
-
-  Future<int?> _score(String entryId) async => (await _entry(entryId))?.score;
-
-  Future<Entry?> _entry(String entryId) => (databases.record.select(
-    databases.record.entry,
-  )..where((row) => row.entryId.equals(entryId))).getSingleOrNull();
 
   /// Sets the entry's score. A failed save is taken back and said on a toast,
   /// unless [quietFailure]: the caller says it then.
@@ -882,7 +879,7 @@ class EntryActions {
       onEdited?.call();
       Entry? saved;
       try {
-        saved = await _entry(entryId);
+        saved = await databases.record.readEntry(entryId);
       } catch (error, stack) {
         logError('entries', 'saved score not read back', error, stack);
       }
@@ -939,7 +936,7 @@ class EntryActions {
     onEdited?.call();
     final Entry saved;
     try {
-      saved = (await _entry(entryId))!;
+      saved = (await databases.record.readEntry(entryId))!;
     } catch (error, stack) {
       // saved, but not read back: the record's next read shows it
       logError('entries', 'saved entry not read back', error, stack);
@@ -965,7 +962,7 @@ class EntryActions {
     show(
       ToastMessage(
         _describe(was, now),
-        undo: step == null ? null : _undoOf(step),
+        undo: _undoOf(step),
         step: step,
         subject: await _subject(entryId),
         finishes: finished ? entryId : null,
@@ -1000,9 +997,7 @@ class EntryActions {
     }
     _lastRefusal = (entryId, result);
     _lastRefusalAt = now;
-    final subject = entryId == null
-        ? null
-        : await _subject(entryId).catchError((Object _) => null);
+    final subject = entryId == null ? null : await _subject(entryId);
     _show(ToastMessage(reason, subject: subject, kind: ToastKind.refusal));
   }
 
@@ -1028,7 +1023,7 @@ class EntryActions {
         ToastMessage(
           formatAutoMarked(titles.length),
           subject: subject,
-          undo: finish == null ? null : _undoOf(finish),
+          undo: _undoOf(finish),
           step: finish,
         ),
       );
@@ -1039,7 +1034,7 @@ class EntryActions {
         ReviewOffer(
           entryId: entryId,
           titles: titles,
-          undoFinish: finish == null ? null : _undoOf(finish),
+          undoFinish: _undoOf(finish),
           finish: finish,
         ),
         subject: await _subject(entryId),
@@ -1051,7 +1046,7 @@ class EntryActions {
 
   Future<({EntryStatus status, int episodes})> _progress(
     String entryId,
-  ) async => _progressOf((await _entry(entryId))!);
+  ) async => _progressOf((await databases.record.readEntry(entryId))!);
 
   ({EntryStatus status, int episodes}) _progressOf(Entry entry) => (
     status: EntryStatus.parse(entry.status),
@@ -1065,9 +1060,9 @@ class EntryActions {
         ToastMessage(
           saveFailedText,
           failed: true,
-          undo: step == null ? null : _undoOf(step),
+          undo: _undoOf(step),
           step: step,
-          subject: await _subject(entryId).catchError((Object _) => null),
+          subject: await _subject(entryId),
           kind: ToastKind.refusal,
         ),
       );
@@ -1117,8 +1112,8 @@ class EntryActions {
     if (history.lastUndone case final step?) await _redoStep(step);
   }
 
-  Undo _undoOf(HistoryStep step) =>
-      () => _undoStep(step);
+  Undo? _undoOf(HistoryStep? step) =>
+      step == null ? null : () => _undoStep(step);
 
   // [quiet] when another toast says what came of it
   Future<void> _undoStep(HistoryStep step, {bool quiet = false}) async {
@@ -1186,7 +1181,7 @@ class EntryActions {
     // its save failed: there is nothing to take back
     if (before == null || after == null) return history.drop(step);
     final entryIds = findChangedEntries(before, after);
-    final subject = await _subjectOf(entryIds).catchError((Object _) => null);
+    final subject = await _subjectOf(entryIds);
     final PutBack done;
     try {
       keepRows?.call(entryIds);
@@ -1252,9 +1247,7 @@ class EntryActions {
         step: back ? null : step,
         redo: back ? () => _redoStep(step) : null,
         kind: ToastKind.undone,
-        subject:
-            subject ??
-            await _subjectOf(entryIds).catchError((Object _) => null),
+        subject: subject ?? await _subjectOf(entryIds),
       ),
     );
   }
@@ -1267,7 +1260,7 @@ class EntryActions {
       ToastMessage(
         step.backText ?? formatBackOnList(entryIds.length),
         redo: () => _redoStep(step),
-        subject: await _subjectOf(entryIds).catchError((Object _) => null),
+        subject: await _subjectOf(entryIds),
         kind: ToastKind.undone,
       ),
     );

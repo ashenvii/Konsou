@@ -11,7 +11,6 @@ import '../../app/score_fill.dart';
 import '../../app/shown_entries.dart';
 import '../../components/app_button.dart';
 import '../../components/app_checkbox.dart';
-import '../../components/app_popover.dart';
 import '../../components/arrive_in.dart';
 import '../../components/close_only_guard.dart';
 import '../../components/cover_image.dart';
@@ -39,6 +38,7 @@ import '../../library/library_filter.dart';
 import '../../library/library_row.dart';
 import '../../library/quick_search.dart';
 import '../../library/row_labels.dart';
+import '../../library/search_filter.dart';
 import '../library/library_row_menu.dart';
 import 'search_filters.dart';
 
@@ -248,12 +248,12 @@ class _SearchResultsState extends State<SearchResults> {
             ),
           );
         }
-        if (failed && !state.searching) {
+        final canRetry = failed && !state.searching;
+        if (canRetry) {
           parts.add(
             () => const _Note('The online search could not be reached.'),
           );
         }
-        final canRetry = failed && !state.searching;
         if (state.looking || state.canLookFurther || canRetry) {
           parts.add(
             () => _EndRow(
@@ -432,35 +432,6 @@ class _Note extends StatelessWidget {
   );
 }
 
-/// Moving through the rows with the keys keeps the highlighted one in view,
-/// scrolling only as far as it takes. The pointer never scrolls: the row
-/// under it is in view already, and a list that moves under a still pointer
-/// puts the next row under it, which would scroll again, all the way down.
-mixin _KeepsInView<T extends StatefulWidget> on State<T> {
-  var _pointed = false;
-
-  void point({required bool focused, required VoidCallback onFocus}) {
-    if (focused) return;
-    _pointed = true;
-    onFocus();
-  }
-
-  void keepInView({required bool now, required bool was}) {
-    final pointed = _pointed;
-    _pointed = false;
-    if (!now || was || pointed) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      for (final edge in const [
-        ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-        ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-      ]) {
-        Scrollable.ensureVisible(context, alignmentPolicy: edge);
-      }
-    });
-  }
-}
-
 /// What every row of the results shares: a spoken button, one height, a
 /// pointer that moves the highlight to it, and a tap. The arrow keys keep
 /// moving the highlight, so the row takes no keyboard focus of its own.
@@ -488,12 +459,36 @@ class _RowFrame extends StatefulWidget {
   State<_RowFrame> createState() => _RowFrameState();
 }
 
-class _RowFrameState extends State<_RowFrame> with _KeepsInView<_RowFrame> {
+class _RowFrameState extends State<_RowFrame> {
+  // the pointer never scrolls: the row under it is in view already, and a list
+  // that moves under a still pointer puts the next row under it, which would
+  // scroll again, all the way down
+  var _pointed = false;
+
+  void _point() {
+    if (widget.focused) return;
+    _pointed = true;
+    widget.onFocus();
+  }
+
   @override
   void didUpdateWidget(_RowFrame old) {
     super.didUpdateWidget(old);
-    keepInView(now: widget.focused, was: old.focused);
+    final pointed = _pointed;
+    _pointed = false;
+    if (widget.focused && !old.focused && !pointed) _keepInView();
   }
+
+  // only as far as it takes
+  void _keepInView() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    for (final edge in const [
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    ]) {
+      Scrollable.ensureVisible(context, alignmentPolicy: edge);
+    }
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -505,7 +500,7 @@ class _RowFrameState extends State<_RowFrame> with _KeepsInView<_RowFrame> {
       onLongPress: widget.onContextMenu,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        onHover: (_) => point(focused: widget.focused, onFocus: widget.onFocus),
+        onHover: (_) => _point(),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           excludeFromSemantics: true,
@@ -533,28 +528,23 @@ class _RowBox extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => TouchTarget.active
-      ? ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Tokens.listRowHeight),
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: Tokens.space4,
-              top: Tokens.space1,
-              right: _touchEnd,
-              bottom: Tokens.space1,
-            ),
-            child: Row(children: children),
-          ),
-        )
-      : ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Tokens.quickRowHeight),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
-            child: Row(children: children),
-          ),
-        );
-
-  static double get _touchEnd => Tokens.space4 - TouchTarget.overhang;
+  Widget build(BuildContext context) {
+    final touch = TouchTarget.active;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: touch ? Tokens.listRowHeight : Tokens.quickRowHeight,
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          Tokens.space4,
+          touch ? Tokens.space1 : 0,
+          Tokens.space4 - TouchTarget.overhang,
+          touch ? Tokens.space1 : 0,
+        ),
+        child: Row(children: children),
+      ),
+    );
+  }
 }
 
 class _ResultRow extends ConsumerStatefulWidget {
@@ -599,21 +589,17 @@ class _ResultRow extends ConsumerStatefulWidget {
 }
 
 class _ResultRowState extends ConsumerState<_ResultRow> {
-  PopoverHandle? _handle;
+  RowPanel? _panel;
 
   // where the cover lies in the row, so the panel opens beside it as on a
   // grid card
-  static Rect _coverOf(Rect item) {
-    final height = CoverImage.heightFor(_coverWidth);
-    return Rect.fromLTWH(
-      item.left +
-          Tokens.space4 +
-          (TouchTarget.active ? 0 : Tokens.checkboxSize + Tokens.space3),
-      item.top + (item.height - height) / 2,
-      _coverWidth,
-      height,
-    );
-  }
+  static Rect _coverOf(Rect item) => CoverImage.placeIn(
+    item,
+    left:
+        Tokens.space4 +
+        (TouchTarget.active ? 0 : Tokens.checkboxSize + Tokens.space3),
+    width: _coverWidth,
+  );
 
   @override
   void initState() {
@@ -628,7 +614,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
   }
 
   void _asked() {
-    if (widget.focused) _openPanel();
+    if (widget.focused) _panel?.open();
   }
 
   // where the status and the three dots end in the row, from its top to its
@@ -639,19 +625,6 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
     item.right - Tokens.space4,
     item.bottom,
   );
-
-  // beside the cover, or [atEnd] under the row's own controls
-  void _openPanel({bool atEnd = false}) {
-    final handle = _handle;
-    if (handle == null) return;
-    openQuickPanel(
-      context,
-      handle,
-      grid: false,
-      coverOf: _coverOf,
-      endOf: atEnd ? _endOf : null,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -678,18 +651,18 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
       // a click in the panel or its dim is not a click outside the search
       insideRegion: widget.insideRegion,
       onOpenChanged: (open, handle) => widget.onMenu(open, handle.close),
-      builder: (context, handle, held) {
-        _handle = handle;
+      builder: (context, panel) {
+        _panel = panel;
         return TouchTarget.active
-            ? _touchFrame(row, listRow, handle)
-            : _frame(row, handle);
+            ? _touchFrame(row, listRow, panel)
+            : _frame(row, panel);
       },
     );
   }
 
   // on a phone the row has one key, for what is done most: an episode more of
   // a title being watched, else its status. Holding the row opens the panel
-  Widget _touchFrame(QuickRow row, LibraryRow listRow, PopoverHandle handle) {
+  Widget _touchFrame(QuickRow row, LibraryRow listRow, RowPanel panel) {
     final status = row.status;
     final watching = status != null && status.isWatching;
     final count = countLibraryRow(listRow);
@@ -704,7 +677,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
       focused: false,
       onFocus: widget.onFocus,
       onTap: widget.onOpen,
-      onContextMenu: _openPanel,
+      onContextMenu: panel.open,
       children: [
         CoverView(
           malId: row.malId,
@@ -740,7 +713,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
                   )
                 : StatusChip(
                     status: status,
-                    onPressed: () => _openPanel(atEnd: true),
+                    onPressed: () => panel.open(endOf: _endOf),
                   ),
           ),
         ),
@@ -748,7 +721,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
     );
   }
 
-  Widget _frame(QuickRow row, PopoverHandle? handle) {
+  Widget _frame(QuickRow row, RowPanel panel) {
     final status = row.status;
     final name = HiddenTitles.nameFor(ref, row.malId, row.name);
     return _RowFrame(
@@ -756,7 +729,7 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
       focused: widget.focused,
       onFocus: widget.onFocus,
       onTap: widget.onOpen,
-      onContextMenu: handle == null ? null : _openPanel,
+      onContextMenu: panel.open,
       children: [
         CloseOnlyGuard(
           child: AppCheckbox(
@@ -801,35 +774,33 @@ class _ResultRowState extends ConsumerState<_ResultRow> {
             child: StatusChip(
               status: status,
               open: widget.focused,
-              onPressed: () => _openPanel(atEnd: true),
+              onPressed: () => panel.open(endOf: _endOf),
             ),
           ),
         ),
-        if (handle != null) ...[
-          const SizedBox(width: Tokens.space2),
-          // the panel's key shows on the highlighted row and keeps its place
-          // on the others so nothing shifts
-          Visibility(
-            visible: widget.focused || handle.isOpen,
-            maintainSize: true,
-            maintainAnimation: true,
-            maintainState: true,
-            child: IconSquareButton(
-              icon: AppIcons.more,
-              label: 'More',
-              selected: handle.isOpen,
-              onPressed: () => _openPanel(atEnd: true),
-            ),
+        const SizedBox(width: Tokens.space2),
+        // the panel's key shows on the highlighted row and keeps its place
+        // on the others so nothing shifts
+        Visibility(
+          visible: widget.focused || panel.isOpen,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: IconSquareButton(
+            icon: AppIcons.more,
+            label: 'More',
+            selected: panel.isOpen,
+            onPressed: () => panel.open(endOf: _endOf),
           ),
-        ],
+        ),
       ],
     );
   }
 }
 
 /// A row of the same shape while a search runs, so nothing pops in: on the PC
-/// a faint ring where the checkbox goes, then the cover, the title and its small line
-/// shaped like text, and a faint well where the status goes.
+/// a faint ring where the checkbox goes, then the cover, the title and its
+/// small line shaped like text, and a faint well where the status goes.
 class _SkeletonRow extends StatelessWidget {
   const _SkeletonRow();
 

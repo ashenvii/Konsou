@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'package:drift/drift.dart';
-
 import '../data/databases.dart';
 import 'franchise_members.dart';
 
@@ -27,13 +25,8 @@ Future<Map<int, Map<String, dynamic>>> readSavedPages(
   Databases databases,
   Iterable<int> malIds,
 ) async {
-  final details = databases.details;
   return {
-    for (final row
-        in await (details.select(details.detail)..where(
-              (row) => row.provider.equals('mal') & row.providerId.isIn(malIds),
-            ))
-            .get())
+    for (final row in await databases.details.readMalDetails(malIds))
       row.providerId: {
         ...jsonDecode(row.json) as Map<String, dynamic>,
         'id': row.providerId,

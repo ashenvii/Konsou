@@ -2,21 +2,16 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/cover_backdrop.dart';
-import '../../app/cover_view.dart';
 import '../../app/library_providers.dart';
 import '../../app/shown_name.dart';
-import '../../app/turned_count.dart';
 import '../../components/app_button.dart';
-import '../../components/cover_hero.dart';
 import '../../components/lead_plate.dart';
 import '../../components/page_frame.dart';
 import '../../components/phone_window.dart';
-import '../../components/row_small_line.dart';
 import '../../components/touch_target.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../icons/app_icons.dart';
-import '../../library/entry_status.dart';
 import '../../library/row_labels.dart';
 import '../../library/watching_titles.dart';
 import '../library/episode_bar.dart';
@@ -55,21 +50,15 @@ class WatchingLead extends WatchingItem {
       },
       cover: ClipRRect(
         borderRadius: Tokens.coverCorners,
-        child: CoverHero(
-          entryId: TouchTarget.active ? null : row.entryId,
-          child: CoverView(
-            malId: row.malId,
-            width: LeadPlate.coverWidthOf(context),
-            loading: row.isLoadingDetails,
-          ),
-        ),
+        child: buildCover(LeadPlate.coverWidthOf(context)),
       ),
       words: ExcludeSemantics(child: _words(context)),
       keys:
           view.finish ??
           Align(
             alignment: Alignment.centerLeft,
-            // as tall as the key, so the plate stays as it is once it is pressed
+            // as tall as the key, so the plate stays as it is once it is
+            // pressed
             heightFactor: 1,
             child: ready
                 ? Consumer(
@@ -123,29 +112,11 @@ class WatchingLead extends WatchingItem {
             formatTitle(name),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: isPhone(context)
-                ? AppText.heading.wrapped
-                : AppText.label(
-                    Tokens.ink,
-                    bold: true,
-                    size: Tokens.text5,
-                  ).wrapped,
+            style: LeadPlate.nameStyle(small: isPhone(context)),
           ),
         ),
         const SizedBox(height: Tokens.space2),
-        TurnedCount(
-          entryId: row.entryId,
-          plate: Tokens.panelFill,
-          child: finished
-              ? RowSmallLine(formatFinished(row), status: row.status)
-              : RowSmallLine(
-                  formatWatched(title),
-                  status: row.status == EntryStatus.rewatching
-                      ? row.status
-                      : null,
-                  fresh: formatBehind(row, aired: title.aired),
-                ),
-        ),
+        buildSmallLine(Tokens.panelFill),
         const SizedBox(height: Tokens.space3),
         EpisodeBar(row),
       ],

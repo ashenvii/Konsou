@@ -143,7 +143,7 @@ final class FranchiseViewChoiceProvider
 }
 
 String _$franchiseViewChoiceHash() =>
-    r'0eaa4d3ca0e97579b3956f587384314a6f32909a';
+    r'78f869c3d718d36b855695236380bf53ef4513fa';
 
 /// The Franchise list's order and Hide extras, kept between runs for every
 /// title (DECISIONS "Detail Franchise: one list").
