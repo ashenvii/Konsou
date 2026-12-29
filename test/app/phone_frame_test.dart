@@ -685,7 +685,9 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('a toast on a phone has no X and is swiped away', (tester) async {
+  testWidgets('a toast on a phone has a close key and is swiped away', (
+    tester,
+  ) async {
     final app = await pump(tester);
     final host = app.container.read(toastHostProvider.notifier);
     for (final (way, goes) in [
@@ -695,7 +697,7 @@ void main() {
     ]) {
       host.show(ToastMessage('Removed', undo: () async {}));
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.bySemanticsLabel('Close'), findsNothing);
+      expect(find.bySemanticsLabel('Close'), findsOneWidget);
       await tester.timedDrag(
         find.byType(ToastView),
         way,
@@ -708,6 +710,9 @@ void main() {
         reason: '$way',
       );
     }
+    await tester.tap(find.bySemanticsLabel('Close'));
+    await tester.pump();
+    expect(app.container.read(toastHostProvider).shown, isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

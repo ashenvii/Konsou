@@ -44,6 +44,7 @@ class ShownEntries {
     this._scored,
     this._removing,
     this.gone,
+    this._turns,
     this.read,
   );
 
@@ -61,6 +62,12 @@ class ShownEntries {
   /// removal waiting on its toast, or one [gone] for good. An entry the map
   /// has not read yet is not among them.
   Set<String> get removed => {..._removing, ...gone};
+
+  final Map<String, int> _turns;
+
+  /// How many times the entry's count was changed by something else than a
+  /// press here, as sync does: the number turns over with each.
+  int countTurns(String entryId) => _turns[entryId] ?? 0;
 
   /// Whether the saved entries are in. Until a first read lands, only the
   /// entries written through since are; for the rest, a screen's [own] copy
@@ -132,6 +139,7 @@ class ShownEntry extends _$ShownEntry {
   var _removing = <String>{};
   // entries removed for good, which a list read earlier may still hold
   var _gone = <String>{};
+  var _turns = <String, int>{};
   var _serial = 0;
   var _loaded = false;
   // the saved entries are in
@@ -305,6 +313,7 @@ class ShownEntry extends _$ShownEntry {
     _scored,
     _removing,
     _gone,
+    _turns,
     _savedIn,
   );
 
@@ -368,6 +377,17 @@ class ShownEntry extends _$ShownEntry {
       }
       return false;
     });
+    // against what was shown: the save of a press changes nothing on screen
+    final turned = [
+      if (_savedIn)
+        for (final MapEntry(key: id, value: was) in _saved.entries)
+          if (saved[id]?.episodes case final now?
+              when _pressed[id] == null && now != was.episodes)
+            id,
+    ];
+    if (turned.isNotEmpty) {
+      _turns = {..._turns, for (final id in turned) id: (_turns[id] ?? 0) + 1};
+    }
     _saved = saved;
     _titles = titles;
     _savedIn = true;

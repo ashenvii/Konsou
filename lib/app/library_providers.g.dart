@@ -217,6 +217,68 @@ abstract class _$LibraryLit
   }
 }
 
+/// The entries another device added or changed that have not been on screen
+/// since. Their row lights as it is first seen, and nothing scrolls to it.
+
+@ProviderFor(UnseenNews)
+final unseenNewsProvider = UnseenNewsProvider._();
+
+/// The entries another device added or changed that have not been on screen
+/// since. Their row lights as it is first seen, and nothing scrolls to it.
+final class UnseenNewsProvider
+    extends $NotifierProvider<UnseenNews, Set<String>> {
+  /// The entries another device added or changed that have not been on screen
+  /// since. Their row lights as it is first seen, and nothing scrolls to it.
+  UnseenNewsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'unseenNewsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$unseenNewsHash();
+
+  @$internal
+  @override
+  UnseenNews create() => UnseenNews();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Set<String> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Set<String>>(value),
+    );
+  }
+}
+
+String _$unseenNewsHash() => r'4724ae8267bec24318cb1b95dd437a90c7f09606';
+
+/// The entries another device added or changed that have not been on screen
+/// since. Their row lights as it is first seen, and nothing scrolls to it.
+
+abstract class _$UnseenNews extends $Notifier<Set<String>> {
+  Set<String> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<Set<String>, Set<String>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<Set<String>, Set<String>>,
+              Set<String>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// Entries removed from the Library whose toast is still up: hidden at once,
 /// and gone from the rows once the removal is finished.
 

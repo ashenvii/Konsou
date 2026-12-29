@@ -115,6 +115,7 @@ void main() {
     int? press,
     ToastMessage? toast,
     Set<int> hidden = const {},
+    double scroll = 0,
   }) async {
     SharedPreferences.setMockInitialValues({'library.layout': layout});
     await loadAppFonts();
@@ -176,6 +177,14 @@ void main() {
       ),
     );
     await settle(tester);
+    if (scroll > 0) {
+      final view = find.descendant(
+        of: find.byType(CustomScrollView).last,
+        matching: find.byType(Scrollable),
+      );
+      tester.state<ScrollableState>(view.first).position.jumpTo(scroll);
+      await settle(tester);
+    }
     if (pointAt != null) {
       final mouse = await hoverMouse(tester);
       await mouse.moveTo(pointAt);
@@ -341,6 +350,19 @@ void main() {
           cover: c,
         );
       }, skip: off);
+      for (final scroll in const [180.0, 700.0]) {
+        testWidgets('render the title page over picture $c, scrolled $scroll, '
+            '$tag', (tester) async {
+          await shoot(
+            tester,
+            name: 'art_held${c}_${scroll.round()}_$tag',
+            size: size,
+            path: buildTitlePath(frierenId),
+            cover: c,
+            scroll: scroll,
+          );
+        }, skip: off);
+      }
     }
   }
 }

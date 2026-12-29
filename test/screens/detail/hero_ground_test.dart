@@ -1,13 +1,18 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/lit_cover.dart';
 import 'package:konsou/app/providers.dart';
 import 'package:konsou/components/picture_crop.dart';
+import 'package:konsou/components/soft_picture.dart';
 import 'package:konsou/covers/cover_size.dart';
 import 'package:konsou/design/palette.dart';
+import 'package:konsou/design/tokens.dart';
 import 'package:konsou/detail/title_details.dart';
 import 'package:konsou/screens/detail/hero_ground.dart';
 import 'package:konsou/screens/detail/title_cover.dart';
@@ -23,6 +28,26 @@ void main() {
   final still = _look('still', 600, 338);
   final trailer = _look('trailer', 1280, 720);
 
+  // the title's cover in both its sizes
+  List<Override> covered(PictureLook? small, PictureLook? large) => [
+    hiddenTitlesProvider.overrideWithBuild((ref, notifier) => {}),
+    keptCoversProvider.overrideWithBuild(
+      (ref, notifier) async => {
+        if (small != null) (1, CoverSize.medium): small.file,
+      },
+    ),
+    largeCoverProvider(1).overrideWith((ref) async => large?.file),
+  ];
+
+  // a picture that is there, with no light read from it
+  List<Override> unlit(PictureLook look) => [
+    pictureLookProvider(look.file.path).overrideWith((ref) async => look),
+    artLightProvider(
+      look.file.path,
+      Palette.dark,
+    ).overrideWith((ref) async => null),
+  ];
+
   /// The picture and the light behind the names, with [gone] no longer there.
   Future<({PictureLook? picture, PictureLook? light})> behind(
     WidgetTester tester, {
@@ -35,19 +60,8 @@ void main() {
       ProviderScope(
         key: UniqueKey(),
         overrides: [
-          hiddenTitlesProvider.overrideWithBuild((ref, notifier) => {}),
-          keptCoversProvider.overrideWithBuild(
-            (ref, notifier) async => {(1, CoverSize.medium): medium.file},
-          ),
-          largeCoverProvider(1).overrideWith((ref) async => cover?.file),
-          for (final look in [upright, medium, still, trailer]) ...[
-            pictureLookProvider(look.file.path)
-                .overrideWith((ref) async => look),
-            artLightProvider(
-              look.file.path,
-              Palette.dark,
-            ).overrideWith((ref) async => null),
-          ],
+          ...covered(medium, cover),
+          for (final look in [upright, medium, still, trailer]) ...unlit(look),
           for (final url in ['a', 'b'])
             titlePictureProvider(1, url).overrideWith(
               (ref) async => gone.contains(url) ? null : trailer.file,
@@ -59,7 +73,14 @@ void main() {
             height: 500,
             child: Stack(
               children: [
-                Positioned.fill(child: HeroGround(malId: 1, bannerUrls: urls)),
+                Positioned.fill(
+                  child: HeroGround(
+                    malId: 1,
+                    bannerUrls: urls,
+                    topHeight: 500,
+                    held: const AlwaysStoppedAnimation(0),
+                  ),
+                ),
                 const TitleCover(malId: 1, width: 226, maxHeight: 400),
               ],
             ),
@@ -157,5 +178,119 @@ void main() {
     );
     expect(other.largePictureUrl, isNull);
     expect(other.smallPictureUrls, ['https://example.com/a.jpg']);
+  });
+
+  group('as the page scrolls over it the picture', () {
+    const page = Size(400, 800);
+
+    /// How strong the held picture is at each of [at], from 0 to 1, once the
+    /// top has scrolled by. It is white, so its strength is what is read.
+    Future<List<double>> readHeld(
+      WidgetTester tester, {
+      required bool phone,
+      required List<Offset> at,
+      double held = 1,
+    }) async {
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawPaint(Paint()..color = const Color(0xFFFFFFFF));
+      final white = recorder.endRecording().toImageSync(320, 180);
+      addTearDown(white.dispose);
+      final shot = GlobalKey();
+      await pumpWidget(
+        tester,
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            ...covered(null, null),
+            ...unlit(trailer),
+            softPictureProvider(
+              trailer.file.path,
+              Softness.slight,
+            ).overrideWith((ref) async => white),
+            titlePictureProvider(
+              1,
+              'a',
+            ).overrideWith((ref) async => trailer.file),
+          ],
+          child: overlayAtTopLeft(
+            RepaintBoundary(
+              key: shot,
+              child: SizedBox.fromSize(
+                size: page,
+                child: ColoredBox(
+                  color: const Color(0xFF000000),
+                  child: HeroGround(
+                    malId: 1,
+                    bannerUrls: const ['a'],
+                    topHeight: 135,
+                    held: AlwaysStoppedAnimation(held),
+                    phone: phone,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final boundary =
+          shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final bytes = (await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        final data = await image.toByteData();
+        image.dispose();
+        return data;
+      }))!;
+      return [
+        for (final Offset(:dx, :dy) in at)
+          bytes.getUint8((dy.toInt() * page.width.toInt() + dx.toInt()) * 4) /
+              255,
+      ];
+    }
+
+    testWidgets('keeps its own size at the right on a PC, and is faint', (
+      tester,
+    ) async {
+      // 240 by 135: 16 to 9 on the top
+      final [right, left, under] = await readHeld(
+        tester,
+        phone: false,
+        at: const [Offset(395, 5), Offset(150, 5), Offset(395, 140)],
+      );
+      expect(right, closeTo(Tokens.heldPictureAlpha, 0.03));
+      expect(left, 0);
+      expect(under, 0);
+    });
+
+    testWidgets('is over the page to the middle on a phone, fading at the left '
+        'and the foot', (tester) async {
+      final [right, left, middle, low, under] = await readHeld(
+        tester,
+        phone: true,
+        at: const [
+          Offset(395, 5),
+          Offset(5, 5),
+          Offset(395, 200),
+          Offset(395, 450),
+          Offset(395, 470),
+        ],
+      );
+      expect(right, closeTo(Tokens.heldPictureAlpha, 0.03));
+      expect(left, lessThan(0.05));
+      expect(middle, inExclusiveRange(0.02, right));
+      expect(low, lessThan(middle));
+      // 58% of 800 is 464
+      expect(under, 0);
+    });
+
+    testWidgets('is not over the sharp one at the top', (tester) async {
+      final read = await readHeld(
+        tester,
+        phone: true,
+        held: 0,
+        at: const [Offset(395, 5)],
+      );
+      expect(read.single, 0);
+    });
   });
 }

@@ -15,6 +15,7 @@ import 'package:konsou/components/earlier_review.dart';
 import 'package:konsou/components/star_rating.dart';
 import 'package:konsou/components/toast_timer.dart';
 import 'package:konsou/components/toast_view.dart';
+import 'package:konsou/components/touch_target.dart';
 import 'package:konsou/design/tokens.dart';
 import 'package:konsou/library/earlier_titles.dart';
 import 'package:konsou/library/entry_status.dart';
@@ -604,5 +605,63 @@ void main() {
     await tester.tap(find.text('Dropped'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(first().completes, isFalse);
+  });
+
+  group('a finish on a phone', () {
+    ToastMessage finish() => ToastMessage(
+      'Completed',
+      undo: () async {},
+      review: const ReviewOffer(entryId: 'e9', titles: _titles),
+      rateEntryId: 'e9',
+      finishes: 'e9',
+    );
+
+    Future<void> open(WidgetTester tester, Size size) async {
+      TouchTarget.debugForce = true;
+      addTearDown(() => TouchTarget.debugForce = null);
+      await pumpLayer(tester);
+      setWindow(tester, size);
+      host().show(finish());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    testToast('is one low line, with the stars in a row once asked for', (
+      tester,
+    ) async {
+      await open(tester, const Size(360, 780));
+      expect(tester.getSize(find.byType(ToastView)).height, lessThan(90));
+      expect(find.byType(StarRating), findsNothing);
+      expect(find.text('Review'), findsNothing);
+      expect(
+        tester.getRect(find.text('Undo')).center.dy,
+        closeTo(tester.getRect(find.text('Completed')).center.dy, 20),
+      );
+      await tester.tap(find.bySemanticsLabel('Rate'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.bySemanticsLabel('Rate 1')).top,
+        tester.getRect(find.bySemanticsLabel('Rate 10')).top,
+      );
+      await tester.tap(find.bySemanticsLabel('Rate 8'));
+      await tester.pump();
+      expect(actions.calls, ['rate e9 8 quiet']);
+      await tester.pumpAndSettle();
+      expect(find.byType(StarRating), findsNothing);
+      await tester.tap(find.bySemanticsLabel('Close'));
+      await tester.pump();
+      await expectGone(tester);
+    });
+
+    testToast('puts its keys under the words where they leave no room', (
+      tester,
+    ) async {
+      await open(tester, const Size(280, 600));
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getRect(find.text('Undo')).top,
+        greaterThan(tester.getRect(find.text('Completed')).bottom),
+      );
+    });
   });
 }

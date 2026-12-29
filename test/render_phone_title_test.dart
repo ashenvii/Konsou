@@ -215,6 +215,10 @@ void main() {
     for (final (i, scroll) in const [500.0, 1000.0, 1600.0, 9999.0].indexed) {
       shot('part${i + 1}', page: listed, scroll: scroll);
     }
+    // the names on their way up to the bar
+    for (final scroll in const [80.0, 160.0, 430.0, 480.0]) {
+      shot('rise${scroll.round()}', page: listed, scroll: scroll);
+    }
     shot('large', page: listed, textScale: 2);
     shot('nothing', page: const DetailPageData(fetch: DetailFetch.offline));
     shot('not_linked', path: buildEntryPath('n'));

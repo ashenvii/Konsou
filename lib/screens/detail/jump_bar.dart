@@ -6,37 +6,32 @@ import 'dart:ui' as ui show Gradient;
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/widgets.dart';
 
-import '../../app/cover_view.dart';
-import '../../app/providers.dart';
 import '../../components/app_menu.dart';
 import '../../components/app_popover.dart';
-import '../../components/cap_centered.dart';
 import '../../components/bar_glass.dart';
 import '../../components/app_scroll_behavior.dart';
-import '../../components/cover_image.dart';
 import '../../components/down_fade.dart';
-import '../../components/flat_key.dart';
 import '../../components/motion.dart';
-import '../../components/one_line_text.dart';
 import '../../components/page_frame.dart';
 import '../../components/phone_window.dart';
-import '../../components/pressable.dart';
 import '../../components/tab_key.dart';
 import '../../components/touch_target.dart';
 import '../../components/word_icon.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import 'detail_back_button.dart';
+import 'bar_title.dart';
 
 /// The Detail page's section names in a row under its top, each jumping to
 /// its part of the page, the one in view on a deeper wash. It sticks to
 /// the top as the page scrolls, and once [stuck] it becomes the page's bar:
 /// the back button, a small cover and the title come in at its left and
 /// [status] at its right, over a see-through ground that blurs the page
-/// under it, with a soft fade below in place of a line. On a page narrower
-/// than [Tokens.phoneWidth] ([twoRows]) they take a row of their own above
-/// the names. Names that do not fit go under More; on a phone they are one row
-/// to swipe.
+/// under it, with a soft fade below in place of a line. Names that do not fit
+/// go under More; on a phone they are one row to swipe. On a page narrower
+/// than [Tokens.phoneWidth] it is the names alone and sticks under the
+/// `PhoneHeading`, its glass coming in with that ([rise]) from the page's top
+/// down to the names' foot.
 class JumpBar extends StatelessWidget {
   const JumpBar({
     super.key,
@@ -50,7 +45,7 @@ class JumpBar extends StatelessWidget {
     this.malId,
     this.hideCover = false,
     this.status,
-    this.twoRows = false,
+    this.rise,
     this.keepsTitle = true,
     this.more,
   });
@@ -70,9 +65,9 @@ class JumpBar extends StatelessWidget {
   final bool hideCover;
   final Widget? status;
 
-  /// A phone width: once stuck, the back button, title and [status] sit in a
-  /// row over the names.
-  final bool twoRows;
+  /// How far a phone's heading is in, from 0 to 1; null where the bar is the
+  /// page's whole heading.
+  final Animation<double>? rise;
 
   /// Off on a phone's side, where one row has no room for the title beside the
   /// names.
@@ -84,302 +79,207 @@ class JumpBar extends StatelessWidget {
   /// One row of the bar.
   static double get height => TouchTarget.keyHeight + 2 * Tokens.space2;
 
-  /// How tall the bar is: two rows once stuck on a phone width, else one.
-  static double extentFor({required bool stuck, required bool twoRows}) =>
-      stuck && twoRows ? 2 * height : height;
-
-  // the bar's fill runs this far up under the top's foot, so a pixel of
-  // rounding between the two while scrolling never shows as a line
-  static const _underlap = Tokens.space2;
-
-  static const _miniCover = Tokens.space5;
   static const _titleWidth = Tokens.space5 * 10;
 
   @override
   Widget build(BuildContext context) {
-    final duration = chooseMotionDuration(context, Tokens.motionQuick);
     final names = isPhone(context)
         ? _SwipedSections(this)
         : _Sections(labels: labels, active: active, onJump: onJump);
-    final extent = extentFor(stuck: stuck, twoRows: twoRows);
+    return switch (rise) {
+      final rise? => _buildUnderHeading(rise, names),
+      null => _buildWhole(context, names),
+    };
+  }
 
-    Widget lead({required bool cover}) => Row(
-      mainAxisSize: MainAxisSize.min,
+  static Widget _fadeUnder(double share) => Positioned(
+    left: 0,
+    right: 0,
+    top: height,
+    height: Tokens.barFadeHeight,
+    child: IgnorePointer(
+      child: DownFade(
+        colors: [
+          Tokens.railFill.withValues(alpha: Tokens.barFadeAlpha * share),
+          Tokens.railFill.withValues(alpha: 0),
+        ],
+      ),
+    ),
+  );
+
+  Widget _buildUnderHeading(Animation<double> rise, Widget names) =>
+      AnimatedBuilder(
+        animation: rise,
+        builder: (context, names) {
+          final share = rise.value;
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // one sheet, from over the page's top, which cuts it off: the
+              // names may be anywhere on their way
+              if (share > 0)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: -MediaQuery.sizeOf(context).height,
+                  bottom: 0,
+                  child: ClipRect(
+                    child: BackdropFilter(
+                      filter: share == 1
+                          ? barGlassFilter
+                          : buildBarGlass(share),
+                      child: ColoredBox(
+                        color: Tokens.railFill.withValues(
+                          alpha: Tokens.barGlassAlpha * share,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              // keyed, so the glass coming in under them leaves the names
+              // where they were swiped to
+              DecoratedBox(
+                key: const ValueKey('names'),
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: Tokens.line.withValues(
+                        alpha: Tokens.line.a * (1 - share),
+                      ),
+                    ),
+                  ),
+                ),
+                child: names,
+              ),
+              if (share > 0) _fadeUnder(share),
+            ],
+          );
+        },
+        child: Container(
+          height: height,
+          padding: const EdgeInsets.symmetric(horizontal: PageFrame.edge),
+          child: names,
+        ),
+      );
+
+  Widget _buildWhole(BuildContext context, Widget names) {
+    final duration = chooseMotionDuration(context, Tokens.motionQuick);
+    final content = Row(
       children: [
-        DetailBackButton(onBack: onBack),
-        if (keepsTitle) ...[
-          const SizedBox(width: Tokens.space2),
-          Flexible(
-            child: _TitleKey(
-              title: title,
-              malId: cover && !hideCover ? malId : null,
-              showCover: cover,
-              coverWidth: _miniCover,
-              onPressed: onTop,
+        // the page's own bar slides in from the left once it is at the top
+        TweenAnimationBuilder<double>(
+          tween: Tween(end: stuck ? 1 : 0),
+          duration: duration,
+          curve: Curves.easeOut,
+          builder: (context, share, child) => ClipRect(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              // with no title the back button's room is kept from the start,
+              // so the names never move
+              widthFactor: keepsTitle ? share : 1,
+              child: Opacity(opacity: share, child: child),
             ),
           ),
-        ],
-      ],
-    );
-
-    final Widget content;
-    if (twoRows) {
-      content = Column(
-        children: [
-          if (stuck)
-            SizedBox(
-              height: height,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final backWidth =
-                      Tokens.space2 +
-                      (TouchTarget.active
-                          ? Tokens.touchTarget
-                          : TouchTarget.keyHeight);
-                  return Row(
+          child: IgnorePointer(
+            ignoring: !stuck,
+            child: ExcludeFocus(
+              excluding: !stuck,
+              child: Padding(
+                padding: const EdgeInsets.only(right: Tokens.space4),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: _titleWidth + TouchTarget.keyHeight,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: lead(cover: false),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(left: Tokens.space4),
-                        // with very large text the keys shrink to fit beside
-                        // Back rather than spill off the page
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth:
-                                constraints.maxWidth -
-                                backWidth -
-                                Tokens.space4,
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                ?status,
-                                if (status != null && more != null)
-                                  const SizedBox(width: Tokens.space2),
-                                ?more,
-                              ],
-                            ),
+                      DetailBackButton(onBack: onBack),
+                      if (keepsTitle) ...[
+                        const SizedBox(width: Tokens.space2),
+                        Flexible(
+                          child: BarTitle(
+                            title: title,
+                            malId: hideCover ? null : malId,
+                            onPressed: onTop,
                           ),
                         ),
-                      ),
+                      ],
                     ],
-                  );
-                },
+                  ),
+                ),
               ),
             ),
-          // keyed, so the row over it coming in leaves the names where they
-          // were swiped to
-          SizedBox(key: const ValueKey('names'), height: height, child: names),
-        ],
-      );
-    } else {
-      content = Row(
-        children: [
-          // the page's own bar slides in from the left once it is at the top
-          TweenAnimationBuilder<double>(
-            tween: Tween(end: stuck ? 1 : 0),
+          ),
+        ),
+        Expanded(child: names),
+        if (status != null)
+          AnimatedOpacity(
+            opacity: stuck ? 1 : 0,
             duration: duration,
-            curve: Curves.easeOut,
-            builder: (context, share, child) => ClipRect(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                // with no title the back button's room is kept from the start,
-                // so the names never move
-                widthFactor: keepsTitle ? share : 1,
-                child: Opacity(opacity: share, child: child),
-              ),
-            ),
+            // hidden until the bar is at the top: no clicks, no focus
             child: IgnorePointer(
               ignoring: !stuck,
               child: ExcludeFocus(
                 excluding: !stuck,
                 child: Padding(
-                  padding: const EdgeInsets.only(right: Tokens.space4),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: _titleWidth + TouchTarget.keyHeight,
-                    ),
-                    child: lead(cover: true),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Expanded(child: names),
-          if (status != null)
-            AnimatedOpacity(
-              opacity: stuck ? 1 : 0,
-              duration: duration,
-              // hidden until the bar is at the top: no clicks, no focus
-              child: IgnorePointer(
-                ignoring: !stuck,
-                child: ExcludeFocus(
-                  excluding: !stuck,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: Tokens.space4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        status!,
-                        if (more != null) ...[
-                          const SizedBox(width: Tokens.space2),
-                          // its room is kept while it floats over the page
-                          stuck
-                              ? more!
-                              : const SizedBox(width: Tokens.touchTarget),
-                        ],
+                  padding: const EdgeInsets.only(left: Tokens.space4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      status!,
+                      if (more != null) ...[
+                        const SizedBox(width: Tokens.space2),
+                        // its room is kept while it floats over the page
+                        stuck
+                            ? more!
+                            : const SizedBox(width: Tokens.touchTarget),
                       ],
-                    ),
+                    ],
                   ),
                 ),
-              ),
-            ),
-        ],
-      );
-    }
-
-    // the height changes at once, not over time, as the page's header does
-    final bar = SizedBox(
-      height: extent,
-      child: ClipRect(
-        child: BackdropFilter(
-          enabled: stuck,
-          filter: barGlassFilter,
-          child: AnimatedContainer(
-            duration: duration,
-            padding: const EdgeInsets.symmetric(horizontal: PageFrame.edge),
-            // on the page's ground under the top; at the top, see-through over
-            // the page scrolling under it, with no line
-            color: stuck
-                ? Tokens.railFill.withValues(alpha: Tokens.barGlassAlpha)
-                : Tokens.ground,
-            // the line is drawn over the bar, so it takes none of its height
-            foregroundDecoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: stuck ? Tokens.line.withValues(alpha: 0) : Tokens.line,
-                ),
-              ),
-            ),
-            child: content,
-          ),
-        ),
-      ),
-    );
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          top: -_underlap,
-          left: 0,
-          right: 0,
-          height: _underlap,
-          child: ColoredBox(color: Tokens.ground),
-        ),
-        bar,
-        // a soft edge between the bar and the page under it
-        if (stuck)
-          Positioned(
-            left: 0,
-            right: 0,
-            top: extent,
-            height: Tokens.barFadeHeight,
-            child: IgnorePointer(
-              child: DownFade(
-                colors: [
-                  Tokens.railFill.withValues(alpha: Tokens.barFadeAlpha),
-                  Tokens.railFill.withValues(alpha: 0),
-                ],
               ),
             ),
           ),
       ],
     );
-  }
-}
 
-/// The title as a flat key, the small cover at its left: a click goes back
-/// to the top of the page.
-class _TitleKey extends StatelessWidget {
-  const _TitleKey({
-    required this.title,
-    required this.malId,
-    required this.showCover,
-    required this.coverWidth,
-    required this.onPressed,
-  });
-
-  final String title;
-  final int? malId;
-  final bool showCover;
-  final double coverWidth;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = AppText.label(Tokens.ink, bold: true);
-    // in a phone's top row with no room left for it, the title steps aside
-    // for the keys
-    return LayoutBuilder(
-      builder: (context, constraints) =>
-          constraints.maxWidth < TouchTarget.keyHeight + coverWidth
-          ? const SizedBox.shrink()
-          : _key(style),
-    );
-  }
-
-  Widget _key(TextStyle style) {
-    return Pressable(
-      label: title,
-      onPressed: onPressed,
-      builder: (context, state) => FlatKey(
-        words: true,
-        lit: state.hovered,
-        sunk: state.pressed,
-        child: SizedBox(
-          height: TouchTarget.keyHeight,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (showCover)
-                ClipRRect(
-                  borderRadius: Tokens.coverCorners,
-                  child: SizedBox(
-                    width: coverWidth,
-                    height: TouchTarget.keyHeight,
-                    child: OverflowBox(
-                      maxHeight: CoverImage.heightFor(coverWidth),
-                      child: CoverView(
-                        malId: malId,
-                        width: coverWidth,
-                        lane: Lane.page,
-                      ),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        SizedBox(
+          height: height,
+          child: ClipRect(
+            child: BackdropFilter(
+              enabled: stuck,
+              filter: barGlassFilter,
+              child: AnimatedContainer(
+                duration: duration,
+                padding: const EdgeInsets.symmetric(horizontal: PageFrame.edge),
+                // on the page's own ground under the top; at the top,
+                // see-through over the page scrolling under it, with no line
+                color: Tokens.railFill.withValues(
+                  alpha: stuck ? Tokens.barGlassAlpha : 0,
+                ),
+                // the line is drawn over the bar, so it takes none of its
+                // height
+                foregroundDecoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: stuck
+                          ? Tokens.line.withValues(alpha: 0)
+                          : Tokens.line,
                     ),
                   ),
                 ),
-              Flexible(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    left: showCover ? Tokens.space3 : Tokens.space2,
-                    right: Tokens.space2,
-                  ),
-                  child: CapCentered(
-                    style: style,
-                    child: OneLineText(title, style: style),
-                  ),
-                ),
+                child: content,
               ),
-            ],
+            ),
           ),
         ),
-      ),
+        // a soft edge between the bar and the page under it
+        if (stuck) _fadeUnder(1),
+      ],
     );
   }
 }

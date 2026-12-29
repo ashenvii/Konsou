@@ -17,6 +17,7 @@ class EpisodeControl extends StatelessWidget {
     required this.onPlus,
     this.wide = false,
     this.plusWords,
+    this.turns = 0,
   });
 
   final CardCount count;
@@ -32,6 +33,9 @@ class EpisodeControl extends StatelessWidget {
 
   /// Beside the plus: the episode it adds.
   final String? plusWords;
+
+  /// See [TypedCount.turns].
+  final int turns;
 
   // a number still being typed is set first, so the step counts from it
   static ValueChanged<int>? _afterTyping(ValueChanged<int>? onStep) =>
@@ -59,6 +63,7 @@ class EpisodeControl extends StatelessWidget {
       progress: progress,
       onSet: onSet,
       wide: wide,
+      turns: turns,
     ),
   );
 }

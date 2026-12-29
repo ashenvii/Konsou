@@ -258,7 +258,7 @@ class LibraryRowList extends StatelessWidget {
     );
     final item = LitRow(
       row: row,
-      layout: layout,
+      card: grid,
       child: LibraryRowMenu(
         row: row,
         onOpen: onOpen,

@@ -7,6 +7,7 @@ import 'close_only_guard.dart';
 import '../design/text_styles.dart';
 import '../design/tokens.dart';
 import '../library/row_labels.dart';
+import 'flap.dart';
 import 'flat_key.dart';
 import 'measure_text.dart';
 import 'pressable.dart';
@@ -24,6 +25,7 @@ class TypedCount extends StatefulWidget {
     required this.onSet,
     this.progress,
     this.wide = false,
+    this.turns = 0,
   });
 
   /// What it reads; [CardCount.done] is the number typed over.
@@ -36,6 +38,10 @@ class TypedCount extends StatefulWidget {
 
   /// As wide as its room, with the number in the middle.
   final bool wide;
+
+  /// The number turns over when this goes up with it: something else than a
+  /// press changed it.
+  final int turns;
 
   /// How wide it is for [count] when it is not [wide].
   static double widthFor(CardCount count, TextScaler textScaler) =>
@@ -182,12 +188,22 @@ class _TypedCountState extends State<TypedCount> {
                 label: '$done of ${count.total} episodes',
                 excludeSemantics: true,
                 child: _cell(
-                  done: Text(
-                    done,
-                    maxLines: 1,
-                    softWrap: false,
-                    textAlign: TextAlign.end,
-                    style: _style,
+                  done: Flap(
+                    face: widget.turns,
+                    plate: Color.alphaBlend(
+                      Tokens.ink.withValues(alpha: Tokens.faceAlpha),
+                      Tokens.ground,
+                    ),
+                    child: SizedBox(
+                      width: _place(context) * _places,
+                      child: Text(
+                        done,
+                        maxLines: 1,
+                        softWrap: false,
+                        textAlign: TextAlign.end,
+                        style: _style,
+                      ),
+                    ),
                   ),
                   fill: null,
                 ),

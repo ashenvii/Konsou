@@ -41,7 +41,7 @@ class TitleProgress extends StatelessWidget {
           width: _countRoom * grow,
           child: Align(
             alignment: Alignment.centerRight,
-            child: EpisodeCount(row),
+            child: EpisodeCount(row, plate: Tokens.ground),
           ),
         ),
       ],

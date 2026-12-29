@@ -42,7 +42,7 @@ final class ShownEntryProvider
   ShownEntry create() => ShownEntry();
 }
 
-String _$shownEntryHash() => r'4b1f48ae03f4b577c33574b8fd2e3a2e36e75084';
+String _$shownEntryHash() => r'd6a8f4dda0575421cfc6617d0e49b485b4396279';
 
 /// The one shown entry of every entry, kept for the life of the app. Presses
 /// lie over it until their save writes the saved values through; writes the

@@ -63,6 +63,7 @@ Future<void> pumpLibraryScreen(
   List<LibraryRow> rows,
   FakeEdits edits, {
   Widget? screen,
+  Stream<Set<String>> news = const Stream.empty(),
 }) async {
   tester.view.physicalSize = const Size(1100, 800);
   tester.view.devicePixelRatio = 1;
@@ -76,6 +77,7 @@ Future<void> pumpLibraryScreen(
       overrides: [
         libraryRowsProvider.overrideWith((ref) => Future.value(rows)),
         libraryFindMatchesProvider.overrideWith((ref) async => null),
+        syncedNewsProvider.overrideWith((ref) => news),
         ...screenOverrides(edits),
       ],
       child: Directionality(
@@ -180,6 +182,16 @@ class FakeEdits implements EntryActions {
     _did('episodes $entryId $count');
     return EditResult.done;
   }
+
+  @override
+  Future<void> rate(
+    String entryId,
+    int? score, {
+    bool quietFailure = false,
+  }) async => _did('rate $entryId $score');
+
+  @override
+  Future<void> undoFinish(String entryId) async => _did('undo finish $entryId');
 
   @override
   Future<EditResult> uncheck(String entryId) async {

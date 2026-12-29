@@ -222,7 +222,7 @@ class LibraryGridCard extends StatelessWidget {
     fresh: formatBehind(row) != null,
     wordRoom: _wordRoom,
     season: row.seasonNumber,
-    value: EpisodeCount(row),
+    value: EpisodeCount(row, plate: Tokens.surface),
   );
 
   // the status, or with the status off what the checkbox beside it is for.
@@ -404,7 +404,7 @@ class LibraryGridCard extends StatelessWidget {
         TitleProperty.yourScore,
         score == null ? none : _YourScore(score, star: true),
       ),
-      (TitleProperty.episodes, EpisodeCount(row)),
+      (TitleProperty.episodes, EpisodeCount(row, plate: Tokens.surface)),
     ];
     return SizedBox(
       width: _numbersWidth,

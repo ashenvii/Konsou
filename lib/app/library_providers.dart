@@ -134,6 +134,30 @@ class LibraryLit extends _$LibraryLit {
   }
 }
 
+/// The entries another device added or changed that have not been on screen
+/// since. Their row lights as it is first seen, and nothing scrolls to it.
+@Riverpod(keepAlive: true)
+class UnseenNews extends _$UnseenNews {
+  /// More than this at once is a whole list coming in, not news.
+  static const most = 30;
+
+  @override
+  Set<String> build() {
+    ref.listen(syncedNewsProvider, (_, news) {
+      if (news.value case final ids? when ids.length <= most) {
+        state = {...state, ...ids};
+      }
+    });
+    return {};
+  }
+
+  void see(Iterable<String> entryIds) {
+    if (entryIds.any(state.contains)) {
+      state = state.difference(entryIds.toSet());
+    }
+  }
+}
+
 // edits shown on the shown entry map before they are saved
 class _ShownEdits implements PendingEdits {
   _ShownEdits(this._ref);

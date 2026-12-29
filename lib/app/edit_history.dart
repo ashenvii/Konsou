@@ -1,4 +1,5 @@
 import '../library/entry_copies.dart';
+import '../library/entry_status.dart';
 
 /// One edit the history can take back and do again.
 class HistoryStep {
@@ -46,6 +47,16 @@ class EditHistory {
     _undone.clear();
     _done.add(step);
     if (_done.length > most) _done.removeAt(0);
+  }
+
+  /// The newest edit that completed the entry, null when none here did.
+  HistoryStep? findFinish(String entryId) {
+    bool isCompleted(EntryCopies? copies) =>
+        copies?[entryId]?.entry.status == EntryStatus.completed.value;
+    for (final step in _done.reversed) {
+      if (isCompleted(step.after) && !isCompleted(step.before)) return step;
+    }
+    return null;
   }
 
   void drop(HistoryStep step) {

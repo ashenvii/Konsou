@@ -878,4 +878,34 @@ void main() {
       'again ${clock.elapsedMilliseconds} ms',
     );
   }, skip: skipWithoutTestList);
+
+  test(
+    'a count turns over when something else than a press changed it',
+    () async {
+      await addEntry(databases, 'e1', malId: 1, watched: 3);
+      await addEntry(databases, 'e2', malId: 2, watched: 3);
+      final container = buildContainer();
+      await container.read(shownEntryProvider.future);
+      int turns(String id) =>
+          container.read(shownEntryProvider).value!.countTurns(id);
+
+      await container.read(entryActionsProvider).addEpisode('e1');
+      await until(() => entryIn(container, 'e1')?.episodes == 4);
+      // the read its save sets off is over once another write is in
+      await writeEpisodes('e2', 9);
+      await until(() => entryIn(container, 'e2')?.episodes == 9);
+      expect(turns('e1'), 0);
+      expect(turns('e2'), 1);
+
+      // the number on screen is still the press's own
+      final pressed = container.read(entryActionsProvider).addEpisode('e1');
+      await until(() => entryIn(container, 'e1')?.episodes == 5);
+      await writeEpisodes('e1', 7);
+      await writeEpisodes('e2', 10);
+      await until(() => entryIn(container, 'e2')?.episodes == 10);
+      expect(turns('e1'), 0);
+      expect(turns('e2'), 2);
+      await pressed;
+    },
+  );
 }

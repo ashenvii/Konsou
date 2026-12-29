@@ -1,63 +1,66 @@
-import 'dart:ui' show ImageFilter, TileMode;
+import 'dart:ui' show ImageFilter, TileMode, lerpDouble;
 
 import 'package:flutter/widgets.dart';
 
 import '../design/tokens.dart';
+import 'saturation.dart';
 import 'touch_target.dart';
 
 /// What shows through glass over the page: blurred, then a little more
-/// saturated, as CSS's saturate() does it. The Detail page's stuck bar and
-/// the keys floating over its top stand on it.
-final ImageFilter barGlassFilter = () {
-  const s = Tokens.barSaturate;
-  return ImageFilter.compose(
-    outer: const ColorFilter.matrix([
-      0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s, 0, 0, //
-      0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s, 0, 0, //
-      0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s, 0, 0, //
-      0, 0, 0, 1, 0,
-    ]),
-    inner: ImageFilter.blur(
-      sigmaX: Tokens.barBlur,
-      sigmaY: Tokens.barBlur,
-      tileMode: TileMode.clamp,
-    ),
-  );
-}();
+/// saturated. The Detail page's stuck bar and the keys floating over its top
+/// stand on it.
+final ImageFilter barGlassFilter = buildBarGlass(1);
+
+/// [barGlassFilter] part of the way in, from 0 to 1.
+ImageFilter buildBarGlass(double share) => ImageFilter.compose(
+  outer: buildSaturation(lerpDouble(1, Tokens.barSaturate, share)!),
+  inner: ImageFilter.blur(
+    sigmaX: Tokens.barBlur * share,
+    sigmaY: Tokens.barBlur * share,
+    tileMode: TileMode.clamp,
+  ),
+);
 
 /// A key's ground of the stuck bar's glass, for a key floating over the
 /// page's art: the page blurred under the rail fill, a faint light edge
 /// round it, so the key reads over any cover. On a touch screen it is as big as
-/// the key is drawn, not as what a finger can hit.
+/// the key is drawn, not as what a finger can hit. [share] below 1 takes the
+/// ground away under the key, which stays.
 class GlassKeyGround extends StatelessWidget {
-  const GlassKeyGround({super.key, required this.child});
+  const GlassKeyGround({super.key, required this.child, this.share = 1});
 
+  final double share;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Stack(
     children: [
-      Positioned.fill(
-        child: Padding(
-          padding: EdgeInsets.all(TouchTarget.overhang),
-          child: ClipRRect(
-            borderRadius: Tokens.keyCorners,
-            child: BackdropFilter(
-              filter: barGlassFilter,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Tokens.railFill.withValues(
-                    alpha: Tokens.barGlassAlpha,
+      if (share > 0)
+        Positioned.fill(
+          child: Padding(
+            padding: EdgeInsets.all(TouchTarget.overhang),
+            child: ClipRRect(
+              borderRadius: Tokens.keyCorners,
+              child: BackdropFilter(
+                filter: share == 1 ? barGlassFilter : buildBarGlass(share),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Tokens.railFill.withValues(
+                      alpha: Tokens.barGlassAlpha * share,
+                    ),
+                    borderRadius: Tokens.keyCorners,
+                    border: Border.all(
+                      color: Tokens.glassEdge.withValues(
+                        alpha: Tokens.glassEdge.a * share,
+                      ),
+                    ),
                   ),
-                  borderRadius: Tokens.keyCorners,
-                  border: Border.all(color: Tokens.glassEdge),
                 ),
               ),
             ),
           ),
         ),
-      ),
-      child,
+      KeyedSubtree(key: const ValueKey('key'), child: child),
     ],
   );
 }

@@ -192,6 +192,50 @@ final class CoverSavedProvider
 
 String _$coverSavedHash() => r'c327a734ca2863986a60f0b3390a385cb5cb8b3d';
 
+/// The entries another device added or changed, as sync brings them in.
+
+@ProviderFor(syncedNews)
+final syncedNewsProvider = SyncedNewsProvider._();
+
+/// The entries another device added or changed, as sync brings them in.
+
+final class SyncedNewsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Set<String>>,
+          Set<String>,
+          Stream<Set<String>>
+        >
+    with $FutureModifier<Set<String>>, $StreamProvider<Set<String>> {
+  /// The entries another device added or changed, as sync brings them in.
+  SyncedNewsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncedNewsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncedNewsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<Set<String>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<Set<String>> create(Ref ref) {
+    return syncedNews(ref);
+  }
+}
+
+String _$syncedNewsHash() => r'afd1d176b5e0f26dd46cb669ae247651d7a9d01c';
+
 /// Pings when a title's details were fetched, so a cover that found no address
 /// before can look again.
 
@@ -768,6 +812,94 @@ final class PictureLookFamily extends $Family
   String toString() => r'pictureLookProvider';
 }
 
+/// The picture at [path] made soft, to stand behind a page. Null when it is
+/// not a picture.
+
+@ProviderFor(softPicture)
+final softPictureProvider = SoftPictureFamily._();
+
+/// The picture at [path] made soft, to stand behind a page. Null when it is
+/// not a picture.
+
+final class SoftPictureProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<ui.Image?>,
+          ui.Image?,
+          FutureOr<ui.Image?>
+        >
+    with $FutureModifier<ui.Image?>, $FutureProvider<ui.Image?> {
+  /// The picture at [path] made soft, to stand behind a page. Null when it is
+  /// not a picture.
+  SoftPictureProvider._({
+    required SoftPictureFamily super.from,
+    required (String, Softness) super.argument,
+  }) : super(
+         retry: null,
+         name: r'softPictureProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$softPictureHash();
+
+  @override
+  String toString() {
+    return r'softPictureProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<ui.Image?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<ui.Image?> create(Ref ref) {
+    final argument = this.argument as (String, Softness);
+    return softPicture(ref, argument.$1, argument.$2);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is SoftPictureProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$softPictureHash() => r'61ea82388f45fab65da9c85162e07e002cac06f2';
+
+/// The picture at [path] made soft, to stand behind a page. Null when it is
+/// not a picture.
+
+final class SoftPictureFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<ui.Image?>, (String, Softness)> {
+  SoftPictureFamily._()
+    : super(
+        retry: null,
+        name: r'softPictureProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The picture at [path] made soft, to stand behind a page. Null when it is
+  /// not a picture.
+
+  SoftPictureProvider call(String path, Softness softness) =>
+      SoftPictureProvider._(argument: (path, softness), from: this);
+
+  @override
+  String toString() => r'softPictureProvider';
+}
+
 /// The light the picture at [path] throws on what is beside it, as it is
 /// cropped there, falling into the ground of [palette]. Null when it is not
 /// a picture.
@@ -833,7 +965,7 @@ final class ArtLightProvider
   }
 }
 
-String _$artLightHash() => r'89de1b2a43e01956ec952ebb3e8d65ea38922b19';
+String _$artLightHash() => r'9b0f862f125fa9e029d0b318b6a52d5c55725fd4';
 
 /// The light the picture at [path] throws on what is beside it, as it is
 /// cropped there, falling into the ground of [palette]. Null when it is not

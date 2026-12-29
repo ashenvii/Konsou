@@ -20,11 +20,15 @@ import 'package:konsou/library/earlier_titles.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/screens/detail/detail_back_button.dart';
 import 'package:konsou/screens/detail/detail_facts.dart';
+import 'package:konsou/screens/detail/detail_top.dart';
+import 'package:konsou/screens/detail/entry_controls.dart';
 import 'package:konsou/screens/detail/entry_more_key.dart';
 import 'package:konsou/screens/detail/franchise_section.dart';
 import 'package:konsou/screens/detail/jump_bar.dart';
 import 'package:konsou/screens/detail/missing_panel.dart';
 import 'package:konsou/screens/detail/overview_part.dart';
+import 'package:konsou/screens/detail/phone_heading.dart';
+import 'package:konsou/screens/detail/bar_title.dart';
 
 import '../../support/detail_app.dart';
 import '../../support/phone_app.dart';
@@ -435,8 +439,9 @@ void main() {
       'Tensei shitara Ken deshita to Omottara, Isekai no Yasashii Machi de '
       'Nonbiri Kurasu Hanashi ni Natte Shimatta Ken: The Second Winter';
 
+  // over the heading's own, which is there and not in yet
   bool isCut(WidgetTester tester, String text) => tester
-      .renderObject<RenderParagraph>(find.text(text).first)
+      .renderObject<RenderParagraph>(find.text(text).last)
       .didExceedMaxLines;
 
   for (final size in const [upright, onSide]) {
@@ -449,11 +454,11 @@ void main() {
       );
       await pump(tester, size, page: page);
       expect(isCut(tester, longName), isTrue);
-      await tester.tap(find.text(longName).first);
+      await tester.tap(find.text(longName).last);
       await settle(tester);
       expect(isCut(tester, longName), isFalse);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text(longName).first);
+      await tester.tap(find.text(longName).last);
       await settle(tester);
       expect(isCut(tester, longName), isTrue);
     });
@@ -551,4 +556,112 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  group('the heading', () {
+    // where the names reach the bar
+    double dockOf(WidgetTester tester) =>
+        pageOffset(tester) +
+        tester.getRect(find.byType(JumpBar)).top -
+        JumpBar.height;
+    Finder inHeading(Type type) => find.descendant(
+      of: find.byType(PhoneHeading),
+      matching: find.byType(type),
+    );
+    double shownOf(WidgetTester tester) => tester
+        .widget<FadeTransition>(
+          find
+              .ancestor(
+                of: inHeading(BarTitle),
+                matching: find.byType(FadeTransition),
+              )
+              .first,
+        )
+        .opacity
+        .value;
+
+    testWidgets('comes in without moving the page, and Back and the dots never '
+        'leave', (tester) async {
+      await pump(tester, upright);
+      final dock = dockOf(tester);
+      final view = find.descendant(
+        of: find.byType(CustomScrollView).last,
+        matching: find.byType(Scrollable),
+      );
+      final position = tester.state<ScrollableState>(view.first).position;
+      final back = tester.getRect(inHeading(DetailBackButton));
+      position.jumpTo(dock - 140);
+      await tester.pump();
+      var last = tester.getRect(find.byType(OverviewPart)).top;
+      for (var offset = dock - 136; offset < dock + 80; offset += 4) {
+        position.jumpTo(offset);
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump();
+        final now = tester.getRect(find.byType(OverviewPart)).top;
+        expect(last - now, closeTo(4, 0.01), reason: 'at $offset');
+        last = now;
+        for (final key in [DetailBackButton, EntryMoreKey]) {
+          expect(inHeading(key).hitTestable(), findsOneWidget);
+        }
+        expect(tester.getRect(inHeading(DetailBackButton)).left, back.left);
+      }
+    });
+
+    testWidgets('has the title and the status once the names are under it, and '
+        'a press on the title goes to the top', (tester) async {
+      await pump(tester, upright);
+      final dock = dockOf(tester);
+      expect(shownOf(tester), 0);
+      expect(inHeading(BarTitle).hitTestable(), findsNothing);
+      await scrollTo(tester, dock + 10);
+      expect(shownOf(tester), 1);
+      expect(inHeading(EntryControls).hitTestable(), findsOneWidget);
+      final heading = tester.getRect(inHeading(DetailBackButton));
+      expect(
+        tester.getRect(find.byType(JumpBar)).top,
+        greaterThanOrEqualTo(heading.bottom - 4),
+      );
+      await tester.tap(inHeading(BarTitle));
+      await settle(tester);
+      await settle(tester);
+      expect(pageOffset(tester), 0);
+      expect(shownOf(tester), 0);
+    });
+
+    testWidgets('lets no press through to what went under it', (tester) async {
+      await pump(tester, upright);
+      final controls = find.descendant(
+        of: find.byType(DetailTop),
+        matching: find.byType(EpisodeControl),
+      );
+      expect(controls.hitTestable(), findsOneWidget);
+      // its middle under the middle of the heading's row
+      final row = tester.getRect(find.byType(PhoneHeading)).top;
+      await scrollTo(tester, dockOf(tester) - 30);
+      final middle = tester.getRect(controls).center.dy;
+      expect(middle, inInclusiveRange(row, row + JumpBar.height));
+      final box = tester.renderObject(controls);
+      for (var x = 2.0; x < upright.width; x += 4) {
+        final hit = tester.hitTestOnBinding(Offset(x, middle)).path;
+        expect(hit.any((entry) => entry.target == box), isFalse, reason: '$x');
+      }
+    });
+
+    testWidgets('is there at once with less motion asked for', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      await pump(tester, upright);
+      final view = find.descendant(
+        of: find.byType(CustomScrollView).last,
+        matching: find.byType(Scrollable),
+      );
+      tester
+          .state<ScrollableState>(view.first)
+          .position
+          .jumpTo(dockOf(tester) + 10);
+      await tester.pump();
+      await tester.pump();
+      expect(shownOf(tester), 1);
+      await settle(tester);
+    });
+  });
 }

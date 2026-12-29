@@ -10,6 +10,7 @@ import 'touch_target.dart';
 /// Ten stars to rate 1 to 10, with a clear action. A phone has no room for
 /// ten a finger can hit side by side, so there they go in two rows of five,
 /// but for [spread] ones on its side: a toast has the width and not the height.
+/// With [oneRow] ten stand in one row, each over a tenth of the width.
 /// Pointing at a star says its number at the end of the row; a finger does not
 /// point, so on a touch screen each has its number under it.
 class StarRating extends StatefulWidget {
@@ -20,9 +21,13 @@ class StarRating extends StatefulWidget {
     required this.labelFor,
     required this.clearLabel,
     this.spread = false,
+    this.oneRow = false,
   });
 
   static const count = 10;
+
+  // a larger 10 runs into the 9 beside it on a small phone
+  static const _oneRowScale = 1.3;
 
   final int? value;
   final ValueChanged<int?>? onChanged;
@@ -31,6 +36,10 @@ class StarRating extends StatefulWidget {
 
   /// Takes the whole width, the stars spread over it.
   final bool spread;
+
+  /// Ten in a row on a phone too, unless the text is too large for it. Needs
+  /// [spread].
+  final bool oneRow;
 
   @override
   State<StarRating> createState() => _StarRatingState();
@@ -115,7 +124,11 @@ class _StarRatingState extends State<StarRating> {
     final clearing = hover != null && hover == widget.value;
     final lit = clearing ? 0 : (hover ?? widget.value ?? 0);
     final twoRows =
-        isPhone(context) && !(widget.spread && isPhoneOnSide(context));
+        isPhone(context) &&
+        !(widget.spread && isPhoneOnSide(context)) &&
+        !(widget.oneRow &&
+            MediaQuery.textScalerOf(context).scale(1) <=
+                StarRating._oneRowScale);
     final size = widget.spread ? MainAxisSize.max : MainAxisSize.min;
     final caption = hover != null
         ? (clearing ? widget.clearLabel : '$hover')

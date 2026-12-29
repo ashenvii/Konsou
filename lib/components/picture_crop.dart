@@ -53,10 +53,33 @@ Future<({int width, int height, Uint8List rgba})?> shrinkPicture(
   required int width,
   int? height,
 }) async {
+  final small = await decodeSmall(file, width: width, height: height);
+  if (small == null) return null;
+  try {
+    final data = await small.image.toByteData();
+    if (data == null) return null;
+    return (
+      width: small.width,
+      height: small.height,
+      rgba: data.buffer.asUint8List(),
+    );
+  } on Exception {
+    return null;
+  } finally {
+    small.image.dispose();
+  }
+}
+
+/// [shrinkPicture]'s copy as an image, which the caller disposes, with the
+/// picture's full size.
+Future<({int width, int height, ui.Image image})?> decodeSmall(
+  File file, {
+  required int width,
+  int? height,
+}) async {
   ui.ImmutableBuffer? buffer;
   ui.ImageDescriptor? descriptor;
   ui.Codec? codec;
-  ui.Image? image;
   try {
     buffer = await ui.ImmutableBuffer.fromFilePath(file.path);
     descriptor = await ui.ImageDescriptor.encoded(buffer);
@@ -64,18 +87,14 @@ Future<({int width, int height, Uint8List rgba})?> shrinkPicture(
       targetWidth: width,
       targetHeight: height,
     );
-    image = (await codec.getNextFrame()).image;
-    final data = await image.toByteData();
-    if (data == null) return null;
     return (
       width: descriptor.width,
       height: descriptor.height,
-      rgba: data.buffer.asUint8List(),
+      image: (await codec.getNextFrame()).image,
     );
   } on Exception {
     return null;
   } finally {
-    image?.dispose();
     codec?.dispose();
     descriptor?.dispose();
     buffer?.dispose();
@@ -134,4 +153,17 @@ Alignment findCropAlignment(List<double> rows, Size picture, Size box) {
   final room = rows.length - window;
   if (room <= 0) return Alignment.center;
   return Alignment(0, best / room * 2 - 1);
+}
+
+/// Where the whole of a picture lies when it covers [box], cropped as
+/// [findCropAlignment] says.
+Rect placeCropped(PictureLook look, Rect box) {
+  final size = Size(look.width.toDouble(), look.height.toDouble());
+  final fitted = applyBoxFit(BoxFit.cover, size, box.size).source;
+  final scale = box.width / fitted.width;
+  return findCropAlignment(
+    look.rows,
+    size,
+    box.size,
+  ).inscribe(size * scale, box);
 }

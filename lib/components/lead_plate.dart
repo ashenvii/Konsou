@@ -16,6 +16,7 @@ class LeadPlate extends StatelessWidget {
     this.keys,
     this.behind,
     this.keysBeside = false,
+    this.foot,
   });
 
   /// [coverWidthOf] wide.
@@ -27,6 +28,9 @@ class LeadPlate extends StatelessWidget {
   /// Whether the keys stand under the words however narrow it is, rather than
   /// under the cover.
   final bool keysBeside;
+
+  /// Under all the rest, as wide as the plate.
+  final Widget? foot;
 
   // with this much room the keys stand under the words, beside the cover
   static const _wide = 480.0;
@@ -75,7 +79,7 @@ class LeadPlate extends StatelessWidget {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: Tokens.space4,
-                      children: [cover, words, ?keys],
+                      children: [cover, words, ?keys, ?foot],
                     );
                   }
                   final beside = keysBeside || room.maxWidth >= _wide;
@@ -107,6 +111,7 @@ class LeadPlate extends StatelessWidget {
                         ],
                       ),
                       if (!beside) ?keys,
+                      ?foot,
                     ],
                   );
                 },

@@ -38,7 +38,7 @@ abstract final class NetTimings {
   // a minute all users share, so about 6,600 people at once can ask quickly,
   // or 33,000 at rest
   static const Duration syncQuickLookGap = Duration(seconds: 2);
-  static const Duration syncQuickFor = Duration(minutes: 5);
+  static const Duration syncQuickFor = Duration(minutes: 30);
   static const Duration syncLookGap = Duration(seconds: 10);
 
   // no news is brought in this soon after the pointer or a key was used, so

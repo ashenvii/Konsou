@@ -7,6 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../components/art_light.dart';
 import '../components/picture_crop.dart';
+import '../components/soft_picture.dart';
 import '../covers/cover_size.dart';
 import '../covers/cover_store.dart';
 import '../data/databases.dart';
@@ -36,6 +37,11 @@ CoverStore? coverStore(Ref ref) => ref.watch(servicesProvider).coverStore;
 /// The MAL id of each cover as it is saved.
 @Riverpod(keepAlive: true)
 Stream<int> coverSaved(Ref ref) => ref.watch(servicesProvider).coverSaved;
+
+/// The entries another device added or changed, as sync brings them in.
+@Riverpod(keepAlive: true)
+Stream<Set<String>> syncedNews(Ref ref) =>
+    ref.watch(servicesProvider).syncedNews;
 
 /// Pings when a title's details were fetched, so a cover that found no address
 /// before can look again.
@@ -237,6 +243,23 @@ Future<File?> largeCover(Ref ref, int malId) async {
 Future<PictureLook?> pictureLook(Ref ref, String path) =>
     PictureLook.read(File(path));
 
+/// The picture at [path] made soft, to stand behind a page. Null when it is
+/// not a picture.
+@riverpod
+Future<ui.Image?> softPicture(Ref ref, String path, Softness softness) async =>
+    _keepImage(ref, await drawSoftPicture(File(path), softness));
+
+// an image is disposed with its provider, or at once when the page was left
+// while it was worked out
+ui.Image? _keepImage(Ref ref, ui.Image? image) {
+  if (!ref.mounted) {
+    image?.dispose();
+    return null;
+  }
+  ref.onDispose(() => image?.dispose());
+  return image;
+}
+
 /// The light the picture at [path] throws on what is beside it, as it is
 /// cropped there, falling into the ground of [palette]. Null when it is not
 /// a picture.
@@ -244,17 +267,13 @@ Future<PictureLook?> pictureLook(Ref ref, String path) =>
 Future<ui.Image?> artLight(Ref ref, String path, Palette palette) async {
   final look = await ref.watch(pictureLookProvider(path).future);
   if (look == null) return null;
-  final light = await ArtLight.read(
-    look,
-    // a cover is drawn about square, a wide picture whole
-    look.isWide ? look.shape : 1,
-    palette,
+  return _keepImage(
+    ref,
+    await ArtLight.read(
+      look,
+      // a cover is drawn about square, a wide picture whole
+      look.isWide ? look.shape : 1,
+      palette,
+    ),
   );
-  // the page was left while it was worked out
-  if (ref.mounted) {
-    ref.onDispose(() => light?.dispose());
-    return light;
-  }
-  light?.dispose();
-  return null;
 }

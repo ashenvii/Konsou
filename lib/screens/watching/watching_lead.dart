@@ -5,9 +5,11 @@ import '../../app/cover_backdrop.dart';
 import '../../app/cover_view.dart';
 import '../../app/library_providers.dart';
 import '../../app/shown_name.dart';
+import '../../app/turned_count.dart';
 import '../../components/app_button.dart';
 import '../../components/cover_hero.dart';
 import '../../components/lead_plate.dart';
+import '../../components/page_frame.dart';
 import '../../components/phone_window.dart';
 import '../../components/row_small_line.dart';
 import '../../components/touch_target.dart';
@@ -33,6 +35,9 @@ class WatchingLead extends WatchingItem {
   });
 
   @override
+  EdgeInsets get cardInset => PageFrame.content;
+
+  @override
   Rect findCover(BuildContext context, Rect item) =>
       LeadPlate.findCover(context, item);
 
@@ -43,6 +48,7 @@ class WatchingLead extends WatchingItem {
     final next = getNextEpisode(title);
     return LeadPlate(
       keysBeside: true,
+      foot: view.stars,
       behind: switch (row.malId) {
         final malId? => CoverBackdrop(malId: malId),
         null => null,
@@ -59,43 +65,48 @@ class WatchingLead extends WatchingItem {
         ),
       ),
       words: ExcludeSemantics(child: _words(context)),
-      keys: Align(
-        alignment: Alignment.centerLeft,
-        // as tall as the key, so the plate stays as it is once it is pressed
-        heightFactor: 1,
-        child: ready
-            ? Consumer(
-                builder: (context, ref, _) => AppButton(
-                  label: 'Episode $next',
-                  spoken: describeNextEpisode(next),
-                  icon: AppIcons.plus,
-                  onPressed: () =>
-                      ref.read(entryActionsProvider).addEpisode(row.entryId),
-                ),
-              )
-            : ConstrainedBox(
-                constraints: BoxConstraints(minHeight: TouchTarget.keyHeight),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: Tokens.space2,
-                  children: [
-                    if (title.place == WatchingPlace.coming &&
-                        row.status.isWatching)
-                      ExcludeSemantics(
-                        child: Text(
-                          'Episode $next in',
-                          style: AppText.caption(Tokens.inkSoft),
-                        ),
-                      ),
-                    WatchingEnd(
-                      title: title,
-                      now: now,
-                      onPanel: view.openPanel,
+      keys:
+          view.finish ??
+          Align(
+            alignment: Alignment.centerLeft,
+            // as tall as the key, so the plate stays as it is once it is pressed
+            heightFactor: 1,
+            child: ready
+                ? Consumer(
+                    builder: (context, ref, _) => AppButton(
+                      label: 'Episode $next',
+                      spoken: describeNextEpisode(next),
+                      icon: AppIcons.plus,
+                      onPressed: () => ref
+                          .read(entryActionsProvider)
+                          .addEpisode(row.entryId),
                     ),
-                  ],
-                ),
-              ),
-      ),
+                  )
+                : ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: TouchTarget.keyHeight,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: Tokens.space2,
+                      children: [
+                        if (title.place == WatchingPlace.coming &&
+                            row.status.isWatching)
+                          ExcludeSemantics(
+                            child: Text(
+                              'Episode $next in',
+                              style: AppText.caption(Tokens.inkSoft),
+                            ),
+                          ),
+                        WatchingEnd(
+                          title: title,
+                          now: now,
+                          onPanel: view.openPanel,
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
     );
   }
 
@@ -122,10 +133,18 @@ class WatchingLead extends WatchingItem {
           ),
         ),
         const SizedBox(height: Tokens.space2),
-        RowSmallLine(
-          formatWatched(title),
-          status: row.status == EntryStatus.rewatching ? row.status : null,
-          fresh: formatBehind(row, aired: title.aired),
+        TurnedCount(
+          entryId: row.entryId,
+          plate: Tokens.panelFill,
+          child: finished
+              ? RowSmallLine(formatFinished(row), status: row.status)
+              : RowSmallLine(
+                  formatWatched(title),
+                  status: row.status == EntryStatus.rewatching
+                      ? row.status
+                      : null,
+                  fresh: formatBehind(row, aired: title.aired),
+                ),
         ),
         const SizedBox(height: Tokens.space3),
         EpisodeBar(row),

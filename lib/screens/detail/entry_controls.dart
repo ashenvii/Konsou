@@ -4,8 +4,10 @@ import '../../components/app_button.dart';
 import '../../components/app_menu.dart';
 import '../../components/app_popover.dart';
 import '../../components/episode_control.dart';
+import '../../components/icon_square_button.dart';
 import '../../components/status_mark.dart';
 import '../../design/tokens.dart';
+import '../../icons/app_icons.dart';
 import '../../icons/icon_def.dart';
 import '../../library/entry_status.dart';
 import '../../library/row_labels.dart';
@@ -15,7 +17,8 @@ import 'detail_frame.dart';
 /// as one row of keys: the status as the one main key (it opens the status
 /// menu), the episode count with minus and plus, [score], then [more]. Off
 /// the list: Add to list alone, opening the same menu. [statusOnly] keeps
-/// just the status key, for the jump bar. On a phone ⋯ is at the page's top
+/// just the status key, for the jump bar, its icon alone where the page is as
+/// narrow as a phone. On a phone ⋯ is at the page's top
 /// instead, and upright the status key stands alone and centred over the rest.
 class EntryControls extends StatelessWidget {
   const EntryControls({
@@ -23,6 +26,7 @@ class EntryControls extends StatelessWidget {
     required this.statusEntries,
     this.status,
     this.watched = 0,
+    this.turns = 0,
     this.total,
     this.onMinus,
     this.onPlus,
@@ -38,6 +42,9 @@ class EntryControls extends StatelessWidget {
   /// Null when the title is not on the list.
   final EntryStatus? status;
   final int watched;
+
+  /// Goes up when something else than a press here changed [watched].
+  final int turns;
 
   /// Null when MAL does not know the total.
   final int? total;
@@ -65,6 +72,8 @@ class EntryControls extends StatelessWidget {
     final key = _menuKey(
       label: status?.label ?? 'Add to list',
       icon: status == null ? null : StatusMark.iconFor(status),
+      // beside the title there is no room for a word
+      iconOnly: statusOnly && DetailFrame.isPhone(context),
     );
     if (status == null || statusOnly) {
       return Align(
@@ -83,6 +92,7 @@ class EntryControls extends StatelessWidget {
         EpisodeControl(
           count: countCard(onList: true, watched: watched, total: total),
           progress: shareWatched(watched, total),
+          turns: turns,
           onSet: onSetEpisodes,
           onMinus: onMinus,
           onPlus: onPlus,
@@ -108,20 +118,28 @@ class EntryControls extends StatelessWidget {
   }
 
   // the main key: the status with its mark, or Add to list, opening the menu
-  Widget _menuKey({required String label, required IconDef? icon}) =>
-      AppPopover(
-        gap: Tokens.space1,
-        builder: (context, handle) => AppButton(
-          label: label,
-          icon: icon,
-          opensMenu: true,
-          menuOpen: handle.isOpen,
-          onPressed: handle.open,
-        ),
-        popoverBuilder: (context, handle) => AppMenu(
-          entries: [
-            for (final entry in statusEntries) entry.thenRun(handle.close),
-          ],
-        ),
-      );
+  Widget _menuKey({
+    required String label,
+    required IconDef? icon,
+    required bool iconOnly,
+  }) => AppPopover(
+    gap: Tokens.space1,
+    builder: (context, handle) => iconOnly
+        ? IconSquareButton(
+            icon: icon ?? AppIcons.plus,
+            label: label,
+            main: true,
+            onPressed: handle.open,
+          )
+        : AppButton(
+            label: label,
+            icon: icon,
+            opensMenu: true,
+            menuOpen: handle.isOpen,
+            onPressed: handle.open,
+          ),
+    popoverBuilder: (context, handle) => AppMenu(
+      entries: [for (final entry in statusEntries) entry.thenRun(handle.close)],
+    ),
+  );
 }

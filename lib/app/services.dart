@@ -161,6 +161,11 @@ class Services {
 
   Stream<int> get coverSaved => _coverSaved.stream;
 
+  final _syncedNews = StreamController<Set<String>>.broadcast();
+
+  /// The entries another device added or changed, as each sync brings them.
+  Stream<Set<String>> get syncedNews => _syncedNews.stream;
+
   Future<void> start() => _whileBusy(() async {
     await sync?.run();
     // the load below fetches for what came in too
@@ -178,6 +183,7 @@ class Services {
   // every sync passes here, whoever started it
   void _takeMerge(SyncReport report) {
     if (!report.changed) return;
+    if (report.news.isNotEmpty) _syncedNews.add(report.news);
     notifyScreenDataChanged();
     if (report.cameIn > 0) unawaited(loadNewTitles());
   }

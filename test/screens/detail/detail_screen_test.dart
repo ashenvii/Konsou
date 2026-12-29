@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:konsou/app/detail_providers.dart';
 import 'package:konsou/app/entry_actions.dart';
+import 'package:konsou/app/lit_cover.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/app/routes.dart';
 import 'package:konsou/app/toast_host.dart';
@@ -45,6 +46,7 @@ import 'package:konsou/components/picture_crop.dart';
 import 'package:konsou/screens/detail/detail_top.dart';
 import 'package:konsou/screens/detail/entry_controls.dart';
 import 'package:konsou/screens/detail/jump_bar.dart';
+import 'package:konsou/screens/detail/phone_heading.dart';
 import 'package:konsou/screens/detail/missing_panel.dart';
 import 'package:konsou/screens/detail/overview_part.dart';
 import 'package:konsou/screens/detail/page_picker.dart';
@@ -654,21 +656,18 @@ void main() {
         );
         expect(tester.takeException(), isNull);
 
-        // in the stuck bar it is clear of the status key; on a phone it may
-        // step aside for the keys, which stay on the page
+        // in the stuck bar, or a phone's heading, it is clear of the status key
         pageScroll(tester).jumpTo(top.height + 200);
         await tester.pumpAndSettle();
         expect(bar(tester).stuck, isTrue);
+        final phone = size.width < Tokens.phoneWidth;
+        final heading = find.byType(phone ? PhoneHeading : JumpBar);
         Finder inBar(Finder finder) =>
-            find.descendant(of: find.byType(JumpBar), matching: finder);
+            find.descendant(of: heading, matching: finder);
         final key = tester.getRect(inBar(find.byType(EntryControls)));
         expect(key.right, lessThanOrEqualTo(top.right - PageFrame.edge));
         final barName = inBar(find.text(longName));
-        if (size.width >= Tokens.phoneWidth) {
-          expect(tester.getRect(barName).right, lessThan(key.left));
-        } else {
-          expect(barName, findsNothing);
-        }
+        expect(tester.getRect(barName).right, lessThan(key.left));
         expect(tester.takeException(), isNull);
       });
     }
@@ -1135,29 +1134,24 @@ void main() {
     }
   });
 
-  testWidgets('pulled down past the top, the ground moves with the page and '
-      'never changes size', (tester) async {
+  testWidgets('pulled down past the top, the picture stays where it is', (
+    tester,
+  ) async {
     await open(tester, page: onList, size: const Size(1800, 900));
     // open() stills animations; this test needs the bounce to move
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures();
-    final ground = find.byType(HeroGround);
+    final ground = find.byType(LitPicture);
     final name = find.byType(DetailHeader);
     final before = tester.getRect(ground);
-    final nameBefore = tester.getTopLeft(name);
+    final nameBefore = tester.getTopLeft(name).dy;
     final pull = await tester.startGesture(
       tester.getCenter(find.byType(DetailTop)),
     );
     await pull.moveBy(const Offset(0, 120));
     await tester.pump();
-    final during = tester.getRect(ground);
-    expect(during.size, before.size);
-    // it drops with the page, as the name does, and is not held still
-    expect(during.top, greaterThan(before.top));
-    expect(
-      during.top - before.top,
-      closeTo(tester.getTopLeft(name).dy - nameBefore.dy, 0.5),
-    );
+    expect(tester.getTopLeft(name).dy, greaterThan(nameBefore));
+    expect(tester.getRect(ground), before);
     await pull.up();
     await tester.pumpAndSettle();
     expect(tester.getRect(ground), before);
@@ -1379,7 +1373,7 @@ void main() {
   ) async {
     for (final width in [1800.0, 960.0]) {
       final top = await openWithCover(tester, width);
-      expect(tester.getRect(find.byType(HeroGround)), top);
+      expect(tester.getRect(find.byType(LitPicture)), top);
       expect(top.height, Tokens.heroHeight);
       final cover = coverRect(tester);
       expect(
@@ -1593,8 +1587,10 @@ void main() {
         if (bar(tester).stuck) {
           final key = tester.getRect(
             find.descendant(
-              of: find.byType(JumpBar),
-              matching: find.text('Add to list'),
+              of: find.byType(
+                size.width < Tokens.phoneWidth ? PhoneHeading : JumpBar,
+              ),
+              matching: find.bySemanticsLabel('Add to list'),
             ),
           );
           expect(key.right, lessThanOrEqualTo(top.right - PageFrame.edge));

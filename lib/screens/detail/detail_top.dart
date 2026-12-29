@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 
 import '../../design/tokens.dart';
+import '../../components/height_report.dart';
 import '../../components/page_frame.dart';
 import 'detail_frame.dart';
 import 'hero_ground.dart';
@@ -11,9 +12,9 @@ import 'jump_bar.dart';
 import '../../components/touch_target.dart';
 
 /// The top of the Detail page: the [header] and the user's [controls] at the
-/// foot of its left side beside the whole cover ([TitleCover]), and behind
-/// them a trailer's picture at the right, falling into the page's own ground
-/// ([HeroGround]). The back button floats above. On a phone width the picture
+/// foot of its left side beside the whole cover ([TitleCover]). What is behind
+/// them, a trailer's picture at the right, does not scroll and is the page's
+/// own ([HeroGround]). The back button floats above. On a phone width the picture
 /// runs across the top, the cover hangs out of its foot, and the rest stands
 /// centred under it. On a phone's side it fills the
 /// screen down to the jump bar, the text beside the back button. With no
@@ -88,7 +89,7 @@ class DetailTop extends StatelessWidget {
         ],
       ],
     );
-    return LayoutBuilder(
+    final content = LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth;
         final banner = HeroGround.bannerSizeFor(
@@ -117,7 +118,7 @@ class DetailTop extends StatelessWidget {
           children: [
             if (pictures)
               Positioned.fill(
-                child: HeroGround(
+                child: WideCoverSpot(
                   malId: malId,
                   entryId: entryId,
                   phone: phone,
@@ -189,5 +190,10 @@ class DetailTop extends StatelessWidget {
         );
       },
     );
+    // the picture behind it is as tall
+    final tell = DetailFrame.pictureHeightOf(context);
+    return tell == null
+        ? content
+        : HeightReport(onHeight: tell, child: content);
   }
 }

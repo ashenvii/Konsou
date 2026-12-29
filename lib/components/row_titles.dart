@@ -25,7 +25,9 @@ class RowTitles extends StatelessWidget {
   });
 
   final String name;
-  final RowSmallLine line;
+
+  /// A [RowSmallLine], or one turning over.
+  final Widget line;
   Color get nameColor => _nameColor ?? Tokens.ink;
   final Color? _nameColor;
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/library_providers.dart';
 import '../../app/providers.dart';
+import '../../app/toast_host.dart';
 import '../../components/ago_refresh.dart';
 import '../../components/app_button.dart';
 import '../../components/cap_centered.dart';
@@ -14,6 +15,7 @@ import '../../components/page_frame.dart';
 import '../../components/page_title.dart';
 import '../../components/part_list.dart';
 import '../../components/skeleton_lines.dart';
+import '../../components/touch_target.dart';
 import '../../design/text_styles.dart';
 import '../../design/tokens.dart';
 import '../../library/library_row.dart';
@@ -54,6 +56,24 @@ class _WatchingScreenState extends ConsumerState<WatchingScreen>
   // they showed. A title keeps its place when it is watched, so a second press
   // never lands on another title's plus
   final _held = <String>[];
+
+  // the same for the ones with every episode watched, once they are completed
+  final _heldSeen = <String>[];
+
+  late final ToastHost _messages;
+
+  @override
+  void initState() {
+    super.initState();
+    // not on first use: a page left before its list is in has none
+    _messages = ref.read(toastHostProvider.notifier);
+  }
+
+  @override
+  void dispose() {
+    _messages.saidOnPage = const {};
+    super.dispose();
+  }
 
   void _open(LibraryRow row) => widget.onOpen(row);
 
@@ -98,13 +118,31 @@ class _WatchingScreenState extends ConsumerState<WatchingScreen>
         for (final id in row.entryIds) id: row,
     };
     final held = {for (final id in _held) ?byEntry[id]}.toList();
+    for (final title in titles.seen) {
+      if (!_heldSeen.contains(title.row.entryId)) {
+        _heldSeen.add(title.row.entryId);
+      }
+    }
     List<WatchingTitle> rest(List<WatchingTitle> titles) => [
       for (final title in titles)
         if (!held.contains(title.row)) title,
     ];
     final coming = rest(titles.coming);
     final undated = rest(titles.undated);
-    final seen = rest(titles.seen);
+    final seen = [
+      for (final row in {for (final id in _heldSeen) ?byEntry[id]})
+        if (!held.contains(row))
+          if (placeWatching(row, now) case final title
+              when title.place == WatchingPlace.seen)
+            title,
+    ];
+    final seenLeft = rest(titles.seen).length;
+    // a phone has no room for a message over the page: the row says it. Not
+    // while another page lies over this one
+    _messages.saidOnPage =
+        TouchTarget.active && TickerMode.valuesOf(context).enabled
+        ? {..._held, ..._heldSeen}
+        : const {};
 
     if (held.isEmpty && coming.isEmpty && undated.isEmpty && seen.isEmpty) {
       return PartList([
@@ -164,7 +202,10 @@ class _WatchingScreenState extends ConsumerState<WatchingScreen>
         () => const SizedBox(height: Tokens.space5),
       ],
       if (seen.isNotEmpty) ...[
-        () => DiscoverHeading('All watched', note: '${seen.length}'),
+        () => DiscoverHeading(
+          'All watched',
+          note: seenLeft == 0 ? null : '$seenLeft',
+        ),
         for (final title in seen) () => buildRow(title),
       ],
     ];

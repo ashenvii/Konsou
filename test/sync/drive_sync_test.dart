@@ -1037,6 +1037,61 @@ void main() {
     expect(pc.sync.status.phase, SyncPhase.synced);
     expect(google.file(recordFileName), isNotNull);
   });
+
+  group('a merge tells which titles another device', () {
+    late FakeDevice pc;
+    late FakeDevice phone;
+    late List<Set<String>> news;
+
+    setUp(() async {
+      phone = await buildDevice();
+      await phone.save(
+        SyncRecord(
+          entries: [
+            for (final (index, id) in ['a', 'b', 'c'].indexed)
+              buildEntry(id, malId: index + 1, progressAt: 5),
+          ],
+        ),
+      );
+      await phone.sync.run();
+      pc = await buildDevice();
+      news = [];
+      pc.sync.merges.listen((report) => news.add(report.news));
+    });
+
+    test('changed or added, once its list is here', () async {
+      await pc.sync.run();
+      expect(news.single, isEmpty);
+      final record = await phone.readRecord();
+      await phone.save(
+        SyncRecord(
+          entries: [
+            for (final entry in record.entries)
+              switch (entry['entry_id']) {
+                'a' => {
+                  ...entry,
+                  'episodes_watched': 4,
+                  'progress_changed_at': 9,
+                },
+                'b' => {...entry, 'plan_rank': 7, 'progress_changed_at': 9},
+                _ => entry,
+              },
+            buildEntry('d', malId: 9),
+          ],
+        ),
+      );
+      await phone.sync.run();
+      await pc.sync.run();
+      expect(news.last, {'a', 'd'});
+    });
+
+    test('not where two lists are put together at a sign-in', () async {
+      await pc.save(SyncRecord(entries: [buildEntry('x', malId: 8)]));
+      await pc.sync.run();
+      expect((await pc.readRecord()).entries, hasLength(4));
+      expect(news.expand((ids) => ids), isEmpty);
+    });
+  });
 }
 
 class BrokenTokenStore implements TokenStore {

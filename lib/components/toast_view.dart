@@ -9,7 +9,8 @@ import 'icon_square_button.dart';
 
 /// One toast's look, the same size and in the same place for each: the
 /// title's [cover] when it is about one title, what happened over the title's
-/// name or what follows, the actions and the close key. Under them any
+/// name or what follows, the actions and the close key. Where the actions
+/// leave the words no room they stand on a line of their own. Under them any
 /// [footer], any [question] with its own key, and the time left along the
 /// foot.
 class ToastView extends StatelessWidget {
@@ -53,6 +54,22 @@ class ToastView extends StatelessWidget {
   /// How wide a toast's cover is.
   static const coverWidth = Tokens.space5 + Tokens.space2;
 
+  // what the words and each action need beside each other, with ordinary text
+  static const _wordRoom = 96.0;
+  static const _actionRoom = 72.0;
+
+  bool _fitsBeside(BuildContext context, double width) =>
+      width >=
+      Tokens.touchTarget +
+          MediaQuery.textScalerOf(context)
+              .scale(_wordRoom + _actionRoom * actions.length);
+
+  Widget _actions() => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: Tokens.space1,
+    children: actions,
+  );
+
   @override
   Widget build(BuildContext context) {
     final cover = this.cover;
@@ -87,32 +104,46 @@ class ToastView extends StatelessWidget {
             Tokens.space3,
             Tokens.space3,
           ),
-          child: Row(
-            children: [
-              if (cover != null) ...[
-                SizedBox(width: coverWidth, child: cover),
-                const SizedBox(width: Tokens.space3),
-              ],
-              Expanded(
-                // announced when it appears, without taking focus
-                child: Semantics(liveRegion: true, child: words),
-              ),
-              if (actions.isNotEmpty || onClose != null)
-                const SizedBox(width: Tokens.space3),
-              for (final (index, action) in actions.indexed) ...[
-                if (index > 0) const SizedBox(width: Tokens.space1),
-                action,
-              ],
-              if (onClose case final close?) ...[
-                if (actions.isNotEmpty) const SizedBox(width: Tokens.space1),
-                IconSquareButton(
-                  icon: AppIcons.close,
-                  label: closeLabel,
-                  onPressed: close,
-                  flat: true,
-                ),
-              ],
-            ],
+          child: LayoutBuilder(
+            builder: (context, room) {
+              final beside = _fitsBeside(context, room.maxWidth);
+              final line = Row(
+                children: [
+                  if (cover != null) ...[
+                    SizedBox(width: coverWidth, child: cover),
+                    const SizedBox(width: Tokens.space3),
+                  ],
+                  Expanded(
+                    // announced when it appears, without taking focus
+                    child: Semantics(liveRegion: true, child: words),
+                  ),
+                  if (beside && actions.isNotEmpty) ...[
+                    const SizedBox(width: Tokens.space3),
+                    _actions(),
+                  ],
+                  if (onClose case final close?) ...[
+                    SizedBox(
+                      width: beside && actions.isNotEmpty
+                          ? Tokens.space1
+                          : Tokens.space3,
+                    ),
+                    IconSquareButton(
+                      icon: AppIcons.close,
+                      label: closeLabel,
+                      onPressed: close,
+                      flat: true,
+                    ),
+                  ],
+                ],
+              );
+              if (beside || actions.isEmpty) return line;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: Tokens.space2,
+                children: [line, _actions()],
+              );
+            },
           ),
         ),
         if (footer != null)

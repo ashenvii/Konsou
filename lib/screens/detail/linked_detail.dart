@@ -78,6 +78,8 @@ class LinkedDetail extends ConsumerWidget {
       return DetailFrame(
         title: '',
         onBack: onBack,
+        malId: malId,
+        bannerUrls: page.hasError ? const [] : null,
         top: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -138,6 +140,10 @@ class LinkedDetail extends ConsumerWidget {
     final missingOnTop =
         shown == null && name.isEmpty && isPhoneOnSide(context);
     final closing = load == DetailsLoad.loaded ? empty : null;
+    // the trailers only come with the full details
+    final bannerUrls = fetching && !(details?.isFull ?? false)
+        ? null
+        : _listBannerUrls(details);
 
     return DetailFrame(
       title: name,
@@ -148,6 +154,7 @@ class LinkedDetail extends ConsumerWidget {
           (recommendations.hasValue || recommendations.hasError) &&
           (reminders == null || reminders.hasValue || reminders.hasError),
       hideCover: hidden,
+      bannerUrls: bannerUrls,
       status: hasControls
           ? LiveEntryControls(entry: entry, details: details, statusOnly: true)
           : null,
@@ -164,10 +171,7 @@ class LinkedDetail extends ConsumerWidget {
             malId: malId,
             entryId: entryId,
             hidden: hidden,
-            // the trailers only come with the full details
-            bannerUrls: fetching && !(details?.isFull ?? false)
-                ? null
-                : _listBannerUrls(details),
+            bannerUrls: bannerUrls,
             fills: shown != null || missingOnTop,
             header: name.isEmpty
                 ? (fetching

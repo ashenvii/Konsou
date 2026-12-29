@@ -1,3 +1,4 @@
+import '../../app/toast_words.dart';
 import '../../library/count_format.dart';
 import '../../library/entry_status.dart';
 import '../../library/library_row.dart';
@@ -27,6 +28,10 @@ String formatWatched(WatchingTitle title) {
       'Last episode',
   ]);
 }
+
+/// The small line of a title just completed, after its status: your score.
+String formatFinished(LibraryRow row) =>
+    row.score == null ? '' : formatYourScore(row.score!);
 
 /// The small line of a title that waits: "Episode 9 · 23:30".
 String formatNextEpisode(WatchingTitle title) => joinParts([

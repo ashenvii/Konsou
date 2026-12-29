@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -5,7 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/library_providers.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/library/library_row.dart';
+import 'package:konsou/app/routes.dart' show buildTitlePath;
+import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/components/app_button.dart';
+import 'package:konsou/components/star_rating.dart';
+import 'package:konsou/components/status_chip.dart';
 import 'package:konsou/screens/watching/watching_lead.dart';
 import 'package:konsou/screens/watching/watching_row.dart';
 import 'package:konsou/screens/watching/watching_screen.dart';
@@ -228,5 +234,102 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
       }
     }
+  });
+
+  group('one completed on a phone', () {
+    const longPage = Size(360, 1500);
+
+    Future<(PhoneApp, FakeEdits)> finish(
+      WidgetTester tester,
+      String id, {
+      int? score,
+      Size size = longPage,
+    }) async {
+      final opened = await open(tester, buildWatchingRows(), size: size);
+      change(
+        opened.$1,
+        id,
+        (row) => row.withProgress(EntryStatus.completed, row.episodes!, score),
+      );
+      await tester.pumpAndSettle();
+      return opened;
+    }
+
+    for (final (name, type) in [
+      ('The Apothecary Diaries', WatchingLead),
+      ('Vinland Saga', WatchingRow),
+      ('Odd Taxi', WatchingRow),
+    ]) {
+      testWidgets('$name is rated and taken back in its place', (tester) async {
+        final (_, edits) = await finish(tester, name);
+        final row = find.widgetWithText(type, name);
+        Finder key(String label) =>
+            find.descendant(of: row, matching: find.text(label));
+        expect(
+          find.descendant(of: row, matching: find.byType(StarRating)),
+          findsNothing,
+        );
+        await tester.tap(key('Rate'));
+        await tester.pumpAndSettle();
+        final stars = find.descendant(
+          of: row,
+          matching: find.byType(StarRating),
+        );
+        // ten in one row
+        expect(tester.getSize(stars).height, lessThan(60));
+        await tester.tap(find.bySemanticsLabel('Rate 8'));
+        await tester.pumpAndSettle();
+        expect(stars, findsNothing);
+        await tester.tap(key('Undo'));
+        await tester.pumpAndSettle();
+        expect(edits.calls, ['rate $name 8', 'undo finish $name']);
+      });
+    }
+
+    testWidgets('says its score, and the count over it leaves it out', (
+      tester,
+    ) async {
+      await finish(tester, 'Odd Taxi', score: 8);
+      expect(find.textContaining('your score 8'), findsOneWidget);
+      expect(find.text('Change'), findsOneWidget);
+      expect(find.text('All watched'), findsOneWidget);
+    });
+
+    testWidgets('has no message over the page, until another page is on it', (
+      tester,
+    ) async {
+      final (app, _) = await finish(tester, 'Vinland Saga');
+      final host = app.container.read(toastHostProvider.notifier);
+      ToastMessage message() =>
+          ToastMessage('Completed', finishes: 'Vinland Saga');
+      host.show(message());
+      expect(app.container.read(toastHostProvider).shown, isNull);
+      unawaited(app.router.push(buildTitlePath(7)));
+      await tester.pumpAndSettle();
+      host.show(message());
+      expect(app.container.read(toastHostProvider).shown, isNotNull);
+      app.router.pop();
+      await tester.pumpAndSettle();
+      host.show(message());
+      expect(app.container.read(toastHostProvider).shown, isNull);
+      app.router.go(libraryPath);
+      await tester.pumpAndSettle();
+      host.show(message());
+      expect(app.container.read(toastHostProvider).shown, isNotNull);
+      host.dismiss();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('on the PC keeps its place under All watched with its status', (
+      tester,
+    ) async {
+      await finish(tester, 'Odd Taxi', size: wide);
+      final row = find.widgetWithText(WatchingRow, 'Odd Taxi');
+      expect(
+        find.descendant(of: row, matching: find.byType(StatusChip)),
+        findsOneWidget,
+      );
+      expect(find.text('Rate'), findsNothing);
+    });
   });
 }

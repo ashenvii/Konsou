@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konsou/app/library_providers.dart';
@@ -102,5 +104,81 @@ void main() {
     await tester.pump(Timings.rowLitHold);
     open.remove();
     await tester.pump();
+  });
+
+  group('what another device changed', () {
+    late StreamController<Set<String>> news;
+
+    Future<ScrollPosition> open(WidgetTester tester) async {
+      news = StreamController.broadcast();
+      addTearDown(news.close);
+      await pumpLibraryScreen(
+        tester,
+        [
+          for (var i = 10; i < 99; i++)
+            listedRow('$i', 'watching', name: 'Title $i', addedAt: 100 - i),
+        ],
+        FakeEdits(),
+        news: news.stream,
+      );
+      await libraryContainer(tester)
+          .read(libraryLayoutChoiceProvider.notifier)
+          .select(LibraryLayout.list);
+      await tester.pumpAndSettle();
+      return Scrollable.of(tester.element(find.text('Title 10'))).position;
+    }
+
+    Future<void> tell(WidgetTester tester, Set<String> ids) async {
+      news.add(ids);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump();
+      }
+    }
+
+    testWidgets('lights where it is in view, then fades', (tester) async {
+      await open(tester);
+      await tell(tester, {'11'});
+      expect(readLight(tester, 'Title 11'), 1);
+      expect(readLight(tester, 'Title 12'), isNull);
+      await tester.pump(Timings.rowLitHold);
+      await tester.pump();
+      expect(readLight(tester, 'Title 11'), 0);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('waits out of view, moves nothing, and lights once when it is '
+        'scrolled to', (tester) async {
+      final page = await open(tester);
+      await tell(tester, {'50'});
+      await tester.pump(Timings.rowLitHold * 3);
+      expect(page.pixels, 0);
+      // its top edge is in the view, and it is still not seen
+      final foot = tester.getRect(find.byType(Scrollable).last).bottom;
+      while (find.text('Title 50').evaluate().isEmpty) {
+        page.jumpTo(page.pixels + 20);
+        await tester.pump();
+        await tester.pump();
+      }
+      expect(tester.getRect(litRow('Title 50')).center.dy, greaterThan(foot));
+      expect(readLight(tester, 'Title 50'), isNull);
+      page.jumpTo(page.pixels + page.viewportDimension);
+      await tester.pump();
+      await tester.pump();
+      expect(readLight(tester, 'Title 50'), 1);
+      await tester.pump(Timings.rowLitHold);
+      await tester.pumpAndSettle();
+      page.jumpTo(0);
+      await tester.pumpAndSettle();
+      page.jumpTo(page.maxScrollExtent / 2);
+      await tester.pump();
+      await tester.pump();
+      expect(readLight(tester, 'Title 50'), isNull);
+    });
+
+    testWidgets('lights nothing when a whole list came in', (tester) async {
+      await open(tester);
+      await tell(tester, {for (var i = 10; i < 60; i++) '$i'});
+      expect(readLight(tester, 'Title 11'), isNull);
+    });
   });
 }

@@ -110,6 +110,8 @@ Future<void> main() async {
     ],
   );
   container.read(appearanceChoiceProvider.notifier).refresh();
+  // from the first sync on, before any list is drawn
+  container.listen(unseenNewsProvider, (_, _) {});
   // asked for now, so the first names do not wait for it
   container.listen(hiddenTitlesProvider, (_, _) {});
   runApp(

@@ -309,4 +309,66 @@ void main() {
     expect(await host.undoNewest(), isFalse);
     expect(state().shown?.text, 'Plain');
   });
+
+  group('a finish on a phone', () {
+    late int missed;
+    ToastMessage finish() => ToastMessage(
+      'Completed',
+      undo: () async {},
+      review: _review,
+      rateEntryId: 'a',
+      finishes: 'a',
+      onMissed: () => missed++,
+    );
+
+    setUp(() {
+      missed = 0;
+      TouchTarget.debugForce = true;
+      addTearDown(() => TouchTarget.debugForce = null);
+    });
+
+    toastTest('is a line with its stars put away, and the earlier titles are '
+        'kept for later', (tester) async {
+      host.show(finish());
+      final shown = state().shown!;
+      expect((shown.short, shown.review), (true, null));
+      expect((shown.rateEntryId, shown.undo != null), ('a', true));
+      expect(state().starsOpen, isFalse);
+      expect(missed, 1);
+      host.dismiss();
+      expect(missed, 1);
+    });
+
+    toastTest('stays while its stars are out, and puts them away at a score', (
+      tester,
+    ) async {
+      host.show(finish());
+      host.setStarsOpen(true);
+      await tester.pump(const Duration(minutes: 1));
+      host.rate(8);
+      expect((state().starsOpen, state().rating), (false, 8));
+      await tester.pump(const Duration(seconds: 7));
+      expect(state().shown, isNull);
+    });
+
+    toastTest('is not said where the page says it, and an older message goes', (
+      tester,
+    ) async {
+      host.show(ToastMessage('Removed'));
+      host.saidOnPage = {'a'};
+      host.show(finish());
+      expect(state().shown, isNull);
+      expect(missed, 1);
+      host.show(ToastMessage('Removed'));
+      expect(state().shown, isNotNull);
+    });
+
+    toastTest('is whole on the PC', (tester) async {
+      TouchTarget.debugForce = false;
+      host.saidOnPage = {'a'};
+      host.show(finish());
+      expect(state().shown?.review, _review);
+      expect(missed, 0);
+    });
+  });
 }

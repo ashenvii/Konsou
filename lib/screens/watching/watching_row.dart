@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../app/cover_view.dart';
 import '../../app/shown_name.dart';
+import '../../app/turned_count.dart';
 import '../../components/cover_hero.dart';
 import '../../components/cover_image.dart';
 import '../../components/hover_mark.dart';
@@ -41,6 +42,7 @@ class WatchingRow extends WatchingItem {
 
   @override
   Widget buildItem(BuildContext context, WatchingItemView view) {
+    final (lit: _, openPanel: _, :finish, :stars) = view;
     final row = title.row;
     final waits =
         title.place == WatchingPlace.coming ||
@@ -56,54 +58,82 @@ class WatchingRow extends WatchingItem {
               (title.place == WatchingPlace.seen ? TouchTarget.overhang : 0),
           Tokens.space2,
         ),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            CoverHero(
-              // on a phone the page only fades in, as from the Library
-              entryId: TouchTarget.active ? null : row.entryId,
-              child: CoverView(
-                malId: row.malId,
-                width: Tokens.listCoverWidth,
-                loading: row.isLoadingDetails,
-              ),
-            ),
-            const SizedBox(width: Tokens.space3),
-            Expanded(
-              child: ExcludeSemantics(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ShownName(
-                      malId: row.malId,
-                      name: row.name,
-                      builder: (name) => RowTitles(
-                        name: formatTitle(name),
-                        nameLines: 2,
-                        line: RowSmallLine(
-                          waits
-                              ? formatNextEpisode(title)
-                              : formatWatched(title),
-                          status: row.status == EntryStatus.rewatching
-                              ? row.status
-                              : null,
-                          fresh: formatBehind(row, aired: title.aired),
-                        ),
-                      ),
-                    ),
-                    if (!waits) ...[
-                      const SizedBox(height: Tokens.space2),
-                      EpisodeBar(row),
-                    ],
-                  ],
+            Row(
+              children: [
+                CoverHero(
+                  // on a phone the page only fades in, as from the Library
+                  entryId: TouchTarget.active ? null : row.entryId,
+                  child: CoverView(
+                    malId: row.malId,
+                    width: Tokens.listCoverWidth,
+                    loading: row.isLoadingDetails,
+                  ),
                 ),
-              ),
+                const SizedBox(width: Tokens.space3),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ExcludeSemantics(child: _words(waits: waits)),
+                      if (finish != null) ...[
+                        const SizedBox(height: Tokens.space1),
+                        finish,
+                      ],
+                    ],
+                  ),
+                ),
+                if (finish == null) ...[
+                  const SizedBox(width: Tokens.space3),
+                  WatchingEnd(title: title, now: now, onPanel: view.openPanel),
+                ],
+              ],
             ),
-            const SizedBox(width: Tokens.space3),
-            WatchingEnd(title: title, now: now, onPanel: view.openPanel),
+            if (stars != null) ...[
+              const SizedBox(height: Tokens.space1),
+              stars,
+            ],
           ],
         ),
       ),
+    );
+  }
+
+  Widget _words({required bool waits}) {
+    final row = title.row;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ShownName(
+          malId: row.malId,
+          name: row.name,
+          builder: (name) => RowTitles(
+            name: formatTitle(name),
+            nameLines: 2,
+            line: TurnedCount(
+              entryId: row.entryId,
+              plate: Tokens.ground,
+              child: finished
+                  ? RowSmallLine(formatFinished(row), status: row.status)
+                  : RowSmallLine(
+                      waits ? formatNextEpisode(title) : formatWatched(title),
+                      status: row.status == EntryStatus.rewatching
+                          ? row.status
+                          : null,
+                      fresh: formatBehind(row, aired: title.aired),
+                    ),
+            ),
+          ),
+        ),
+        if (!waits && !finished) ...[
+          const SizedBox(height: Tokens.space2),
+          EpisodeBar(row),
+        ],
+      ],
     );
   }
 }

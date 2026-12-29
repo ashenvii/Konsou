@@ -180,7 +180,7 @@ typedef PhoneApp = ({
 /// The whole app on a phone's screen of [size] with system [bars] at its
 /// edges, over [rows], which are read again when the provider is. Title 7 has a
 /// page, unless [titlePages] answers for others. [account] is a sync to use
-/// instead of one standing still at [sync]. [more] goes over the rest. Without
+/// instead of one standing still at [sync], and [news] what it brings. [more] goes over the rest. Without
 /// [touch] it is the PC's window instead.
 Future<PhoneApp> pumpPhoneApp(
   WidgetTester tester, {
@@ -198,6 +198,7 @@ Future<PhoneApp> pumpPhoneApp(
   List<Override>? titlePages,
   ForYouState forYou = const ForYouState(asking: false),
   Map<SearchSource, MalListState> lists = const {},
+  Stream<Set<String>> news = const Stream.empty(),
   List<Override> more = const [],
 }) async {
   await loadAppFonts();
@@ -240,6 +241,7 @@ Future<PhoneApp> pumpPhoneApp(
           libraryRowsProvider.overrideWith((ref) async => [...rows]),
           coverStoreProvider.overrideWithValue(null),
           coverSavedProvider.overrideWith((ref) => const Stream.empty()),
+          syncedNewsProvider.overrideWith((ref) => news),
           syncCloudStateProvider.overrideWithValue(SyncCue.synced),
           quickSearchProvider.overrideWith(
             () => FakeQuickSearch(recent, found: found),

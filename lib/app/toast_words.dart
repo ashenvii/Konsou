@@ -122,6 +122,12 @@ const closeToastLabel = 'Close';
 /// Label of the star that rates [score].
 String formatRateStarLabel(int score) => 'Rate $score';
 
+/// The key that brings the stars out, before and after there is a score.
+String formatRateLabel(int? score) => score == null ? 'Rate' : 'Change';
+
+/// A score as a finished title's small line says it.
+String formatYourScore(int score) => 'your score $score';
+
 /// Label of the rating's clear action.
 const clearRatingLabel = 'Clear';
 

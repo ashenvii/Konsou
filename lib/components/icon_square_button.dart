@@ -15,6 +15,7 @@ class IconSquareButton extends StatelessWidget {
     required this.onPressed,
     this.selected,
     this.flat = false,
+    this.main = false,
     this.corners = Tokens.keyCorners,
     this.onRepeat,
   });
@@ -29,6 +30,9 @@ class IconSquareButton extends StatelessWidget {
 
   /// Nothing drawn at rest, for one inside a field or on a toast.
   final bool flat;
+
+  /// Solid garnet, as a screen's main action is.
+  final bool main;
 
   /// Square on a side that joins another key.
   final BorderRadius corners;
@@ -47,6 +51,7 @@ class IconSquareButton extends StatelessWidget {
       builder: (context, state) => FlatKey(
         face: !flat,
         on: on,
+        main: main,
         corners: corners,
         lit: state.hovered || state.focused,
         sunk: state.pressed,
@@ -55,7 +60,7 @@ class IconSquareButton extends StatelessWidget {
           // off in muted ink, as a disabled button's label is
           color: onPressed == null
               ? Tokens.inkMuted
-              : on
+              : on || main
               ? Tokens.onPop
               : (state.hovered || !flat ? Tokens.ink : Tokens.inkSoft),
         ),

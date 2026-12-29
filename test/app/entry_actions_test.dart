@@ -1277,6 +1277,42 @@ void main() {
     await actions.rate('e2', 8);
     expect(toast.newest, isNot(same(actions.history.lastDone)));
   });
+
+  group('Undo in the row of a finished title', () {
+    test('takes the finish back and leaves the score given since', () async {
+      await addPair();
+      await actions.addEpisode('e2');
+      expect((await readEntry('e2')).status, 'completed');
+      await actions.rate('e2', 8);
+      await actions.setStatus('e1', EntryStatus.onHold);
+      await actions.undoFinish('e2');
+      final entry = await readEntry('e2');
+      expect((entry.status, entry.episodesWatched), ('watching', 11));
+      expect(entry.score, 8);
+      expect((await readEntry('e1')).status, 'on_hold');
+    });
+
+    test('works on a press that is not saved yet', () async {
+      await addPair();
+      final pressed = actions.addEpisode('e2');
+      await actions.undoFinish('e2');
+      await pressed;
+      final entry = await readEntry('e2');
+      expect((entry.status, entry.episodesWatched), ('watching', 11));
+    });
+
+    test('puts one that another device completed on Watching', () async {
+      await addTitle(
+        databases,
+        5,
+        '2020-01-01',
+        entryId: 'e5',
+        status: 'completed',
+      );
+      await actions.undoFinish('e5');
+      expect((await readEntry('e5')).status, 'watching');
+    });
+  });
 }
 
 // records what the screens were told, in order

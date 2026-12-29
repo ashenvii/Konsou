@@ -239,6 +239,7 @@ class EntryActions {
           undo: _undoOf(burst.step!),
           step: burst.step!,
           subject: subject,
+          finishes: burst.status == EntryStatus.completed ? entryId : null,
           kind: burst.status == burst.firstStatus
               ? ToastKind.confirms
               : ToastKind.news,
@@ -842,6 +843,7 @@ class EntryActions {
     bool failed = false,
     int? rating,
     ToastSubject? subject,
+    String? finishes,
   }) {
     _offers.putIfAbsent(offer, () => null);
     return ToastMessage(
@@ -851,6 +853,7 @@ class EntryActions {
       undo: offer.undoFinish,
       step: offer.finish,
       review: offer,
+      finishes: finishes,
       rateEntryId: offer.entryId,
       rating: rating,
       onMissed: () => _keepOffer(offer, over: true),
@@ -965,6 +968,7 @@ class EntryActions {
         undo: step == null ? null : _undoOf(step),
         step: step,
         subject: await _subject(entryId),
+        finishes: finished ? entryId : null,
         // the count that went along does not come back with the old status
         kind: was.episodes == now.episodes
             ? ToastKind.confirms
@@ -1039,6 +1043,7 @@ class EntryActions {
           finish: finish,
         ),
         subject: await _subject(entryId),
+        finishes: entryId,
       ),
     );
     return true;
@@ -1087,6 +1092,24 @@ class EntryActions {
   /// Takes back the newest edit still in the history, if any.
   Future<void> undoLast() async {
     if (history.lastDone case final step?) await _undoStep(step);
+  }
+
+  /// Takes back what completed the entry, whatever was edited since. One that
+  /// another device completed goes back to Watching.
+  Future<void> undoFinish(String entryId) async {
+    // a press still on its way counts too
+    try {
+      await _bursts[entryId];
+    } catch (_) {
+      // it was told where it was pressed
+    }
+    await _inTurn(() async {});
+    final live = _live[entryId];
+    final step = live?.status == EntryStatus.completed
+        ? live!.step
+        : history.findFinish(entryId);
+    if (step != null) return _undoStep(step);
+    await setStatus(entryId, EntryStatus.watching);
   }
 
   /// Does the edit taken back last again, if any.

@@ -372,6 +372,11 @@ abstract final class Tokens {
   static const double barSaturate = 1.4;
   static const double barFadeHeight = 18;
   static const double barFadeAlpha = 0.55;
+  // on a phone the title and the status key come into the bar over the last
+  // headingRun before the names get to it, headingRise up from under their
+  // place (owner, 2026-12-29)
+  static const double headingRun = 84;
+  static const double headingRise = 16;
   static const double phoneWidth = 600;
 
   // the phone's frame (owner, 2026-12-24, round 6 of the phone page): the
@@ -554,6 +559,14 @@ abstract final class Tokens {
   static const double heroTextWidth = 880;
   static double get artLightness => palette.artLightness;
   static double get artChroma => palette.artChroma;
+  // the picture stays behind the page as it scrolls (DECISIONS "Title page, the
+  // picture stays", owner, 2026-12-29): heldPictureAlpha strong, blurred by
+  // softBlur of its width; a cover, which is small for that, by softCoverBlur
+  // and made stronger in colour by softCoverSaturate
+  static const double heldPictureAlpha = 0.28;
+  static const double softBlur = 0.0035;
+  static const double softCoverBlur = 0.018;
+  static const double softCoverSaturate = 1.15;
   // the widest a column of running text gets, about 90 characters
   // Settings: the list of parts at the left, the column of groups beside it,
   // and the least height of a row in a group (owner, 2026-12-22, round 2, A)

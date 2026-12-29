@@ -5,16 +5,19 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../components/bar_glass.dart';
-
+import '../../components/height_report.dart';
 import '../../components/motion.dart';
 import '../../components/page_frame.dart';
 import '../../components/phone_window.dart';
 import '../../components/scroll_through_popovers.dart';
 import '../../components/slide_to.dart';
 import '../../components/smooth_scroll.dart';
+import '../../components/spring_to.dart';
 import '../../design/tokens.dart';
-import 'jump_bar.dart';
 import 'detail_back_button.dart';
+import 'hero_ground.dart';
+import 'jump_bar.dart';
+import 'phone_heading.dart';
 import '../../components/touch_target.dart';
 
 /// One part of the Detail page: its name in the jump bar, and what it shows.
@@ -29,7 +32,8 @@ class DetailPart {
   final bool beforeFacts;
 }
 
-/// The Detail page as one scroll: the [top], then the jump bar, which sticks
+/// The Detail page as one scroll over the title's picture, which stays behind
+/// it ([HeroGround]): the [top], then the jump bar, which sticks
 /// to the top once it gets there and takes over the back button, then the
 /// [parts]. On a wide window the [facts] stand in a column at the right of
 /// the parts and stay in view under the bar as the parts scroll by, until
@@ -37,7 +41,8 @@ class DetailPart {
 /// ([DetailPart.beforeFacts]). Until the bar is at the
 /// top, the back button floats over the top on its own. With one part or
 /// none there is no bar, only the floating back button: a bar of one name
-/// jumps nowhere. A phone on its side has the wide page, with its top fitted
+/// jumps nowhere. On a phone width the bar sticks under a [PhoneHeading], and
+/// the top fades out as it goes under the two. A phone on its side has the wide page, with its top fitted
 /// to the low screen ([lowHeightOf]) and one column when two have no room.
 class DetailFrame extends StatefulWidget {
   const DetailFrame({
@@ -50,6 +55,7 @@ class DetailFrame extends StatefulWidget {
     this.lead,
     this.malId,
     this.hideCover = false,
+    this.bannerUrls = const [],
     this.status,
     this.more,
     this.footer,
@@ -67,9 +73,15 @@ class DetailFrame extends StatefulWidget {
   /// A word before the parts, such as that the rest could not load.
   final Widget? lead;
 
-  /// The title whose cover shows small in the bar once it is at the top.
+  /// The title whose picture is behind the page, and whose cover shows small
+  /// in the bar once that is at the top.
   final int? malId;
+
+  /// Streamer mode on an adult title: neither.
   final bool hideCover;
+
+  /// See [HeroGround.bannerUrls].
+  final List<String>? bannerUrls;
 
   /// The user's status button, in the bar once it is at the top.
   final Widget? status;
@@ -96,6 +108,11 @@ class DetailFrame extends StatefulWidget {
   static double? lowHeightOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_PhoneScope>()?.lowHeight;
 
+  /// Told how tall the picture's place at the top is, by what stands on it.
+  static ValueSetter<double>? pictureHeightOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<_PhoneScope>()
+      ?.onPictureHeight;
+
   /// The space at the page's sides: a wide window has a step more, so the text
   /// starts under the first name in the jump bar.
   static double sideOf(BuildContext context) =>
@@ -105,14 +122,29 @@ class DetailFrame extends StatefulWidget {
   State<DetailFrame> createState() => _DetailFrameState();
 }
 
-class _DetailFrameState extends State<DetailFrame> {
+class _DetailFrameState extends State<DetailFrame>
+    with SingleTickerProviderStateMixin {
   final _controller = SmoothScrollController();
-  final _topKey = GlobalKey();
   final _viewportKey = GlobalKey();
 
   // ⋯ floats or sits in the bar, one and the same: the sheet it opened, with
   // what is typed in it, stays as it moves
   final _moreKey = GlobalKey();
+
+  // how far the picture is let go of as the page's own, straight from the
+  // scroll
+  final _held = ValueNotifier<double>(0);
+  double? _pictureHeight;
+
+  // how far a phone's heading is in. It follows the scroll on a spring, so a
+  // hard flick past it still shows it come
+  late final _rise = AnimationController(vsync: this);
+  var _riseTo = 0.0;
+
+  // the top's own keys are gone before the heading's are in their place
+  late final Animation<double> _topGoes = _rise
+      .drive(CurveTween(curve: const Interval(0, 0.5)))
+      .drive(Tween(begin: 1, end: 0));
   var _keys = <String, GlobalKey>{};
   var _stuck = false;
   var _covered = false;
@@ -132,7 +164,13 @@ class _DetailFrameState extends State<DetailFrame> {
 
   // the bar's height at the top, which is where it is when a part is in
   // view or a jump lands
-  double get _stuckHeight => JumpBar.extentFor(stuck: true, twoRows: _phone);
+  double get _stuckHeight => _barTop + JumpBar.height;
+
+  // where the bar sticks: on a phone width, under the heading's row
+  double get _barTop => _phone ? JumpBar.height : 0;
+
+  // what is over the bar when the page has not scrolled
+  var _topHeight = 0.0;
 
   @override
   void initState() {
@@ -143,6 +181,8 @@ class _DetailFrameState extends State<DetailFrame> {
   @override
   void dispose() {
     _controller.dispose();
+    _held.dispose();
+    _rise.dispose();
     super.dispose();
   }
 
@@ -166,6 +206,11 @@ class _DetailFrameState extends State<DetailFrame> {
   // the parts are read once the frame that scrolled them is laid out, so a
   // long jump in one step does not read where they were before it
   void _onScroll() {
+    _follow();
+    _readSoon();
+  }
+
+  void _readSoon() {
     if (_readPending) return;
     _readPending = true;
     SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -174,14 +219,40 @@ class _DetailFrameState extends State<DetailFrame> {
     });
   }
 
+  // how much of the top scrolls by before the picture is held. A phone's names
+  // are under it and soon over it
+  static const _heldRun = 0.62;
+  static const _phoneHeldRun = 0.2;
+
+  // what moves with the scroll itself, in the frame it moves
+  void _follow() {
+    if (!_controller.hasClients || _topHeight == 0) return;
+    final offset = _controller.offset;
+    final heldAt = _topHeight * (_phone ? _phoneHeldRun : _heldRun);
+    final run = (offset / heldAt).clamp(0.0, 1.0);
+    _held.value = run * run * (3 - 2 * run);
+    final left = _topHeight - _barTop - offset;
+    final to = _phone && _hasBar
+        ? (1 - left / Tokens.headingRun).clamp(0.0, 1.0)
+        : 0.0;
+    if (to == _riseTo) return;
+    _riseTo = to;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _rise.value = to;
+    } else {
+      _rise.springTo(to, buildSpring(response: Tokens.touchOpenResponse));
+    }
+  }
+
   void _readScroll() {
-    final topHeight = _topKey.currentContext?.size?.height ?? 0;
+    _follow();
     final offset = _controller.hasClients ? _controller.offset : 0.0;
-    final stuck = _hasBar && offset >= topHeight;
+    final stuck = _hasBar && offset >= _topHeight - _barTop;
     // the floating keys go as the bar's top reaches them, not once it is
     // stuck, so the two are never drawn over each other
     final covered =
-        _hasBar && offset >= topHeight - PageFrame.edge - TouchTarget.keyHeight;
+        _hasBar &&
+        offset >= _topHeight - PageFrame.edge - TouchTarget.keyHeight;
     var active = 0;
     final position = _controller.position;
     if (position.maxScrollExtent > 0 &&
@@ -217,10 +288,7 @@ class _DetailFrameState extends State<DetailFrame> {
     final jump = ++_jumps;
     _picked = isPhone(context) ? index : null;
     _restsAt = null;
-    // a bar not at the top yet grows by its second row on the way, and pushes
-    // the parts down with it
-    final height = JumpBar.extentFor(stuck: _stuck, twoRows: _phone);
-    final to = (_controller.offset + top - height).clamp(
+    final to = (_controller.offset + top - _stuckHeight).clamp(
       0.0,
       _controller.position.maxScrollExtent,
     );
@@ -248,7 +316,7 @@ class _DetailFrameState extends State<DetailFrame> {
         // another shape, such as a phone turned, moves the bar with no scroll
         if (_size != null && _size != constraints.biggest) {
           _picked = _restsAt = null;
-          _onScroll();
+          _readSoon();
         }
         _size = constraints.biggest;
         _onSide = isPhoneOnSide(context);
@@ -258,6 +326,7 @@ class _DetailFrameState extends State<DetailFrame> {
         return _PhoneScope(
           phone: _phone,
           lowHeight: _onSide ? constraints.maxHeight : null,
+          onPictureHeight: _setPictureHeight,
           // a menu open on the page leaves it scrolling under the wheel, as
           // the Library's do, and closes as the page moves; a click outside
           // one closes it
@@ -269,6 +338,18 @@ class _DetailFrameState extends State<DetailFrame> {
         );
       },
     );
+  }
+
+  void _setTopHeight(double height) {
+    if (!mounted) return;
+    _topHeight = height;
+    if (_controller.hasClients) _readScroll();
+  }
+
+  void _setPictureHeight(double height) {
+    if (mounted && height != _pictureHeight) {
+      setState(() => _pictureHeight = height);
+    }
   }
 
   Widget _body(List<DetailPart> parts, List<GlobalKey> keys) {
@@ -314,6 +395,8 @@ class _DetailFrameState extends State<DetailFrame> {
       2 * (Tokens.detailFactsWidth + PageFrame.edge + Tokens.space4) +
       _factsGap;
 
+  void _toTop() => _controller.slideTo(context, 0);
+
   Widget _page(List<DetailPart> parts, List<GlobalKey> keys) {
     final more = (_phone || _onSide) && widget.more != null
         ? KeyedSubtree(key: _moreKey, child: widget.more!)
@@ -322,13 +405,45 @@ class _DetailFrameState extends State<DetailFrame> {
       children: [
         // the ground, fixed behind the page as it scrolls
         Positioned.fill(child: ColoredBox(color: Tokens.ground)),
+        if (widget.malId case final malId? when !widget.hideCover)
+          Positioned.fill(
+            child: HeroGround(
+              malId: malId,
+              bannerUrls: widget.bannerUrls,
+              topHeight: _pictureHeight ?? Tokens.heroHeight,
+              held: _held,
+              phone: _phone,
+              low: _onSide,
+            ),
+          ),
         Positioned.fill(
           child: CustomScrollView(
             key: _viewportKey,
             controller: _controller,
             slivers: [
+              // first, so it is drawn over the rest; in here, so a drag that
+              // starts on it scrolls the page
+              if (_phone)
+                SliverOverTop(
+                  taken: JumpBar.height,
+                  child: PhoneHeading(
+                    title: widget.title,
+                    rise: _rise,
+                    onBack: widget.onBack,
+                    onTop: _toTop,
+                    status: widget.status,
+                    more: more,
+                  ),
+                ),
               SliverToBoxAdapter(
-                child: KeyedSubtree(key: _topKey, child: widget.top),
+                child: FadeTransition(
+                  opacity: _phone ? _topGoes : kAlwaysCompleteAnimation,
+                  alwaysIncludeSemantics: true,
+                  child: HeightReport(
+                    onHeight: _setTopHeight,
+                    child: widget.top,
+                  ),
+                ),
               ),
               if (widget.bodyRead &&
                   (parts.isNotEmpty ||
@@ -345,13 +460,13 @@ class _DetailFrameState extends State<DetailFrame> {
                         stuck: _stuck,
                         onJump: _jump,
                         onBack: widget.onBack,
-                        onTop: () => _controller.slideTo(context, 0),
+                        onTop: _toTop,
                         malId: widget.malId,
                         hideCover: widget.hideCover,
                         status: widget.status,
-                        twoRows: _phone,
+                        rise: _phone ? _rise : null,
                         keepsTitle: !_onSide,
-                        more: more,
+                        more: _phone ? null : more,
                       ),
                     ),
                   ),
@@ -369,7 +484,7 @@ class _DetailFrameState extends State<DetailFrame> {
           ),
         ),
         // the back button on its own until the bar coming up takes it
-        if (!_stuck)
+        if (!_phone && !_stuck)
           Positioned(
             left: PageFrame.edge,
             top: PageFrame.edge,
@@ -378,7 +493,7 @@ class _DetailFrameState extends State<DetailFrame> {
               child: DetailBackButton(onBack: widget.onBack),
             ),
           ),
-        if (!_stuck && more != null)
+        if (!_phone && !_stuck && more != null)
           Positioned(
             right: PageFrame.edge,
             top: PageFrame.edge,
@@ -439,11 +554,13 @@ class _PhoneScope extends InheritedWidget {
   const _PhoneScope({
     required this.phone,
     required this.lowHeight,
+    required this.onPictureHeight,
     required super.child,
   });
 
   final bool phone;
   final double? lowHeight;
+  final ValueSetter<double> onPictureHeight;
 
   @override
   bool updateShouldNotify(_PhoneScope old) =>
@@ -456,8 +573,7 @@ class _BarDelegate extends SliverPersistentHeaderDelegate {
   final JumpBar bar;
 
   @override
-  double get minExtent =>
-      JumpBar.extentFor(stuck: bar.stuck, twoRows: bar.twoRows);
+  double get minExtent => JumpBar.height;
 
   @override
   double get maxExtent => minExtent;

@@ -77,10 +77,33 @@ class ToastMessage {
     this.failed = false,
     this.settingsPart,
     this.newest,
+    this.finishes,
+    this.short = false,
     this.kind = ToastKind.news,
   });
 
+  /// The finish [message] tells of, as a phone says it: a line and its keys,
+  /// with the stars behind one of them. The earlier titles are asked about on
+  /// the title's own page.
+  ToastMessage.shortened(ToastMessage message)
+    : this(
+        message.text,
+        subject: message.subject,
+        undo: message.undo,
+        step: message.step,
+        rateEntryId: message.rateEntryId,
+        rating: message.rating,
+        finishes: message.finishes,
+        short: true,
+      );
+
   final ToastKind kind;
+
+  /// The entry it says was completed just now.
+  final String? finishes;
+
+  /// Its stars are shown only once they are asked for.
+  final bool short;
 
   /// A toast that only says [words], with a key to Settings when there is a
   /// [settingsPart].
@@ -144,9 +167,13 @@ class ToastState {
     this.pointerOver = false,
     this.focusInside = false,
     this.reviewOpen = false,
+    this.starsOpen = false,
   });
 
   final ToastMessage? shown;
+
+  /// The stars of a short toast are out.
+  final bool starsOpen;
 
   final int? rating;
   final bool pointerOver;
@@ -155,7 +182,7 @@ class ToastState {
   final bool focusInside;
   final bool reviewOpen;
 
-  bool get held => pointerOver || focusInside || reviewOpen;
+  bool get held => pointerOver || focusInside || reviewOpen || starsOpen;
 
   ToastState copyWith({
     int? rating,
@@ -163,12 +190,14 @@ class ToastState {
     bool? pointerOver,
     bool? focusInside,
     bool? reviewOpen,
+    bool? starsOpen,
   }) => ToastState(
     shown: shown,
     rating: clearRating ? null : (rating ?? this.rating),
     pointerOver: pointerOver ?? this.pointerOver,
     focusInside: focusInside ?? this.focusInside,
     reviewOpen: reviewOpen ?? this.reviewOpen,
+    starsOpen: starsOpen ?? this.starsOpen,
   );
 }
 
@@ -224,9 +253,22 @@ class ToastHost extends _$ToastHost {
     _showNext();
   }
 
+  /// The entries the page in front says itself were completed, with their
+  /// stars and Undo.
+  Set<String> saidOnPage = const {};
+
   /// Shows [message] in place of the one showing. An open review is never
   /// replaced: the message waits for it.
   void show(ToastMessage message) {
+    if (TouchTarget.active) {
+      final said = saidOnPage.contains(message.finishes);
+      if (said || message.finishes != null && message.review != null) {
+        // its earlier titles are kept for the title's page
+        message.onMissed?.call();
+        if (said) return _replaceByNothing();
+        return show(ToastMessage.shortened(message));
+      }
+    }
     final notice = ref.read(panelNoticeProvider.notifier);
     switch (message.kind) {
       case ToastKind.confirms:
@@ -307,12 +349,18 @@ class ToastHost extends _$ToastHost {
     _followHold();
   }
 
+  void setStarsOpen(bool open) {
+    if (state.shown == null || state.starsOpen == open) return;
+    state = state.copyWith(starsOpen: open);
+    _followHold();
+  }
+
   void rate(int? score) {
     final shown = state.shown;
     if (shown == null) return;
     state = score == null
-        ? state.copyWith(clearRating: true)
-        : state.copyWith(rating: score);
+        ? state.copyWith(clearRating: true, starsOpen: false)
+        : state.copyWith(rating: score, starsOpen: false);
     _restart(shown);
   }
 

@@ -85,6 +85,9 @@ class LiveEntryControls extends ConsumerWidget {
       score: score,
       status: status,
       watched: watched,
+      turns: ref.watch(
+        shownEntryProvider.select((map) => map.value?.countTurns(id) ?? 0),
+      ),
       total: details?.episodes,
       statusEntries: buildStatusMenuEntries(
         current: status,

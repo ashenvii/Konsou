@@ -74,11 +74,17 @@ class SyncReport {
     required this.cameIn,
     required this.wentUp,
     required this.changed,
+    this.news = const {},
   });
 
   final int cameIn;
   final int wentUp;
   final bool changed;
+
+  /// The entries another device added, or whose status, count or score it
+  /// changed. Empty when two lists were put together, as at a sign-in or this
+  /// device's first sync: that is no news about a title.
+  final Set<String> news;
 }
 
 /// The list on this device and the one in Drive, before they are put together
@@ -478,6 +484,7 @@ class DriveSync {
       takeDrives: takeDrives,
       bringBackAt: bringBack ? _now().millisecondsSinceEpoch : null,
       isJoined: choice != null,
+      isFirst: device.driveVersion == null,
     );
     if (!_merges.isClosed) _merges.add(report);
     if (damaged && remoteText != null) {
@@ -589,6 +596,7 @@ _mergeAside(
   required bool takeDrives,
   required int? bringBackAt,
   required bool isJoined,
+  required bool isFirst,
 }) => record.computeWithDatabase(
   connect: RecordDatabase.new,
   computation: (record) async {
@@ -609,6 +617,7 @@ _mergeAside(
         // a list that cannot be read never empties the one here
         takeDrives: takeDrives && !damaged,
         isJoined: isJoined,
+        isFirst: isFirst,
       );
     } catch (error) {
       // a copy that reads but cannot be merged or saved is damaged too; a
@@ -620,6 +629,7 @@ _mergeAside(
         old,
         isNewFile: isNewFile,
         isJoined: isJoined,
+        isFirst: isFirst,
       );
     }
     final now = await readLocalRecord(record);
@@ -724,6 +734,7 @@ Future<SyncReport> _mergeIntoRecord(
   SyncRecord? remote, {
   required bool isNewFile,
   required bool isJoined,
+  required bool isFirst,
   bool takeDrives = false,
 }) => record.transaction(() async {
   final before = await readLocalRecord(record);
@@ -762,8 +773,32 @@ Future<SyncReport> _mergeIntoRecord(
         ? localIds.difference(_readEntryIds(remote ?? SyncRecord())).length
         : 0,
     changed: changed,
+    news: changed && !isFirst && !isJoined && !takeDrives
+        ? _findNews(before, merged, newIds)
+        : const {},
   );
 });
+
+// [newIds] are this device's own entries that came back under another id
+Set<String> _findNews(
+  SyncRecord before,
+  SyncRecord merged,
+  Map<String, String> newIds,
+) {
+  const told = ['status', 'episodes_watched', 'score'];
+  final was = {
+    for (final entry in before.entries)
+      newIds[entry['entry_id']] ?? entry['entry_id']: entry,
+  };
+  return {
+    for (final entry in merged.entries)
+      if (switch (was[entry['entry_id']]) {
+        null => true,
+        final old => told.any((column) => entry[column] != old[column]),
+      })
+        entry['entry_id']! as String,
+  };
+}
 
 /// The old app's `list.json` as a record, by importing it into a scratch
 /// pair of databases. Its ids come out as `legacy-<anilist id>`, the same as

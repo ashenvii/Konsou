@@ -21,6 +21,7 @@ import '../net/log.dart';
 import 'library_providers.dart';
 import 'open_settings.dart';
 import 'providers.dart';
+import 'rate_toggle.dart';
 import 'toast_host.dart';
 import 'toast_words.dart';
 
@@ -82,7 +83,8 @@ class ToastLayer extends ConsumerWidget {
                 // the open review lies over a phone's frame, not beside it
                 (reviewOpen && TouchTarget.active
                     ? MediaQuery.paddingOf(context)
-                    : shown?.review != null || shown?.rateEntryId != null
+                    : shown?.review != null ||
+                          shown?.rateEntryId != null && !shown!.short
                     ? wideRoom ?? room
                     : room) +
                 const EdgeInsets.all(Tokens.space4),
@@ -188,16 +190,27 @@ class ToastLayer extends ConsumerWidget {
     final touch = TouchTarget.active;
     final view = ToastView(
       message: shown.text,
-      detail: subject == null
-          ? shown.detail
-          : HiddenTitles.nameFor(ref, subject.malId, subject.name),
+      detail: switch (state.rating) {
+        final score? when shown.short => capitalise(formatYourScore(score)),
+        _ =>
+          subject == null
+              ? shown.detail
+              : HiddenTitles.nameFor(ref, subject.malId, subject.name),
+      },
       failed: shown.failed,
       cover: subject == null || touch
           ? null
           : CoverView(malId: subject.malId, width: ToastView.coverWidth),
       closeLabel: closeToastLabel,
-      onClose: touch ? null : host.dismiss,
+      onClose: host.dismiss,
       actions: [
+        if (shown.short && rateEntryId != null)
+          RateToggle(
+            score: state.rating,
+            open: state.starsOpen,
+            iconOnly: true,
+            onToggle: host.setStarsOpen,
+          ),
         if (shown.undo != null)
           AppButton(
             label: undoLabel,
@@ -231,10 +244,11 @@ class ToastLayer extends ConsumerWidget {
                 onPressed: () => host.setReviewOpen(true),
               ),
             ),
-      footer: rateEntryId == null
+      footer: rateEntryId == null || shown.short && !state.starsOpen
           ? null
           : StarRating(
               spread: true,
+              oneRow: shown.short,
               value: state.rating,
               labelFor: formatRateStarLabel,
               clearLabel: clearRatingLabel,
