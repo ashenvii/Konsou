@@ -10,12 +10,14 @@ import 'package:konsou/app/toast_host.dart';
 import 'package:konsou/components/date_field.dart';
 import 'package:konsou/components/peek_row.dart';
 import 'package:konsou/components/picture_crop.dart';
+import 'package:konsou/components/pressable.dart';
 import 'package:konsou/detail/title_details.dart';
 import 'package:konsou/detail/title_entry.dart';
 import 'package:konsou/gallery/detail_parts_section.dart';
 import 'package:konsou/library/earlier_titles.dart';
 import 'package:konsou/library/entry_status.dart';
 import 'package:konsou/screens/detail/entry_more_key.dart';
+import 'package:konsou/screens/detail/picture_viewer.dart';
 import 'package:konsou/screens/detail/pictures_part.dart';
 import 'package:konsou/screens/detail/recommendations_part.dart';
 import 'package:konsou/screens/detail/trailers_part.dart';
@@ -108,6 +110,7 @@ void main() {
       List<Finder> taps = const [],
       bool toast = false,
       Type? swiped,
+      Finder? held,
     }) => testWidgets('render the title page $name $way', (tester) async {
       final cover = coverPath == null ? null : File(coverPath);
       final look = cover == null
@@ -188,6 +191,13 @@ void main() {
         await tester.tap(tap.hitTestable().last);
         await settle();
       }
+      // a finger part of the way through a swipe, still down
+      if (held != null) {
+        final finger = await tester.startGesture(tester.getCenter(held));
+        await finger.moveBy(const Offset(-30, 0));
+        await finger.moveBy(Offset(-size.width * 0.4, 0));
+        await settle();
+      }
       await capturePng(tester, app.shot, '$folder/ptitle_${name}_$way.png');
       await tester.pumpWidget(const SizedBox.shrink());
     }, skip: folder == null);
@@ -243,6 +253,17 @@ void main() {
         shot('swiped_$part$name', page: full, textScale: scale, swiped: part);
       }
     }
+    final picture = find.byWidgetPredicate(
+      (w) => w is Pressable && w.label == 'Open picture 2 full size',
+    );
+    shot('viewer', page: full, swiped: PicturesPart, taps: [picture]);
+    shot(
+      'viewer_held',
+      page: full,
+      swiped: PicturesPart,
+      taps: [picture],
+      held: find.byType(PictureViewer),
+    );
     shot('toast', page: listed, toast: true);
     shot('names', page: listed, scroll: 1000, taps: [find.text('Watch order')]);
     shot('names_large', page: listed, scroll: 1600, textScale: 2);
